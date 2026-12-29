@@ -251,17 +251,18 @@ class SidewalkRoadTest(unittest.TestCase):
 
 
 class SignGateTest(unittest.TestCase):
-    """楼門の標識（#1822）: 歩道用の 4 辺。どの向きも同じ 1 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
+    """楼門の標識（#1822）: 歩道用の 4 辺。辺ごとの 4 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        self.assertEqual(set(catalog.SIGN_GATES), {f"ami_sign_gate_romon_{s}" for s in "nesw"})
+        self.assertEqual(catalog.GATE_SIDES, "nswe")   # image[0..3] の辺（本体の calc_image の順）。シートの列もこの順（temple_gate.py）
+        self.assertEqual(set(catalog.SIGN_GATES), {"ami_sign_gate_romon"})
         self.assertEqual([n for n in dats if n.startswith(("ami_sidewalk_gate_", "ami_sidewalk_torii_"))], [])
         for name in catalog.SIGN_GATES:
             d = dats[name]
-            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"]), ("roadsign", "water", "200", "1"), name)
+            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"], d["single_way"], d["offset_left"]), ("roadsign", "water", "200", "1", "1", "0"), name)
             self.assertEqual({k: v for k, v in d.items() if k.startswith("image")},
-                             {f"image[{i}]": f"{name}.0.2,-64,-32" for i in range(4)}, name)
+                             {f"image[{i}]": f"{name}.0.{2 + i},-64,-32" for i in range(4)}, name)
 
 
 class TunnelWallPackTest(unittest.TestCase):

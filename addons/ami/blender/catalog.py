@@ -866,8 +866,10 @@ ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_L
 PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
 # 鳥居の標識（#1595）: 下の路面を選べる版。歩道用（waytype=water）と、柱の間を広げた道路用（road）。絵は blender/torii.py。名前 → (材, 道路用か)
 SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_road") for _k in ("red", "stone", "wood")}
-# 楼門の標識（#1822）: 歩道（waytype=water）に置き、下の路面を選べる。升の 1 つの辺に二層の楼門と脇の塀が立つ。描くのは blender/temple_gate.py。名前 → 立てる辺
-SIGN_GATES = {f"{PREFIX}sign_gate_romon_{_s}": _s for _s in "nesw"}
+# 楼門の標識（#1822・#1859）: 歩道（waytype=water）に置き、下の路面を選べる。升の 1 つの辺に二層の楼門と脇の塀が立ち、single_way なので
+# もう一度押すと反対の辺へ移る。描くのは blender/temple_gate.py
+SIGN_GATES = (f"{PREFIX}sign_gate_romon",)
+GATE_SIDES = "nswe"  # 立てる辺。image[0]〜[3]（本体の calc_image の 北・南・西・東）の順で、シートの列もこの順
 NIGHT_LIGHT_SHEETS |= frozenset(SIGN_GATES)
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
@@ -1158,7 +1160,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
-    ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822（右下の北・東・南・西は icon_info.py）
+    ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822
     ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない

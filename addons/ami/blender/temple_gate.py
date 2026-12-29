@@ -1,11 +1,12 @@
 """楼門の標識（#1822。catalog.SIGN_GATES）のシートを描く: 二層の楼門と脇の塀。
 
-立てる辺（n・e・s・w）ごとに別の標識で、つながりの向きがどれでも同じ絵を出す。標識は季節の絵を持てないので、雪の絵は無い。
-シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2 が門。
+1 つの標識が立てる辺（n・s・w・e）ごとの 4 枚を持ち、置くたびの向き（dat の single_way）で本体が 1 枚を選ぶ。標識は季節の絵を持てないので、雪の絵は無い。
+シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2〜5 が門（catalog.GATE_SIDES の順）。
 local の座標: t = 塀に沿う向き、v = 門の中心から境内の外への距離、z = 敷石の上面から。外側の柱の列を塀の線（temple_dims.WALL_LINE）に置く。
 特定の寺の写しにせず、扁額に字は入れない。朱は使わない。
 """
 import bpy
+import catalog
 import numpy as np
 import plaza_items as P
 import sheetlib as R
@@ -275,13 +276,14 @@ def _render(tag, side):
     return im
 
 
-def sheet(name, side):
+def sheet(name):
     """シート name を描く"""
     core.set_anchor(C.ROAD_CY)
     eevee = bpy.context.scene.eevee
     keep, eevee.taa_render_samples = eevee.taa_render_samples, P.SAMPLES
-    out = np.zeros((N, (FIRST_COLUMN + 1) * N, 4), np.uint8)
-    out[:, FIRST_COLUMN * N:] = _render(name, side)
+    out = np.zeros((N, (FIRST_COLUMN + len(catalog.GATE_SIDES)) * N, 4), np.uint8)
+    for i, side in enumerate(catalog.GATE_SIDES):
+        out[:, (FIRST_COLUMN + i) * N:(FIRST_COLUMN + i + 1) * N] = _render(f"{name}_{side}", side)
     eevee.taa_render_samples = keep
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
     C.save_rgba(R.sheet_path(name + ".png"), out)
