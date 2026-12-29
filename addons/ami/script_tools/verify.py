@@ -96,11 +96,13 @@ for _i, (_n, _t) in enumerate((("66", "ami_place_t66"), ("64", "ami_place_t64"),
         CASES[f"t{_n}_{_k}"] = dict(nut="marking6t_sample.nut", tool=_t, keys=_k, box=(24 * _i, 24 * _k, 19, 19), click=(9, 9))
 
 
-# 既にある高架の本線に飾るだけ（s_*。クリックの高さは本線の高さ）、橋脚の下の地面の高さでクリック（s_*_g）、何も無い地面から本線・橋脚ごと置く（fs_*。キーで線路・道路と向き）
+# 既にある高架の本線に飾るだけ（s_*。クリックの高さは本線の高さ）、橋脚の下の地面の高さでクリック（s_*_g）、何も無い地面から本線ごと置く（fs_*。キーで線路・道路と向き）、橋の下に橋脚のある高架に置いて撤去の知らせを見る（s_*_under。1 マスは歩道を重ねる）
 for _n, (_w, _a, _b, _c) in STAYED.items():
     CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=0, stayed=(_w, _a, _b, _c), bz=2)
     CASES[_n + "_g"] = dict(CASES[_n], bz=0)
     CASES[_n + "_long"] = dict(CASES[_n], long=4)   # 橋より長い本線（前後 4 マスずつ）に飾るだけ
+    if _n == "s_rail_ew":
+        CASES[_n + "_under"] = dict(CASES[_n], under=True)
     CASES["f" + _n] = dict(CASES[_n], fresh=True, bz=0, keys=(1 if "road" in _n else 0) | (2 if "ns" in _n else 0))
 
 # 高速道路の分岐・合流（地上）: 手本は expwy_main_sample.nut の区画（lay の中心 cx, cy・進む向き d）。向きはキー（東=なし、西=Shift、南=Ctrl、北=Shift+Ctrl）
@@ -213,16 +215,34 @@ def run_stayed(name, c, k):
     pier = "ami_pier_rail" if "rail" in wname else "ami_pier_road"
     m = c.get("long", 0)
     ex, ey = (m if a[1] == b[1] else 0), (m if a[0] == b[0] else 0)
-    base = "".join(f'command_x.build_way(player_x(0), coord3d({a[0] + dx - ex}, {a[1] + dy - ey}, 0), coord3d({b[0] + dx + ex}, {b[1] + dy + ey}, 0), way_desc_x("{n}"), true);\n' for n in (wname, pier))
+    def way(n, p, q):
+        return f'command_x.build_way(player_x(0), coord3d({p[0]}, {p[1]}, 0), coord3d({q[0]}, {q[1]}, 0), way_desc_x("{n}"), true);\n'
+
+    # 手本は橋の前後に 3 マスの高架（橋脚つき）を持つ。橋の下の 7 マスには橋脚が無い（#1907）
+    ux, uy = (1, 0) if a[1] == b[1] else (0, 1)
+    p0, p1 = (a[0] + dx - ex, a[1] + dy - ey), (b[0] + dx + ex, b[1] + dy + ey)
+    q0, q1 = (a[0] + dx - 3 * ux, a[1] + dy - 3 * uy), (b[0] + dx + 3 * ux, b[1] + dy + 3 * uy)
+    piers = way(pier, q0, (a[0] + dx - ux, a[1] + dy - uy)) + way(pier, (b[0] + dx + ux, b[1] + dy + uy), q1)
+    under = c.get("under", False)
+    if under:   # 橋の下にも橋脚を敷き、真ん中の 1 マスには歩道（road）を重ねる
+        piers = way(pier, q0, q1) + way("ami_sidewalk_road", (bx, by), (bx, by))
+    after = ""
     if not c.get("fresh"):
-        mcp(base + 'return "ok";')
-    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
+        mcp(way(wname, p0 if m else q0, p1 if m else q1) + ("" if m else piers) + 'return "ok";')
+    else:
+        # 前後の高架は、ツールが 7 マスを敷いた後に足す（先に敷くと、前後の 1 マスに way があると言って置かない）
+        after = way(wname, q0, (a[0] + dx, a[1] + dy)) + way(wname, (b[0] + dx, b[1] + dy), q1) + piers
+    code = strip(tool) + "\n" + DUMP_S + f"local r = work(player_x(0), coord3d({bx}, {by}, {c['bz']}), {c['keys']});\n{after}return (r == null ? \"ok\" : r) + \"\\n\" + ami_dump_s({bx - 5}, {by - 5}, 11, 11);"
     got = mcp(code)
     head, _, dump = got.partition("\n")
     diff = [f"  手本 {r}  /  ツール {g}" for r, g in zip(ref.strip().split("\n"), dump.strip().split("\n")) if r != g]
-    if m:   # 本線が手本より長いので区画は比べず、置けたことと飾りの数だけを見る
+    if m or under:   # 本線が手本より長い・橋の下に橋脚があるので区画は比べず、置けたことと飾りの数だけを見る
         diff = []
-    same = head == "ok" and not diff and ref.count("ami_stayed") >= 14 and dump.count("ami_stayed") == ref.count("ami_stayed")
+    ok = head == "ok"
+    if under:   # 撤去の知らせに橋の 7 マスが全部（歩道を重ねたマスも）載る
+        walk = mcp(f'local w = square_x({bx}, {by}).get_ground_tile().get_way(wt_road); return w == null ? "-" : w.get_desc().get_name();')
+        ok = walk == "ami_sidewalk_road" and "撤去する" in head and all(f"({a[0] + dx + i},{a[1] + dy})" in head for i in range(7))
+    same = ok and not diff and ref.count("ami_stayed") >= 14 and dump.count("ami_stayed") == ref.count("ami_stayed")
     print(f"[verify] {name}: {'同じ' if same else '違う'}（work の返り値: {head}。斜張橋の way {ref.count('ami_stayed')} 個）")
     if not same:
         STAYED_OK = False
