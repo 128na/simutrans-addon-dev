@@ -13,6 +13,9 @@ sys.path.insert(0, os.path.join(AMI, "blender"))
 import check_lib  # noqa: E402
 import landmark_names as L  # noqa: E402
 
+# 読み替えずに消した配布済みの名前（理由は checks/released_names.tsv）
+REMOVED = {"ami_temple_hall"}  # #1856
+
 
 def landmarks(folder):
     """一覧に出る名所の建物の name="""
@@ -64,7 +67,7 @@ class LandmarkNames(unittest.TestCase):
         names = landmarks("src")
         with open(os.path.join(HERE, "data", "released_landmarks.txt"), encoding="utf-8") as f:
             released = f.read().split()
-        self.assertEqual([n for n in released if L.new_name(n) not in names], [])
+        self.assertEqual([n for n in released if n not in REMOVED and L.new_name(n) not in names], [])
 
     def test_compat_tab(self):
         self.assertEqual(compat_pairs(L.compat_tab()), list(L.compat_pairs().items()))

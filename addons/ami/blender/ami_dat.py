@@ -898,16 +898,17 @@ def shrine_dat_text(name):
 
 
 def temple_dat_text(name):
-    """町の寺の本堂（#1716。ADR 0062）の dat。2x2 で、シートの列は向き × マス（向き 4 つ、マスは y・x の小さい順）、
+    """町の寺の本堂（#1716。ADR 0062）の dat。正面 3 × 奥行き 2（#1856）で、シートの列は向き × マス（向き 4 つ、マスは y・x の小さい順。奇数の向きは縦横が入れ替わる）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（temple.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。町の寺の本堂。足元は白砂（白砂の境内に置く）。シートは blender/render.py が描く（temple.py）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
-                after=["dims=2,2,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                after=["dims=3,2,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.TEMPLE_BUILDINGS[name]}"])
     for layout in range(4):
-        for y in (0, 1):
-            for x in (0, 1):
-                col = layout * 4 + y * 2 + x
+        width, height = (3, 2) if layout % 2 == 0 else (2, 3)
+        for y in range(height):
+            for x in range(width):
+                col = layout * 6 + y * width + x
                 for season in (0, 1):
                     out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{col},{DEPOT_OFFSET}")
                     out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{col},{DEPOT_OFFSET}")

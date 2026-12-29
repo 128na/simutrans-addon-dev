@@ -25,7 +25,11 @@ function way(n, a, b, p, q) {
   // 建物に当たると区間全体が敷けないのに成功が返るので、直線の全部のマスを読み返す
   for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) if (!tile(x, y).has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
 }
-function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
+function obj(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n)));
+  // 区間の端が建物のマスだと敷けないので、直線の全部のマスを読み返す
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++) if (tile(x, y).find_object(mo_wayobj) == null) { report += "塀や柱が敷けない " + n + " " + x + "," + y + "\n"; return; }
+}
 function house(n, x, y, rot = 0) {
   tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
   // 名前が違っても建てる道具は成功を返すので、建物の名前を読み返す
@@ -53,6 +57,7 @@ if (GALLERY) {   // 道を画面の外へ。行き止まりを作らない
   way(LO, -40, 12, -6, 12); way(LO, -40, 21, -6, 21); way(LO, 30, 21, 55, 21); way(LO, 9, -34, 9, -2); way(LO, 9, 21, 9, 45);
   way(PA, -40, 16, -6, 16); way(PA, -1, -34, -1, -2); way(PA, 9, 10, 14, 10); way(PA, 25, 10, 55, 10); way(PA, 14, 10, 14, 45); way(PA, 25, 10, 25, 45);
   obj("ami_road_pole_back", -40, 12, -7, 12); obj("ami_road_pole_back", -40, 21, -7, 21); obj("ami_road_pole_back", 31, 21, 55, 21);
+  obj("ami_road_pole_back", 8, 21, 25, 21);
 }
 
 // 神社
@@ -84,25 +89,35 @@ foreach (q in [[-5, 2], [-4, 2], [-3, 3], [-5, 4], [-3, 5], [-4, 7], [-3, 8], [-
 
 // 寺の境内
 if (GALLERY) {
-  way(ST, 13, 9, 17, 9); way(ST, 19, 9, 23, 9); way(ST, 18, 4, 18, 20);   // 門の升は道がまっすぐ通るようにする（塀の下の道は門の手前で止める。#1859）
-  local taken = [[17, 2], [18, 2], [17, 3], [18, 3], [14, 6], [16, 8], [22, 3], [21, 6], [15, 3], [21, 3], [23, 7], [15, 5], [15, 6], [20, 5], [21, 8], [22, 8], [14, 3], [20, 3], [21, 5], [14, 8]];
+  way(ST, 13, 9, 17, 9); way(ST, 19, 9, 23, 9); way(ST, 18, 5, 18, 20);   // 門の升は道がまっすぐ通るようにする（塀の下の道は門の手前で止める。#1859）
+  local taken = [[17, 3], [18, 3], [19, 3], [17, 4], [18, 4], [19, 4], [14, 6], [16, 8], [22, 3], [21, 6], [15, 3], [21, 3], [23, 7], [15, 5], [15, 6], [20, 5], [21, 8], [22, 8], [14, 3], [20, 3], [21, 5], [14, 8]];
   local GW = "ami_sidewalk_gravel_white";
   for (local y = 2; y <= 8; y++) {
     local from = null;
     for (local x = 13; x <= 24; x++) {
-      local open = x <= 23 && !(x == 18 && y >= 4);
+      local open = x <= 23 && !(x == 18 && y >= 5);
       foreach (t in taken) if (t[0] == x && t[1] == y) open = false;
       if (open && from == null) from = x;
       if (!open && from != null) { way(GW, from, y, x - 1, y); from = null; }
     }
   }
-  way(GW, 13, 2, 13, 8); way(GW, 23, 2, 23, 8);
+  // 列も引いて、白砂の面を全部つなぐ（行だけだと筋が出る）。西と東の列は角の塀のために歩道の行まで引き、歩道に戻す
+  for (local x = 14; x <= 22; x++) {
+    local from = null;
+    for (local y = 2; y <= 9; y++) {
+      local open = y <= 8 && !(x == 18 && y >= 5);
+      foreach (t in taken) if (t[0] == x && t[1] == y) open = false;
+      if (open && from == null) from = y;
+      if (!open && from != null) { if (y - 1 > from) way(GW, x, from, x, y - 1); from = null; }
+    }
+  }
+  way(GW, 13, 2, 13, 9); way(GW, 23, 2, 23, 9); way(ST, 13, 9, 14, 9); way(ST, 22, 9, 23, 9);
   local TJ = "ami_wall_sidewalk_tsuiji_";
-  obj(TJ + "back", 14, 2, 16, 2); obj(TJ + "back", 19, 2, 22, 2); obj(TJ + "back", 13, 3, 13, 8); obj(TJ + "front", 23, 3, 23, 8);
+  obj(TJ + "back", 13, 2, 23, 2); obj(TJ + "back", 13, 2, 13, 9); obj(TJ + "front", 23, 2, 23, 9);   // 角の升まで引くと 4 つの角が閉じる
   obj(TJ + "front", 13, 9, 17, 9); obj(TJ + "front", 19, 9, 23, 9);
   sign("ami_sign_gate_romon", 18, 9); sign("ami_sign_gate_romon", 18, 9);   // 2 回目で南の辺へ移る
   obj("ami_sidewalk_lantern_kasuga_back", 18, 5, 18, 6);
-  house("ami_temple_hall", 17, 2, 0);
+  house("ami_temple_main_hall", 17, 3, 0);
   house("ami_temple_belfry", 14, 6, 0);
   house("Pagoda01", 22, 3, 0);
   house("ami_temple_chozuya_wood", 16, 8, 1);
@@ -147,6 +162,8 @@ foreach (q in [[12, 11], [15, 11], [13, 12], [16, 13], [12, 14], [14, 15], [16, 
                [12, 23], [15, 23], [18, 23], [21, 23], [24, 23]])
   if (free(q[0], q[1])) house(homes[k++ % 6], q[0], q[1], k % 2);
 way(PA, 14, 10, 14, 21); way(PA, 25, 10, 25, 21);
+// 里道を引いた交差点は、格の高い生活道路を引き直して通す
+way(LO, -2, 12, 0, 12); way(LO, 9, 9, 9, 11); way(LO, 9, 15, 9, 17); way(LO, 13, 21, 15, 21); way(LO, 24, 21, 26, 21);
 
 // 社叢は空いた升を木立で埋める
 for (local y = 1; y <= 10; y++) for (local x = 1; x <= 8; x++)
