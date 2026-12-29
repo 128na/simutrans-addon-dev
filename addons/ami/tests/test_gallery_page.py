@@ -17,6 +17,13 @@ class GalleryPage(unittest.TestCase):
         with self.assertRaises(ValueError):
             gallery.used_from_log(json.dumps({"result": "check\n"}))
 
+    def test_crossing_and_unreadable(self):
+        log = json.dumps({"result": "ok;crossing|ami_rail_ballast+ami_road_narrow_dirt||2;"})
+        self.assertEqual(gallery.used_from_log(log)["ami"], ["ami_crossing_rail_ballast_road_narrow_dirt"])
+        for bad in ("crossing|rail_x+ami_road_local||1;", "unknown|type7||1;"):
+            with self.assertRaises(ValueError):
+                gallery.used_from_log(json.dumps({"result": "ok;" + bad}))
+
     def test_versions_are_one_card_and_missing_name_fails(self):
         table = {"ami_a": ("護岸（直線）", "building"), "ami_b": ("護岸（入り隅）", "building"), "ami_c": ("番屋（木）", "building"), "ami_d": ("護岸（橋）", "bridge")}
         self.assertEqual(gallery.groups(["ami_a", "ami_b", "ami_c", "ami_d"], table), [("番屋（木）", "ami_c"), ("護岸（橋）", "ami_d"), ("護岸 2 種", "ami_a")])

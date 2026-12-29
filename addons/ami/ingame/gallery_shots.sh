@@ -43,6 +43,8 @@ NUT=$W/slow.nut g RUN > /dev/null
 [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || { echo "[gallery] 夏にならない（month=$m）" >&2; exit 1; }
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
+# 撮れなくても game.sh は終了コード 0 なので、前の回の画像を消しておく（無ければ切り出しで失敗する）
+rm -f "$W"/*.png
 for v in $VIEWS; do
   IFS=: read n x y z <<< "$v"
   OUT=$W ZOOM=$z SPOTS="$n:$((OX + x)):$((OY + y))" g CAPTURE || exit 1

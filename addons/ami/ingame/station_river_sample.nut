@@ -26,7 +26,6 @@ function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function stop(n, x, y, rot = null) { tr(n + " " + x + "," + y, @() rot == null ? command_x.build_station(pl, g(x, y), building_desc_x(n)) : command_x.build_station(pl, g(x, y), building_desc_x(n), rot)); }
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
-function farm(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_factory).work(pub, g(x, y), "1" + rot + "100," + n)); }
 
 local Y0 = -32, Y1 = 40;   // 全景の画面の外まで道と川を続ける（途中で切れて見えないように。#1824）
 // 格子の点 (x, y0..y1) を高さ h（周りの土地から）にする
@@ -147,7 +146,7 @@ function fill(x0, x1, y0, y1) {
 function fields() {
   fill(-44, 14, -36, 3); fill(10, 14, 6, 40); fill(-44, 8, 18, 44); fill(-44, -21, 4, 17);
   fill(29, 52, -36, 3); fill(29, 52, 5, 44);
-  fill(-20, -4, 5, 6); fill(6, 8, 6, 7);   // 町と線路の間の残り
+  fill(-20, -4, 5, 6); fill(-3, 0, 5, 7); fill(6, 8, 6, 7);   // 町と線路の間の残り
 }
 // 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは pak128 の架線。
 // 架線つきの壁は橋の端から端まで引く（中間の架線のほうが速いので置き換わらず、両端の坂だけに付く）

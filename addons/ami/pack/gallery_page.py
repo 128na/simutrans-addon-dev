@@ -37,7 +37,11 @@ def used_from_log(text):
         if not rec:
             continue
         kind, name, shown, _ = rec.split("|")
-        if name.startswith("ami_"):
+        if kind == "unknown":
+            raise ValueError(f"名前の読めない物が画像に写っている: {name}")
+        if kind == "crossing":
+            used["ami"].add(crossing_name(*name.split("+")))
+        elif name.startswith("ami_"):
             used["ami"].add(name)
         elif kind == "tree":
             used["trees"].add(name)
@@ -46,6 +50,13 @@ def used_from_log(text):
         else:
             used["pak128"].add(shown.strip() or name)
     return {k: sorted(v) for k, v in used.items()}
+
+
+def crossing_name(rail, road):
+    """踏切の道 2 本の名前 → AMI の踏切の名前。速さが道と同じ踏切を本体が選ぶ（pak128 の踏切に同じ速さの組は無い）"""
+    if not (rail.startswith("ami_rail_") and road.startswith("ami_road_")):
+        raise ValueError(f"AMI の踏切の名前を組み立てられない: {rail} と {road}")
+    return f"ami_crossing_{rail[4:]}_{road[4:]}"
 
 
 def ami_names():
@@ -107,7 +118,7 @@ def build(out, gallery=GALLERY):
         body.append(section(slug, read["scene"], read["used"], table))
     page = (f'<!DOCTYPE html>\n<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
             f'<title>{TITLE}</title><link rel="icon" href="data:,"><style>{CSS}</style></head><body>\n<h1>{TITLE}</h1>\n'
-            '<p>AMI と pak128 の物だけで作った風景です。画像を押すと等倍で開きます。物の名前を押すと<a href="../">アドオン一覧</a>の行へ移ります。</p>\n'
+            '<p>AMI と pak128 の物だけで作った風景です。画像を押すと元の大きさで開きます。AMI の物の名前を押すと<a href="../">アドオン一覧</a>の行へ移ります。</p>\n'
             f'<nav><ul>{"".join(nav)}</ul></nav>\n{chr(10).join(body)}\n</body></html>\n')
     with open(os.path.join(out, "index.html"), "w", encoding="utf8", newline="\n") as f:
         f.write(page)
