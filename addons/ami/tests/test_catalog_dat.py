@@ -249,55 +249,18 @@ class SidewalkRoadTest(unittest.TestCase):
             self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
 
 
-class SidewalkToriiTest(unittest.TestCase):
-    """参道の鳥居（#1504）: 敷石は歩道の絵、鳥居は手前の絵。値・向き・坂・雪の列と offset（期待値はそのままの文字で書く）"""
+class SignGateTest(unittest.TestCase):
+    """楼門の標識（#1822）: 歩道用の 4 辺。どの向きも同じ 1 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
-        values = {"ami_sidewalk_torii_red": ("5000", "100"), "ami_sidewalk_torii_stone": ("8000", "60"),
-                  "ami_sidewalk_torii_wood": ("3000", "80")}
-        self.assertEqual(set(catalog.SIDEWALK_TORII), set(values))
-        for name, (cost, maintenance) in values.items():
+        self.assertEqual(set(catalog.SIGN_GATES), {f"ami_sign_gate_romon_{s}" for s in "nesw"})
+        self.assertEqual([n for n in dats if n.startswith(("ami_sidewalk_gate_", "ami_sidewalk_torii_"))], [])
+        for name in catalog.SIGN_GATES:
             d = dats[name]
-            self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "1", cost, maintenance), name)
-            self.assertEqual({k for k in ("icon", "cursor") if k in d}, set(), name)  # 道具の一覧に出さない（#1822）
-            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, walk, name)
-            want = {}
-            for season, ns, ew in ((0, 2, 3), (1, 4, 5)):
-                for column, ribis, slopes in ((ns, ("ns", "n", "s"), (3, 12)), (ew, ("ew", "e", "w"), (6, 9))):
-                    cell = f"{name}.0.{column},-64,"
-                    want.update({f"frontimage[{r}][{season}]": cell + "-32" for r in ribis})
-                    want.update({f"frontimageup[{s}][{season}]": cell + "-40" for s in slopes})
-                    want.update({f"frontimageup2[{s}][{season}]": cell + "-48" for s in slopes})
-            self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
-
-
-class SidewalkGateTest(unittest.TestCase):
-    """築地塀に合わせた門（#1717）: どのつながりでも同じ辺の絵、坂の高さ、歩道より速い topspeed（期待値はそのままの文字で書く）"""
-
-    def test_values_and_images(self):
-        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        walk = {k: v for k, v in dats["ami_sidewalk"].items() if k.startswith("image")}
-        # 坂 3・6・9・12（南・東・西・北が高い）の 1 段の y。2 段は、平らからの上がりが 2 倍
-        slopes = {"n": (-32, -40, -40, -48), "s": (-48, -40, -40, -32), "e": (-40, -48, -32, -40), "w": (-40, -32, -48, -40)}
-        grounds = {"": walk, "_white": {k: v for k, v in dats["ami_sidewalk_gravel_white"].items() if k.startswith("image")}}
-        self.assertEqual(set(catalog.SIDEWALK_GATES), {f"ami_sidewalk_gate_romon{g}_{s}" for g in grounds for s in slopes})
-        for g, side in ((g, s) for g in grounds for s in slopes):
-            ys = slopes[side]
-            name = f"ami_sidewalk_gate_romon{g}_{side}"
-            d = dats[name]
-            self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"]), ("water", "2", "20000", "200"), name)
-            self.assertGreater(int(d["topspeed"]), int(dats["ami_sidewalk"]["topspeed"]))
-            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")}, grounds[g], name)
-            want = {}
-            for season in (0, 1):
-                cell = f"{name}.0.{2 + season},-64,"
-                want.update({f"frontimage[{r}][{season}]": cell + "-32" for r in "- n s e w ns ew ne nw se sw nse new nsw sew nsew".split()})
-                for s, y in zip((3, 6, 9, 12), ys):
-                    want[f"frontimageup[{s}][{season}]"] = cell + str(y)
-                    want[f"frontimageup2[{s}][{season}]"] = cell + str(2 * y + 32)
-            self.assertEqual({k: v for k, v in d.items() if k.startswith("frontimage")}, want, name)
+            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"]), ("roadsign", "water", "200", "1"), name)
+            self.assertEqual({k: v for k, v in d.items() if k.startswith("image")},
+                             {f"image[{i}]": f"{name}.0.2,-64,-32" for i in range(4)}, name)
 
 
 class TunnelWallPackTest(unittest.TestCase):

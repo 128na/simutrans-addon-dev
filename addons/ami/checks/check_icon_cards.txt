@@ -393,14 +393,6 @@ ami_sidewalk_flowers_pink_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_pink_front road wall 緑 - - 前 緑前
 ami_sidewalk_flowers_yellow_back road wall 緑 - - 後 緑後
 ami_sidewalk_flowers_yellow_front road wall 緑 - - 前 緑前
-ami_sidewalk_gate_romon_e road sidewalk 門 - - 東 門東
-ami_sidewalk_gate_romon_n road sidewalk 門 - - 北 門北
-ami_sidewalk_gate_romon_s road sidewalk 門 - - 南 門南
-ami_sidewalk_gate_romon_w road sidewalk 門 - - 西 門西
-ami_sidewalk_gate_romon_white_e road sidewalk 門 - - 東 門東
-ami_sidewalk_gate_romon_white_n road sidewalk 門 - - 北 門北
-ami_sidewalk_gate_romon_white_s road sidewalk 門 - - 南 門南
-ami_sidewalk_gate_romon_white_w road sidewalk 門 - - 西 門西
 ami_sidewalk_gravel road sidewalk 歩 - - - 歩
 ami_sidewalk_gravel_white road sidewalk 歩 - - - 歩
 ami_sidewalk_hedge_back road wall 緑 - - 後 緑後
@@ -438,6 +430,10 @@ ami_sidewalk_weeds_sparse road sidewalk 草 - - 少 草少
 ami_sign_crosswalk road sign - - - - -
 ami_sign_crosswalk_one_way road sign - - - - -
 ami_sign_deck_lamp road sign 灯 - - - 灯
+ami_sign_gate_romon_e road sign 門 - - 東 門東
+ami_sign_gate_romon_n road sign 門 - - 北 門北
+ami_sign_gate_romon_s road sign 門 - - 南 門南
+ami_sign_gate_romon_w road sign 門 - - 西 門西
 ami_sign_min_50 road sign - - - - -
 ami_sign_one_way road sign - - - - -
 ami_sign_plaza_bench road sign - - - - -

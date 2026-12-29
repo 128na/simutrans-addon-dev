@@ -1,8 +1,6 @@
-"""参道の鳥居（#1504。catalog.SIDEWALK_TORII）のシートを描く: 朱塗りの明神系 red・石の明神 stone・素木の神明系 wood。
+"""鳥居の標識（#1595。catalog.SIGN_TORII）のシートを描く: 朱塗りの明神系 red・石の明神 stone・素木の神明系 wood。
 
-歩道の way（waytype=water）の版で、敷石は ami_sidewalk のシートを指し、鳥居は frontimage（手前の絵）に出す（dat は ami_dat.py の
-sidewalk_torii_dat_text）。way の版は道具の一覧に出さないのでアイコン・カーソルは無い（列 0・1 は空。#1822）。列 2〜5 が鳥居:
-南北の道、東西の道、南北の道の雪、東西の道の雪。坂の絵は平らな絵を上へずらして使う（dat のオフセット）。
+シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2〜7 が鳥居（並びは sign_sheet）。
 local の座標は plaza_items と同じ（x = 道を横切る向き、−y = 正面、z = 敷石の上面から）。特定の神社の写しにせず、扁額に字は入れない。
 """
 import math
@@ -238,17 +236,3 @@ def sign_sheet(name, kind, road):
     print(f"[sheet] {name}")
 
 
-def sheet(name, kind):
-    """シート name を描く"""
-    core.set_anchor(C.ROAD_CY)
-    eevee = bpy.context.scene.eevee
-    samples, eevee.taa_render_samples = eevee.taa_render_samples, P.SAMPLES
-    out = np.zeros((N, (FIRST_COLUMN + 4) * N, 4), np.uint8)
-    out[...] = (*core.TRANSPARENT, 255)
-    for c in range(4):
-        im = _render(f"{name}_{c}", _build(kind, c % 2, c >= 2))
-        im[im[..., 3] == 0] = (*core.TRANSPARENT, 255)
-        out[:, (FIRST_COLUMN + c) * N:(FIRST_COLUMN + c + 1) * N] = im
-    eevee.taa_render_samples = samples
-    C.save_rgba(R.sheet_path(name + ".png"), out)
-    print(f"[sheet] {name}")
