@@ -1,6 +1,9 @@
 {
  "ami": [
   "ami_crossing_rail_ballast_road_narrow_paved",
+  "ami_farm_field_leaf",
+  "ami_farm_field_soil",
+  "ami_farm_paddy",
   "ami_flora_shrubbery_azalea",
   "ami_flora_shrubbery_grass",
   "ami_nature_grove_bright",
@@ -65,9 +68,7 @@
   "JR東海 373系 (後部車)",
   "JR東海 373系電車",
   "小川 (航行不能)",
-  "小河川 (可航)",
-  "未舗装路",
-  "高速専用線 (スラブ・高規格仕様)"
+  "小河川 (可航)"
  ],
  "houses": [],
  "trees": [
