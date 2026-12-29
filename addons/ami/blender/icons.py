@@ -167,6 +167,8 @@ def picture_keys(d, kind, for_cursor):
         return [["image[ns][0]"]]
     if kind == "sign" and d["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 奥の柱と手前の絵を重ねて 1 つの鳥居にする
         return [["image[1]", "image[0]"]]
+    if kind == "sign" and d["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: どの向きも同じ 1 枚
+        return [["image[0]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_TRAFFIC_LIGHTS:  # 信号機（#824）: 柱 1 本の絵（番号 0。灯器の面が手前に見える）
         return [["image[0]"]]
     if kind == "sign" and d["name"] in catalog.ROADSIGN_MAST_LIGHTS:  # 4・6 車線向けの信号機（#1144）: アイコンは灯器の面が見える柱 1 本
@@ -217,7 +219,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIDEWALK_TORII or sheet in catalog.SIGN_TORII or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIDEWALK_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIGN_TORII or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIGN_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
@@ -576,12 +578,9 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
-    if info["name"] in catalog.SIDEWALK_TORII:  # 参道の鳥居（#1504）: 鳥居だけを 1/3 に縮めて見せる
-        return torii_picture(layers(d, [["frontimage[ns][0]"]]))
-    if info["name"] in catalog.SIDEWALK_GATES:  # 築地塀に合わせた門（#1717）: 門と脇の塀を 1/2 に縮めて見せる
-        white = info["name"] in catalog.SIDEWALK_GATE_WHITE  # 白砂の境内用は、下に白砂を敷いて見分ける（#1752。札の字は同じ）
-        return gate_picture(layers(d, [["frontimage[ns][0]"]]), layers(d, [["image[ns][0]"]]) if white else None)
-    if info["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）も同じ
+    if info["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: 門と脇の塀を 1/2 に縮めて見せる
+        return gate_picture(layers(d, keys))
+    if info["name"] in catalog.SIGN_TORII:  # 鳥居の標識（#1595）
         return torii_picture(layers(d, keys))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
@@ -676,23 +675,14 @@ def plaza_picture(c, kind):
 
 
 def torii_picture(c):
-    """参道の鳥居（#1504）のアイコン。影を除いた鳥居を 1/3 にして中央に置く（半分では幅が 32px に入らない）"""
+    """鳥居の標識（#1595）のアイコン。影を除いた鳥居を 1/3 にして中央に置く（半分では幅が 32px に入らない）"""
     solid = np.where((c[..., 3] > 0.9)[..., None], c, 0)
     return down(center_crop(solid, ICON * SCALE * 3), SCALE * 3)
 
 
-def gate_picture(c, ground=None):
-    """築地塀に合わせた門（#1717）のアイコン。影を除いた門を 1/2 にして中央に置く（脇の塀の端は切れる）。
-    ground は白砂の境内用の版（#1752）の足元の絵。門の位置は ground が無いときと同じにして、下に敷く"""
+def gate_picture(c):
+    """楼門の標識（#1822）のアイコン。影を除いた門を 1/2 にして中央に置く（脇の塀の端は切れる）"""
     solid = np.where((c[..., 3] > 0.9)[..., None], c, 0)
-    if ground is not None:
-        ys, xs = np.nonzero(solid[..., 3] > 0.05)
-        size = ICON * SCALE * 2
-        x0, y0 = size // 2 - (xs.min() + xs.max()) // 2, size // 2 - (ys.min() + ys.max()) // 2
-        out = np.zeros((size, size, 4), np.float32)
-        over(out, ground, x0, y0)
-        over(out, solid, x0, y0)
-        return down(out, SCALE * 2)
     return down(center_crop(solid, ICON * SCALE * 2), SCALE * 2)
 
 

@@ -1,8 +1,7 @@
-"""築地塀に合わせた寺の山門（#1717。catalog.SIDEWALK_GATES）のシートを描く: 二層の楼門 romon。
+"""楼門の標識（#1822。catalog.SIGN_GATES）のシートを描く: 二層の楼門と脇の塀。
 
-鳥居の歩道（torii.py）と同じ、敷石の歩道の way の版。敷石は ami_sidewalk のシートを指し、門と脇の塀を手前の絵（frontimage）に出す（dat は ami_dat.py の
-sidewalk_gate_dat_text）。立てる辺（n・e・s・w）ごとに別の way で、つながりの向きがどれでも同じ絵を出す。
-シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2 が門、列 3 がその雪。
+立てる辺（n・e・s・w）ごとに別の標識で、つながりの向きがどれでも同じ絵を出す。標識は季節の絵を持てないので、雪の絵は無い。
+シートは行 0 の列 0 がアイコン、列 1 がカーソル（icons.py が書く）、列 2 が門。
 local の座標: t = 塀に沿う向き、v = 門の中心から境内の外への距離、z = 敷石の上面から。外側の柱の列を塀の線（temple_dims.WALL_LINE）に置く。
 特定の寺の写しにせず、扁額に字は入れない。朱は使わない。
 """
@@ -28,9 +27,8 @@ DARK = (W.EAVE, W.EAVE)
 DECK = (W._flat("tg_deck", (0.215, 0.120, 0.064), emit=0.08), W._flat("tg_deck_shade", (0.215, 0.120, 0.064), emit=0.24))        # 上の階の縁。本堂の縁と同じ暗さのこげ茶
 GAP = (W._flat("tg_gap", (0.060, 0.034, 0.022), emit=0.06),) * 2                                                               # 連子窓の格子のすき間
 FACE, RIB, CAP = (W.TILE_FACE,) * 2, (W.TILE_RIB,) * 2, (W.TILE_CAP, W.TILE_END)
-SNOW = (T.SNOW, T.SNOW)
 STEP = 0.5                      # 瓦の筋の間隔
-FIRST_COLUMN = 2                # 門の絵の列（次の列が雪）
+FIRST_COLUMN = 2                # 門の絵の列
 SHADOW_A = (46, 26)             # 影の不透明度（中・縁の 1px）。鳥居と同じ (84, 44) では、敷石の上で黒い四角に見えた
 WING_SHADE = 0.25               # 門が北の辺の脇の塀に落とす影を残す割合
 POOL = (5.0, 2.3)               # 夜に門の下を照らす灯: いちばん明るい所の段と半径
@@ -110,8 +108,8 @@ class Gate:
 class Roof:
     """反りのある瓦屋根。half = 軒の端までの t、depth = 軒までの v、gable = 棟の端の t（入母屋は half より小さい。half と同じなら切妻）"""
 
-    def __init__(self, g, half, depth, eave, ridge, gable, lift, snow):
-        self.g, self.h, self.d, self.e, self.r, self.gb, self.lift, self.snow = g, half, depth, eave, ridge, gable, lift, snow
+    def __init__(self, g, half, depth, eave, ridge, gable, lift):
+        self.g, self.h, self.d, self.e, self.r, self.gb, self.lift = g, half, depth, eave, ridge, gable, lift
         self.hip = gable < half
 
     def f(self, a):
@@ -146,9 +144,7 @@ class Roof:
     def build(self, over=()):
         g, xs = self.g, [i / 6 for i in range(7)]
         th = 0.09
-        cover = (lambda m: SNOW) if self.snow else (lambda m: m)
-        up = 0.10 if self.snow else 0.0
-        put = lambda m, grid: g.slab(cover(m), [[(t, v, z + up) for t, v, z in r] for r in grid], th + up)
+        put = lambda m, grid: g.slab(m, grid, th)
 
         def tiles(m, k):
             """瓦の 1 列（k = 列の番号）の材質"""
@@ -186,8 +182,6 @@ class Roof:
         g.box(tuple(map(M.roof_cap, CAP)), -self.gb, self.gb, -0.10, 0.10, self.r - 0.10, self.r + 0.17)
         for s in (-1, 1):
             g.box(CAP, *sorted((s * (self.gb - 0.16), s * (self.gb + 0.05))), -0.13, 0.13, self.r - 0.14, self.r + 0.27)
-        if self.snow:
-            g.box(SNOW, -self.gb + 0.16, self.gb - 0.16, -0.12, 0.12, self.r + 0.15, self.r + 0.24, False)
         # 影のための大きな形
         g.slab(DARK, [[self.main(t, 1, x)[:2] + (self.f(1) - 0.02,) for x in (0, 1)] for t in (-self.gb, self.gb)], 0.05, True)
         g.slab(DARK, [[(t, v, self.e - 0.03) for v in (-self.d + 0.08, self.d - 0.08)] for t in (-self.h + 0.08, self.h - 0.08)], 0.05, True)
@@ -200,7 +194,7 @@ class Roof:
         self.g.slab((M.roof_cap(CAP[0]),), [[(t + k * d[0], v + k * d[1], z + 0.10) for t, v, z in pts] for k in (-1, 1)], 0.12)
 
 
-def romon(g, snow):
+def romon(g):
     """二層の楼門（三間一戸）"""
     inner, outer, d = INNER, OUTER, DEPTH
     for s in (-1, 1):
@@ -241,11 +235,10 @@ def romon(g, snow):
     for x in (-bt + 0.05, bt - 0.05):
         g.box(WOOD, x - 0.035, x + 0.035, -bv, bv, fl + 0.24, fl + 0.32, False)
         g.box(WOOD, x - 0.035, x + 0.035, -0.04, 0.04, fl, fl + 0.28, False)
-    Roof(g, 3.20, 1.45, 3.12, 4.02, 2.45, 0.14, snow).build()
+    Roof(g, 3.20, 1.45, 3.12, 4.02, 2.45, 0.14).build()
 
 
 INNER, OUTER, DEPTH = 1.62, 2.62, 0.78       # 脇の間の内と外の柱の t、柱の列の v
-KINDS = {"romon": romon}
 
 
 def _wings(sc, side):
@@ -256,16 +249,16 @@ def _wings(sc, side):
                 sc.add(mat, geo, shadow=side == "w")
 
 
-def _render(tag, make, side, snow):
+def _render(tag, side):
     whole = Gate(side, DEPTH)
-    make(whole, snow)
+    romon(whole)
     _wings(whole.sc, side)
     keep, P.SHADOW_A = P.SHADOW_A, SHADOW_A
     im = P._render(tag, whole.sc)
     P.SHADOW_A = keep
     if side == "n":                              # 門の影が塀の白い面に濃く落ちるので、塀だけの絵で薄める
         gate, wings = Gate(side, DEPTH), T.Scene()
-        make(gate, snow)
+        romon(gate)
         _wings(wings, side)
         gate, wings = P._render(tag + "_g", gate.sc), P._render(tag + "_w", wings)
         m = (gate[..., 3] < 255) & (wings[..., 3] == 255) & (im[..., 3] == 255)
@@ -282,14 +275,13 @@ def _render(tag, make, side, snow):
     return im
 
 
-def sheet(name, kind, side):
+def sheet(name, side):
     """シート name を描く"""
     core.set_anchor(C.ROAD_CY)
     eevee = bpy.context.scene.eevee
     keep, eevee.taa_render_samples = eevee.taa_render_samples, P.SAMPLES
-    out = np.zeros((N, (FIRST_COLUMN + 2) * N, 4), np.uint8)
-    for snow in (0, 1):
-        out[:, (FIRST_COLUMN + snow) * N:(FIRST_COLUMN + snow + 1) * N] = _render(f"{name}_{snow}", KINDS[kind], side, bool(snow))
+    out = np.zeros((N, (FIRST_COLUMN + 1) * N, 4), np.uint8)
+    out[:, FIRST_COLUMN * N:] = _render(name, side)
     eevee.taa_render_samples = keep
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
     C.save_rgba(R.sheet_path(name + ".png"), out)

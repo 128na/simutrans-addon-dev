@@ -13,8 +13,7 @@ SHEETS.update({_m: _m for _m in catalog.ROAD_WEARS})  # 傷んだ路面と路肩
 SHEETS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
-SHEETS.update({_s: _s for _s in catalog.SIDEWALK_TORII})  # 参道の鳥居（#1504）
-SHEETS.update({_s: _s for _s in catalog.SIDEWALK_GATES})  # 築地塀に合わせた門（#1717）
+SHEETS.update({_s: _s for _s in catalog.SIGN_GATES})  # 楼門の標識（#1822）
 SHEETS.update({_s: _s for _s in catalog.SIGN_TORII})  # 鳥居の標識（#1595）
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_WEEDS})  # 草の生えた歩道（#1517）
 SHEETS.update({_s: _s for _s in (*catalog.ONSEN_BRIDGES, *catalog.ONSEN_BRIDGE_ROADS)})  # 温泉街の橋（#1505。道路用は床の広い別の絵。#1564）

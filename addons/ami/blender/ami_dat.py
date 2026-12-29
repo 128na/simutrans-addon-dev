@@ -1464,65 +1464,11 @@ def stairs_bridge_dat_text(name):
     return _walk_bridge_dat_text(name, "高架の歩道へ上がる、階段の歩道橋", SIDEWALK_STAIRS_BRIDGE_VALUES, SIDEWALK_STAIRS_BRIDGE_MAX_LENGTH, 0)
 
 
-# 参道の鳥居（catalog.SIDEWALK_TORII。#1504）: 敷石の歩道の値で、費用と維持費（1 マスの cr は cost / 100）が材で違う
-SIDEWALK_TORII_VALUES = {"red": dict(SIDEWALK_VALUES, cost=5000, maintenance=100), "stone": dict(SIDEWALK_VALUES, cost=8000, maintenance=60),
-                         "wood": dict(SIDEWALK_VALUES, cost=3000, maintenance=80)}
-# 鳥居の絵の列（blender/torii.py の FIRST_COLUMN から、南北の道・東西の道・南北の道の雪・東西の道の雪）と、出すつながりの向き・坂。
-# まっすぐと行き止まりにだけ出し、曲がり・T 字・十字・斜めは敷石だけ
+# 鳥居と楼門の標識（catalog.SIGN_TORII・SIGN_GATES）の絵の列（列 0・1 はアイコンとカーソル）と値段（cr）
 TORII_COLUMN = 2
-TORII_DIRECTIONS = ((("ns", "n", "s"), (3, 12)), (("ew", "e", "w"), (6, 9)))  # (つながり, 坂)
-# 絵の y（pak128 の値。SCALE を掛けて書く）。坂の絵は平らな絵を 1 段ぶん（frontimageup2 は 2 段ぶん）上げて使う
-TORII_Y = {"frontimage": -32, "frontimageup": -40, "frontimageup2": -48}
-
-
-# 築地塀に合わせた門（catalog.SIDEWALK_GATES。#1717）: 敷石の歩道の値で、費用と維持費が種類で違う。
-# topspeed は歩道（1）より速い 2。本体は Ctrl を押さずに道を引くと速い道を残すので、後から境内や参道の舗装をつないでも門が残る（bauer/wegbauer.cc の build_track）
-SIDEWALK_GATE_VALUES = {"romon": dict(SIDEWALK_VALUES, cost=20000, maintenance=200, topspeed=2)}
-GATE_COLUMN = 2               # 絵の列（blender/temple_gate.py の FIRST_COLUMN。次の列が雪）
-# つながりの向きがどれでも、名前の辺に同じ絵を出す
-GATE_DIRECTIONS = ("-", "n", "s", "e", "w", "ns", "ew", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")
-GATE_SLOPES = {3: "s", 6: "e", 9: "w", 12: "n"}         # 坂の番号 → 高い辺
-GATE_OPPOSITE = {"n": "s", "s": "n", "e": "w", "w": "e"}
-
-
-def sidewalk_gate_slope_y(side, slope, levels):
-    """坂の絵の y（pak128 の値）。門の辺が高い側なら坂の高さ、低い側なら 0、坂に沿う辺はその半分だけ上げる"""
-    high = GATE_SLOPES[slope]
-    return -32 - levels * (16 if side == high else 0 if side == GATE_OPPOSITE[high] else 8)
-
-
-def sidewalk_gate_dat_text(name, kind, side):
-    """築地塀に合わせた門の歩道の way の dat。image[…] は ami_sidewalk のシート（白砂の境内用は ami_sidewalk_gravel_white）、frontimage[…] は門のシート name"""
-    v, scale = SIDEWALK_GATE_VALUES[kind], sheet_settings.SCALE
-    white = name in catalog.SIDEWALK_GATE_WHITE
-    ground = catalog.sidewalk("gravel_white") if white else catalog.SIDEWALK
-    paving = "白砂の玉砂利" if white else "敷石"
-    out = _head(f"# AMI: {name}（CC BY 4.0）。築地塀に合わせた門のある{paving}の歩道の way（{paving}の絵は {ground} のシート）。シートは blender/render.py が描く",
-                "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += _season_way_images(ground, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
-    for season in (0, 1):
-        cell = f"{name}.0.{GATE_COLUMN + season},{-64 * scale}"
-        out += [f"frontimage[{k}][{season}]={cell},{-32 * scale}" for k in GATE_DIRECTIONS]
-        out += [f"{key}[{s}][{season}]={cell},{sidewalk_gate_slope_y(side, s, levels) * scale}"
-                for s in GATE_SLOPES for key, levels in (("frontimageup", 1), ("frontimageup2", 2))]
-    return NL.join(out) + NL
-
-
-def sidewalk_torii_dat_text(name, material):
-    """参道の鳥居の歩道の way の dat。image[…] は ami_sidewalk のシート、frontimage[…] は鳥居のシート name"""
-    v = SIDEWALK_TORII_VALUES[material]
-    out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居のある敷石の歩道の way（敷石の絵は {catalog.SIDEWALK} のシート）。シートは blender/render.py が描く",
-                "way", name, v["intro_year"],
-                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
-    out += _season_way_images(catalog.SIDEWALK, SIDEWALK_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
-    for season in (0, 1):
-        for n, (ribis, slopes) in enumerate(TORII_DIRECTIONS):
-            cell = f"{name}.0.{TORII_COLUMN + n + 2 * season}"
-            at = {key: f"{cell},{-64 * sheet_settings.SCALE},{y * sheet_settings.SCALE}" for key, y in TORII_Y.items()}
-            out += [f"frontimage[{k}][{season}]={at['frontimage']}" for k in ribis]
-            out += [f"{key}[{s}][{season}]={at[key]}" for s in slopes for key in ("frontimageup", "frontimageup2")]
-    return NL.join(out) + NL
+TORII_SIGN_COSTS = {"red": 50, "stone": 80, "wood": 30}
+GATE_COLUMN = 2
+GATE_SIGN_COST = 200
 
 
 # 空港の way（air。ADR 0025・#689）: 値は pak256 の大型空港（objects/airport/draw_airport_large.py の WAYS）と同じ。
@@ -2194,11 +2140,21 @@ def sign_torii_dat_text(name, material, road):
     image[i] が奥の半分の南・西は向かいの手前の半分を重ね、image[i] が手前の半分の北・東は全体の絵（列 6・7）を上に重ねる"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。鳥居の標識（下の路面を選べる。{'道路' if road else '歩道'}用）。シートは blender/render.py が描く（torii.py。#1595）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=[f"waytype={'road' if road else 'water'}"],
-                after=[f"cost={SIDEWALK_TORII_VALUES[material]['cost'] // 100}", "offset_left=0",
+                after=[f"cost={TORII_SIGN_COSTS[material]}", "offset_left=0",
                        f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
     for i in range(4):
         out += [f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}",
                 f"frontimage[{i}]={name}.0.{TORII_COLUMN + SIGN_TORII_FRONT[i]},{ROADSIGN_OFFSET}"]
+    return NL.join(out) + NL
+
+
+def sign_gate_dat_text(name):
+    """楼門の標識（#1822。catalog.SIGN_GATES）。歩道用（waytype=water）。どの向きも同じ 1 枚を出し、no_foreground=1 で 2 枚重ねない（影が濃くなる）"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。楼門の標識（歩道に置き、下の路面を選べる）。シートは blender/render.py が描く（temple_gate.py。#1822）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=water"],
+                after=[f"cost={GATE_SIGN_COST}", "offset_left=0", "no_foreground=1",
+                       f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    out += [f"image[{i}]={name}.0.{GATE_COLUMN},{ROADSIGN_OFFSET}" for i in range(4)]
     return NL.join(out) + NL
 
 
@@ -2686,12 +2642,10 @@ def write_all():
         put(name + "_way", onsen_way_dat_text(name, base))
     put(catalog.SUSPENSION_BRIDGE, suspension_bridge_dat_text(catalog.SUSPENSION_BRIDGE))
     put(catalog.SIDEWALK_STAIRS_BRIDGE, stairs_bridge_dat_text(catalog.SIDEWALK_STAIRS_BRIDGE))
-    for name, material in catalog.SIDEWALK_TORII.items():
-        put(name, sidewalk_torii_dat_text(name, material))
-    for name, (kind, side) in catalog.SIDEWALK_GATES.items():
-        put(name, sidewalk_gate_dat_text(name, kind, side))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
+    for name in catalog.SIGN_GATES:
+        put(name, sign_gate_dat_text(name))
     for name, (material, road) in catalog.SIGN_TORII.items():
         put(name, sign_torii_dat_text(name, material, road))
 
