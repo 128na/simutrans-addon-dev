@@ -1,5 +1,5 @@
 // 高速道路のインターチェンジの場面（公開ページの景観の見本。#1849）。西の丘のトンネル、1 車線のランプの出入り口と料金所、
-// 町の手前の高架（下を幹線道路がくぐる）、川を渡る高速の橋と斜張橋の飾り、生活道路・一般道路の橋、田園の町。
+// 町の手前の高架（下を幹線道路がくぐる）、川を渡る高速の高架（橋脚の無い区間）と斜張橋の飾り、生活道路・一般道路の橋、田園の町。
 // 検証用の flat_1024_left_3.sve の原点 (200,200) に敷く。撮るのは ingame/gallery_shots.sh expwy-interchange。
 // 返り値の先頭が ok なら全部敷けた。違えば check で「名前=[本体のメッセージ]」が続く。
 // 2 回目に流すと敷かず、排気の煙が画面に無く、本線・高架・ランプ・幹線道路に車が写ることを確かめる（時間を止めた後に流す）。
@@ -92,6 +92,11 @@ function land() {
   }
   // 盛土の高架の側は垂直の壁にする（高架の way は、同じ高さの垂直の段の地面の way とつながる。docs/reference/way-addon.md）
   foreach (x in [-17, -4]) foreach (y in [0, 1]) tr("flat " + x + "," + y, @() command_x.set_slope(pl, g(x, y), 0));
+  // 川を渡る本線の岸は、垂直の壁にした高さ 0 の地面（高架をここからつなぐ）
+  foreach (x in [8, 17]) foreach (y in [0, 1]) {
+    tr("flat " + x + "," + y, @() command_x.set_slope(pl, g(x, y), 0));
+    for (local k = 0; k < 2; k++) tr("up " + x + "," + y, @() command_x.set_slope(pl, g(x, y), slope.all_up_slope));
+  }
 }
 // 斜張橋の飾り（ingame/stayed.nut と同じ敷き方。川の底で坂を作って敷き、平らに戻すと、橋の床の高さに飾りが残る）
 local BASE = [1, 0, 0, 2, 0, 0, 1], SLOPE = [0, 28, 24, 0, 56, 12, 0];
@@ -128,17 +133,13 @@ function expressway() {
     local ev = way_desc_x("ami_road_expressway_elev_" + (y == 0 ? "back" : "front"));
     tr("高架 " + y, @() command_x.build_way(pl, g(-17, y), g(-4, y), ev, true));
     foreach (p in [[-17, -18], [-4, -3]]) tr("高架のつなぎ " + p[0], @() command_x.build_way(pl, coord3d(OX + p[0], OY + y, 2), g(p[1], y), way_desc_x(X), true));
-    way(X, -3, y, 7, y); way(X, 18, y, 34, y);
-    local br = bridge_desc_x("ami_road_expressway_bridge");
-    {
-      local p = [8, 7, 17, 18];
-      tr("stub X", @() command_x.build_way(pl, g(p[1], y), coord3d(OX + p[0], OY + y, -2), way_desc_x(X), true));
-      tr("stub X", @() command_x.build_way(pl, g(p[3], y), coord3d(OX + p[2], OY + y, -2), way_desc_x(X), true));
-      tr("bridge X " + p[0], @() command_x.build_bridge_at(pl, coord3d(OX + p[0], OY + y, -2), br));
-    }
+    way(X, -3, y, 8, y); way(X, 17, y, 34, y);
+    // 川は橋でなく高架の道で渡る（橋の橋脚が出ないように。斜張橋の下に橋脚は要らない。#1907）。川底から敷くと 2 段上の岸の高さになる
+    tr("川の高架 " + y, @() command_x.build_way(pl, g(9, y), g(16, y), ev, true));
+    foreach (p in [[9, 8], [16, 17]]) tr("川の高架のつなぎ " + p[0], @() command_x.build_way(pl, coord3d(OX + p[0], OY + y, 0), g(p[1], y), way_desc_x(X), true));
   }
   foreach (x in [-42, 34]) way(X, x, 0, x, 1);
-  // 橋の手前の地上は基盤の版（壁の外を削った版）
+  // 川の手前の地上は基盤の版（壁の外を削った版）
   way("ami_road_expressway_base_back", 2, 0, 6, 0); way("ami_road_expressway_base_front", 2, 1, 6, 1);
   // 橋脚（道の上は空ける）
   for (local x = -17; x <= -4; x++) foreach (y in [0, 1]) if (x != -8) way("ami_pier_road", x, y, x, y);
