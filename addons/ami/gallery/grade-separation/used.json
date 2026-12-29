@@ -32,9 +32,11 @@
   "ami_road_trunk_elev_back",
   "ami_road_trunk_elev_front",
   "ami_road_trunk_tunnel",
-  "ami_sidewalk_asphalt",
+  "ami_sidewalk_flowers_yellow_back",
+  "ami_sidewalk_flowers_yellow_front",
   "ami_sidewalk_light_back",
   "ami_sidewalk_light_front",
+  "ami_sidewalk_tile",
   "ami_sidewalk_tree_ginkgo_back",
   "ami_sidewalk_tree_ginkgo_front",
   "ami_sign_speed_40",
@@ -59,17 +61,14 @@
  "pak128": [
   "Colonel's NovaBus RTS-06 WFD",
   "Flxible ツイン FT2-40",
-  "PMNV セメントトラック",
-  "PMNV ミルクタンク車",
-  "PMNV ミルクトレーラー",
-  "PMNV 平ボディトラック (鉄鋼)",
-  "PMNV 旧型穀物輸送車",
+  "PMNV ターボトラック",
   "RENFE 447形 (中間車)",
   "RENFE 447形電車",
   "RENFE 447形電車 (後部)",
   "ぺガソ 6038 都市間バス",
-  "イカルス 280",
-  "イカルス 280 (連節後部ユニット)"
+  "クルーザー",
+  "クルーザー・ミニ",
+  "米国トランステック社 CST Urban City (2階建て)"
  ],
  "houses": [
   "COM_00_22",
@@ -95,13 +94,5 @@
   "COM_11_53",
   "COM_11_59"
  ],
- "trees": [
-  "tree040",
-  "tree041",
-  "tree042",
-  "tree061",
-  "tree062",
-  "tree063",
-  "tree090"
- ]
+ "trees": []
 }

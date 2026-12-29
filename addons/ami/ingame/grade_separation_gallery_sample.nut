@@ -24,7 +24,11 @@ function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
 // ---- 2 回目: 煙の粒が主役の範囲に無いことを見る
 if (tile(0, 1).has_ways()) {
   local smoke = 0;
-  for (local y = -16; y <= 16; y++) for (local x = -20; x <= 20; x++) foreach (o in tile(x, y).get_objects()) if (o.get_type() >= 3 && o.get_type() <= 5) smoke++;
+  // 画面に写る範囲の全部を、地面の上下の高さも数える（地面の升だけだと、高架や橋の車の煙を落とす）
+  for (local y = -36; y <= 36; y++) for (local x = -36; x <= 40; x++) for (local z = tile(x, y).z - 2; z <= tile(x, y).z + 2; z++) {
+    local t = square_x(OX + x, OY + y).get_tile_at_height(z);
+    if (t != null) foreach (o in t.get_objects()) if (o.get_type() >= 3 && o.get_type() <= 5) smoke++;
+  }
   // 高架の 3 本（x=6・7 は 1 組）・地上の幹線・地下道の道に車が、線路に列車が写っていること
   local seen = { e6 = 0, e16 = 0, e14 = 0, trunk = 0, under = 0, rail = 0 };
   foreach (c in world.get_convoy_list()) {
@@ -49,7 +53,7 @@ local RT = [];
 for (local i = 0; i < 100; i++) { local a = []; for (local k = 0; k < 100; k++) a.append(next()); RT.append(a); }
 function rnd(x, y) { return RT[y + 50][x + 50]; }
 
-local G = "ami_road_general", T = "ami_road_trunk", L = "ami_road_local", SW = "ami_sidewalk_asphalt";
+local G = "ami_road_general", T = "ami_road_trunk", L = "ami_road_local", SW = "ami_sidewalk_tile";
 local RAIL = "ami_rail_ballast";
 local WB = "ami_wall_road_back", WF = "ami_wall_road_front";   // 高架の壁
 local X0 = -42, X1 = 42, Y0 = -42, Y1 = 42;
@@ -177,18 +181,21 @@ function dressing() {
   foreach (y in [-16, -23]) obj(E, -13, y, 17, y);
   foreach (y in [8, 14, 21]) obj(E, -13, y, 17, y);
   foreach (y in [8, 14, 21]) obj(E, 26, y, 40, y);
-  // 幹線の歩道: 交差点の隣は柵、ほかは 4 マスおきの街灯と、その間の並木
-  local TR = "ami_sidewalk_tree_ginkgo_";
+  // 幹線の歩道: 信号のある大きい交差点の角は柵、細い道との角は花壇、ほかは街路樹を端から端まで敷き、3 マスおきに街灯を先に置く。
+  // back は北の辺・front は南の辺なので、道に接する辺は y=0（道の北側）が front、y=3 が back
   local side = @(x, y) tile(x, y).get_way(wt_water) != null;
-  local cross = @(x) x == -10 || x == -4 || x == 11 || x == 26;
+  local big = @(x) x == -10 || x == 26;
+  local small = @(x) x == -13 || x == -7 || x == -4 || x == 2 || x == 11 || x == 17 || x == 18;
+  local corner = @(x) big(x - 1) || big(x + 1) || small(x - 1) || small(x + 1);
   foreach (y in [0, 3]) {
-    local v = y == 0 ? "back" : "front";
+    local v = y == 0 ? "front" : "back";
     for (local x = -19; x <= 40; x++) {
       if (!side(x, y)) continue;
-      if (cross(x - 1) || cross(x + 1)) obj("ami_wall_sidewalk_" + v, x, y, x, y);
-      else if (x % 4 == 0) obj("ami_sidewalk_light_" + v, x, y, x, y);
-      else obj(TR + v, x, y, x, y);
+      if (big(x - 1) || big(x + 1)) obj("ami_wall_sidewalk_" + v, x, y, x, y);
+      else if (corner(x)) obj("ami_sidewalk_flowers_yellow_" + v, x, y, x, y);
+      else if ((x + 30) % 3 == 0) obj("ami_sidewalk_light_" + v, x, y, x, y);
     }
+    run_free(-19, 40, @(x) side(x, y) && !corner(x), @(a, b) obj("ami_sidewalk_tree_ginkgo_" + v, a, y, b, y));
   }
 }
 
@@ -206,7 +213,8 @@ function furniture() {
     sign(ST, x, 1); sign(ST, x, 2);
   }
   sign("ami_sign_speed_40", -4, -20); sign("ami_sign_speed_60", 30, 1);
-  tr("バス停", @() command_x.build_station(pl, g(-7, 2), building_desc_x("ami_stop_shelter_flat_bus")));
+  // 東行き（y=1）の外側は北の歩道。停留所は初めから歩道の側に建つ（向こうの側は建物に隠れる）
+  tr("バス停", @() command_x.build_station(pl, g(-6, 1), building_desc_x("ami_stop_shelter_flat_bus")));
 }
 
 // ---- 建物。向きは 0 = 南・1 = 東・2 = 北・3 = 西が正面
@@ -259,33 +267,13 @@ function town() {
     else put(pick(MID, x, y), x, y, rot);
   }
 }
-// 地下道の掘り下げの奥の法面（x=-11。画面に広く見える）は草の面にせず広葉樹を植える。
-// 手前の法面（x=-9）は画面にほぼ写らず、木を植えると道と口が隠れるので植えない
-local BROAD = ["tree040", "tree041", "tree042", "tree061", "tree062", "tree063", "tree090"];
-function tree_count(x, y) {   // 条件に合わない木が 1 本でもあれば -1
-  local count = 0;
-  foreach (o in tile(x, y).get_objects()) if (o.get_type() == mo_tree) {
-    if (BROAD.find(o.get_desc().get_name()) == null || o.get_age() < 64 || o.get_age() > 480) return -1;
-    count++;
-  }
-  return count;
-}
-function tree(x, y, want) {
-  local was = square_x(OX + x, OY + y).get_climate();
-  for (local i = 0; i < 2000; i++) {
-    local n = tree_count(x, y);
-    if (n >= want) break;
-    if (n < 0) { command_x(tool_remover).work(pub, g(x, y)); continue; }
-    command_x.change_climate_at(pub, g(x, y), cl_temperate);
-    command_x(tool_forest).work(pub, g(x - 1, y - 1), g(x, y), "");
-  }
-  command_x.change_climate_at(pub, g(x, y), was);
-  if (tree_count(x, y) >= 1) made++; else bad("木が植わらない " + x + "," + y);
-}
+// 地下道の掘り下げの奥の法面（x=-11。画面に広く見える）は草の面にせず木立を建てる。建てるとマスが地面の高さにならされ、
+// 道との間が擁壁になる。手前の法面（x=-9）は画面にほぼ写らないのでそのまま（pak128 の木は影が網目になるので使わない）
 function banks() {
+  local KIND = ["ami_nature_grove_deep", "ami_nature_grove_bright", "ami_nature_grove_open"];
   for (local y = -15; y <= -2; y++) {
     local t = tile(-11, y);
-    if (t.get_slope() != 0 && !t.has_ways() && t.find_object(mo_building) == null) tree(-11, y, 2 + rnd(-11, y) % 2);
+    if (t.get_slope() != 0 && !t.has_ways() && t.find_object(mo_building) == null) put(KIND[rnd(-11, y) % 3], -11, y, rnd(y, -11) % 4);
   }
 }
 // 丘は木立
@@ -318,14 +306,14 @@ function car(dp, names, stops) {
 function cars() {
   way(G, -10, 38, -8, 38);
   local E = depot(X1 + 2, 2), S = depot(-8, 38);
-  local T1 = ["Goods_Truck_2", "Goods_trailer_2"], T2 = ["Milk_Truck_0", "PMNV_Milk_Trailer_0"], T3 = ["Cement_Truck_0"], T4 = ["Steel_Truck_0"], T5 = ["PMNV_Grain_Truck_0"];
-  local B1 = ["Pegaso_6038_InterCity"], B2 = ["S_Kroytor_Ikarus-280"], B3 = ["NovaBus_RTS-06_WFD"], B4 = ["Flxible_Twin_FT2-40"];
+  // 排気の煙が出ない車だけを使う（pak128 の dat に smoke が無い車。煙の出る車は加速するたびに粒が残る）
+  local B1 = ["Pegaso_6038_InterCity"], B2 = ["PMNV_Cruiser"], B3 = ["NovaBus_RTS-06_WFD"], B4 = ["Flxible_Twin_FT2-40"], B5 = ["CST_Urban_City_DD"], T1 = ["Goods_Truck_4"], T2 = ["PMNV_Cruiser_Mini"];
   local A = [g(-18, 2), g(-18, 1), g(36, 1), g(36, 2)];   // 左側通行: 奥の列 y=1 は東行き、手前の列 y=2 は西行き
-  foreach (n in [T1, B1, T3, B2, T2, B3, T4, B4, T5, B1]) car(E, n, A);
+  foreach (n in [T1, B1, B3, B2, T2, B3, B5, B4, T1, B1]) car(E, n, A);
   local B = [g(-10, 30), g(-10, -30)];
-  foreach (n in [B3, T3, B2, T2, B4, T4, B1, T5, B3, T3, B2, T4]) car(S, n, B);
+  foreach (n in [B3, T1, B2, T2, B4, B5, B1, T1, B3, B2, T2, B4]) car(S, n, B);
   // 高架は床の端に車庫を置いて往復させる
-  local LINE = [[6, B1, T2, B4], [7, T4, B2, T3], [-16, B3, T5, B1], [14, T3, B4, T2]];
+  local LINE = [[6, B2, T1, B4], [7, B3, B5, T1], [-16, B3, B4, B2], [14, T1, B4, T2]];
   foreach (e in LINE) {
     local x = e[0], at = @(y) coord3d(OX + x, OY + y, top_z(x, y));
     tr("高架の車庫 " + x, @() command_x.build_depot(pl, at(Y1), building_desc_x("ami_road_depot")));
