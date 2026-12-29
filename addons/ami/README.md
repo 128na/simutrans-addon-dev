@@ -428,7 +428,7 @@ python -X utf8 pack/build.py                                                    
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
     - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
-    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py`・`checkmap_figures.py`・`checkmap_lay.nut` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
+    - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py`・`checkmap_figures.py`・`checkmap_lay.nut`・`crossing_select.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
     - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
     - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
     - 手元との比べ: 手元の `work/release/check/<版>/compare/` と artifact の同じフォルダを `diff -r` で比べる（段ごとの合否と敷けた物の数・物の名前ごとの数・`index.tsv`・`missing.tsv`。どちらも同じ順で出る）
@@ -814,6 +814,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - 車庫・停留所・付属の建物・名所の建物: 向きと置き方を全部。信号機は格子、標識は十字の 4 本の腕（向きを持つ物は 2 本の腕に 2 回置いて向きを変える）。送電線は離して置く
   - アイコンの無い物（前の版のために隠して残す物）は置かない
 - 敷けたかは升ごとに、図の命令を流した後にマスを読んで見る。**1 つも読めない物は `missing.tsv`（失敗）**、一部だけ読めない物は `shape`・`index.md` の「出ていない形」に理由つきで残す。
+  - 踏切は、どれが選ばれたかを script から読めないので、本体の選び方の写し（`checks/crossing_select.py`）で、置こうとした踏切が出るかを見る。違えば失敗。ただし運河の踏切の写し（`_canal_fast` の 7 物）は速さ 62 以上の水の way 用で、AMI と pak128 には無いので「出ていない形」に載せる。
 - 1 枚の地図に入らないとき（[#1573](https://github.com/128na/simutrans-addon-dev/issues/1573)）: 区画の順のまま、区画の境で 2 枚目以降の地図に分ける
   - 2 枚目以降も同じ土台に同じ座標の並びで敷く。組み合わせと風景の見本は 1 枚目だけ。`index.md`・`index.tsv`・`missing.tsv` は全部の地図をまとめた 1 つで、置けなかった物の数も合計
   - `checkmap.sh` と `checkmap_shot.sh` は、地図ごとにゲームを起動し直す。撮影は、撮る物がある地図だけを開く
