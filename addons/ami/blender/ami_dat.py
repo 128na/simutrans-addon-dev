@@ -564,9 +564,9 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
 # モノレールの電化の way-object（#116）: waytype=monorail_track・own_waytype=electrified_track。値は線路の架線つきの壁（CATENARY_VALUES）と同じ（#110 の一覧に無い）。
 # topspeed は電化した編成の速さを縛る（本体の max_wayobj_speed）ので、モノレール（150 km/h）より大きい
 MONORAIL_POWER_VALUES = dict(CATENARY_VALUES)
-# 懸垂式の柱（#1831）。給電＋柱の最高速度を 1 上げるのは、給電の way-object の上をドラッグして張り替えられるようにするため
-# （本体は、同じか遅い way-object は Ctrl を押さないと置き換えない。wayobj_t::extend_wayobj）
-MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, cost=1000, maintenance=0)
+# 懸垂式の柱（#1831）。本体の GUI は、同じか遅い way-object を Ctrl を押さないと置き換えない（wayobj_t::extend_wayobj）。
+# 給電（1100）のドラッグで非電化の柱が電化に変わるように柱は 1 下げ、給電の上を給電＋柱で張り替えられるように給電＋柱は 1 上げる
+MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] - 1, cost=1000, maintenance=0)
 MONORAIL_POWER_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] + 1)
 # リニアのガイド（ami_maglev_guide。#371）: waytype=maglev_track・own_waytype=electrified_track（iss の linear_guide と同じく電化を兼ねる）。
 # 値は架線と同じ費用・維持費（ユーザーの判断 75）。topspeed は電化した編成の速さを縛るので、way（1200 km/h）より大きくする

@@ -425,6 +425,10 @@ ami_monorail_suspended_front
 懸垂式モノレール（柱が手前）（AMI）
 ami_monorail_suspended_power
 モノレールの電化（懸垂式）（AMI）
+ami_monorail_suspended_pillar
+懸垂式モノレールの柱（坂用）（AMI）
+ami_monorail_suspended_power_pillar
+モノレールの電化と柱（懸垂式の坂用）（AMI）
 ami_narrow_ballast
 狭軌（60 km/h・バラスト）（AMI）
 ami_narrow_ballast_tunnel

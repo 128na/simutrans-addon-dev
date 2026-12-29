@@ -65,6 +65,14 @@
 - pak128 の懸垂式の駅 `Suspended_Monorail_Bahnhof_Modern` は、高架の跨座式の升の上にも建つ（屋根つきのホームに見える）。跨座式の駅は pak128 にも AMI にも無い（AMI の高架駅 `ami_guideway_station` は新交通用で、この場面では使っていない。跨座式の高架に建つかは確かめていない）。
 - pak128 のモノレールの車両（`PMNV*`・`yoshi_wup*`）は吊り下げの形で、跨座式の桁では屋根の吊り金具が浮く（2026-12-29）。`yoshi_wup02`・`196202`・`196502` は、絵に吊り金具が見当たらない（跨座式の桁での見え方は見ていない）。
 
+## 懸垂式の坂の柱（#1831）
+
+- 物: way-object の `ami_monorail_suspended_pillar`（`own_waytype=monorail_track`。電化しない）と `ami_monorail_suspended_power_pillar`（`own_waytype=electrified_track`。給電を兼ねる）。地上の線路は、奥の地面や建物が後から描かれて奥の柱と梁が消える（[way-addon.md](../../../../docs/reference/way-addon.md) の描画順）。way-object はその後に描かれるので、消える分を描き足せる
+- 絵: 描画せず、地上の way のシートから組み立てる（`blender/suspended_pillar.py`）。柱と梁は「中」と「前」のシートの差分。坂の絵は桁の上の面も含める（直線の平らな絵にも含める。丘の頂上の平らなマスで桁が切れるため）。南と東の隣のマスの桁に重なる分は抜く（way-object は隣の way より後に描かれる）。シートは夏の 8 行だけ（way-object は季節の絵を持てない）
+- 「前」の版の絵は作らない（柱は手前にあって消えない）
+- 最高速度: 柱は給電の 1 下（給電をドラッグすると置き換わって電化する）、電化と柱は 1 上（給電の上を張り替えられる）。本体は、同じか遅い way-object を Ctrl を押さないと置き換えない（`obj/wayobj.cc` の `extend_wayobj`、`simtool.cc` の way-object の道具。v64_3 で、敷いて張り重ねて確かめた）
+- 確認画像: `docs/1831_suspended_wayobj/prod_*.png`（左が前、右が後。2026-12-30、v64_3、pak128。`prod_256.png` は 256 の後だけ）
+
 ## モノレールの電化の作り（#116）
 
 電車のモノレール（Higashiyama_1A など）を走らせるための way-object。pak128 にモノレールを電化する物が無いので足した。透明にせず、電化したタイルが目で分かる軽い装飾にした。物の数と形は、2026-11-22 に進捗管理がユーザーの答え（「81 おすすめで」）を受けて案 1（方式ごとに 1 つ、計 2 つ）で決めた（[#116](https://github.com/128na/simutrans-addon-dev/issues/116)）。
