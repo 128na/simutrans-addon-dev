@@ -68,7 +68,7 @@
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
-    src/ami_temple_hall.png  町の寺の本堂（2×2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
+    src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
@@ -2060,7 +2060,7 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
-# 町の寺の本堂（#1716）: 2×2 の 1 枚（temple.py。列 = 向き × マス、行 = 夏・雪と、足元の光の夏・雪）
+# 町の寺の本堂（#1716）: 3×2 の 1 枚（temple.py。列 = 向き × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name in catalog.TEMPLE_BUILDINGS:
     SHEETS[_name] = (lambda n: lambda: temple.sheet(n))(_name)
 # 寺の鐘楼（#1719）: 1 枚（belfry.py。列 = 向き 4 つ、行 = 夏・雪。灯が無いので足元の光の行は無い）
