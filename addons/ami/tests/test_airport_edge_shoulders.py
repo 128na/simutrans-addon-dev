@@ -122,6 +122,16 @@ class PictureTest(unittest.TestCase):
                 want = 44 / 26.4 * (64 if dy < 0 else 128) / 2 ** 0.5
                 self.assertTrue(all(abs(w - want) <= 3 for w in widths), (widths, want))
 
+    def test_one_tile_end_pictures_are_not_empty(self):
+        ends = [n for n, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items() if kind != "diag"]
+        self.assertEqual(len(ends), 6)
+        for name in ends:
+            for key in "nesw":
+                for season in (0, 1):
+                    with self.subTest(name=name, key=key, season=season):
+                        cells = (cell(name, f"{part}image[{key}][{season}]") for part in ("", "front"))
+                        self.assertTrue(any(c is not None and (c != KEY).any() for c in cells))
+
     def test_taxiway_alone_has_no_shoulder_grey(self):
         a, on = compose([(k + x, y - k, TAXI, f"diagonal[{r}][0]") for k in range(-3, 4) for r, x, y in self.LINES[0][0]])
         grey = on & (a.max(2) >= 112) & (np.ptp(a.astype(int), 2) < 25)
