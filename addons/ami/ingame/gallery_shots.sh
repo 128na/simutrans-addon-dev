@@ -32,6 +32,10 @@ case "$THEME" in
     NUT=ingame/harbor_sample.nut; OX=200; OY=300; RECT="-34 -34 44 34"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
     VIEWS="overview:8:-1:4 quay:8:0:3 shrine:14:-10:3"
     CROPS="overview:0:33:2400:1346 quay:500:275:1400:850 shrine:500:275:1400:850" ;;
+  temple-town)
+    NUT=ingame/temple_town_sample.nut; OX=100; OY=300; RECT="-40 -34 55 45"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
+    VIEWS="overview:11:10:4 shrine:5:7:3 temple:18:9:3"
+    CROPS="overview:0:33:2400:1346 shrine:500:275:1400:850 temple:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
