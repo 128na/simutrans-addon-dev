@@ -149,15 +149,20 @@ function fields() {
   fill(29, 52, -36, 3); fill(29, 52, 5, 44);
   fill(-20, -4, 5, 6); fill(-3, 0, 5, 7); fill(6, 8, 6, 7);   // 町と線路の間の残り
 }
-// 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは片持ちの柱の架線。
+// 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは単線が片持ちの柱、2 本並ぶ駅が門型の架線。
 // 架線つきの壁は橋の端から端まで引く（中間の架線のほうが速いので置き換わらず、両端の坂だけに付く）
 function bridge() {
   tr("bridge", @() command_x.build_bridge_at(pl, g(17, 4), bridge_desc_x("ami_rail_ballast_truss_bridge")));
   local z = g(16, 4).z;
   tr("truss catenary", @() command_x.build_wayobj(pl, coord3d(OX + 18, OY + 4, z), coord3d(OX + 26, OY + 4, z), wayobj_desc_x("ami_wall_rail_truss_catenary")));
   obj("ami_wall_rail_single_catenary", 17, 4, 27, 4);
-  local C = "ami_wall_rail_pole_back_catenary";
-  obj(C, -14, 4, 16, 4); obj(C, 28, 4, 46, 4); obj(C, 0, 4, 0, 5); obj(C, 0, 5, 7, 5); obj(C, 7, 5, 7, 4);
+  local C = "ami_wall_rail_pole_back_catenary", WI = "ami_wall_rail_wire_catenary", G = "ami_wall_rail_gate_";
+  // 踏切と交換の線の渡りは線だけ（柱が道の上やホームの前に立たないように。速いので、先に張ると後から柱を引いても残る。#1866）
+  foreach (x in [9, 16, 28, 33]) obj(WI, x, 4, x, 4);
+  obj(WI, 0, 4, 0, 5); obj(WI, 7, 4, 7, 5);
+  // 2 本並ぶ駅は門型（奥と手前で 1 つの門）
+  obj(G + "back_catenary", 0, 4, 7, 4); obj(G + "front_catenary", 0, 5, 7, 5);
+  obj(C, -14, 4, 16, 4); obj(C, 28, 4, 46, 4);
 }
 // 駅舎は隣に駅が無いと建たないので、ホームの後
 function station() {
