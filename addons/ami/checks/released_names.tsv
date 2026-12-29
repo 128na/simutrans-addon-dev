@@ -761,3 +761,4 @@ way-object	ami_wall_sidewalk_stone_back	ami-v1.17	正式版				waytype=water;own
 way-object	ami_wall_sidewalk_stone_front	ami-v1.17	正式版				waytype=water;own_waytype=water;topspeed=1000
 way-object	ami_wall_sidewalk_tsuiji_back	ami-v1.20	プレリリース				waytype=water;own_waytype=water;topspeed=1000
 way-object	ami_wall_sidewalk_tsuiji_front	ami-v1.20	プレリリース				waytype=water;own_waytype=water;topspeed=1000
+way	ami_zz_broken	ami-v1.0	正式版				waytype=track;topspeed=1
