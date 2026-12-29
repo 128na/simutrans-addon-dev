@@ -1,5 +1,7 @@
 #!/bin/bash
 # 公開ページの景観の見本（#1824）を撮る。ゲームを起動して場面を敷き、夏まで進めて全景と寄りを撮り、使った物を集めて閉じる。
+# MONTH=<1〜12> で撮る月を替えられる（既定 6 = 夏。待つのは ingame/month_wait.py。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。
+# 画像の名前は月で変わらないので、公開の画像を夏のまま残すなら、撮った後に gallery/<テーマ>/ を戻す。
 # 駅名の札は出さない（show_names = 0）。画像と used.json は gallery/<テーマ>/ に書く（頁は pack/gallery_page.py が作る）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py の後）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash -o igncr ingame/gallery_shots.sh <テーマ>
@@ -10,6 +12,10 @@ GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
+source "$INGAME/nut_lib.sh"
+month_env_check || exit 1
+# MONTH は game.sh に渡さない（渡すと RUN のたびに早送りし、月が過ぎていれば翌年まで進む）
+SHOT_MONTH=${MONTH:-6}; unset MONTH
 AFTER=
 case "$THEME" in
   river-station)
@@ -102,22 +108,13 @@ fi
 NUT=$NUT g > "$W/lay.log" 2>&1 || { echo "[gallery] 起動に失敗: $W/lay.log" >&2; exit 1; }
 # game.sh は敷けなくても終了コード 0 なので、返り値で確かめる
 grep -q '"result":"ok' "$W/lay.log" || { echo "[gallery] 敷けなかった物がある: $W/lay.log" >&2; exit 1; }
-printf 'debug.set_game_speed(30); return 1;\n' > "$W/fast.nut"
 printf 'debug.set_game_speed(1); return 1;\n' > "$W/slow.nut"
 printf 'debug.set_game_speed(0); return 1;\n' > "$W/stop.nut"
-printf 'return world.get_time().month;\n' > "$W/month.nut"
-# 夏（6〜9 月。month は 0 始まり）まで進める。docs/reference/script-api.md の 15 章
-NUT=$W/fast.nut g RUN > /dev/null
-m=""
-for _ in $(seq 1 90); do
-  m=$(NUT=$W/month.nut g RUN | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
-  [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
-  sleep 2
-done
-# 夏まで進む間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
+wait_month() { python -X utf8 ingame/month_wait.py --port "$PORT" --month "$SHOT_MONTH" --timeout "${MONTH_TIMEOUT:-900}" "$@"; }
+# 撮る月まで早送りする（等速に戻して、季節の絵の描き直しも待つ。docs/reference/script-api.md の 15 章）
+wait_month || exit 1
+# 早送りの間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
 if [ -n "${AFTER:-}" ]; then NUT=$AFTER g RUN > "$W/after.log" 2>&1; grep -q '"result":"ok' "$W/after.log" || { echo "[gallery] 建て直しに失敗: $W/after.log" >&2; exit 1; }; fi
-NUT=$W/slow.nut g RUN > /dev/null
-[ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || { echo "[gallery] 夏にならない（month=$m）" >&2; exit 1; }
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
@@ -136,6 +133,8 @@ for v in $VIEWS; do
   IFS=: read n x y z <<< "$v"
   OUT=$W ZOOM=$z SPOTS="$n:$((OX + x)):$((OY + y))" g CAPTURE || exit 1
 done
+# 撮っている間に次の月へ進んでいたら失敗にする
+wait_month --check || exit 1
 read x0 y0 x1 y1 <<< "$RECT"
 # 使った物は画像に写る物だけ。切り出しごとに [中心, 倍率×100, 切り出し]（倍率の番号 3 は等倍、4 は 3/4 倍）
 views=""
