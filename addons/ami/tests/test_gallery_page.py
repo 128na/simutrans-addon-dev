@@ -26,6 +26,8 @@ class GalleryPage(unittest.TestCase):
         self.assertEqual(gallery.used_from_log(log)["ami"], ["ami_crossing_rail_ballast_road_narrow_dirt"])
         ditch = json.dumps({"result": "ok;crossing|ami_road_narrow_paved+ami_canal_ditch||1;"})
         self.assertEqual(gallery.used_from_log(ditch)["ami"], ["ami_crossing_road_narrow_paved_ditch"])
+        narrow = json.dumps({"result": "ok;crossing|ami_narrow_wood+ami_rail_ballast||1;"})
+        self.assertEqual(gallery.used_from_log(narrow)["ami"], ["ami_crossing_narrow_wood_rail_ballast"])
         # 景観の運河の跳ね橋は、運河の踏切の名前になる
         scenic = json.dumps({"result": "ok;crossing|ami_road_local+ami_canal_scenic||1;"})
         self.assertEqual(gallery.used_from_log(scenic)["ami"], ["ami_crossing_road_local_canal"])
