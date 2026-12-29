@@ -30,7 +30,7 @@ case "$THEME" in
     CROPS="overview:0:33:2400:1346 terminal:500:275:1400:850 stands:500:275:1400:850" ;;
   tram-town)
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"
-    VIEWS="overview:4:3:4 station:5:1:3 oldtown:-6:-8:3"
+    VIEWS="overview:4:3:4 station:4:1:3 oldtown:-6:-9:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 oldtown:500:275:1400:850" ;;
   harbor)
     NUT=ingame/harbor_sample.nut; OX=200; OY=300; RECT="-34 -34 44 34"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"

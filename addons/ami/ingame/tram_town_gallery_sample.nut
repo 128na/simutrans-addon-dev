@@ -4,8 +4,9 @@
 // 返り値の先頭が ok なら全部敷けた。違えば check で、敷けなかった所が「名前=[本体のメッセージ]」で続く。
 //
 // 座標（原点から。北 = y が小さい側 = 画面の右上）:
-//   電車通り y=0..1（一般道路 2 本に路面軌道を重ねた複線。電停は x=3..7）。歩道 y=-1・y=2。
-//   古い町並み: 石畳の軌道 x=-6 を北へ y=-16 まで（突き当たりと、y=-14 の東の枝の先が車庫）。両側に町家・土蔵。
+//   電車通り y=0..1（一般道路 2 本に路面軌道を重ねた複線。電停は x=3..7・x=21..23（北の側）と x=-12..-10（南の側））。歩道 y=-1・y=2。
+//   電車通りと 4 車線の通りは、歩道の外側に pak128 の商店とビルを並べる。町家は北の古い町並みにまとめる。
+//   古い町並み: 道の上の石畳の軌道 x=-6 を北へ y=-16 まで（突き当たりと、y=-14 の東の枝の先が車庫）。両側に町家が正面を向け、裏に里道 x=-9・x=-3。
 //   並木通り y=13..14（4 車線）と南北の 4 車線 x=12..13 が交わる（左折バイパスは南西と北東の角）。
 //   ラウンドアバウトは中心 (-14,7)。北の枝は電車通り、南の枝は並木通りへ。西の枝は画面の外へ。
 local OX = 200;
@@ -97,31 +98,43 @@ function tram() {
   way(TRAM, -34, 0, 34, 0); way(TRAM, -34, 1, 34, 1);
   // 画面の外で 2 本をつなぐ（電車が行き来できる）
   foreach (x in [-34, 34]) { way(G, x, 0, x, 1); way(TRAM, x, 0, x, 1); obj(WIRE, x, 0, x, 1); }
+  // 古い町並みは、道の上に石畳の軌道を敷く（車庫のマスは軌道だけ）
+  way(RD, -6, 0, -6, -15); way(RD, -6, -14, -5, -14);
   way(STONE, -6, 0, -6, -16);
-  way(STONE, -6, -14, -3, -14);
-  // 画面の外の車庫（電車 1。石畳の通りは単線で、止まっている電車の先へは出られない）
+  way(STONE, -6, -14, -4, -14);
+  // 画面の外の車庫。停まっている電車の先へは出られないので、電車ごとに車庫を分ける
   way(TRAM, -37, 0, -34, 0); obj(WIRE, -37, 0, -34, 0);
-  obj(WIRE, -34, 0, 34, 0); obj(WIRE, -34, 1, 34, 1); obj(WIRE, -6, 0, -6, -16); obj(WIRE, -6, -14, -3, -14);
-  foreach (p in [[-6, -16], [-3, -14], [-37, 0]]) tr("depot", @() command_x.build_depot(pl, c(p[0], p[1]), building_desc_x("ami_tram_depot")));
+  way(TRAM, 34, 1, 37, 1); obj(WIRE, 34, 1, 37, 1);
+  way(TRAM, -31, 1, -31, 4); obj(WIRE, -31, 1, -31, 4);
+  obj(WIRE, -34, 0, 34, 0); obj(WIRE, -34, 1, 34, 1); obj(WIRE, -6, 0, -6, -16); obj(WIRE, -6, -14, -4, -14);
+  foreach (p in [[-6, -16], [-4, -14], [-37, 0], [37, 1], [-31, 4]]) tr("depot", @() command_x.build_depot(pl, c(p[0], p[1]), building_desc_x("ami_tram_depot")));
 }
 function platforms() {
   for (local x = 3; x <= 7; x++) stop("ami_tram_platform", x, 0);
   for (local x = 3; x <= 7; x++) stop("ami_tram_platform", x, 1);
   for (local x = 3; x <= 7; x++) turn(x, 1);
+  for (local x = 21; x <= 23; x++) stop("ami_tram_platform", x, 0);
+  for (local x = -12; x <= -10; x++) { stop("ami_tram_platform", x, 1); }
+  for (local x = -12; x <= -10; x++) turn(x, 1);
   for (local y = -12; y <= -10; y++) stop("ami_tram_platform", -6, y);
 }
 function shelters() {
   stop("ami_stop_shelter_wood_bus", -11, 7); stop("ami_stop_shelter_flat_bus", -4, 7);
   stop("ami_stop_shelter_vault_taxi", 17, 1); stop("ami_stop_shelter_flat_taxi", 18, 1); turn(17, 1); turn(18, 1);
-  stop("ami_stop_shelter_vault_bus", 26, 0); stop("ami_stop_shelter_wood_taxi", 9, 0);
+  stop("ami_stop_shelter_vault_bus", 28, 0); stop("ami_stop_shelter_wood_taxi", 9, 0);
 }
 function walks() {
   // 電車通りの歩道（交差する道の所は空ける）
-  foreach (q in [[-34, -7], [-5, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
-  foreach (q in [[-34, -16], [-12, 11], [14, 34]]) way(SG, q[0], 2, q[1], 2);
+  foreach (q in [[-34, -10], [-8, -7], [-5, -4], [-2, 11], [14, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
+  foreach (q in [[-34, -32], [-30, -15], [-13, 11], [14, 34]]) way(SG, q[0], 2, q[1], 2);
   // 並木通りの歩道
   foreach (q in [[-34, -15], [-13, -1], [1, 11], [17, 34]]) way(SG, q[0], 12, q[1], 12);
   foreach (q in [[-34, 8], [14, 34]]) way(SG, q[0], 15, q[1], 15);
+  // 南北の 4 車線の歩道
+  way(SG, 11, 2, 11, 12); way(SG, 14, 2, 14, 10); way(SG, 11, 17, 11, 34); way(SG, 14, 15, 14, 34);
+  // 左折バイパスの外側: 表示の外の舗装がぎざぎざに残らないように、歩道を階段でつなぐ
+  foreach (p in [[[8, 15], [9, 15], [9, 16], [10, 16], [10, 17], [11, 17]], [[17, 12], [16, 12], [16, 11], [15, 11], [15, 10], [14, 10]]])
+    for (local i = 0; i + 1 < p.len(); i++) way(SG, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]);
 }
 function trees() {
   // 街灯を先に置いてから街路樹を通す
@@ -129,55 +142,65 @@ function trees() {
   foreach (q in [[-33, 7], [15, 33]]) for (local x = q[0] + 2; x <= q[1]; x += 4) obj(LT + "center", x, 15, x, 15);
   foreach (q in [[-34, -15], [-13, -1], [1, 11], [17, 34]]) obj(TR + "_back", q[0], 12, q[1], 12);
   obj(TR + "_front", -34, 15, 8, 15); obj(TR + "_hedge_front", 14, 15, 34, 15);
-  foreach (x in [-31, -27, -23, -10, -2, 2, 9, 15, 22, 28]) { obj(LT + "center", x, -1, x, -1); obj(LT + "center", x + 1, 2, x + 1, 2); }
+  foreach (x in [-31, -27, -23, -17, -2, 2, 9, 15, 22, 28]) { obj(LT + "center", x, -1, x, -1); obj(LT + "center", x + 1, 2, x + 1, 2); }
 }
 // ---- 町並み
 local TOWN = ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_machiya_low", "ami_town_dozo_namako", "ami_town_machiya_plaster",
               "ami_town_shop_teahouse", "ami_town_machiya_low", "ami_town_dozo_yakisugi", "ami_town_machiya_board", "ami_town_shop_souvenir"];
 local MID = ["COM_01_19", "COM_00_22", "COM_11_29", "COM_01_17", "COM_06_22", "COM_01_21", "COM_05_20", "COM_01_23", "COM_10_25", "COM_05_23", "COM_07_22"];
-local kt = 0, km = 0;
+local kt = 0;
 local GARDEN = ["ami_flora_shrubbery_azalea", "ami_flora_shrubbery_grass", "ami_nature_grove_bright", "ami_flora_flowerbed_mix_yellow", "ami_nature_grove_open", "ami_flora_flowerbed_block_pink"];
-// 古い町並み: 石畳の通りの両側に町家を向き合わせて建て、奥に土蔵と町家をもう 1 列
+// pak128 の商店とビル。隣り合うマスが同じ建物にならないように、場所で選ぶ
+function shop(x, y, L, rot = 0) { if (free(x, y)) house(L[((x * 3 + y * 7) % L.len() + L.len()) % L.len()], x, y, rot); }
+// 古い町並み: 道の上の石畳の軌道の両側に町家が正面を向け、裏の里道を挟んでもう 1 列
 function oldtown() {
-  // 里道は石畳の軌道を渡れる（歩道の舗装は軌道と重ねられず、手前で切れる）
   foreach (y in [-8, -18]) way(RD, -34, y, 18, y);
+  foreach (x in [-9, -3]) way(RD, x, 0, x, -18);
   for (local y = -17; y <= -2; y++) {
-    put(TOWN[(y + 40) % TOWN.len()], -7, y, 1); put(TOWN[(y + 43) % TOWN.len()], -5, y, 3);
-    put(TOWN[(y * 3 + 80) % TOWN.len()], -9, y, 3); put(TOWN[(y * 7 + 190) % TOWN.len()], -3, y, 1);
+    foreach (q in [[-7, 1], [-5, 3], [-10, 1], [-2, 3]]) put(TOWN[((y * 3 - q[0] * 7 + 200) % TOWN.len())], q[0], y, q[1]);
+    foreach (q in [[-8, 3], [-4, 1], [-11, 3], [-1, 1]]) put(TOWN[((y * 7 - q[0] * 3 + 200) % TOWN.len())], q[0], y, q[1]);
   }
-  // 町家の列の間は庭
-  for (local y = -17; y <= -2; y++) foreach (x in [-10, -8, -4, -2]) {
-    local k = (x * 5 + y * 11 + 900) % 9;
-    if (k < 6) put(GARDEN[k], x, y, (y + 100) % 4); else if (k == 6) put(TOWN[7], x, y, 1);
-  }
-  for (local y = -15; y <= -10; y++) for (local x = -16; x <= -11; x++) put("ami_nature_cedar_shrine", x, y, (x + y + 80) % 4);
-  put("ami_temple_hall", 0, -14, 0); put("ami_temple_belfry", 2, -13, 0); put("ami_temple_chozuya_wood", 0, -12, 0);
+  for (local y = -15; y <= -10; y++) for (local x = -16; x <= -12; x++) put("ami_nature_cedar_shrine", x, y, (x + y + 80) % 4);
+  put("ami_temple_hall", 2, -14, 0); put("ami_temple_belfry", 4, -13, 0); put("ami_temple_chozuya_wood", 2, -12, 0);
 }
-// 街区: 3 マスごとに 1 列を庭（花壇・植え込み・木立）にして、残りに町家と店を並べる
+// 街区の奥: 商店に駐車場と緑を混ぜる（地方の街の密度にする）
 function block(x0, y0, x1, y1) {
+  local P = ["car_a", "car_b", "car_c", "car_empty"];
   for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) {
     if (!free(x, y)) continue;
-    if ((y - y0) % 3 == 2) { local k = (x * 5 + y * 11 + 900) % 11; if (k < 6) house(GARDEN[k], x, y, (x + 100) % 4); continue; }
-    // 電停の手前（画面の下側）は高い建物を置かない（停まっている電車が隠れる）
-    if ((x * 5 + y * 3 + 600) % 6 == 0 && !(y <= 4 && y >= 3 && x >= 1 && x <= 10)) house(MID[km++ % MID.len()], x, y);
-    else if ((x * 7 + y * 13 + 900) % 17 == 0) house("ami_nature_grove_bright", x, y, (x + 100) % 4);
-    else house(TOWN[(x * 3 + y * 7 + 900 + kt++) % TOWN.len()], x, y, (y - y0) % 3 == 0 ? 0 : 2);
+    local k = ((x * 7 + y * 13 + x * y) % 20 + 20) % 20;
+    if (k < 10) shop(x, y, MID);
+    else if (k < 14) house("ami_plaza_parking_" + P[k - 10], x, y, (y % 2 == 0) ? 0 : 2);
+    else if (k < 17) house(k == 14 ? "ami_nature_grove_bright" : "ami_nature_grove_open", x, y, (x + 100) % 4);
+    else house(GARDEN[(x + y * 3 + 600) % 6], x, y, (x + y + 100) % 4);
   }
+}
+// 通りの正面の列: 歩道の外側のマスに、高いビルを混ぜて並べる
+function front(y, x0, x1, rot) { for (local x = x0; x <= x1; x++) if (x != 18) shop(x, y, MID, rot); }   // x=18 は北へ抜ける道
+function fronts() {
+  // 古い町並みの入り口（軌道の両脇）は町家の軒先にする
+  put(TOWN[0], -7, -2, 1); put(TOWN[1], -5, -2, 3);
+  front(-2, -34, 34, 0); front(-3, -34, -12, 0); front(-3, 5, 34, 0);
+  front(3, -34, 10, 2); front(3, 15, 34, 2);
+  front(11, -34, 10, 0); front(11, 15, 34, 0); front(16, -34, 8, 2); front(16, 15, 34, 2);
+  for (local y = 3; y <= 34; y++) { shop(10, y, MID, 1); shop(15, y, MID, 3); }
 }
 // 電停のそばのタクシー待機場と、並木通りの北の小さな公園
 function corners() {
   foreach (i, n in ["taxi_a", "taxi_b", "taxi_empty", "taxi_a"]) house("ami_plaza_parking_" + n, 1 + i, -3, 0);
   foreach (i, n in ["car_a", "car_b", "car_empty", "car_c"]) house("ami_plaza_parking_" + n, 1 + i, -4, 2);
   way(SB, -13, 10, -1, 10);   // 両端は道の脇まで
-  for (local y = 9; y <= 11; y++) for (local x = -12; x <= -2; x++) if (free(x, y)) house(GARDEN[(x * 3 + y * 5 + 600) % 6], x, y, (x + y + 100) % 4);
+  for (local y = 9; y <= 10; y++) for (local x = -12; x <= -2; x++) if (free(x, y)) house(GARDEN[(x * 3 + y * 5 + 600) % 6], x, y, (x + y + 100) % 4);
   foreach (x in [-10, -7, -4]) sign("ami_sign_plaza_bench", x, 10);
   sign("ami_sign_plaza_clock", -11, 10); sign("ami_sign_plaza_board", -3, 10);
 }
 function town() {
-  block(-34, -12, -16, -2); block(-13, -12, -11, -2); block(-1, -12, 17, -2); block(19, -12, 34, -2);
-  block(-34, 3, -16, 5); block(-34, 9, -16, 11); block(-12, 3, -2, 5); block(-12, 9, -2, 11);
-  block(1, 3, 10, 11); block(15, 3, 34, 11);
-  block(-34, 17, 10, 34); block(15, 17, 34, 34);
+  block(-34, -12, -17, -4); block(-16, -7, -12, -4); block(-1, -11, 17, -4); block(19, -12, 34, -4);
+  block(-34, 4, -16, 10); block(-12, 4, -2, 8); block(1, 3, 9, 10); block(16, 4, 34, 10);
+  block(-34, 17, 9, 34); block(16, 17, 34, 34);
+  // 区画の端に残った草地（色つき舗装の内側など）は植え込みで埋める
+  for (local y = 3; y <= 34; y++) for (local x = -34; x <= 34; x++)
+    if (free(x, y)) { house(GARDEN[((x + y * 3) % 6 + 6) % 6], x, y, ((x + y) % 4 + 4) % 4); checks += "[植込] " + x + "," + y + "\n"; }
 }
 // 町の外: 北東は田畑、北西の端は木立
 function outskirts() {
@@ -213,14 +236,15 @@ function convoy(tag, dp, v, wt, stops) {
 function cars() {
   local v = veh(wt_tram, "T_221_Combino_A");
   if (v == null) { report += "T_221_Combino_A=[missing]\n"; return; }
-
-  // 荷を積み切るまで待つので、電停に止まったままになる（画像に電車が写る）
-  convoy("電車 1", c(-37, 0), v, wt_tram, [schedule_entry_x(c(5, 1), 100, 0), schedule_entry_x(c(30, 1), 0, 0)]);
-  convoy("電車 2", c(-3, -14), v, wt_tram, [schedule_entry_x(c(-6, -10), 100, 0), schedule_entry_x(c(30, 0), 0, 0)]);
+  // 荷を積み切るまで待つので、電停に止まったままになる（画像に電車が写る）。互いに通り道が重ならない向きから出す
+  convoy("電停の電車", c(37, 1), v, wt_tram, [schedule_entry_x(c(5, 1), 100, 0), schedule_entry_x(c(30, 1), 0, 0)]);
+  convoy("東の電車", c(-37, 0), v, wt_tram, [schedule_entry_x(c(22, 0), 100, 0), schedule_entry_x(c(30, 0), 0, 0)]);
+  convoy("西の電車", c(-31, 4), v, wt_tram, [schedule_entry_x(c(-11, 1), 100, 0), schedule_entry_x(c(2, 1), 0, 0)]);
+  convoy("石畳の電車", c(-4, -14), v, wt_tram, [schedule_entry_x(c(-6, -10), 100, 0), schedule_entry_x(c(30, 0), 0, 0)]);
 }
 local nc = 0; foreach (k in city_list_x()) nc++;
 if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
-foreach (q in [["streets", streets], ["marks", marks], ["junction", junction], ["tram", tram], ["platforms", platforms], ["shelters", shelters], ["corners", corners], ["walks", walks], ["trees", trees], ["oldtown", oldtown], ["town", town], ["outskirts", outskirts], ["cars", cars]]) {
+foreach (q in [["streets", streets], ["marks", marks], ["junction", junction], ["tram", tram], ["platforms", platforms], ["shelters", shelters], ["corners", corners], ["walks", walks], ["trees", trees], ["oldtown", oldtown], ["fronts", fronts], ["town", town], ["outskirts", outskirts], ["cars", cars]]) {
   try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; }
 }
 gui.close_all_windows();
