@@ -27,12 +27,14 @@ class Mask:
 
 
 def build_road(paths, *args, **kwargs):
-    built.append(len(paths))
+    built.append(tuple(paths))
     return [{"tall": True}]
 
 
 def render_layers(name, *args, **kwargs):
     paths_of[name] = built[-1]
+    if kwargs.get("separate"):
+        return name + ".png", None, None
     return name + "_full.png", None
 
 
@@ -46,17 +48,29 @@ for n in ("render_cell", "render_icon", "render_cursor", "make_sheet", "clear_mo
           "build_base", "near_frame", "_heal_deck_edge", "_heal_snow_edge", "save_rgba", "_paint_road_end_sides", "drop_strip_arm_walls"):
     fakes[n] = mock.MagicMock()
 fakes["_beyond_prisms"] = lambda *a, **k: []
+fakes["_road_diag_cuts"] = lambda *a, **k: (None, None)
+# 経路は端点の組にして、切り替わった絵と通常の T字の経路が同じかを比べられるようにする
+fakes["straight"] = lambda a, b, ext=None: (tuple(a), tuple(b))
 scope.update(fakes)
 
-R.ROAD_PROFILES["t"] = {"sheet": "t", "prefix": "t_", "groups": ("body",), "skin": {}, "expressway": True, "switches": True,
-                        "elevated": True, "bake_walls": True, "wall_sheet": "w", "write_walls": False, "label": "1", "style": "expressway"}
-R.road_sheet("t")
-
-switch = [f"t_{n}{k}" for n in ("nse", "new", "nsw", "sew") for k in (1, 2)]
-for name in switch + [s.replace("t_", "t_snow_") for s in switch]:
-    assert paths_of[name] == 2, (name, paths_of[name])
-assert loaded and all(p.endswith("_own.png") and "_full" not in p for p in loaded if p.endswith("_own.png")), loaded
-assert any(p.endswith("_own.png") for p in loaded), loaded
+base = {"prefix": "t_", "groups": ("body",), "skin": {}, "expressway": True, "switches": True, "elevated": True,
+        "write_walls": False, "label": "1", "style": "expressway", "wall_sheet": "w"}
+# 壁を焼き込む版（wall_sheet は baked_walls が外す）と、壁を way-object に分ける版（AMI）の両方
+for key, extra in (("baked", {"bake_walls": True}), ("split", {"walls": "both"})):
+    paths_of.clear()
+    loaded.clear()
+    R.ROAD_PROFILES[key] = dict(base, sheet=key, **extra)
+    R.road_sheet(key)
+    for n in ("nse", "new", "nsw", "sew"):
+        for snow in ("", "snow_"):
+            tee = paths_of["t_" + snow + n]
+            assert len(tee) == 2, (key, n, tee)
+            for k in (1, 2):
+                assert paths_of[f"t_{snow}{n}{k}"] == tee, (key, snow, n, k, paths_of[f"t_{snow}{n}{k}"], tee)
+    owns = [p for p in loaded if p.endswith("_own.png")]
+    assert all("_full" not in p for p in owns), owns
+    if key == "baked":
+        assert owns, loaded
 """
 
 
