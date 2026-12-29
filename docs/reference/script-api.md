@@ -191,3 +191,11 @@
 | 車庫の中の編成の車両 | タイルの物にならないので、`tile_x::get_objects` を回しても出ない。`world.get_convoy_list()` の編成の `get_vehicles()`（`vehicle_desc_x` の並び）で名前を読む。保存して開き直した後も出る | 本体の `simdepot.cc` の `append_vehicle`（タイルに置かない。OTRP-KUTAv6 の c0e87f65a）。`addons/ami/ingame/save_compare.sh` を v1.18 → v1.18.1 の pak で流し、ロープウェイの車両 2 両が前後で出た（2026-12-27、#1637） |
 | 送電線の電線（`powerline_x`） | `get_desc` が無く、`get_name` はどの種類も「Leitung」。種類は script から読めないので、升の位置で数える。開くときに pak に名前の無い送電線は、ログに「Unknown powerline <名前> replaced by <名前>」の警告が出て、代わりの送電線になる | `obj/leitung2.h` の `get_name`、`obj/leitung2.cc` の `leitung_t::rdwr`、`script/api/api_map_objects.cc`（OTRP-KUTAv6 の c0e87f65a、コードの読み。2026-12-27、#1637） |
 | 踏切（`mo_crossing`）と橋脚（`get_type()` が 20） | `get_desc` が無い。踏切の名前は、同じマスの 2 本の way の名前から組み立てる（`addons/ami/pack/gallery_page.py` の `crossing_name`。AMI の道どうし（水路の暗渠は `get_way(wt_water)`）のときだけ）。橋脚は橋の床の desc で数える | ゲームで確認（2026-12-29、#1824。`addon_check` の v64） |
+
+## 22. 建設の窓の名前の絞り込みと、メニューからの開き方
+
+| 物 | 挙動 | 根拠 |
+|---|---|---|
+| 絞り込みの欄に打った語 | Enter を押すか、ほかの窓へ移ったときに一覧に効く。内部の名前と訳した名前の部分一致で、大文字と小文字を区別しない。文字を打つ口はスクリプトに無い | `gui/components/gui_textinput.cc`（`call_listeners`）、`gui/curiosity_edit.cc`、`gui/infra_edit.cc` の `is_name_ok`、`script/api/api_gui.cc`（手元の OTRP、コードの読み。2026-12-29、#1830） |
+| 欄がある窓と版 | 名所の建物（`dialog_tool[21]`）は OTRP v63_3 から。way（37）・wayobj（38）・駅（39）・標識（40）は v64 から。本家の trunk の `curiosity_edit`・`way_builder_frame` には無い | タグ `v63_3`・`v64`〜`v64_3` のソース（teamhimeh/simutrans）と simutrans/simutrans の master（コードの読み。2026-12-29、#1830） |
+| pak128 の `menuconf.tab` で開ける窓 | 名所の建物は地図の編集ツール。way の窓は F7（`dialog_tool[37]=38,F7`。アイコンが無くツールバーに出ない）。wayobj・駅・標識の窓は割り当てが無い | pak128 の `menuconf.tab`（コードの読み。ツールバーにボタンが無いことはゲームの画面で確認、F7 はキーを送らないので未実機。2026-12-29、#1830） |
