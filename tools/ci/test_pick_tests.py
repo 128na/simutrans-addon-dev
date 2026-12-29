@@ -51,7 +51,8 @@ class SelectTest(unittest.TestCase):
         called = {f"addons/ami/{p}" for p in re.findall(r"\$AMI/([\w/]+\.py)", text)}
         called |= set(re.findall(r"\$ROOT/(tools/[\w/]+\.py)", text))
         skipped = {"addons/ami/blender/src_lock.py", "addons/ami/pack/build.py",  # ロックと pak 作り
-                   "tools/ci/run_tests.py", "tools/ci/check_pak_load.py"}
+                   "tools/ci/run_tests.py", "tools/ci/check_pak_load.py",
+                   "tools/ci/check_pak_refs.py"}  # 作った pak が要る
         listed = {c[0].format(ami="addons/ami") for _, c, _ in pick_tests.CHECKS.values()}
         self.assertEqual(sorted(called - listed - skipped), [])
         loops = re.findall(r"for c in ([\w ]+); do\n\s+try \"256:", text)
