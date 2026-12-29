@@ -32,31 +32,31 @@ function roads() {
 }
 // 家は道の北側に、母屋と土蔵と畑の組で寄せて建てる
 function homes() {
-  local H = ["ami_farmhouse_irimoya", "ami_farmhouse_tsushi"];
-  local D = ["ami_dozo_namako", "ami_dozo_yakisugi"];
-  local F = ["ami_field_leaf", "ami_field_negi", "ami_field_soil"];
+  local H = ["ami_farm_farmhouse_irimoya", "ami_farm_farmhouse_tsushi"];
+  local D = ["ami_town_dozo_namako", "ami_town_dozo_yakisugi"];
+  local F = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
   local i = 0;
   foreach (x in [-28, -23, -17, -13, -3, 1, 5, 9, 18, 24]) {
-    put(H[i % 2], x, -2, 0); put(D[(i / 2) % 2], x + 1, -3, 0); put("ami_machiya_low", x + 2, -1, 0);
+    put(H[i % 2], x, -2, 0); put(D[(i / 2) % 2], x + 1, -3, 0); put("ami_town_machiya_low", x + 2, -1, 0);
     put(F[i % 3], x + 1, -1, 0); put(F[(i + 1) % 3], x, -3, 0); put(F[(i + 1) % 3], x + 1, -2, 0);
-    put("ami_grove_bright", x - 1, -3, i % 4);
+    put("ami_nature_grove_bright", x - 1, -3, i % 4);
     i++;
   }
-  put("ami_shop_teahouse", -7, -1, 0);
+  put("ami_town_shop_teahouse", -7, -1, 0);
   // 里の奥の畑と茶畑
-  for (local y = -9; y <= -5; y++) for (local x = 4; x <= 14; x++) put("ami_tea_field", x, y);
+  for (local y = -9; y <= -5; y++) for (local x = 4; x <= 14; x++) put("ami_farm_tea_field", x, y);
   for (local y = -9; y <= -5; y++) for (local x = -4; x <= 2; x++) put(F[((x + 70) / 4 + (y + 70) / 2) % 3], x, y);
   // 田の中の道沿いの家
   foreach (q in [[-16, 15], [-12, 15], [3, 15]]) {
-    put("ami_farmhouse_irimoya", q[0], q[1], 0); put("ami_dozo_yakisugi", q[0] + 1, q[1], 0);
-    put("ami_field_leaf", q[0], q[1] - 1); put("ami_grove_bright", q[0] - 1, q[1] - 1, 1); put("ami_grove_bright", q[0] - 1, q[1], 2);
+    put("ami_farm_farmhouse_irimoya", q[0], q[1], 0); put("ami_town_dozo_yakisugi", q[0] + 1, q[1], 0);
+    put("ami_farm_field_leaf", q[0], q[1] - 1); put("ami_nature_grove_bright", q[0] - 1, q[1] - 1, 1); put("ami_nature_grove_bright", q[0] - 1, q[1], 2);
   }
   // 鎮守の森
-  for (local y = -12; y <= -7; y++) for (local x = -14; x <= -9; x++) put("ami_cedar_shrine", x, y, (x + y + 80) % 4);
+  for (local y = -12; y <= -7; y++) for (local x = -14; x <= -9; x++) put("ami_nature_cedar_shrine", x, y, (x + y + 80) % 4);
 }
 // 里の背の林（画面の上側）: 杉の植林と雑木。地面は上げない（坂には木立を置けず、草の帯が残る）
 function woods() {
-  local G = ["ami_grove_deep", "ami_cedar_plantation", "ami_cedar_plantation", "ami_grove_bright"];
+  local G = ["ami_nature_grove_deep", "ami_nature_cedar_plantation", "ami_nature_cedar_plantation", "ami_nature_grove_bright"];
   for (local y = -44; y <= 10; y++) for (local x = -44; x <= 10; x++) {
     if (x + y > -20) continue;
     put(G[((x + 90) / 3 * 2 + (y + 90) / 3) % 4], x, y, (x + y + 90) % 4);
@@ -67,17 +67,17 @@ function paddies() {
   for (local y = -20; y <= 44; y++) for (local x = -44; x <= 44; x++) {
     if (!free(x, y)) continue;
     local b = (x + 700) / 9 * 5 + (y + 700) / 4;
-    if (y < 0) put(b % 3 == 0 ? "ami_field_soil" : b % 3 == 1 ? "ami_grove_bright" : "ami_field_negi", x, y, b % 3 == 1 ? (x + y + 90) % 4 : 0);
-    else if (b % 11 == 3) put("ami_field_leaf", x, y);
+    if (y < 0) put(b % 3 == 0 ? "ami_farm_field_soil" : b % 3 == 1 ? "ami_nature_grove_bright" : "ami_farm_field_negi", x, y, b % 3 == 1 ? (x + y + 90) % 4 : 0);
+    else if (b % 11 == 3) put("ami_farm_field_leaf", x, y);
     else {
       local w = free(x - 1, y) || is_paddy(x - 1, y), e = free(x + 1, y) && ((x + 701) / 9 * 5 + (y + 700) / 4) % 11 != 3;   // 東が畑の区画なら端の版
-      put(w && e ? "ami_paddy" : "ami_paddy_end", x, y, w ? 2 : 0);
+      put(w && e ? "ami_farm_paddy" : "ami_farm_paddy_end", x, y, w ? 2 : 0);
     }
   }
 }
 function is_paddy(x, y) {
   local b = square_x(OX + x, OY + y).get_ground_tile().find_object(mo_building);
-  return b != null && b.get_desc().get_name().find("ami_paddy") == 0;
+  return b != null && b.get_desc().get_name().find("ami_farm_paddy") == 0;
 }
 foreach (q in [["city", city], ["roads", roads], ["homes", homes], ["woods", woods], ["paddies", paddies]]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
