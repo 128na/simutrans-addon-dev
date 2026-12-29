@@ -60,6 +60,10 @@ case "$THEME" in
     POWERLINES='"ami_power_275", "ami_power_66"'   # 敷いた送電線の名前（スクリプトから読めない）
     SCREEN=3200x1866; AGAIN=1; VIEWS="overview:17:1:3 ropeway:17:-3:3 gorge:15:2:3"
     CROPS="overview:0:44:3200:1720:2400:1290 ropeway:1000:625:1200:728 gorge:900:508:1400:850" ;;
+  yard)   # 2 回目の台本（AGAIN=1）で、列車が狙った位置に止まったかを確かめる
+    NUT=ingame/yard_gallery_sample.nut; OX=200; OY=200; RECT="-44 -44 46 44"
+    SCREEN=3200x1866; AGAIN=1; VIEWS="overview:-1:0:3 turntable:-5:-6:3 station:-4:2:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 turntable:900:508:1400:850 station:900:508:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
