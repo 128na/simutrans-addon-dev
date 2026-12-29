@@ -28,7 +28,6 @@ AIRPORT_FRONT_ROW = 1      # 空港の奥の路肩の端（outer の back）の�
 TAXIWAY_DIAGONALS = {"sw": (2, 0), "nw": (2, 1), "ne": (2, 2), "se": (2, 3)}
 TAXIWAY_DIAGONAL_FRONTS = {"sw": (1, 0), "nw": (1, 1), "ne": (1, 2)}
 TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
-TAXIWAY_SWITCH_FRONTS = {f"{_s}{_n}": (2 - _n, 10 + _i) for _n in (1, 2) for _i, _s in enumerate(("nse", "new", "nsw", "sew"))}
 TAXIWAY_COLUMNS = 14
 
 

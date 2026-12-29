@@ -53,7 +53,6 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     TAXIWAY_COLUMNS,
     TAXIWAY_DIAGONAL_FRONTS,
     TAXIWAY_DIAGONALS,
-    TAXIWAY_SWITCH_FRONTS,
     TAXIWAY_SWITCHES,
 )
 
@@ -940,23 +939,15 @@ def _own(cname, more=None):
 # 点線で出るので、路肩の升の側だけを路肩の色で塗る。
 # 升の面は直線と同じ塗り方（_pavement・_snow）で、隣の升の分は升 1 つ分ずらして重ねる
 EDGE_MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
-STEP = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 FIRST_LEG = {"e": "n", "w": "s", "n": "e", "s": "w"}     # T 字の無い向きの反対 → 本体の n1（weg.cc の select_switch_image）
 # 斜めの帯がはみ出す、つながらない 2 つの隣の升
 DIAGONAL_OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}
 HALF_BAND = 0.5 + TX_W
-MOUTH = (0.47, HALF_BAND + 0.04)   # 枝の口で塗る、斜めの中心線からの距離の範囲
 
 
 def _diagonal_signed(key, u, v):
     """斜めの中心線からの距離（升。符号つき）。u・v は数でも配列でもよい"""
     return {"ne": u - v - 0.5, "sw": v - u - 0.5, "nw": 0.5 - u - v, "se": u + v - 1.5}[key] / math.sqrt(2)
-
-
-def _line_distance(u, v, a, b):
-    """a, b を通る直線までの距離"""
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    return abs(dy * (u - a[0]) - dx * (v - a[1])) / math.hypot(dx, dy)
 
 
 def _segment_distance(u, v, a, b):
@@ -1036,7 +1027,7 @@ def _diagonal_cells(name, kind, key, snow):
 
 
 def _switch_cells(name, kind, key, snow):
-    """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)"""
+    """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。手前の絵は持たない。隣の升は塗らない（斜めでない T 字にも同じ絵が出る。#1825）"""
     ribi, num = key[:-1], int(key[-1])
     b = next(c for c in "nesw" if c not in ribi)
     b = {"n": "s", "s": "n", "e": "w", "w": "e"}[b]      # 本体の b（無い向きの反対）
@@ -1045,8 +1036,6 @@ def _switch_cells(name, kind, key, snow):
     leg, branch = (s1, n1) if num == 2 else (n1, s1)
     a, c, p, q = EDGE_MID[n1], EDGE_MID[s1], EDGE_MID[b], EDGE_MID[leg]
     corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
-    step = STEP[branch]
-    across_v = branch in "ew"   # 枝の道の横の向きが v
 
     def junction(u, v):
         if not (0 <= u < 1 and 0 <= v < 1):
@@ -1055,33 +1044,19 @@ def _switch_cells(name, kind, key, snow):
               or abs(math.hypot(u - corner[0], v - corner[1]) - 0.5) < LINE)
         return YELLOW if on else ASPHALT
 
-    def stripe(u, v, lo, hi):
-        return lo <= _line_distance(u, v, p, q) <= hi
-
-    def mouth(u, v):
-        if (math.floor(u), math.floor(v)) != step or not stripe(u, v, *MOUTH):
-            return None
-        return YELLOW if abs((v % 1 if across_v else u % 1) - 0.5) < LINE else ASPHALT
-
-    def mouth_piece():
-        return _piece(step, mouth, snow, wheel=lambda u, v: np.abs((v if across_v else u) % 1 - 0.5))
-
     mid = 0.5 * math.cos(math.pi / 4)
     lamps = [("window_lit2", a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
     lamps.append(("window_lit2", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2, 1))
     lamps.append(("window_lit2", abs(corner[0] - mid), abs(corner[1] - mid), 2, 1))
-    apron = kind == "taxiway_apron"   # エプロン版は斜めの路肩の帯が無いので、口を塗らない
     base = [_piece((0, 0), junction, snow, wheel=lambda u, v: np.minimum(_segment_distance(u, v, a, c), _segment_distance(u, v, p, q)))]
-    back = _compose(name, base + ([] if apron else [mouth_piece()]), lamps)
-    front = [mouth_piece()] if not apron and branch in "se" else []
-    return back, _compose(name + "_front", front)
+    return _compose(name, base, lamps), None
 
 
 def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
     """大型の誘導路の斜めと分岐のセルを cells に足す"""
     mark = "snow_" if snow else ""
     for table, fronts, make, prefix in ((TAXIWAY_DIAGONALS, TAXIWAY_DIAGONAL_FRONTS, _diagonal_cells, "diag_"),
-                                        (TAXIWAY_SWITCHES, TAXIWAY_SWITCH_FRONTS, _switch_cells, "switch_")):
+                                        (TAXIWAY_SWITCHES, {}, _switch_cells, "switch_")):
         for key, (row, col) in table.items():
             if ONLY and prefix + key not in ONLY:
                 continue

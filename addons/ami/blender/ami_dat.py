@@ -1501,13 +1501,11 @@ AIRPORT_KEYS = ("image",)
 
 
 def _taxiway_extra_images(sheet, kind):
-    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。エプロン版の分岐は手前の絵を持たない"""
+    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。分岐は手前の絵を持たない"""
     out = []
     for season in (0, 1):
         for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", sheet_rows.TAXIWAY_DIAGONAL_FRONTS),
-                                ("image", sheet_rows.TAXIWAY_SWITCHES), ("frontimage", sheet_rows.TAXIWAY_SWITCH_FRONTS)):
-            if key_name == "frontimage" and kind == "taxiway_apron":
-                continue
+                                ("image", sheet_rows.TAXIWAY_SWITCHES)):
             out += [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                     for key, (row, col) in table.items()]
     return out
