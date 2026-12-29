@@ -113,7 +113,7 @@ function finishing() {
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
   way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 滑走路から北東へ上がる斜めの誘導路
+  // 滑走路から北東へ上がる斜めの誘導路（草地用。エプロン用は草の上で灰色の歯が出る）
   local p = [10, 18];
   for (local i = 0; i < 8; i++) {
     local q = i % 2 == 0 ? [p[0] + 1, p[1]] : [p[0], p[1] - 1];
@@ -122,7 +122,9 @@ function finishing() {
   // 路肩（草の側だけ。取付と斜めの升はよける）
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
   foreach (s in [[-8, -4], [0, 8], [14, 17], [21, 22], [24, 42]]) way(SF, s[0], 15, s[1], 15);
-  foreach (s in [[-6, -4], [0, 8], [13, 17]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
+  // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
+  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13); way(SB, -8, 9, -8, 13); way(SF, -4, 9, -4, 13);
+  foreach (s in [[-6, -3], [-1, 9], [13, 18]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
   way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
   foreach (x in [-3, 18]) way(SB, x, 15, x, 16);
   foreach (x in [-1, 20]) way(SF, x, 15, x, 16);
@@ -130,7 +132,11 @@ function finishing() {
   way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
   tr("overrun", @() command_x.build_station(pl, g(21, 17), building_desc_x("ami_runway_overrun"), 8));
   tr("lights", @() command_x.build_station(pl, g(25, 18), building_desc_x("ami_runway_approach_lights"), 8));
-  foreach (q in [[4, 3], [8, 3], [14, 7], [18, 3], [24, 4], [0, 6], [14, 11]]) tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
+  foreach (q in [[2, 3], [8, 3], [14, 7], [18, 3], [20, 4], [0, 6], [13, 11]]) tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
+  // 過走帯と進入灯を建てる時だけ要った停留所と誘導路は撤去する（画像に行き止まりを残さない）
+  for (local i = 0; i < 2; i++) tr("remove stub stop", @() command_x(tool_remover).work(pl, g(23, 16)));
+  tr("remove stub", @() command_x(tool_remover).work(pl, g(23, 15)));
+  way(AX, 26, 14, 26, 12);   // 消防車庫の出入りの舗装
   tr("fire", @() command_x(tool_build_house).work(pub, g(26, 11), "10ami_civic_fire_station"));
 }
 // 沖止めの駐機場は建物から 2 升離れるので、間の地上の作業車を先に建てて、同じ駅につなぐ（後から建てると駅が分かれる）
