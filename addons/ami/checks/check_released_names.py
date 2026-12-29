@@ -153,7 +153,8 @@ def shape_problems(rows, current, compat, allowed):
                 notes.append(f"{label}: topspeed {x} → {y}")
             elif (obj, name, k, x, y) not in allowed:
                 out.append(f"{label}: 配った物の {k} が {x} → {y} に変わった（前の版の保存データで崩れる）。わざと変えたなら "
-                           f"{os.path.basename(ALLOWED)} に 1 行足す（タブ区切り: {obj} {name} {k} {x} {y} 理由と issue か ADR の番号）")
+                           f"{os.path.basename(ALLOWED)} に次の 1 行を足し、末尾に理由と issue か ADR の番号を書く:\n"
+                           + "\t".join((obj, name, k, x, y, "")))
     return out, notes
 
 

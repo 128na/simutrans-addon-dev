@@ -86,6 +86,11 @@ class Shape(unittest.TestCase):
     def test_building_waytype_change_fails(self):
         self.assertTrue(changes("building", {"waytype": "track"}, {"waytype": "road"})[0])
 
+    def test_every_way_kind_key_is_watched(self):
+        for obj, key in (("way-object", "own_waytype"), ("crossing", "waytype[0]"), ("crossing", "waytype[1]")):
+            with self.subTest(key=key):
+                self.assertEqual(len(changes(obj, {key: "track"}, {key: "road"})[0]), 1)
+
     def test_speed_is_only_told(self):
         found, notes = changes("way", {"waytype": "road", "topspeed": "60"}, {"waytype": "road", "topspeed": "80"})
         self.assertEqual((found, len(notes)), ([], 1))
@@ -94,6 +99,10 @@ class Shape(unittest.TestCase):
         allowed = [("way", "a", "waytype", "tram_track", "monorail_track"), ("way", "a", "system_type", "0", "1")]
         self.assertEqual(changes("way", self.V10, self.V12, allowed=allowed)[0], [])
         self.assertEqual(len(changes("way", self.V10, self.V12, allowed=allowed[:1])[0]), 1)
+        for other in (("bridge", "a"), ("way", "b")):
+            with self.subTest(other=other):
+                wrong = [other + r[2:] for r in allowed]
+                self.assertEqual(len(changes("way", self.V10, self.V12, allowed=wrong)[0]), 2, "ほかの物の許可は効かない")
 
     def test_renamed_object_is_compared_with_the_compat_target(self):
         rows = [row("old", shape="waytype=track")]
