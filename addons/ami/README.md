@@ -659,6 +659,11 @@ PORT=47300 OUT=work/sw119 SPOTS="F1:22:37 E1:25:48" bash ingame/game.sh CAPTURE
 PORT=47300 bash ingame/game.sh STOP
 ```
 
+- **季節の絵を撮るときは `MONTH=<1〜12>`（1 = 1 月）を付ける**（`game.sh` と `checkmap_shot.sh`。#1893）。`game.sh` は起動・`RUN` なら見本を敷いた後、`CAPTURE` なら撮る前に、その月まで早送りする（`ingame/month_wait.py`。過ぎた月なら翌年まで。`MONTH_TIMEOUT` 秒〔既定 900〕でならなければ失敗）。指定しなければ月は進めず、今までと同じ画面になる。1〜12 の外は起動の前に止まる。掛かる時間は 200 倍で 1 か月あたり 2〜3 秒（`flat_1024_left_3` の見本。2026-12-30、addon_check の OTRP v64_3。検証マップは 9 か月で 27 秒）。季節の区切りは 12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋
+  - 早送りの間も車両は走るので、車両の位置は変わる。止めて撮るときは、月を進めた後に止める（早送りは終わりに速さを 1 にするので、先に止めていても動き出す）
+  - 市がある地図では建物が建て替わる（[`script-api.md`](../../docs/reference/script-api.md) の「市の建物を置いた後に月を進める」）。撮る物が変わっていないかを画像で見る
+  - 過ぎた月を指定すると年が変わり、画面の下に年の知らせや新車の知らせが流れる
+  - 等速の 1 か月は約 9 分（524288 ticks）。長く開いたままにすると次の月へ進むので、撮るときの呼び出しにも `MONTH` を付ける
 - `ingame/game.sh` は、`work/game/<PORT>/` に検証用のフォルダの写しを作って起動する（`GAME_DIR` には書き込まない）。`RUN` で動いているゲームに見本を流し、`CAPTURE` で場所ごとに撮り、`STOP` で閉じて写しを消す。`OX` を渡すと、見本の行頭の `local OX = <数>;` を置き換える（`SNOW=1` は、`OX` を渡さなければ見本の `OX` に 512 を足す）
 - Git Bash の `rm -rf` は、ジャンクションの先の中身を消さない（coreutils 8.32 を仮のフォルダで確かめた。2026-12-24）
 - `OX` を渡す（`SNOW=1` も）見本には、行頭の `local OX = <数>;` のほかに `function gz(x)`（置き場の高さを返す関数。手本は `ingame/sidewalk_struct.nut`）が要る。温暖側へずらすだけでも、試しの見本でも同じで、無ければ敷く前に止まる（#928）。`OX` を使わない見本には要らない
@@ -858,7 +863,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 - 撮影（[#1346](https://github.com/128na/simutrans-addon-dev/issues/1346)）: 版の公開の前に撮る場所は、`index.tsv`（物の名前 → 升の原点）と見本の区画（`catalog.py` の `REUSE`）から引くので、座標を手で書かない。
   `GAME_DIR=<検証用のフォルダ> PORT=47200 VERSION=v1.12 bash ingame/checkmap_shot.sh station viaduct 'ami_crossing_*sidewalk*'`
   指定は物か見本の区画の名前の glob、区画の見出し（`踏切`・`駅` など。見出しは「pak の名前 種類」で、種類の一致を先に見る）、`no`（`36-05`、組の升は `01-G01`。番号は `index.tsv` で引く）。組の升は、中の物の名前を指定しても撮る。一覧は `python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --list`。見本の区画の名前（`turntable` など）を指定すると区画の枠（既定 100×90 マス）の全体を撮るので、枚数の上限（`MAX_SHOTS`。既定 150）を超えることがある（`turntable` は温暖と降雪の等倍で 180 枚、`SEASONS=summer` なら 90 枚。2026-12-26）。撮る前に `--list` で名前を見るか、`python -X utf8 ingame/checkmap_shot.py --index <出力先>/index.tsv --plan --out work/shots <指定>` で枚数を見る。環境変数 `PAKS`（既定 `dist/ami_*.pak`）で pak を差し替えると、同じ地図を前の版の pak で撮って前後を比べられる。物の名前の指定は、その物を敷いた升だけを撮る。転車台の床の色や高速道路の合流のように周りと組んで見る物は、見本の区画（`turntable`・`expwy_main`・`expwy_lane`）を指定して撮る。環境変数 `SEASONS`（既定 `summer snow`）・`TIMES`（`day night`。既定 `day`）・`ZOOMS`（`1 2`。既定 `1`）。出力は `work/checkmap_shot/<版>/`。
-  `summer` は「雪の無い側（温暖側）を撮る」という意味で、地図の季節は冬（1 月）。季節で絵が変わる物（植え込み・木立など）の春から秋の絵は、この撮影には写らないので、[季節を変えて](../../docs/reference/script-api.md)別に撮る。
+  `summer` は「雪の無い側（温暖側）を撮る」という意味で、地図の季節は冬（1 月）。季節で絵が変わる物（植え込み・木立など）の春から秋の絵は、`MONTH=4`（春）・`MONTH=7`（夏）・`MONTH=10`（秋）を付けて撮る（ファイル名の末尾に `_m04` の形の札が付く。撮っている間に月が変わったら失敗する。`--closed` では使えない）。
   閉じた踏切は、検証マップに列車が無いので、踏切の見本に列車を走らせて撮る: `GAME_DIR=… PORT=… VERSION=v1.12 bash ingame/checkmap_shot.sh --closed "local sidewalk" ["ballast concrete"]`（道路の種類と線路の種類で、撮りたい組だけを指定する。道路は local general trunk expressway sidewalk、線路は ballast concrete ladder slab wood。`TIMES`・`ZOOMS`・`SEASONS` は効かず、夜は `DAYNIGHT_LEVEL=4` を付ける）
 
 - 地図の AMI の物を名前ごとに数える: ゲームを `PORT` で開いた状態で `PORT=47200 bash ingame/count_lib.sh [<出力先>]`（1024 四方で約 5 分。踏切と送電線の電線は数に入らない）。

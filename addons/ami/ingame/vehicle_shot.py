@@ -254,7 +254,7 @@ def main():
     ap.add_argument("--jump", type=parse_tile, help="画面の中心にするタイル x,y（既定は撮るタイル）")
     ap.add_argument("--zoom", type=int, default=3, help="gui.set_zoom の番号（既定 3 = 等倍）")
     ap.add_argument("--near", type=int, default=2,
-                    help="何タイル以内に近づいたら遅くするか（既定 2。遅くすると約 1/16 になるので、遅い車両は 1、タイルを飛び越す速い車両は大きくする）")
+                    help="何タイル以内に近づいたら遅くするか（既定 2。遅くすると約 1/16 になるので、遅い車両は 1、タイルを飛び越す速い車両は大きくする。車両が多いときに大きくすると、遅い間が続いて --wait の時間切れになる）")
     ap.add_argument("--waytype", choices=WAYTYPES, help="この種類の車両だけを見る（路面電車は rail）")
     ap.add_argument("--wait", type=float, default=600, help="打ち切るまでの秒（既定 600）")
     ap.add_argument("--self-test", action="store_true", help="偽のゲームで、減速・撮影・打ち切りを確かめる")

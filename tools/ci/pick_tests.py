@@ -83,6 +83,7 @@ CHECKS = {
     "check_lib": ((), ["{ami}/blender/check_lib.py", "--self-test"], False),
     "catalog（ingame）": ((), ["{ami}/ingame/catalog.py", "--self-test"], False),
     "checkmap_shot": ((), ["{ami}/ingame/checkmap_shot.py", "--self-test"], False),
+    "month_wait": ((), ["{ami}/ingame/month_wait.py", "--self-test"], False),
     "shoot": ((), ["{ami}/ingame/shoot.py", "--self-test"], False),
     "vehicle_shot": ((), ["{ami}/ingame/vehicle_shot.py", "--self-test"], False),
     "screen_lines": ((), ["tools/blender/screen_lines.py", "--self-test"], False),

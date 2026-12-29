@@ -4,19 +4,26 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 VERSION=v1.12 bash ingame/checkmap_shot.sh station viaduct 'ami_crossing_*sidewalk*'
 #   GAME_DIR=… PORT=… VERSION=v1.12 TIMES="day night" ZOOMS="1 2" SEASONS="summer snow" bash ingame/checkmap_shot.sh 空港
 #   GAME_DIR=… PORT=… bash ingame/checkmap_shot.sh --closed "local sidewalk" ["ballast concrete"]   … 閉じた踏切（道路の種類、線路の種類）
+# 季節の絵は MONTH=<1〜12>（1 = 1 月）: 撮る前にその月まで早送りする（ingame/month_wait.py。MONTH_TIMEOUT 秒。既定 900）。
+# ファイル名の末尾に _m04 の形の札が付く。指定しなければ月は進めない（検証マップは 1 月）。SEASONS の summer は「雪の無い側」で、月ではない。
 # 検証マップが 2 枚以上に分かれる版は、撮る物がある地図ごとにゲームを起動し直す（#1573）。
 # MAPDIR（検証マップの出力先。既定 work/checkmap/$VERSION）・OUT（画像の出力先。既定 work/checkmap_shot/$VERSION）。
 # 指定の一覧は python -X utf8 ingame/checkmap_shot.py --index <MAPDIR>/index.tsv --list。GAME_DIR には書き込まない（ゲームは work/ の写しで起動して閉じる）。
 # 閉じた踏切は、検証マップでなく ingame/crossing_sample.sh の見本に列車を走らせて撮る（検証マップに列車は無い）。
 # 道路の種類は local general trunk expressway sidewalk、線路の種類は ballast concrete ladder slab wood。出力は OUT/closed/（流すたびに前の *_closed.png は消す）。
-# --closed は TIMES・ZOOMS・SEASONS を見ない（等倍・温暖と降雪の両方を撮る。夜は DAYNIGHT_LEVEL=4 を付ける）。
+# --closed は MONTH を付けると止まる。TIMES・ZOOMS・SEASONS を見ない（等倍・温暖と降雪の両方を撮る。夜は DAYNIGHT_LEVEL=4 を付ける）。
 # 撮る枚数が MAX_SHOTS（既定 150）を超える指定は、撮る前に止まる。
 PORT=${PORT:?PORT を指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 [ $# -gt 0 ] || { echo "[checkmap_shot] 撮る指定が要る（冒頭の使い方）"; exit 1; }
 
+source "$INGAME/nut_lib.sh"
+month_env_check || exit 1
+MONTH_ARGS=${MONTH:+--month $MONTH --month-timeout ${MONTH_TIMEOUT:-900}}
+
 if [ "$1" = --closed ]; then
+  [ -z "${MONTH:-}" ] || { echo "[checkmap_shot] --closed は MONTH を使えない"; exit 1; }
   roads=${2:?道路の種類を指定する（local general trunk expressway sidewalk）}
   tracks=${3:-ballast}
   for w in $roads; do case $w in local | general | trunk | expressway | sidewalk) ;; *) echo "[checkmap_shot] 知らない道路の種類: $w"; exit 1 ;; esac; done
@@ -49,7 +56,7 @@ NAME="ami_checkmap_${VERSION//./_}"
 PAKS=${PAKS:-$(ls dist/ami_*.pak)}
 [ -n "$PAKS" ] || { echo "[checkmap_shot] dist/ に pak が無い"; exit 1; }
 # 場所の指定が当たるかを、ゲームを起動する前に確かめる
-planned=$(python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --plan --out "$OUT" --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@") || exit 1
+planned=$(python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --plan --out "$OUT" --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" $MONTH_ARGS "$@") || exit 1
 n=$(echo "$planned" | sed -n 's/.*\[checkmap_shot\] \([0-9]*\) 枚.*/\1/p')
 [ "${n:-0}" -le "${MAX_SHOTS:-150}" ] || { echo "[checkmap_shot] $n 枚は多すぎる（指定を絞るか MAX_SHOTS を上げる）"; exit 1; }
 maps=$(echo "$planned" | tr -d '\r' | sed -n 's/.*\[checkmap_shot\] 地図 \([0-9 ]*\)$/\1/p')
@@ -74,7 +81,7 @@ for t in ${TIMES:-day}; do
     game_start $PAKS || exit 1
     sleep 3
     python -X utf8 ingame/checkmap_shot.py --index "$MAPDIR/index.tsv" --port "$PORT" --out "$OUT" $night --map "$k" \
-      --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" "$@" || code=1
+      --seasons "${SEASONS:-summer snow}" --zooms "${ZOOMS:-1}" $MONTH_ARGS "$@" || code=1
     game_stop || code=1
   done
 done
