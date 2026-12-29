@@ -74,7 +74,7 @@ case "$THEME" in
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 canal:500:275:1400:850 river:500:275:1400:850" ;;
   suburb-road)   # 2 回目の台本（AGAIN=1）で、交差点で信号を待つ車を数える
     NUT=ingame/suburb_road_gallery_sample.nut; OX=200; OY=200; RECT="-40 -38 40 38"
-    AGAIN=1; RETRY=20; VIEWS="overview:1:0:4 crossing:-1:1:3 shops:-14:8:3 houses:13:-11:3"
+    AGAIN=1; RETRY=40; VIEWS="overview:1:0:4 crossing:-1:1:3 shops:-14:8:3 houses:13:-11:3"
     CROPS="overview:0:33:2400:1290 crossing:500:275:1400:850 shops:500:275:1400:850 houses:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
@@ -113,7 +113,7 @@ NUT=$W/slow.nut g RUN > /dev/null
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
-# RETRY を持つテーマは、check が返る間、時間を 5 秒進めて止め直し、もう一度流す
+# RETRY を持つテーマは、check が返る間（待つ車が足りない・煙が写る、など）、時間を 5 秒進めて止め直し、もう一度流す
 if [ "${AGAIN:-}" = 1 ]; then
   for i in $(seq 0 "${RETRY:-0}"); do
     [ "$i" = 0 ] || { NUT=$W/slow.nut g RUN > /dev/null; sleep 5; NUT=$W/stop.nut g RUN > /dev/null; }

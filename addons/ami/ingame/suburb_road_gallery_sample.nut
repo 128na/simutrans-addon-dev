@@ -6,7 +6,7 @@
 // 座標（原点から。北 = y が小さい側 = 画面の右上、東 = x が大きい側 = 画面の右下）
 //   6 車線: 国道 y=0（東行き）・1（中央）・2（西行き）、x=-36..36。南北 x=0（北行き）・1・2（南行き）、y=-17..34
 //   黄色い中央線の 2 車線: x=-14（y=2..34）、x=18（y=-36..34）、y=-17（x=-36..36）、y=16（x=-36..-14）
-//   古い裏道: y=9（x=-36..-14）。住宅地の細い道: x=-10（y=-17..-8）、y=-8（x=-36..-3）、y=-9（x=6..36）、y=10（x=18..36）
+//   古い裏道: y=9（x=-36..-14）。住宅地の細い道: x=-10（y=-17..-8）、y=-8（x=-36..-10）、y=-9（x=8..36）、x=8（y=-13..-9）、y=-13（x=8..18）、y=10（x=18..36）
 //   主役は中心 (0..2, 0..2) の 6×6 車線の交差点と、西の腕をまたぐ x=-5 の歩道橋
 local OX = 200;
 local OY = 200;
@@ -32,7 +32,10 @@ if (has_signal(0, -1)) {
     local wait = (y == 0 && x >= -3 && x <= -1) || (y == 2 && x >= 3 && x <= 5) || (x == 2 && y >= -3 && y <= -1) || (x == 0 && y >= 3 && y <= 5);
     if (wait) { n++; all += " (" + x + "," + y + ")"; }
   }
-  return (n >= 3 ? "ok\n" : "check\n") + "[待つ車] " + n + all;
+  // 排気の煙（obj の型 3〜5）の粒は車に重なって壊れて見えるので、主役の画像の範囲に無いことも見る
+  local smoke = 0;
+  for (local y = -10; y <= 12; y++) for (local x = -10; x <= 12; x++) foreach (o in tile(x, y).get_objects()) if (o.get_type() >= 3 && o.get_type() <= 5) smoke++;
+  return (n >= 3 && smoke == 0 ? "ok\n" : "check\n") + "[待つ車] " + n + all + " [煙] " + smoke;
 }
 
 // ---- むら: 乱数の表と、5 マスごとの値をなめらかにつないだ濃淡（どちらも 0〜99）
@@ -117,7 +120,7 @@ function small() {
   ones([[-14, 17, J2TS], [-15, 16, J2TB]]);
 }
 // 古い裏道。店の近くは舗装の傷みだけ、奥ほど草が増える
-function old() { way("ami_mark_worn_light", -21, 9, -15, 9); way("ami_mark_worn_weeds_light", -27, 9, -22, 9); way("ami_mark_weeds", -36, 9, -28, 9); }
+function old() { way("ami_mark_worn_light", -17, 9, -15, 9); way("ami_mark_worn_weeds_light", -20, 9, -18, 9); way("ami_mark_weeds", -36, 9, -21, 9); }
 
 // ---- 歩道と歩道橋と、その上の物。歩道は道のマスをまたがせず、脇道の所で切る（またぐと踏切になる）
 local SW = "ami_sidewalk_asphalt";
@@ -154,7 +157,7 @@ function dressing() {
   foreach (q in [[-13, -4], [6, 33]]) obj(M, 1, q[0], 1, q[1]);
   // 電柱: 住宅地は道の上、黄色い線の道は歩道の上
   local E = "ami_road_pole_back";
-  obj(E, -36, -8, -10, -8); obj(E, 8, -9, 36, -9); obj(E, 8, -13, 17, -13); obj(E, 8, -13, 8, -9); obj(E, 19, 10, 36, 10);
+  obj(E, -36, -8, -10, -8); obj(E, 8, -9, 17, -9); obj(E, 19, -9, 36, -9); obj(E, 8, -13, 17, -13); obj(E, 8, -13, 8, -9); obj(E, 19, 10, 36, 10);
   obj("ami_sidewalk_pole_back", -15, 17, -15, 34);
   // 黄色い線の道 x=18 の歩道は並木（電線は脇道で切れて宙で終わるので立てない）
   foreach (q in [[-16, -14], [-12, -10], [-8, -2], [4, 34]]) obj(TR + "back", 17, q[0], 17, q[1]);
@@ -339,8 +342,9 @@ function expect(x, y, wt, n, dirs) {
   if (dirs != null && (w.get_dirs() & dirs) != dirs) bad("つながり " + n + " " + x + "," + y + "=[向き " + w.get_dirs() + " のはずは " + dirs + "]");
 }
 function verify() {
-  foreach (q in [[-14, 2, 15], [-14, 16, 15], [18, -17, 15], [-10, -8, 11], [-10, -17, 6], [18, -9, 15], [18, 10, 7], [-14, 9, 15]])
-    checks += "[dirs] (" + q[0] + "," + q[1] + ") " + (tile(q[0], q[1]).get_way(wt_road) == null ? -1 : tile(q[0], q[1]).get_way(wt_road).get_dirs()) + "\n";
+  foreach (q in [[-14, 2, G, 14], [-14, 16, G, 13], [-14, 9, G, 13], [18, -17, G, 15], [18, -9, G, 15], [18, -13, G, 13], [18, 10, G, 7],
+                 [-10, -17, G, 14], [-10, -8, N, 9], [8, -13, N, 6], [8, -9, N, 3], [0, -17, G, 14], [-5, 0, G, 10]])
+    expect(q[0], q[1], wt_road, q[2], q[3]);
   // 歩道橋の床は地面の 2 段上
   local deck = square_x(OX - 5, OY + 1).get_tile_at_height(2);
   if (deck == null || deck.find_object(mo_bridge) == null) bad("歩道橋の床が無い");
