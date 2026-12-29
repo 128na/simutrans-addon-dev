@@ -1495,8 +1495,20 @@ assert AIRPORT_NAME_VALUES["runway"]["topspeed"] > AIRPORT_NAME_VALUES["taxiway"
 assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_line"]["topspeed"] > AIRPORT_NAME_VALUES["apron"]["topspeed"] \
     > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
-# 空港のシートにあるセル（sheetlib の airport_sheet）。坂・斜め・分岐の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）
+# 空港の way の共通の絵のキー（sheetlib の airport_sheet）。坂の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）。
+# 斜めと分岐の絵は大型の誘導路だけが持つ（_taxiway_extra_images）
 AIRPORT_KEYS = ("image",)
+
+
+def _taxiway_extra_images(sheet, kind):
+    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。分岐は手前の絵を持たない"""
+    out = []
+    for season in (0, 1):
+        for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", sheet_rows.TAXIWAY_DIAGONAL_FRONTS),
+                                ("image", sheet_rows.TAXIWAY_SWITCHES)):
+            out += [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
+                    for key, (row, col) in table.items()]
+    return out
 
 
 def airport_dat_text(name, sheet):
@@ -1512,6 +1524,8 @@ def airport_dat_text(name, sheet):
         "way", name, v["intro_year"],
         after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
     out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
+    if kind in ("taxiway", "taxiway_apron"):
+        out += _taxiway_extra_images(sheet, kind)
     if catalog.AIRPORT_WAYS[name] == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
         out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{row + sheet_rows.AIRPORT_FRONT_ROW + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                                                  if idx in ("[n]", "[e]", "[s]", "[w]") else "-")

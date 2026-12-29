@@ -21,7 +21,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 - 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
 - 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046・#1057）は、`airport_large.py` に分けた（#1079。中身は変えずに移した）。
 
-斜めの絵・坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。
+坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。斜めと分岐の絵は大型の誘導路 2 版だけが持つ（#1825。下の「斜めと分岐」）。
 
 色の塗り方（#1216。「帯の舗装」）: Blender で描くのは板の輪郭（と影・立体）だけで、面の色は _pavement・_snow が升の面（FACE_N × FACE_N）で決め、
 _raster が画面の画素に写す。面の明るさは、1 升で一周するゆるい模様（_noise）と中心線からの距離だけで決めるので、升の境でつながる。
@@ -50,6 +50,10 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
     SIDEWALK_SNOW_ROWS,
+    TAXIWAY_COLUMNS,
+    TAXIWAY_DIAGONAL_FRONTS,
+    TAXIWAY_DIAGONALS,
+    TAXIWAY_SWITCHES,
 )
 
 from . import sheetlib as _s
@@ -927,6 +931,143 @@ def _own(cname, more=None):
     save_own_mask(os.path.join(_s.WORK, cname + "_own.png"), m)
 
 
+# ---------------------------------------------------------------- 斜めと分岐（大型の誘導路。#1825）
+# 斜め（diagonal）は、3 升の幅の帯（舗装の半分 0.5 升と路肩 TX_W）を中央の升が描く。升の外は、つながらない 2 つの隣の升へはみ出して描く
+# （先に描かれる升へは image、後に描かれる升へは frontdiagonal）。路肩の物は斜めの所には敷かない。
+# T 字の switch の絵は、まっすぐの線と、斜めの足の弦と、枝から斜めへの弧を自分の升にだけ描き、手前の絵は持たない。斜めでない T 字で
+# 枝が次の升で曲がる形にも同じ絵が出るので、隣の升は塗らない（枝の口には斜めの路肩の帯が残る）。
+# 升の面は直線と同じ塗り方（_pavement・_snow）で、斜めの帯の隣の升の分は升 1 つ分ずらして重ねる
+EDGE_MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
+FIRST_LEG = {"e": "n", "w": "s", "n": "e", "s": "w"}     # T 字の無い向きの反対 → 本体の n1（weg.cc の select_switch_image）
+# 斜めの帯がはみ出す、つながらない 2 つの隣の升
+DIAGONAL_OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}
+HALF_BAND = 0.5 + TX_W
+
+
+def _diagonal_signed(key, u, v):
+    """斜めの中心線からの距離（升。符号つき）。u・v は数でも配列でもよい"""
+    return {"ne": u - v - 0.5, "sw": v - u - 0.5, "nw": 0.5 - u - v, "se": u + v - 1.5}[key] / math.sqrt(2)
+
+
+def _segment_distance(u, v, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = np.clip(((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(u - a[0] - t * dx, v - a[1] - t * dy)
+
+
+def _piece(offset, colour, snow, wheel=None, paved=None):
+    """升 offset の分の絵（RGBA。セルの大きさ）。colour(u, v)・wheel(u, v)・paved(u, v) の u・v は、この物の升を原点にした座標"""
+    du, dv = offset
+    u, v = U + du, V + dv
+    mat = np.array([[colour(a + du, b + dv) or "" for a in _C] for b in _C])
+    if not (mat != "").any():
+        return None
+    face = Face(mat, wheel=None if wheel is None else wheel(u, v), paved=None if paved is None else paved(u, v))
+    rgb = _grained(_face_rgb(face, snow, ROAD_CY), face, snow, ROAD_CY, ROAD_CY)
+    a, b = _screen_uv(ROAD_CY)
+    # 持ち分の縁の画素は、中心が菱形のわずかに外へ出る。升の中へ寄せて色を聞く（聞かないと、升の境に 1px おきの穴が並び、下の絵が点線に出た）
+    a, b = np.clip(a, 0, 1 - 1e-6), np.clip(b, 0, 1 - 1e-6)
+    cover = np.vectorize(lambda x, y: bool(colour(x + du, y + dv)))(a, b) & (spread_rows(_ground_mask(None, None, ROAD_CY), up=AIRPORT_RISE) > 0)
+    ys, xs = np.nonzero(cover)
+    yy, xx = ys + CELL // 8 * (du + dv), xs + CELL // 4 * (du - dv)
+    keep = (yy >= 0) & (yy < CELL) & (xx >= 0) & (xx < CELL)
+    out = np.zeros((CELL, CELL, 4), np.uint8)
+    out[yy[keep], xx[keep], :3] = rgb[ys[keep], xs[keep]]
+    out[yy[keep], xx[keep], 3] = 255
+    return out
+
+
+def _compose(name, pieces, lamps=()):
+    """升ごとの絵を重ねてセルの絵にする。何も無ければ None"""
+    pieces = [p for p in pieces if p is not None]
+    if not pieces:
+        return None
+    out = pieces[0]
+    for p in pieces[1:]:
+        on = p[..., 3] > 0
+        out[on] = p[on]
+    path = os.path.join(_s.WORK, name + ".png")
+    for extra in ("_own.png", "_mask.png"):   # 前の描画の控えを拾わない
+        if os.path.exists(path[:-4] + extra):
+            os.remove(path[:-4] + extra)
+    save_rgba(path, out)
+    _add_lamps(path, lamps, out[..., 3], ROAD_CY)
+    return path
+
+
+def _diagonal_cells(name, kind, key, snow):
+    """斜めの絵（image のセル, 手前のセル）。手前の絵が無ければ None"""
+    apron = kind == "taxiway_apron"
+
+    def band(tile):
+        def colour(u, v):
+            if (math.floor(u), math.floor(v)) != tile:
+                return None
+            d = abs(_diagonal_signed(key, u, v))
+            if d < LINE:
+                return YELLOW
+            if d <= 0.5:
+                return ASPHALT
+            if apron:
+                return apron_colour(u, v) if tile == (0, 0) else None
+            return SHOULDER if d <= HALF_BAND else None
+        return colour
+
+    def piece(tile):
+        return _piece(tile, band(tile), snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)),
+                      paved=lambda u, v: np.maximum(np.abs(_diagonal_signed(key, u, v)) - 0.5, 0))
+
+    out = DIAGONAL_OUT[key]
+    a, b = (EDGE_MID[c] for c in key)
+    lamps = [("window_lit2", a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
+    back = _compose(name, [piece((0, 0))] + [piece(t) for t in out if sum(t) < 0], lamps)
+    front = _compose(name + "_front", [piece(t) for t in out if sum(t) > 0])
+    return back, front
+
+
+def _switch_cells(name, kind, key, snow):
+    """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。手前の絵は持たない。隣の升は塗らない（斜めでない T 字にも同じ絵が出る。#1825）"""
+    ribi, num = key[:-1], int(key[-1])
+    b = next(c for c in "nesw" if c not in ribi)
+    b = {"n": "s", "s": "n", "e": "w", "w": "e"}[b]      # 本体の b（無い向きの反対）
+    n1 = FIRST_LEG[b]
+    s1 = {"n": "s", "s": "n", "e": "w", "w": "e"}[n1]
+    leg, branch = (s1, n1) if num == 2 else (n1, s1)
+    a, c, p, q = EDGE_MID[n1], EDGE_MID[s1], EDGE_MID[b], EDGE_MID[leg]
+    corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
+
+    def junction(u, v):
+        if not (0 <= u < 1 and 0 <= v < 1):
+            return None
+        on = (_segment_distance(u, v, a, c) < LINE or _segment_distance(u, v, p, q) < LINE
+              or abs(math.hypot(u - corner[0], v - corner[1]) - 0.5) < LINE)
+        return YELLOW if on else ASPHALT
+
+    mid = 0.5 * math.cos(math.pi / 4)
+    lamps = [("window_lit2", a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
+    lamps.append(("window_lit2", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2, 1))
+    lamps.append(("window_lit2", abs(corner[0] - mid), abs(corner[1] - mid), 2, 1))
+    base = [_piece((0, 0), junction, snow, wheel=lambda u, v: np.minimum(_segment_distance(u, v, a, c), _segment_distance(u, v, p, q)))]
+    return _compose(name, base, lamps), None
+
+
+def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
+    """大型の誘導路の斜めと分岐のセルを cells に足す"""
+    mark = "snow_" if snow else ""
+    for table, fronts, make, prefix in ((TAXIWAY_DIAGONALS, TAXIWAY_DIAGONAL_FRONTS, _diagonal_cells, "diag_"),
+                                        (TAXIWAY_SWITCHES, {}, _switch_cells, "switch_")):
+        for key, (row, col) in table.items():
+            if ONLY and prefix + key not in ONLY:
+                continue
+            back, front = make(f"{sheet}_{mark}{prefix}{key}", kind, key, snow)
+            cells[(row + dr, col)] = back
+            if front is not None:
+                if key not in fronts:
+                    raise SystemExit(f"[airport] {sheet} {prefix}{key}: 手前の絵の置き場が無い")
+                r, c = fronts[key]
+                cells[(r + dr, c)] = front
+
+
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
     """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。奥の路肩の端は、行 AIRPORT_FRONT_ROW に手前の絵を持つ（_bend_fill）。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
     kind は "runway"（大型の滑走路）・"rw_shoulder"（滑走路の路肩。side は (axis, side) = ("ew", "back") など）・"taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
@@ -955,11 +1096,14 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                         cells[(row + AIRPORT_FRONT_ROW + dr, col)] = front = os.path.join(_s.WORK, cname + "_front.png")
                         save_rgba(front, fill)
                 _own(cname, more)
+            if kind in ("taxiway", "taxiway_apron") and not LAYOUT:
+                _taxiway_extra_cells(sheet, kind, is_snow, dr, cells)
         clear_models()
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
-        make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
+        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron") else 10
+        make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, columns, os.path.join(_s.SRC, sheet + ".png"))
 
 
 # ---------------------------------------------------------------------------------------------------------------
