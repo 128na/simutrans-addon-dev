@@ -33,10 +33,10 @@ case "$THEME" in
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"
     VIEWS="overview:4:3:4 station:4:1:3 oldtown:-6:-9:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 oldtown:500:275:1400:850" ;;
-  expwy-interchange)
-    NUT=ingame/expwy_interchange_gallery_sample.nut; OX=200; OY=200; RECT="-44 -36 40 36"
-    VIEWS="overview:-2:0:4 bridge:12:1:3 ramp:-15:0:3"
-    CROPS="overview:0:33:2400:1290 bridge:500:275:1400:850 ramp:500:275:1400:850" ;;
+  expwy-interchange)   # 2 回目の台本（AGAIN=1）で、煙が写らないのを確かめる
+    NUT=ingame/expwy_interchange_gallery_sample.nut; OX=200; OY=200; RECT="-46 -36 40 36"
+    SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:-8:0:3 bridge:12:1:3 ramp:-22:0:3 tunnel:-31:0:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 bridge:900:508:1400:850 ramp:900:508:1400:850 tunnel:900:508:1400:850" ;;
   harbor)
     NUT=ingame/harbor_sample.nut; OX=200; OY=300; RECT="-34 -34 44 34"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
     VIEWS="overview:8:-1:4 quay:8:0:3 shrine:14:-10:3"
