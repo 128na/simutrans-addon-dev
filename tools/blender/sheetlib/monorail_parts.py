@@ -846,10 +846,10 @@ def _detail_pier_fills(side, kind, mat, name, suspended=False, elevated=True):
                         top, h = (MONO_FOOT_H, PIER_FOOT + MONO_FOOT_H) if elevated else (SUSP_FOOT_H, SUSP_FOOT_H + 0.12)
                         geo.append(box(cc.x, cc.y, ground + top - h / 2, p + (g if on_edge else 2 * g), p + g, h, rot=math.atan2(o.y, o.x)))
                 else:
-                    shoes[(round(line.x, 3), round(line.y, 3))] = (line, o)
-            for line, o in shoes.values():
+                    shoes.setdefault((round(line.x, 3), round(line.y, 3)), (line, o, set()))[2].add(1 if t.dot(Vector((-o.y, o.x))) > 0 else -1)
+            for line, o, sides in shoes.values():
                 length, width, high = MONO_SHOE
-                for s in (1, -1):
+                for s in sorted(sides):
                     q = line + Vector((-o.y, o.x)) * (s * (MONO_BEAM_W / 2 + width / 2))
                     geo.append(box(q.x, q.y, z_beam + MONO_ARM_EMBED + high / 2, length, width, high, rot=math.atan2(o.y, o.x)))
             if not geo:
