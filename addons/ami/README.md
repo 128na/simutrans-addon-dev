@@ -743,7 +743,7 @@ python -X utf8 pack/lineup_page.py
     - 柵・塀・路肩・縁石が、角・坂・階段・建物の脇で切れていないこと。歩道の柵は両側に立つので、階段の上り口のマスは片側の版（`_back`・`_front`）にし、デッキの行き止まりを閉じる横の柵は出ないので、建物で受ける（`ami_wall_sidewalk_single` の端の絵を高架の歩道の上で撮って確かめた。2026-12-29、[`ingame/station_city_sample.nut`](ingame/station_city_sample.nut)）。階段の坂のマスにも柵を敷く。
     - 踏切の架線は線だけの版（`ami_wall_rail_wire_catenary`）を先に張る（柱つきは道の上に柱が立つ。[`docs/objects/rail.md`](docs/objects/rail.md)）。
     - 場面の大きさに合う物か（小さな町の駅に都市の屋根つき駐輪場を置かない）。
-    - 走る車の排気の煙の粒が、主役の車に重なって写っていないこと（壊れた絵に見える）。台本で確かめるなら、時間を止めた後に、主役の車のまわりの升の物の `get_type()` が 3〜5（煙。本体 v64_3 の `obj/simobj.h` の `wolke`・`sync_wolke`・`async_wolke`。車の排気は `obj/wolke.h` の `sync_wolke`）の物を数え、0 になるまで時間を進めて止め直す。工場の煙も同じ `sync_wolke` なので（本体 v64_3 の `simfab.cc`、コードの読み）、煙を出す工場は数える範囲に入れない（[`ingame/suburb_road_gallery_sample.nut`](ingame/suburb_road_gallery_sample.nut) と `ingame/gallery_shots.sh` の `RETRY`。2026-12-29、OTRPv64、#1849）。
+    - 走る車の排気の煙の粒が、主役の車に重なって写っていないこと（壊れた絵に見える）。台本で確かめるなら、時間を止めた後に、画面に写る範囲の升の物（地面の上下の高さも。[`script-api.md` の 20 章](../../docs/reference/script-api.md#20-敷く呼び出しと台本の決まり)）の `get_type()` が 3〜5（煙。本体 v64_3 の `obj/simobj.h` の `wolke`・`sync_wolke`・`async_wolke`。車の排気は `obj/wolke.h` の `sync_wolke`）の物を数え、0 になるまで時間を進めて止め直す。工場の煙も同じ `sync_wolke` なので（本体 v64_3 の `simfab.cc`、コードの読み）、煙を出す工場は数える範囲に入れない（[`ingame/suburb_road_gallery_sample.nut`](ingame/suburb_road_gallery_sample.nut) と `ingame/gallery_shots.sh` の `RETRY`。2026-12-29、OTRPv64、#1849）。
     - 道・線路・電線の端が、画面の中で理由なく切れていないこと。
 - 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（AMI か `tools/` を変える変更が main へ入ったときにも流れる。`.md` と `docs/`・`src256/` だけの変更では流れない）
 

@@ -80,6 +80,10 @@ case "$THEME" in
     NUT=ingame/suburb_road_gallery_sample.nut; OX=200; OY=200; RECT="-40 -38 40 38"
     AGAIN=1; RETRY=40; VIEWS="overview:1:0:4 crossing:-1:1:3 shops:-14:8:3 houses:13:-11:3"
     CROPS="overview:0:33:2400:1290 crossing:500:275:1400:850 shops:500:275:1400:850 houses:500:275:1400:850" ;;
+  grade-separation)   # 2 回目の台本（AGAIN=1）で、煙が写らないのを確かめる
+    NUT=ingame/grade_separation_gallery_sample.nut; OX=200; OY=200; RECT="-36 -36 40 36"
+    SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:1:-2:3 elevated:6:1:3 underpass:-9:-7:3 river:17:1:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 elevated:900:508:1400:850 underpass:900:508:1400:850 river:900:508:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
