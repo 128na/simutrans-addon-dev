@@ -20,6 +20,7 @@ CELL_RIBI = {(0, 2): "ns", (0, 3): "ew", (0, 5): "s", (0, 8): "e",
              (2, 0): "s", (2, 2): "e", (2, 3): "se",
              (3, 5): "nse", (3, 6): "new", (3, 7): "nsw", (3, 8): "sew", (3, 9): "nsew"}
 CELL_RIBI.update({(_r, 10 + _c): _n for _r in (2, 3) for _c, _n in enumerate(("nse", "new", "nsw", "sew", "nsew"))})
+END_CELLS = {5: 2, 6: 3, 7: 2, 8: 3}  # 行き止まりの列 → 同じ向きの直線の列
 UP_STEPS = {(1, 2): 1, (1, 3): 1, (1, 7): 2, (1, 8): 2}  # 手前の隣が高い坂: (行, 列) → 段数
 
 
@@ -83,6 +84,9 @@ def pillar(center, front):
             else:
                 keep = post & ~hidden
             out[box][keep] = src[keep]
+    # way-object を線の途中でやめたマスは行き止まりの絵（列 5〜8 = s・w・n・e）になる。下はまっすぐ続く way なので、直線の柱を入れる
+    for end, straight in END_CELLS.items():
+        out[0:cell, end * cell:(end + 1) * cell] = out[0:cell, straight * cell:(straight + 1) * cell]
     return out
 
 
