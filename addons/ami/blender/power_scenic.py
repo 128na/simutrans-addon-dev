@@ -2,7 +2,7 @@
 
 鉄塔と電線は power.py の線（今の送電線と同じ形・色・太さ）。違いは 3 つ:
   直線の way は電線だけ（鉄塔は標識で立てる）。たるみは付けない（どの直線にも標識の鉄塔を立てられるので、がいしの下と電線の高さをそろえる）
-  曲がり・T 字・十字・坂は、今の送電線と同じく way の絵に鉄塔を描く
+  曲がり・T 字・十字・坂は、今の送電線と同じく way の絵に鉄塔を描く（斜めの列の北東・北西だけは電線だけ。#1857）
   行き止まりは、小さな受電設備（門形の鉄構・変圧器・遮断器・低い柵。変電設備 power_yard.py と同じ部品と色）
 電気はつながない飾り。高架の way なので、dat の位置合わせは地上の送電線の 32px 下（-64,-64）。
 """
@@ -25,8 +25,9 @@ END = {"66": dict(half=2.35, reach=(1.75, 1.2, 0.65), pad=3.1, width=0.5, tr=0.5
 END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
 
 # (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
-CELLS = {k: v for k, v in K.CELLS.items() if v[0] == "mast" and (v[2] or len(v[1]) >= 2 and v[1] not in ("ns", "ew"))}
+CELLS = {k: ("mast", *v[1:]) for k, v in K.CELLS.items() if v[0] in ("mast", "bend") and (v[2] or len(v[1]) >= 2 and v[1] not in ("ns", "ew"))}
 CELLS.update({(0, 0): ("wires", "ns", None), (0, 1): ("wires", "ew", None), (0, 6): ("end", "", None),
+              (0, 4): ("bend", "ne", None), (0, 5): ("bend", "nw", None),   # 斜めの列だけで使う電線だけの曲がり（#1857）
               (1, 0): ("end", "n", None), (1, 1): ("end", "e", None), (1, 2): ("end", "s", None), (1, 3): ("end", "w", None)})
 ROWS, COLS = K.ROWS, K.COLS
 
@@ -133,7 +134,7 @@ def cell_image(name, key, kind, exits, slope, snow, lower=0):
     if kind == "wires":
         K.cell_wires(cv, spec(key), exits)
     else:
-        K.cell_mast(cv, s, exits, slope, snow, z0)
+        K.cell_mast(cv, s, exits, slope, snow, z0, mast=kind != "bend")
     return cv.rgb
 
 

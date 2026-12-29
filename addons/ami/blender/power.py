@@ -11,6 +11,7 @@ ami_power_66（66kV の四角鉄塔）・_66p（66kV の鋼管柱）・_275（27
   image[ns]・[ew]       直線で (x + y) が偶数のマス → 鉄塔
   diagonal[nw]・[sw]    直線で (x + y) が奇数のマス → 電線だけ（南北・東西）
   diagonal[ne]・[se]    道や線路をまたぐマス → 電線だけ（南北・東西。車両より手前に描かれる）
+  image[ne]・[nw]       曲がりのうち 2 向き → 電線だけ（#1857）。斜めの列は北東と南西（北西と南東）の絵が交互に並ぶので、鉄塔が 1 つおきになる
 """
 from dataclasses import dataclass, replace
 
@@ -506,7 +507,7 @@ CELLS = {
     (0, 0): ("mast", "ns", None), (0, 1): ("mast", "ew", None), (0, 2): ("wires", "ns", None), (0, 3): ("wires", "ew", None),
     (0, 4): ("over", "ns", None), (0, 5): ("over", "ew", None), (0, 6): ("mast", "", None),
     (1, 0): ("mast", "n", None), (1, 1): ("mast", "e", None), (1, 2): ("mast", "s", None), (1, 3): ("mast", "w", None),
-    (1, 4): ("mast", "ne", None), (1, 5): ("mast", "nw", None), (1, 6): ("mast", "se", None), (1, 7): ("mast", "sw", None),
+    (1, 4): ("bend", "ne", None), (1, 5): ("bend", "nw", None), (1, 6): ("mast", "se", None), (1, 7): ("mast", "sw", None),
     (2, 0): ("mast", "nse", None), (2, 1): ("mast", "new", None), (2, 2): ("mast", "nsw", None), (2, 3): ("mast", "sew", None),
     (2, 4): ("mast", "nsew", None),
     (3, 0): ("mast", "ns", ("n", 1)), (3, 1): ("mast", "ew", ("w", 1)), (3, 2): ("mast", "ns", ("s", 1)), (3, 3): ("mast", "ew", ("e", 1)),
@@ -524,7 +525,7 @@ def cell_image(s, kind, exits, slope, snow, lower=0):
     elif kind == "over":
         cell_wires(cv, s, exits, over=True)
     else:
-        cell_mast(cv, s, exits, slope, snow)
+        cell_mast(cv, s, exits, slope, snow, mast=kind != "bend")
     return cv.rgb
 
 

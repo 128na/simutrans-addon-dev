@@ -6,6 +6,9 @@ import ast
 import os
 import sys
 import unittest
+from unittest import mock
+
+import numpy  # noqa: F401  下の patch.dict が後から読んだ numpy を消すと、読み直しで落ちる
 
 _BLENDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender")
 sys.path.insert(0, _BLENDER)
@@ -34,7 +37,7 @@ def expected(key):
         return kind, set(exits), None
     name, arg = key[:-1].split("[")
     if name == "image":
-        return "mast", set(arg.strip("-")), None
+        return "bend" if arg in ("ne", "nw") else "mast", set(arg.strip("-")), None
     axis, high = _SLOPES[arg]
     return "mast", set(axis), (high, 2 if name == "imageup2" else 1)
 
@@ -46,6 +49,14 @@ class PowerLineCellTest(unittest.TestCase):
             kind, exits, slope = table[(r, c)]
             self.assertEqual((kind, set(exits), slope), expected(key), key)
         self.assertEqual(len(ami_dat.POWER_LINE_KEYS), len(table))
+
+    def test_bend_cells_are_drawn_without_a_mast(self):
+        # 描画は numpy で直に描くので、sheetlib を差し替えて読む。基礎のコンクリートの色があれば鉄塔がある（#1857）
+        with mock.patch.dict(sys.modules, {n: mock.MagicMock() for n in ("sheetlib", "sheetlib.cells")}):
+            sys.modules.pop("power", None)
+            import power
+            has_foot = lambda kind: bool((power.cell_image(power.K66, kind, "ne", None, False) == power.CONC[0]).all(-1).any())
+            self.assertEqual((has_foot("mast"), has_foot("bend")), (True, False))
 
     def test_topspeed_keeps_the_default_line_of_the_pakset(self):
         # 本体は topspeed の最も小さい送電線を既定にする。pak128 の Powerline（999）より大きく、電圧の順
