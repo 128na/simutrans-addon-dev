@@ -176,7 +176,7 @@ building	ami_stop_shelter_vault_taxi	ami-v1.16	正式版
 building	ami_stop_shelter_wood_bus	ami-v1.16	正式版			
 building	ami_stop_shelter_wood_taxi	ami-v1.16	正式版			
 building	ami_temple_belfry	ami-v1.20	プレリリース			
-building	ami_temple_hall	ami-v1.20	プレリリース			
+building	ami_temple_hall	ami-v1.20	プレリリース		無し	#1856 正面を 3 マス幅にして大きさが変わるので読み替えない（置き直し。景観の物は消えてよい、#1822）
 building	ami_tollgate_etc_opposite	ami-v1.2	正式版			
 building	ami_tollgate_etc_same	ami-v1.2	正式版			
 building	ami_tollgate_etc_same_reverse	ami-v1.17	正式版			

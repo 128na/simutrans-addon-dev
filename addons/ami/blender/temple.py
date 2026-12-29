@@ -1,12 +1,15 @@
-"""町の寺の本堂（#1716。2×2 の名所の建物）の形。正面は -y、敷地は x・y とも ±10 で、建物は中央。特定の寺の写しにしない。朱は使わない。
+"""町の寺の本堂（#1716・#1856。正面 3 マス × 奥行き 2 マスの名所の建物）の形。正面は -y、敷地は x が ±15・y が ±10 で、建物は中央。特定の寺の写しにしない。朱は使わない。
 
-    build(roof, ridge_m, scale) の roof = irimoya（入母屋。正面に小さな向拝）・yosemune（寄棟。向拝なし）、ridge_m = 棟の高さ（m）、scale = 平面の大きさの倍率（Dims）
-本番は ami_temple_hall = 既定の値（入母屋・棟 17m・1.35 倍）。
+    build(ridge_m, bays, front) の ridge_m = 棟の高さ（m）、bays = 壁の間の数 (正面, 奥行き)、front = 向拝・石段・石灯籠の大きさの倍率（Dims）
+本番は ami_temple_main_hall = 既定の値（入母屋・棟 18m・11×5 間）。
 瓦の色は wa_parts.KAWARA（駅舎・旅館と同じ）、描く流れとシートの並びは wa_parts.py。
 屋根は軒から棟へ少し反り、隅の軒がわずかに上がる。wa_parts の屋根は平らな面なので、ここで格子の面を作る。
-敷地は舗装しない。描くのは建物・石の基壇・正面の石段・石灯籠だけで、残りは透明（本体の地面や、敷いた白砂が見える）。
-夜に灯るのは正面の障子と石灯籠だけ。足元の光は石段のいちばん下の広い段と石灯籠の台石に置き、石の縁より手前で消す（縁まで届くと、光が四角く見える）。
+描くのは建物・石の基壇・正面の石段・石灯籠と、石段から敷地の手前の辺までの石敷きだけで、残りは透明にして、歩道の白砂を敷く。
+石敷きは敷地の辺で切れ、手前に敷いた 1 マス幅の参道（歩道）につながる。
+夜に灯るのは正面の障子と石灯籠だけ。足元の光は石段のすぐ下の石敷きと石灯籠の台石に置き、石の縁より手前で消す（縁まで届くと、光が四角く見える）。
 """
+import os
+
 import numpy as np
 import sheetlib as R
 import temple_sand
@@ -15,13 +18,15 @@ import wa_parts
 from shrine_parts import STONE, UNDER, grid_slab, sag
 from sheetlib import station_parts as P
 from sheetlib.cells import SPECIAL, load_rgba8, put_glow, save_rgba
-from sheetlib.core import CELL, SCALE, TRANSPARENT
+from sheetlib.core import CELL, SCALE, SRC, TRANSPARENT
 from sheetlib.depot_model import LIT, _prism, box, ex_x, fbox, flat, fpoly, mottled
 from sheetlib.station_canopy import _under_glow
 from sheetlib.station_house import shell_x
 from wa_parts import BOARD, KAWARA, PAPER, PAPER_SHADE, SASH, SHOJI, TIMBER, Builder, pair
 
-SIZE = (2, 2)
+SIZE = (3, 2)                      # 敷地の (横, 縦) のマス
+BAYS = (11, 5)                     # 壁の間の数 (正面, 奥行き)。正面は奇数（中央の間が石段の正面に来る）
+BAY = (10.26 / 7, 8.235 / 5)       # 1 間の幅 (正面, 奥行き)。約 4m（約 10px）
 SAND_SHEET = "ami_sidewalk_gravel_white.png"      # 足元の白砂の元。列 9 の行 3・7 が夏・雪の十字（歩道のシートの並び）
 SAND_COL, SAND_ROWS = 9, (3, 7)
 UNIT_M = 2.64                      # モデルの 1 = 2.64m（1 マス 26.4m）
@@ -34,6 +39,7 @@ SNOW = flat("te_snow", (0.890, 0.885, 0.970), 0.9)                              
 SNOW_LOW = flat("te_snow_low", (0.675, 0.690, 0.830), 0.9)                         # 雪の屋根の瓦の筋
 PATH_SNOW = flat("te_path_snow", (0.60, 0.595, 0.665), 0.95)                       # 雪かきした石段の前と台石
 STEP_TOP = flat("te_step_top", (0.50, 0.49, 0.455), 0.9)                           # 石段の踏み面。基壇より 1 段暗くして、白砂と分ける
+PAVE_JOINT = flat("te_pave_joint", (0.37, 0.36, 0.335), 0.9)                       # 石敷きの目地
 STEP_EDGE = flat("te_step_edge", (0.25, 0.235, 0.215), 0.9)                        # 石段の鼻先の暗い線（約 1px）
 P.EMIT.update({SNOW: 0.07, SNOW_LOW: 0.07, PATH_SNOW: 0.21})
 
@@ -48,18 +54,18 @@ RIB, RIB_W = 0.80, 0.32            # 瓦の筋の間隔（約 5px）と幅（約
 
 
 class Dims:
-    """平面の寸法（モデルの単位）。scale = 1 で壁 20.1×16.1m・屋根 25.6×21.6m、1.35 で壁 27.1×21.7m・屋根 33.2×27.8m。大きくしても壁の高さは変わらないので、軒の出と縁の幅は控えめに広げる（軒が深すぎると障子が隠れる）"""
+    """平面の寸法（モデルの単位）。既定で壁 42.6×21.7m・屋根 48.6×27.8m。軒の出と縁の幅は控えめにする（軒が深すぎると障子が隠れる）。front = 向拝・石段・石灯籠の倍率"""
 
-    def __init__(self, scale=1.0):
-        self.scale = scale
-        self.bx, self.by = 3.80 * scale, 3.05 * scale                    # 壁の半分
-        eave = 1.05 + 0.29 * (scale - 1)                                 # 軒の出（壁から）
-        self.hx, self.hy = self.bx + eave, self.by + eave                # 軒の半分
-        self.ver = 0.82 + 0.50 * (scale - 1)                             # 縁の、壁からの幅
+    def __init__(self, bays, front):
+        self.front = front
+        self.nx, self.ny = bays
+        self.bx, self.by = self.nx * BAY[0] / 2, self.ny * BAY[1] / 2    # 壁の半分
+        self.hx, self.hy = self.bx + 1.1515, self.by + 1.1515            # 軒の半分
+        self.ver = 0.995                                                 # 縁の、壁からの幅
 
 
 class Roof:
-    """四方へ流れる屋根の面。t = 0（軒）〜1（棟）。run = 妻の側の流れの奥行き、end = 四方へ流れる所の終わりの t（入母屋は途中、寄棟は 1）"""
+    """四方へ流れる屋根の面。t = 0（軒）〜1（棟）。run = 妻の側の流れの奥行き、end = 四方へ流れる所の終わりの t"""
 
     def __init__(self, k, apex, run, end, up=0.24):
         self.d = k.d
@@ -169,23 +175,6 @@ def irimoya(k, apex):
     return roof
 
 
-def yosemune(k, apex):
-    """寄棟: 四方へ流れる 4 つの面と、短い大棟"""
-    roof = Roof(k, apex, 2.95 * k.d.scale, 1.0)
-    for side in "senw":
-        _face(k, roof, side, 0, 1.0 if side in "sn" else 0.995, n=10)
-        _eaves(k, roof, side)
-    for s in (-1, 1):
-        for q in "sn":
-            if not _farthest(k, s, q):
-                _rail(k, [roof.at(q, t, s * roof.half(q, t)) for t in (0.97 * i / 10 for i in range(11))])
-    _main_ridge(k, k.d.hx - roof.run + 0.10, apex + 0.10)
-    return roof
-
-
-ROOFS = {"irimoya": irimoya, "yosemune": yosemune}
-
-
 # ---------------------------------------------------------------- 壁と縁
 def _shoji(k, side, plane, u0, u1, n, lit):
     """障子 n 枚。lit は夜に灯る枚の番号。いつも日陰になる面の灯る枚は、下を紙・上を灯る格子にする（wa_parts.Builder.shoji と同じ考え）"""
@@ -216,7 +205,7 @@ def _kato(k, side, plane, u):
 def _walls(k):
     top = ZE + 0.10
     k.add(WHITE[0], box(-k.d.bx, k.d.bx, CY - k.d.by, CY + k.d.by, FZ, top))
-    nx, ny = round(2 * k.d.bx / 1.52), round(2 * k.d.by / 1.52)                    # 1 間は約 4m（約 10px）
+    nx, ny = k.d.nx, k.d.ny
     f = {"s": (k.d.by - CY, -k.d.bx, k.d.bx, nx), "n": (k.d.by + CY, -k.d.bx, k.d.bx, nx), "e": (k.d.bx, CY - k.d.by, CY + k.d.by, ny), "w": (k.d.bx, CY - k.d.by, CY + k.d.by, ny)}
     p, a, b, _ = f[k.shade]
     k.add(WHITE[1], fbox(k.shade, p, a, b, FZ, top, 0, 0.02))
@@ -229,7 +218,7 @@ def _walls(k):
                 if i in (0, n - 1):
                     _kato(k, side, p, c)
                 else:
-                    _shoji(k, side, p, u0, u1, 2, [j for j in (0, 1) if 2 < abs(2 * i + j + 0.5 - n) < 4])      # 灯るのは向拝の両脇の 2 枚ずつ（中央は向拝に隠れ、端だけが点でのぞく）
+                    _shoji(k, side, p, u0, u1, 2, [j for j in (0, 1) if 3 < abs(2 * i + j + 0.5 - n) < 9])      # 灯るのは向拝の両脇の 6 枚ずつ（中央は向拝に隠れ、端だけが点でのぞく。4 枚だと、奥の側は 1 枚だけがのぞく）
             elif side == "n":
                 if i == n // 2:                              # 裏口の板戸
                     k.add(BOARD[side == k.shade], fbox(side, p, u0, u1, FZ, top, 0, 0.05))
@@ -256,7 +245,7 @@ def _veranda(k):
 def _kohai(k):
     """向拝: 正面の石段の上の、本屋根の軒の下から出る低い庇と 2 本の柱。
     出の 0.82 倍（画面の奥行き ÷ 高さ）より多く本屋根の軒から下げる。これより高いと、裏から見て大棟の向こうに段でのぞく"""
-    big = k.d.scale
+    big = k.d.front
     eave = CY - k.d.hy
     half, y0, y1, z0, z1 = 1.80 * big, eave - 0.80, eave + 0.40, ZE - 0.74, ZE - 0.46
     tile, rib, cap = k.roof
@@ -303,9 +292,25 @@ def _step(k, x0, x1, y0, y1, z1):
     k.add(STEP_EDGE, box(x0, x1, y0 - 0.02, y0 + 0.14, z1 - 0.10, z1 + 0.01))
 
 
+def _paving(k, hw, y1):
+    """石段の下から敷地の手前の辺まで延びる石敷き。hw は幅の半分、y1 は石段の側の端の y。1 枚の板だと目地が縦に長く通って板張りに見えるので、
+    切石を 1 列ごとに半分ずらして並べる（馬目地）。雪のときは雪かきした 1 枚の面"""
+    y0 = -5 * SIZE[1]
+    if k.snow:
+        k.ground(PATH_SNOW, box(-hw, hw, y0, y1, -0.05, 0.07))
+        return
+    k.ground(PAVE_JOINT, box(-hw, hw, y0, y1, -0.05, 0.05))
+    rows, cols, g = 4, 5, 0.06                            # g = 目地の幅の半分
+    d, w = (y1 - y0) / rows, 2 * hw / cols
+    for r in range(rows):
+        xs = [-hw + w * i for i in range(cols + 1)] if r % 2 else [-hw] + [-hw + w * (i + 0.5) for i in range(cols)] + [hw]
+        a, b = y0 + d * r + (g if r else 0), y0 + d * (r + 1) - g
+        k.ground(STONE, *(box(p + (g if p > -hw else 0), q - (g if q < hw else 0), a, b, -0.05, 0.07) for p, q in zip(xs, xs[1:])))
+
+
 def _footing(k, deck):
-    """石の基壇 1 段と、その正面の張り出し・縁へ上がる石段・地面の広い段。deck は縁の正面の端の y。地面の段の (y0, y1) を返す"""
-    big = k.d.scale
+    """石の基壇 1 段と、その正面の張り出し・縁へ上がる石段・石敷き。deck は縁の正面の端の y。石敷きの、石段の側の端の y を返す"""
+    big = k.d.front
     x, back = k.d.bx + k.d.ver + PLINTH, CY + k.d.by + k.d.ver + PLINTH
     front, wide = deck - 1.26, 1.78 * big
     _block(k, -x, x, deck - PLINTH, back, 0, PZ, True)
@@ -316,36 +321,35 @@ def _footing(k, deck):
     for s in (-1, 1):                                     # 石段の両側の耳石
         a, b = sorted((s * half, s * (half + 0.28)))
         k.add(STONE_LT, ex_x([(deck - 0.90, PZ), (deck + 0.02, PZ), (deck + 0.02, FZ + 0.04), (deck - 0.90, PZ + 0.16)], a, b))
-    y0, hw = front - 1.15, wide + 0.30
-    k.ground(PATH_SNOW if k.snow else STONE, box(-hw, hw, y0, front + 0.1, -0.05, 0.07))
-    return y0, front
+    _paving(k, wide + 0.30, front + 0.1)
+    return front
 
 
-def _temple(k, roof_kind, ridge_m):
+def _temple(k, ridge_m):
     apex = ridge_m / UNIT_M - RIDGE - 0.10
     deck = CY - k.d.by - k.d.ver
-    y0, y1 = _footing(k, deck)
+    front = _footing(k, deck)
     _veranda(k)
     _walls(k)
-    ROOFS[roof_kind](k, apex)
-    if roof_kind == "irimoya":
-        _kohai(k)
-        k.add(TIMBER, box(-0.80, 0.80, deck + 0.16, deck + 0.62, FZ, FZ + 0.46))                 # 賽銭箱
-        k.add(DECK_EDGE, box(-0.86, 0.86, deck + 0.10, deck + 0.68, FZ + 0.40, FZ + 0.56))
-    k.spills.append((0.0, (y0 + y1) / 2, 1.70 * k.d.scale, 0.50, 6))
-    side, y = 3.30 * k.d.scale, deck - 1.10
+    irimoya(k, apex)
+    _kohai(k)
+    k.add(TIMBER, box(-0.80, 0.80, deck + 0.16, deck + 0.62, FZ, FZ + 0.46))                     # 賽銭箱
+    k.add(DECK_EDGE, box(-0.86, 0.86, deck + 0.10, deck + 0.68, FZ + 0.40, FZ + 0.56))
+    k.spills.append((0.0, front - 1.10, 1.70 * k.d.front, 0.95, 6))
+    side, y = 3.30 * k.d.front, deck - 1.10
     for s in (-1, 1):                                     # 正面の両脇の石灯籠と台石
         k.ground(PATH_SNOW if k.snow else STONE, box(s * side - 0.68, s * side + 0.68, y - 0.68, y + 0.68, -0.05, 0.06))
         k.toro(s * side, y, 1.12)
         k.spills.append((s * side, y, 0.62, 0.62, 6))
 
 
-def build(roof="irimoya", ridge_m=17.0, scale=1.35):
+def build(ridge_m=18.0, bays=BAYS, front=1.7):
     """wa_parts.sheet に渡す組み立ての関数"""
     def make(m, layout):
         k = Builder(m, layout, KAWARA, WHITE)
-        k.d = Dims(scale)
-        _temple(k, roof, ridge_m)
+        k.d = Dims(bays, front)
+        k.rise = 4 * SCALE                                # 3 行だと、辺に白砂が 1 画素おきに残る
+        _temple(k, ridge_m)
         return k
     return make
 
@@ -375,7 +379,7 @@ def _finish(path):
 
 def _sand(path):
     """足元に、歩道の白砂（#1715 の ami_sidewalk_gravel_white の十字 image[nsew]）を敷く（temple_sand.py）"""
-    floor = load_rgba8(R.sheet_path(SAND_SHEET))
+    floor = load_rgba8(os.path.join(SRC, SAND_SHEET))      # SHEET_ONLY でも src/ から読む
     out = load_rgba8(path).copy()
     for season in (0, 1):
         cell = floor[SAND_ROWS[season] * CELL:(SAND_ROWS[season] + 1) * CELL, SAND_COL * CELL:(SAND_COL + 1) * CELL]
@@ -383,8 +387,8 @@ def _sand(path):
     save_rgba(path, out)
 
 
-def sheet(name="ami_temple_hall", roof="irimoya", ridge_m=17.0, scale=1.35):
+def sheet(name="ami_temple_main_hall"):
     """シート name を描く。行 = 夏の奥・雪の奥・夏の足元の光・雪の足元の光、列 = 向き（正面が南・東・北・西）× マス（地図の y・x の小さい順）"""
-    wa_parts.sheet(name, SIZE, build(roof, ridge_m, scale), wa_materials.Look(wall=1.0))
+    wa_parts.sheet(name, SIZE, build(), wa_materials.Look(wall=1.0))
     _sand(R.sheet_path(name + ".png"))
     _finish(R.sheet_path(name + ".png"))

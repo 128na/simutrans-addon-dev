@@ -26,7 +26,7 @@ from sheetlib import station_building_large as LG
 from sheetlib import station_house as H
 from sheetlib import station_parts as P
 from sheetlib.cells import GROUND_CY, SPECIAL_NAMES, _code, apply_special, cut_alpha, dither_alpha, finalize, put_glow, save_rgba
-from sheetlib.core import CELL, SCALE, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
+from sheetlib.core import CELL, ORTHO, SCALE, TRANSPARENT, clear_models, merge, mesh_object, recalc_normals, set_anchor
 from sheetlib.depot_model import box, cyl, ex_y, fbox, flat, mottled
 from sheetlib.vegetation import _blob_geo
 from warm_paper import warm
@@ -112,6 +112,7 @@ class Builder:
         self.shade = "eswn"[layout]
         self.far = ((-1, 1), (1, 1), (1, -1), (-1, -1))[layout]      # カメラからいちばん遠い隅（x の側, y の側）
         self.spills = []                                  # 足元の灯り: (x, y, 半径 x, 半径 y, 濃さ)
+        self.rise = 0                                     # 敷地の奥の辺まで届く地面の板を、辺の上へ何行残すか（奥の隣の歩道の面は 3px 高く、敷いた砂がその縁に出るのを隠す。temple.py）
 
     def add(self, mat, *geos):
         self.m.add("", mat, *geos)
@@ -471,13 +472,14 @@ def _spread(geo, hx, hy):
 
 
 def _glow(k, floor, layout, cy):
-    """玄関と灯籠の足元の光（見えている地面 floor だけ）"""
-    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    s, q = (xx - CELL / 2) / SB.UX, (yy - cy) / SB.UY
+    """玄関と灯籠の足元の光（見えている地面 floor だけ。floor は正方形）"""
+    n = len(floor)
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    s, q = (xx - n / 2) / SB.UX, (yy - cy) / SB.UY
     wx, wy = (s + q) / 2, (s - q) / 2
     t = math.radians(-90 * layout)
     x, y = wx * math.cos(t) - wy * math.sin(t), wx * math.sin(t) + wy * math.cos(t)
-    v = np.zeros((CELL, CELL))
+    v = np.zeros((n, n))
     for cx, y0, rx, ry, peak in k.spills:
         v = np.maximum(v, np.clip(1.15 - np.hypot((x - cx) / rx, (y - y0) / ry), 0, 1) * peak)
     v[~floor] = 0
@@ -487,16 +489,24 @@ def _glow(k, floor, layout, cy):
 def _draw(name, size, build, layout, snow, look=None):
     """1 つの向き・季節を描き、マスごとの (奥の絵, 足元の光) の RGBA を、シートの列の順に返す。look は sheet と同じ"""
     tiles = size[0] * size[1]
+    wx, wy = size[::-1] if layout % 2 else size           # 世界の x・y のマスの数（向きが奇数なら敷地の縦横が入れ替わる）
     clear_models()
     base = GROUND_CY + D.BUILDING_DROP                    # 1 マスのときの、タイルの中心の行
     deep = sum(size) - 2                                  # 敷地の菱形が、1 マスより縦に何段（16px）大きいか
-    cy = base - deep * 16 * SCALE
+    n = CELL if deep <= 2 else 2 * CELL                    # 描く絵の大きさ。2×2 までは 1 セルに収まる。3×2・3×3 はセルの 2 倍の 1 枚に描く
+    off = (n - CELL) // 2
+    cy = base - deep * 16 * SCALE if n == CELL else base + off      # 敷地の中心の行
+    r, cam = bpy.context.scene.render, bpy.context.scene.camera.data
+    saved = r.resolution_x, r.resolution_y, cam.ortho_scale, cam.shift_y
     set_anchor(cy)
-    r = bpy.context.scene.render                          # 建物の入る範囲だけを描く（描く時間が減る。残りは透明のまま）
-    half = {1: 72, 2: 104}.get(tiles, 128) * SCALE
+    if n != CELL:
+        r.resolution_x = r.resolution_y = n
+        cam.ortho_scale, cam.shift_y = ORTHO * n / CELL, (cy - n / 2) / n
+    half = ({1: 72, 2: 104}.get(tiles, 128) if n == CELL else 32 * sum(size) + 8) * SCALE      # 建物の入る範囲だけを描く（描く時間が減る。残りは透明のまま）
+    high = (112 if n == CELL else 112 + 16 * deep) * SCALE
     r.use_border, r.use_crop_to_border = True, False
-    r.border_min_x, r.border_max_x = 0.5 - half / CELL, 0.5 + half / CELL
-    r.border_min_y, r.border_max_y = 1 - (cy + (34 + 16 * deep) * SCALE) / CELL, 1 - (cy - 112 * SCALE) / CELL
+    r.border_min_x, r.border_max_x = 0.5 - half / n, 0.5 + half / n
+    r.border_min_y, r.border_max_y = 1 - (cy + (34 + 16 * deep) * SCALE) / n, 1 - (cy - high) / n
     shape = D.DepotShape(2.0, 2.0)
     m = wa_materials.Dressed(snow, shape, look) if look else M.Model(snow, shape)
     k = build(m, layout)
@@ -515,23 +525,28 @@ def _draw(name, size, build, layout, snow, look=None):
         ob.rotation_euler.z = math.radians(90 * layout)
         obs.append((ob, tag, spec[4] if spec[0] == "flat" else None))
     axis = layout % 2
-    im, num, side = _shoot(name, obs, (lambda ground: SB._id_material(ground, axis)) if tiles < 4 else (lambda ground: LG._id_material(ground, *size)))
+    im, num, side = _shoot(name, obs, (lambda ground: SB._id_material(ground, axis)) if tiles < 4 else (lambda ground: LG._id_material(ground, wx, wy)))
     r.use_border = False
+    if n != CELL:
+        r.resolution_x, r.resolution_y, cam.ortho_scale, cam.shift_y = saved
     pos = SB.centres(size, layout)
-    shift = [(round((x - y) * SB.UY) + cy - base, round((x + y) * SB.UX)) for x, y in pos]    # 1 マスのセルから、描いた絵の中のマスへのずれ
-    want = np.any([np.roll(D.building_ground(), s, (0, 1)) for s in shift], axis=0)
-    outside = (num == M._ID["ground"]) & ~want             # 敷地を、本体の地面の菱形ちょうどにする
+    shift = [(round((x - y) * SB.UY) + cy - base, round((x + y) * SB.UX) + off) for x, y in pos]    # 1 マスのセルから、描いた絵の中のマスへのずれ
+    own = np.zeros((n, n), bool)
+    own[:CELL, :CELL] = D.building_ground()
+    want = np.any([np.roll(own, s, (0, 1)) for s in shift], axis=0)
+    keep = np.any([np.roll(want, -i, 0) for i in range(k.rise + 1)], axis=0)
+    outside = (num == M._ID["ground"]) & ~keep             # 敷地を、本体の地面の菱形ちょうどにする
     im[outside], num[outside] = 0, 0
-    which = np.zeros((CELL, CELL), int)
+    which = np.zeros((n, n), int)
     if tiles > 1:                                         # 見えている物の位置でマスに分ける。輪郭だけの画素は隣から決める
         seen = side[..., 3] >= 128
         if tiles == 2:
             which = np.where(seen, np.where((side[..., 1] > 128) == (pos[0][axis] > 0), 0, 1), -1)
-        else:                                             # 2×2: 緑・青が世界座標の x・y のマスの番号
+        else:                                             # 2×2 から: 緑・青が世界座標の x・y のマスの番号
             ix, iy = (abs(side[..., c].astype(int)[..., None] - LG.STEPS).argmin(-1) for c in (1, 2))
-            which = np.full((CELL, CELL), -1)
+            which = np.full((n, n), -1)
             for i, (x, y) in enumerate(pos):
-                which[seen & (ix == (x > 0)) & (iy == (y > 0))] = i
+                which[seen & (ix == round(x / 10 + (wx - 1) / 2)) & (iy == round(y / 10 + (wy - 1) / 2))] = i
         for _ in range(6 * SCALE):
             for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
                 src = np.roll(which, st, ax)
@@ -550,6 +565,9 @@ def _draw(name, size, build, layout, snow, look=None):
         cell = np.where(((which == i) & (im[..., 3] > 0))[..., None], np.dstack([rgb, im[..., 3]]), 0).astype(np.uint8)
         a = np.where(which == i, alpha, 0).astype(np.uint8)
         cell, a = (np.roll(q, (-s[0], -s[1]), (0, 1)) for q in (cell, a))
+        if cell[CELL:, :, 3].any() or cell[:, CELL:, 3].any():
+            raise ValueError(f"{name}: マス {i} の絵がセルに収まらない")
+        cell, a = cell[:CELL, :CELL], a[:CELL, :CELL]
         light = np.zeros((CELL, CELL, 4), np.uint8)
         put_glow(light, a, a > 0)
         res.append((cell, light))
@@ -558,7 +576,7 @@ def _draw(name, size, build, layout, snow, look=None):
 
 
 def sheet(name, size, build, look=None):
-    """建物のシート name を描く。size = 向き 0 の (横, 縦) のマス（1×1・2×1・2×2）、build(model, layout) → Builder。
+    """建物のシート name を描く。size = 向き 0 の (横, 縦) のマス（1×1・2×1・2×2・3×2・3×3）、build(model, layout) → Builder。
     look = 木・瓦・漆喰・石の部材ごとの色の違い（wa_materials.Look。None なら付けない）。
     列 = 向き × マス（地図の y・x の小さい順）、行 0・1 = 夏・雪の奥の絵、行 2・3 = 夏・雪の足元の光（手前の絵。半透明）"""
     n = size[0] * size[1]
