@@ -24,6 +24,7 @@
 local OX = 200;
 local OY = 300;
 local STAGE = "";
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 家を AMI の町家と土蔵にし、英字の看板の水産加工場を市場の小屋に替え、pak128 の船は出さない（岸壁の漁船は AMI の物）
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -133,7 +134,8 @@ function yard() {
   house("ami_port_fishing_boat", 2, -1, 1); house("ami_port_fishing_boat", 0, 0, 1); house("ami_port_fishing_wooden_boat", 1, 0, 1);
   house("ami_port_fishing_net", 15, 0); house("ami_port_fishing_pots", 16, 0);
   house("ami_port_fishing_net_grass", -2, -2); house("ami_port_fishing_net_grass", -1, -2); house("ami_port_fishing_wooden_boat_grass", -4, 0, 1);
-  works("old_fish_cannery", 15, -2);
+  if (GALLERY) { house("ami_port_fishing_gear_shed", 15, -1); house("ami_port_fishing_banya", 16, -2); }
+  else works("old_fish_cannery", 15, -2);
 }
 function station() {
   foreach (x in [5, 6, 7, 8]) stop(x == 6 ? "ami_rail_platform_canopy" : "ami_rail_platform", x, -5);
@@ -153,6 +155,7 @@ function shrine() {
 }
 // 町の家。[名前, 向きの数]。黒・灰・茶の屋根の低い物
 local HS = [["RES_10_09", 4], ["RES_06_04", 4], ["RES_11_09", 4], ["RES_01_10", 4], ["RES_07_09", 4], ["RES_10_09", 4], ["RES_07_04", 4], ["RES_08_06", 4], ["RES_01_05", 4], ["RES_01_03", 4]];
+if (GALLERY) HS = [["ami_town_machiya_low", 4], ["ami_town_machiya_board", 4], ["ami_town_machiya_plaster", 4], ["ami_town_machiya_low", 4], ["ami_town_dozo_yakisugi", 4], ["ami_town_machiya_board", 4], ["ami_town_dozo_namako", 4]];
 local kn = 0;
 function homes(y, x0, x1, skip) {
   for (local x = x0; x <= x1; x++) {
@@ -162,7 +165,8 @@ function homes(y, x0, x1, skip) {
   }
 }
 function town() {
-  house("COM_05_06", 9, -4); house("COM_00_09", 3, -4);
+  if (GALLERY) { house("ami_town_shop_souvenir", 9, -4); house("ami_town_shop_teahouse", 3, -4); }
+  else { house("COM_05_06", 9, -4); house("COM_00_09", 3, -4); }
   homes(-4, -14, 4, 6); homes(-4, 9, 20, 5);
   homes(-7, -13, 15, 9); homes(-8, -12, 15, 5); homes(-10, -13, 15, 8); homes(-11, -12, 14, 4); homes(-13, -13, 14, 6);
 }
@@ -181,6 +185,7 @@ function fishery() { works("fish_swarm", 3, 14); works("fish_swarm", 16, 15); }
 function depot_of(n) { foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == n) return d; return null; }
 // 船: 漁船（pak128）を車庫から出し、満載まで待たせて岸壁に着ける。停留所と海がつながっている確かめを兼ねる
 function boats() {
+  if (GALLERY) return;
   local d = null, q = depot_x(OX + 4, OY, tile(4, 0).z);
   foreach (v in vehicle_desc_x.get_available_vehicles(wt_water)) if (v.get_name() == "Fishing_Boat_1") d = v;
   foreach (i, x in [6, 7, 11]) {
