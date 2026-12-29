@@ -140,9 +140,10 @@ class CheckShTest(unittest.TestCase):
         self.assertNotIn(ALL_OK, out)
         self.assertTrue(any(f.startswith("pak を作る") for f in self.summary(out, "失敗した検査")), out)
         skipped = self.summary(out, "飛ばした検査")
-        self.assertEqual(len(skipped), 1, out)
-        self.assertIn("画面を出さない本体", skipped[0])
-        self.assertIn("pak を作る", skipped[0])
+        self.assertEqual(len(skipped), 2, out)  # 欠けと参照先・本体での読み込み
+        self.assertIn("欠けと参照先", skipped[0])
+        self.assertIn("画面を出さない本体", skipped[1])
+        self.assertTrue(all("pak を作る" in x for x in skipped), out)
 
     def test_local_skips_256_build_when_256_dat_is_stale(self):
         rc, out = self.run_check(fail="dat_check.py:256", CHECK_PART="pak")
@@ -155,7 +156,7 @@ class CheckShTest(unittest.TestCase):
         rc, out = self.run_check(fail="dat_check.py:128", CHECK_PART="pak")
         self.assertNotEqual(rc, 0, out)
         skipped = self.summary(out, "飛ばした検査")
-        self.assertEqual(len(skipped), 2, out)  # pak・本体での読み込み
+        self.assertEqual(len(skipped), 3, out)  # pak・欠けと参照先・本体での読み込み
         self.assertTrue(skipped[0].startswith("pak を作る"), out)
 
     def test_ci_stops_at_first_failure(self):

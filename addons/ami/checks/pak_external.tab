@@ -1,0 +1,2 @@
+# pak の外（pakset）にある参照先（tools/ci/check_pak_refs.py の --external。#1843）。<種類><タブ><名前><タブ><理由>。
+GOOD	Passagiere	索道とガイドウェイの車両が運ぶ旅客。pakset の貨物
