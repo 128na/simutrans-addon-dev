@@ -281,6 +281,10 @@ def _ground_mask_1x(slope, side=None, cy=_GROUND_CY_1, spill=0, solid=False, low
         m |= _ground_mask_at(slope, side, cy + 0.5)
         if slope:
             m |= _ground_mask_at(slope, side, _GROUND_CY_1)
+        if solid and slope:
+            # 坂の台の地面の高さの縁にも半行を足す（上の 2 つは持ち上げた坂の面にしか効かず、台の下の縁が 1 列おきに 1px 欠けて、
+            # 舗装に挟まれた地面の草が点線でのぞいた。AMI #1885）
+            m |= _ground_mask_at(None, side, cy + 0.5)
     # 下へ広げる（高架: 床の下の橋脚が、床より lower 行下の地面まで見える）
     return spread_rows(m, down=lower)
 

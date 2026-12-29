@@ -13,7 +13,7 @@ import bmesh
 import bpy
 
 from . import concrete_parts as C
-from .core import TILE, Vector, boolean, datum_move, merge, mesh_object
+from .core import H, TILE, Vector, boolean, datum_move, merge, mesh_object
 from .wall_parts import _M_PIER, BASE_H, ELEV_BODY_D
 
 
@@ -40,6 +40,18 @@ def _outward(ob):
     bm.to_mesh(ob.data)
     bm.free()
     return ob
+
+
+def _lower_foot(ob, drop):
+    """下の面の頂点を drop だけ下げる（下を向いた面）。道路の橋の端の坂の台は、下の面が地面の高さちょうどだと下の縁の画素が半分も覆われず、
+    1 列おきに欠けて舗装に挟まれた地面の草が点線でのぞいた（AMI #1885。壁の wall_foot〔#1287〕と同じ仕組み）。はみ出した分は持ち分（地面の菱形）が切る"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    for v in {v for f in bm.faces if f.normal.z < -0.5 for v in f.verts}:
+        v.co.z -= drop
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 class _Frame:
@@ -73,9 +85,9 @@ def _sides(a, b):
     return [tuple(sorted((k * a, k * b))) for k in (-1, 1)]
 
 
-def bridge_dress(g, steel, edge, datum, name):
+def bridge_dress(g, steel, edge, datum, name, foot=0.0):
     """描き分けの "bridge_dress" に渡す関数を作る
-    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。datum: 床の基準面。name: 材質の名前の頭"""
+    g: Girder。steel: 鋼の色。edge: 床の縁の横位置（壁の外の面）。datum: 床の基準面。name: 材質の名前の頭。foot: 端の坂の台の下の面を下げる高さ（_lower_foot）"""
     shade = lambda f: tuple(min(0.95, c * f) for c in steel)
     web = C.surface(f"{name}_br_web", C.plain(shade(1.15)), rough=0.7)
     line = C.surface(f"{name}_br_line", C.plain(shade(0.30)), rough=0.7)
@@ -106,6 +118,8 @@ def bridge_dress(g, steel, edge, datum, name):
         ring = [(back, floor), (out, floor), (out, top(half)), (half, top(half)), (back, top(back))]
         cutter = _outward(mesh_object("br_cut", *f.slab(ring, (-edge - 2, edge + 2)), block_mat()))
         for ob in obs:
+            if foot and ob.get("pname") == "rampbody":
+                _lower_foot(ob, foot)
             block = ob.get("pname") == "rampbody" or ob.name.startswith("startbody")
             if block:
                 ob.data.materials[0] = block_mat()
@@ -139,9 +153,9 @@ PILLAR = C.surface("bridge_pillar", C.pillar_color())  # 橋の柱の材質（1 
 RAIL_PIER, ROAD_PIER = (3.84, 1.2), (9.1, 1.6)
 
 
-def _bridge(edge, pier, datum, px_per_z, name):
+def _bridge(edge, pier, datum, px_per_z, name, foot=0.0):
     g = Girder()
-    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name),
+    return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name, foot),
             "lower": int(g.depth * px_per_z) + 3, "pier_box": (*pier, _M_PIER)}
 
 
@@ -152,4 +166,4 @@ def rail_bridge(edge, datum, px_per_z):
 
 def road_bridge(edge, datum, px_per_z):
     """道路の橋の描き分けに重ねる設定。引数は rail_bridge と同じ"""
-    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road")
+    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road", H / 16)
