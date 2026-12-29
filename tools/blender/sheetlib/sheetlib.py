@@ -1502,6 +1502,27 @@ def _trim_bend_leg(ob, name, reach, side):
     bm.free()
 
 
+def _split_bend_leg(ob, name, reach):
+    """prof["curve_bend"] の curve_sw・curve_ne の、手前の絵に入る側壁から、東西の隣につながる直線の部分を折れ点で切り、切る前の写しを
+    奥の絵の物として返す。両側に壁のある版（single）だけに使う: この部分は東西の隣では奥の壁（奥の絵）につながる。手前の絵に入れたままだと、
+    curve_ne では車両の屋根の上に幅 1px の縦線が、curve_sw ではチューブのガラスの上に壁の色の小片が出た（#1882）。
+    写しは切らない: 折れ点で 2 つに分けると、境の列がどちらの絵でも半透明になって捨てられ、壁の上端に幅 1px のすき間が出た"""
+    sg = -1 if name == "curve_sw" else 1
+    ob["near_centre"] = list(_extent_centre(ob))  # 残りの部分は、切る前の範囲で決めた手前の絵のまま
+    leg = ob.copy()
+    leg.data = ob.data.copy()
+    leg["near_side"] = False
+    for c in ob.users_collection:
+        c.objects.link(leg)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(sg * (TILE / 2 - reach) + ob["mv"][0], 0, 0),
+                           plane_no=(sg, 0, 0), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return leg
+
+
 def _curve_end_stubs(prof, parts, side, slope, skin):
     """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: curve_sw のセルに、西の辺でつながる隣の直線（東西）の壁を
     少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の東の端の切り口（壁の中の暗い面）がカメラを向き、
@@ -1831,6 +1852,8 @@ def _track_sheet(profile="new"):
                     ob["cull_back"] = True
                     if side in ("back", "front"):
                         _trim_bend_leg(ob, name, prof["curve_bend"], side)
+                    elif side == "both" and near_camera([ob], near_frame(name, paths, origin)):
+                        obs.append(_split_bend_leg(ob, name, prof["curve_bend"]))
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
             trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))
