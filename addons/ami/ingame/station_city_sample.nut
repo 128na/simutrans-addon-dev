@@ -22,6 +22,7 @@ local OX = 200;
 local OY = 200;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local STAGE = "";
+local BUSES = true;   // false ならバスを走らせない（公開ページの見本は日本の車両だけ。ingame/gallery_shots.sh が置き換える）
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
@@ -329,6 +330,7 @@ function cars() {
     tr("rail depot", @() command_x.build_depot(pl, c(-25, y, 2), depot_of("ami_rail_depot")));
     convoy("列車 y=" + y, c(-25, y, 2), veh(wt_rail, "Haru-373"), 10, wt_rail, [schedule_entry_x(c(15, y, 2), y == 1 || y == 4 ? 100 : 0, 0), schedule_entry_x(c(35, y, 2), 0, 0)]);
   }
+  if (!BUSES) return;
   tr("road depot 2", @() command_x.build_depot(pl, c(36, 14), depot_of("ami_road_depot")));
   convoy("くぐる道のバス", c(36, 14), veh(wt_road, "Man_Lions_City"), 1, wt_road, [schedule_entry_x(c(30, 14), 0, 0), schedule_entry_x(c(20, -10), 0, 0)]);
   tr("road depot", @() command_x.build_depot(pl, c(-20, 18), depot_of("ami_road_depot")));
