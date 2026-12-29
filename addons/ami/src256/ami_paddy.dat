@@ -1,6 +1,6 @@
 # AMI: ami_paddy（CC BY 4.0）。季節で替わる田んぼ。シートは blender/render.py が描く（paddy.py）
 obj=building
-name=ami_paddy
+name=ami_farm_paddy
 copyright=AMI (CC BY 4.0)
 type=cur
 intro_year=1900

@@ -11,6 +11,7 @@ from collections import namedtuple
 from dataclasses import dataclass
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
+import landmark_names  # noqa: E402  名所の建物の名前の対応表（#1823）
 import marking_kinds  # noqa: E402  路面表示の種類ごとの表（Blender を使わない。#352）
 
 PREFIX = "ami_"
@@ -1167,8 +1168,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
 
 def name_kind(name):
     """物の名前 → NameKind。表に無い名前は ValueError"""
+    drawn = landmark_names.drawn_name(name)  # 表は描く側の名前で書く（#1823）
     for pattern, kind in NAME_KINDS:
-        if pattern.match(name):
+        if pattern.match(drawn):
             return kind
     raise ValueError(f"{name}: 名前の種類が分からない。blender/catalog.py の NAME_KINDS に足す")
 

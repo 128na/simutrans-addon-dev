@@ -90,5 +90,7 @@ jobs:
         if: matrix.part == 'pak'
         with:
           name: ami-pak
-          path: addons/ami/dist/*.pak
+          path: |
+            addons/ami/dist/*.pak
+            addons/ami/dist/compat.tab
           retention-days: 14

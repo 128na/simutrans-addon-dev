@@ -20,6 +20,7 @@ from PIL import Image
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib
 from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, read_dats  # noqa: E402
+from landmark_names import drawn_name  # noqa: E402  名所の建物は群の語を付けた名前（#1823）
 
 DECK = re.compile(r"ami_road_[a-z]+_(elev_(single|back|center|front)|bridge)$")
 KEY = re.compile(r"(?:back)?(?:image|imageup2?|ramp2?|start2?)\[(ns|ew|[nsew]|12|3|6|9)\]\[1\]$")
@@ -91,7 +92,7 @@ def main(src):
                 most = max(most, n)
                 if n >= MIN_COLUMNS * SCALE:
                     errors.append(f"{name} {key}: 手前に並べた床との境に点が {n} 列")
-            elif name.startswith(EMBANKMENT) and key.startswith("backimage[") and key.endswith("[1]"):
+            elif drawn_name(name).startswith(EMBANKMENT) and key.startswith("backimage[") and key.endswith("[1]"):
                 cell = load(name, key, value)
                 if cell is None:
                     continue

@@ -4,11 +4,11 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_flowerbed_mix_pink`・`_yellow` | 野の花の混植（丈の違う草と花） |
-| `ami_flowerbed_block_pink`・`_yellow` | 花の色がまだらに寄る |
-| `ami_flowerbed_tall_pink`・`_yellow` | 丈の高い穂の花 |
-| `ami_shrubbery_azalea` | つつじの大刈込 |
-| `ami_shrubbery_grass` | 丸刈りと下草 |
+| `ami_flora_flowerbed_mix_pink`・`_yellow` | 野の花の混植（丈の違う草と花） |
+| `ami_flora_flowerbed_block_pink`・`_yellow` | 花の色がまだらに寄る |
+| `ami_flora_flowerbed_tall_pink`・`_yellow` | 丈の高い穂の花 |
+| `ami_flora_shrubbery_azalea` | つつじの大刈込 |
+| `ami_flora_shrubbery_grass` | 丸刈りと下草 |
 
 - dat は `blender/ami_dat.py` の `greenery_dat_text`。シートの列が向き（0〜3。絵の版の違い）、行が季節
 - 絵は `tools/blender/sheetlib/greenery.py`。部品は[河原の建物](riverbed.md)と同じ物を使う。ただし足元の板は升の菱形より内へ引っ込めない（引っ込めると、敷石の上で下の芝が直線の縁で見えるため）。株や花の位置は季節で動かさない
@@ -18,9 +18,9 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_grove_bright` | 雑木林。落葉樹（コナラ・クヌギ・カエデ）と下草 |
-| `ami_grove_deep` | 常緑（カシ・クスノキ）の混じる濃い木立。落葉樹が混じって季節が分かる |
-| `ami_grove_open` | 幹の見える疎らな木立（ケヤキふうなど）と芝・下草 |
+| `ami_nature_grove_bright` | 雑木林。落葉樹（コナラ・クヌギ・カエデ）と下草 |
+| `ami_nature_grove_deep` | 常緑（カシ・クスノキ）の混じる濃い木立。落葉樹が混じって季節が分かる |
+| `ami_nature_grove_open` | 幹の見える疎らな木立（ケヤキふうなど）と芝・下草 |
 
 - 絵は `tools/blender/sheetlib/grove.py`（足元の板・雪の板などは `greenery.py` の部品）。幹と葉の色はファイルの先頭の表にまとめた
 - 落葉樹の樹冠は大きさの違う塊に分けて左右を非対称にする（カシ・クスノキは 1 つの樹冠）。丸い玉を細い幹に刺した形にすると、3×3 で点の格子に見える（ゲームの画面で確かめた。2026-12-26）
@@ -38,8 +38,8 @@
 
 | 名前 | 中身 |
 |---|---|
-| `ami_cedar_plantation` | 植林（間伐された人工林。1 升 20〜22 本、高さ 17〜28m） |
-| `ami_cedar_shrine` | 社寺林（高さ 33〜38m の古木 1〜2 本と、低い杉・常緑の低木） |
+| `ami_nature_cedar_plantation` | 植林（間伐された人工林。1 升 20〜22 本、高さ 17〜28m） |
+| `ami_nature_cedar_shrine` | 社寺林（高さ 33〜38m の古木 1〜2 本と、低い杉・常緑の低木） |
 
 - 絵は `blender/cedar.py`。升・幹・低木は `sheetlib` の `grove.py`、雪の板は `greenery.py` の部品を使い、樹冠と林の床だけを `cedar.py` で作る。形・色・雪の決まりはファイルの先頭の注記
 - dat は `greenery_dat_text`（草花・木立と同じ）。向き 0〜3 は絵の版の違い

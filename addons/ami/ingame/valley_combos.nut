@@ -109,7 +109,7 @@ function falls() {
   way("ami_ravine_fall", 46, -8, 46, 4, pub);
   way("ami_road_general", 44, -8, 44, 6);
   way("ami_road_general", 48, -8, 48, 6);
-  house("ami_rock_cliff", 45, -2, 0); house("ami_rock_cliff", 47, -2, 1); house("ami_rock_field", 45, 1, 2); house("ami_rock_field", 47, 1, 3);
+  house("ami_nature_rock_cliff", 45, -2, 0); house("ami_nature_rock_cliff", 47, -2, 1); house("ami_nature_rock_field", 45, 1, 2); house("ami_nature_rock_field", 47, 1, 3);
   obj("ami_wall_road_rockfall_front", 44, -8, 44, 6); obj("ami_wall_road_guardrail_front", 48, -8, 48, 6);
   // 高架の線路と送電線の交差（既知の制限の確かめ直し）
   tr("高架", @() command_x.build_way(pl, g(40, 12), g(56, 12), way_desc_x("ami_rail_ballast_elev_single"), true));

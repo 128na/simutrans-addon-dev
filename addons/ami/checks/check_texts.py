@@ -11,7 +11,7 @@
       名前に無ければその組が捨てられる
     - 同じ物の ja と en の名前で、数字が同じ（英語の one〜seven・twin は数字に直す。#1047）
     - en の訳は ASCII だけ（日本語が混ざらない）で「(AMI」を含み、ja の訳は「（AMI」を含む
-    - 停留所の名前に入る建物（type=cur）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」）で、1 行目が 62 バイト以内。
+    - 停留所の名前に入る建物（type=cur）の訳は「名前\\n\\n（AMI）」の形（en は「name\\n\\n(AMI)」。群のある物は 2 行目が「（AMI・農村）」「(AMI, farm)」。#1823）で、1 行目が 62 バイト以内。
       本体は停留所の名前に訳の 2 行目の手前まで（改行 2 つで止まる）を 62 バイトまで写し、超えると字の途中でも切る
       （simhalt.cc の create_name・utils/simstring.cc の make_single_line_string。#1496）。1 行目は建物どうしで同じにしない（道具の一覧で見分けられなくなる）
 配る zip には release.py が release/text/ の全部を入れる。
@@ -24,6 +24,7 @@ import tempfile
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
 from check_lib import DONOR_DAT, dat_blocks, dat_files  # noqa: E402
+import landmark_names  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 TEXTS = os.path.join(HERE, "release", "text")
@@ -57,17 +58,27 @@ def named_names(root=HERE):
     return names
 
 
+def named_line2(lang, name):
+    """停留所の名前に入る建物の訳の 2 行目。群のある物（landmark_names）は呼び名つき（#1823）"""
+    g = landmark_names.group(name)
+    if not g:
+        return NAMED_LINE2[lang]
+    ja, en = landmark_names.GROUPS[g]
+    return f"（AMI・{ja}）" if lang == "ja" else f"(AMI, {en})"
+
+
 def named_errors(lang, pairs, named):
     """停留所の名前に入る建物の訳の形と 1 行目の長さ・重なり"""
     errors = []
     firsts = {}
-    tail = "\\n\\n" + NAMED_LINE2[lang]
     for key, value in pairs:
         if key not in named:
             continue
+        line2 = named_line2(lang, key)
+        tail = "\\n\\n" + line2
         first = value[:-len(tail)]
         if not value.endswith(tail) or "\\" in first or first != first.rstrip():
-            errors.append(f"{lang}: 停留所の名前に入る建物の訳は「名前\\n\\n{NAMED_LINE2[lang]}」にする: {key} → {value}")
+            errors.append(f"{lang}: 停留所の名前に入る建物の訳は「名前\\n\\n{line2}」にする: {key} → {value}")
         elif len(first.encode()) > MAX_BYTES:
             errors.append(f"{lang}: 訳の 1 行目が {MAX_BYTES} バイトを超える（停留所の名前が途中で切れる）: {key} → {first}")
         elif firsts.setdefault(first, key) != key:

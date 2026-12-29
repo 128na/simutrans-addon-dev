@@ -66,7 +66,7 @@ r("branch s", command_x(tool_build_tunnel).work(pl, c(52, 5), c(52, 8), TUNNEL))
 r("branch e", command_x(tool_build_tunnel).work(pl, c(52, 8), c(55, 8), TUNNEL));
 r("branch n", command_x(tool_build_tunnel).work(pl, c(55, 5), c(55, 3), TUNNEL));
 
-foreach (p in [["ami_grove_deep", 3, 1], ["ami_grove_bright", 3, 6], ["ami_grove_deep", 12, 5], ["ami_grove_deep", 24, 2], ["ami_grove_bright", 20, 13], ["ami_ryokan_2f", 13, 1],
-    ["ami_grove_deep", 36, 2], ["ami_grove_bright", 36, 6], ["ami_grove_deep", 38, 17], ["ami_grove_bright", 42, 8], ["ami_grove_deep", 39, 3], ["ami_grove_bright", 40, 3], ["ami_grove_deep", 39, 12]])
+foreach (p in [["ami_nature_grove_deep", 3, 1], ["ami_nature_grove_bright", 3, 6], ["ami_nature_grove_deep", 12, 5], ["ami_nature_grove_deep", 24, 2], ["ami_nature_grove_bright", 20, 13], ["ami_onsen_ryokan_2f", 13, 1],
+    ["ami_nature_grove_deep", 36, 2], ["ami_nature_grove_bright", 36, 6], ["ami_nature_grove_deep", 38, 17], ["ami_nature_grove_bright", 42, 8], ["ami_nature_grove_deep", 39, 3], ["ami_nature_grove_bright", 40, 3], ["ami_nature_grove_deep", 39, 12]])
   house(p[0], p[1], p[2]);
 return report == "" ? "ok" : "check\n" + report;

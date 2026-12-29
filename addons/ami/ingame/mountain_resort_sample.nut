@@ -162,21 +162,21 @@ function shrine() {
   way(ST, 8, 0, 8, -6); way(ST, 7, -6, 9, -6); way(SW, 8, 1, 8, 0); way(ST, 8, 0, 8, -1);
   // 鳥居は平らな所の標識だけ（標識は坂で柱が割れるので、石段には置かない。#1595・#1822）
   foreach (y in [0, -4]) sign("ami_sign_torii_red", 8, y);
-  house("ami_shrine_red", 8, -7); house("ami_chozuya_red", 6, -6, 1);
-  foreach (q in [["ami_grove_deep", 6, -7, 1], ["ami_grove_bright", 7, -7, 0], ["ami_grove_bright", 9, -7, 1], ["ami_grove_deep", 10, -7, 0], ["ami_shrubbery_azalea", 10, -6, 0]]) house(q[0], q[1], q[2], q[3]);
+  house("ami_temple_shrine_red", 8, -7); house("ami_temple_chozuya_red", 6, -6, 1);
+  foreach (q in [["ami_nature_grove_deep", 6, -7, 1], ["ami_nature_grove_bright", 7, -7, 0], ["ami_nature_grove_bright", 9, -7, 1], ["ami_nature_grove_deep", 10, -7, 0], ["ami_flora_shrubbery_azalea", 10, -6, 0]]) house(q[0], q[1], q[2], q[3]);
   foreach (q in [["front", 8, -1], ["back", 8, -2], ["front", 8, -3], ["back", 8, -5], ["front", 7, -6], ["front", 9, -6]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], q[1], q[2], q[1], q[2]);
 }
 // 旅館・足湯・源泉。[名前, x, y, 向き（0 = 南・1 = 東・2 = 北・3 = 西が正面）]。庭つきの旅館は x と x+1 の 2 マス
-local R2 = "ami_ryokan_2f", R3 = "ami_ryokan_3f", RG = "ami_ryokan_garden", RC = "ami_ryokan_copper";
+local R2 = "ami_onsen_ryokan_2f", R3 = "ami_onsen_ryokan_3f", RG = "ami_onsen_ryokan_garden", RC = "ami_onsen_ryokan_copper";
 local ONSEN = [
   // 北の通りの奥
-  [R3, -3, 0, 0], [R2, -2, 0, 0], [RC, -1, 0, 0], [RG, 0, 0, 0], ["ami_footbath_gable", 2, 0, 0], [R2, 3, 0, 0], [R3, 4, 0, 0], [RC, 5, 0, 0], [RG, 6, 0, 0], [R3, 9, 0, 0], [R2, 10, 0, 0], [RC, 11, 0, 0],
+  [R3, -3, 0, 0], [R2, -2, 0, 0], [RC, -1, 0, 0], [RG, 0, 0, 0], ["ami_onsen_footbath_gable", 2, 0, 0], [R2, 3, 0, 0], [R3, 4, 0, 0], [RC, 5, 0, 0], [RG, 6, 0, 0], [R3, 9, 0, 0], [R2, 10, 0, 0], [RC, 11, 0, 0],
   // 山の斜面に重なる 2 列目
   [R2, -1, -1, 0], [RC, 2, -1, 0], [R3, 5, -1, 0], [R2, 11, -1, 0],
   // 通りの西の端の源泉
   ["ami_onsen_derrick", -4, 1, 1], ["ami_onsen_spring", -4, 0, 1], ["ami_onsen_spring", -4, 3, 1],
   // 南の通り
-  [R2, -2, 4, 2], [RC, -1, 4, 2], ["ami_footbath_pavilion", 1, 4, 2], [RG, 3, 4, 2], ["ami_footbath_gable", 7, 4, 2], ["ami_onsen_wellhouse", 8, 4, 2], [RC, 10, 4, 2],
+  [R2, -2, 4, 2], [RC, -1, 4, 2], ["ami_onsen_footbath_pavilion", 1, 4, 2], [RG, 3, 4, 2], ["ami_onsen_footbath_gable", 7, 4, 2], ["ami_onsen_wellhouse", 8, 4, 2], [RC, 10, 4, 2],
   [R2, 2, 5, 0], [R2, -2, 5, 0], [RC, 0, 5, 0], [R2, 9, 5, 0], [R2, 9, 7, 2],
   // 山の宿
   [RC, 20, -11, 0], [RG, 21, -11, 0], [R3, 23, -11, 0], ["ami_onsen_derrick", 20, -12, 0], [R2, 22, -12, 0],
@@ -187,12 +187,12 @@ local ONSEN = [
 local HOMES = [[11, 5], [-2, 7], [11, 7], [-1, 12], [3, 12], [8, 12], [20, 12], [25, 12], [27, 10], [20, 3], [20, 6], [23, 10]];
 function town() { foreach (q in ONSEN) house(q[0], q[1], q[2], q[3]); foreach (q in HOMES) house("RES_10_09", q[0], q[1]); }
 function garden() {
-  foreach (q in [["ami_shrubbery_azalea", 0, 4], ["ami_shrubbery_azalea", 5, 4], ["ami_shrubbery_grass", 9, 4], ["ami_grove_open", -1, 5], ["ami_shrubbery_grass", 1, 5], ["ami_grove_bright", 3, 5], ["ami_shrubbery_azalea", 4, 5], ["ami_grove_open", 5, 5], ["ami_parking_car_a", 7, 5], ["ami_parking_car_c", 8, 5], ["ami_grove_open", 10, 5], ["ami_shrubbery_azalea", 8, 7], ["ami_grove_bright", 10, 7],
-    ["ami_shrubbery_azalea", 11, 4], ["ami_shrubbery_grass", 13, 3], ["ami_grove_bright", 13, 5], ["ami_shrubbery_azalea", 0, 7],
-    ["ami_grove_deep", 21, 3], ["ami_shrubbery_grass", 20, 4], ["ami_grove_bright", 21, 6], ["ami_grove_open", 24, 10]]) house(q[0], q[1], q[2], (q[1] + q[2]) % 4 * (q[0].find("parking") == null ? 1 : 0));
+  foreach (q in [["ami_flora_shrubbery_azalea", 0, 4], ["ami_flora_shrubbery_azalea", 5, 4], ["ami_flora_shrubbery_grass", 9, 4], ["ami_nature_grove_open", -1, 5], ["ami_flora_shrubbery_grass", 1, 5], ["ami_nature_grove_bright", 3, 5], ["ami_flora_shrubbery_azalea", 4, 5], ["ami_nature_grove_open", 5, 5], ["ami_plaza_parking_car_a", 7, 5], ["ami_plaza_parking_car_c", 8, 5], ["ami_nature_grove_open", 10, 5], ["ami_flora_shrubbery_azalea", 8, 7], ["ami_nature_grove_bright", 10, 7],
+    ["ami_flora_shrubbery_azalea", 11, 4], ["ami_flora_shrubbery_grass", 13, 3], ["ami_nature_grove_bright", 13, 5], ["ami_flora_shrubbery_azalea", 0, 7],
+    ["ami_nature_grove_deep", 21, 3], ["ami_flora_shrubbery_grass", 20, 4], ["ami_nature_grove_bright", 21, 6], ["ami_nature_grove_open", 24, 10]]) house(q[0], q[1], q[2], (q[1] + q[2]) % 4 * (q[0].find("parking") == null ? 1 : 0));
 }
 function riverbed() {
-  local K = ["ami_riverbed_gravel", "ami_riverbed_reed", "ami_riverbed_gravel", "ami_riverbed_grass"];
+  local K = ["ami_nature_riverbed_gravel", "ami_nature_riverbed_reed", "ami_nature_riverbed_gravel", "ami_nature_riverbed_grass"];
   for (local y = 4; y <= Y1; y++) foreach (x in [14, 16]) if (y != 8 && y != 11 && free(x, y)) house(K[(x + y * 3) % 7 % 4], x, y, (x + y) % 4);
 }
 // 山の木。検証用の地図は木を 1 本ずつ植える道具が「Trees disabled!」で断られるので、森の道具を 2x2 で使う（真ん中になる南東の 1 マスだけに植わる）。

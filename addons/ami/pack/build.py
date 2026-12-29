@@ -43,6 +43,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオ�
 sys.path.insert(0, os.path.join(HERE, "blender"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 import catalog  # noqa: E402
+import landmark_names  # noqa: E402  名所の建物の名前の対応表（#1823）
 import dat_check  # noqa: E402
 from donor_dat import DONOR_DAT as EX_DONORS  # noqa: E402  分岐の追加画像の提供用の dat の名前
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
@@ -65,7 +66,9 @@ KINDS = {
     "ami_narrow.pak": ("ami_narrow_",),  # 狭軌（#370）。トンネルと車庫 ami_narrow_depot も入る
     "ami_extra.pak": ("ami_wall_", "ami_tunnel_", "ami_pier_", "ami_sidewalk", "ami_crossing_"),  # 踏切（#111）は線路・道路と組で使うので付属に入れる
     "ami_scenery.pak": ("ami_embankment_", "ami_sign_", "ami_stayed_", "ami_taxiway_", "ami_apron", "ami_runway_", "ami_tollgate_",
-                        "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_cedar_", "ami_paddy", "ami_field_", "ami_tea_field", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_temple_", "ami_machiya_", "ami_dozo_", "ami_farmhouse_", "ami_shop_", "ami_market_", "ami_footbath_", "ami_onsen_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
+                        "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_cedar_", "ami_paddy", "ami_field_", "ami_tea_field", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_temple_", "ami_machiya_", "ami_dozo_", "ami_farmhouse_", "ami_shop_", "ami_market_", "ami_footbath_", "ami_onsen_",
+                        # 群の語を付けて新しく作る名所の建物（改名した物は、描く側の名前で上の頭に当たる。#1823）
+                        "ami_farm_", "ami_nature_", "ami_port_", "ami_town_", "ami_flora_", "ami_plaza_", "ami_embank_", "ami_civic_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
     "ami_ropeway.pak": ("ami_ropeway_",),  # 斜面を登るロープウェイ（#1513。ADR 0056）。全部入りの ami.pak に入れない（要らない人が外せる）
     "ami_guideway.pak": ("ami_guideway_",),  # 新交通（#1702・#1703）。全部入りの ami.pak に入れない（要らない人が外せる）
     "ami_rail_old.pak": (),  # 旧描画位置の線路・壁・架線・橋脚（#26。ADR 0011）。名前の頭でなく catalog.is_old で決める（belongs）
@@ -78,6 +81,7 @@ UNRELEASED = ()  # 作るが、配る zip には入れない pak（release.py。
 def belongs(pak, name):
     """物 name（dat の名前）が pak に入るか。旧描画位置の物（catalog.is_old）は ami_rail_old.pak だけに入り、全部入りの ami.pak と
     種類別の pak（名前の頭 KINDS）には入らない。pak は拡張子付き（ami.pak は全部入り）"""
+    name = landmark_names.drawn_name(name)  # 名所の建物は、群の語の無い名前（dat のファイル名）で pak を決める（#1823）
     if pak == OLD_PAK:
         return catalog.is_old(name)
     if catalog.is_old(name):
@@ -182,6 +186,8 @@ def main():
     if not LAYOUT:
         stop_on_stale_dat()
     os.makedirs(DIST, exist_ok=True)
+    with open(os.path.join(DIST, "compat.tab"), "w", encoding="ascii", newline="") as f:
+        f.write(landmark_names.compat_tab())  # CI の成果物 ami-pak に入れる（配る zip の分は release.py が作る。#1823）
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
     if os.environ.get("BUILD_SKIP_MISSING"):
         # 256 の PNG は dat と生活道路だけをコミットする（#261）ので、CI は絵のある物だけを組む。全部のシートを描いた手元では付けない

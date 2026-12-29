@@ -58,8 +58,8 @@ function water() {
   way("ami_ravine_cascade", 6, -8, 6, 2, pub);
 }
 function rocks() {
-  local R = [["ami_rock_cliff", 9, -2, 0], ["ami_rock_cliff", 14, -2, 1], ["ami_rock_field", 10, -4, 2], ["ami_rock_field", 14, -4, 3],
-             ["ami_rock_cliff", 15, 1, 2], ["ami_rock_field", 9, 1, 0], ["ami_rock_cliff", 9, 6, 1], ["ami_rock_field", 15, 7, 1]];
+  local R = [["ami_nature_rock_cliff", 9, -2, 0], ["ami_nature_rock_cliff", 14, -2, 1], ["ami_nature_rock_field", 10, -4, 2], ["ami_nature_rock_field", 14, -4, 3],
+             ["ami_nature_rock_cliff", 15, 1, 2], ["ami_nature_rock_field", 9, 1, 0], ["ami_nature_rock_cliff", 9, 6, 1], ["ami_nature_rock_field", 15, 7, 1]];
   foreach (q in R) house(q[0], q[1], q[2], q[3]);
 }
 // 歩行者の吊り橋（y=4）と両岸の歩道
@@ -68,7 +68,7 @@ function footbridge() {
   way("ami_sidewalk_tile", 6, 4, 9, 4); way("ami_sidewalk_tile", 9, 4, 10, 4); way("ami_sidewalk_tile", 17, 4, 15, 4); way("ami_sidewalk_tile", 15, 4, 14, 4);
   way("ami_sidewalk_tile", 6, 4, 6, 12);
   foreach (q in [["front", 7], ["back", 8], ["front", 15], ["back", 17]]) obj("ami_sidewalk_light_andon_" + q[0], q[1], 4, q[1], 4);
-  foreach (q in [[7, 3], [8, 5], [16, 5], [7, 6]]) house("ami_grove_bright", q[0], q[1], (q[0] + q[1]) % 4);
+  foreach (q in [[7, 3], [8, 5], [16, 5], [7, 6]]) house("ami_nature_grove_bright", q[0], q[1], (q[0] + q[1]) % 4);
 }
 // 送電線: 275kV の橋で谷を渡り、500kV は谷を坂で下りて上がる。西に変電所、東に坑口へ
 // 鉄塔は 1 マスおき（x+y が偶数）と、坂・橋の端に立つ。橋の端と坂の隣が偶数だと 2 本並ぶので、y=8・24 を通す
@@ -78,8 +78,8 @@ function power() {
   way("ami_power_275", 14, 8, 26, 8);
   way("ami_power_500r", -2, 24, 26, 24);
   way("ami_power_66", 16, -8, 16, 1);
-  house("ami_power_substation_2x2", 24, 9, 1);
-  house("ami_power_substation_1x1", -2, 9, 1);
+  house("ami_civic_power_substation_2x2", 24, 9, 1);
+  house("ami_civic_power_substation_1x1", -2, 9, 1);
   way("ami_power_275", -2, 8, -2, 8);
 }
 // ロープウェイ: 山麓の駅 y=12、展望台（山頂の駅）y=-8。支柱は平らな行
@@ -92,7 +92,7 @@ function ropeway() {
   local M = way_desc_x("ami_ropeway_mast_tube"), ONE = {vehicle_offset = -32, allow_closed_diagonal = false};
   foreach (y in [10, 5, 0, -2, -4, -6]) tr("支柱 " + y, @() command_x.build_road(pl, g(18, y), g(18, y), M, true, ONE));
   tr("重ねる索", @() command_x.build_wayobj(pl, g(18, 12), g(18, -8), wayobj_desc_x("ami_ropeway_rope")));
-  foreach (q in [["ami_grove_deep", 19, -8], ["ami_grove_bright", 17, -6], ["ami_grove_deep", 20, -6]]) house(q[0], q[1], q[2], (q[1] + 8) % 4);
+  foreach (q in [["ami_nature_grove_deep", 19, -8], ["ami_nature_grove_bright", 17, -6], ["ami_nature_grove_deep", 20, -6]]) house(q[0], q[1], q[2], (q[1] + 8) % 4);
   local d = building_desc_x.get_building_list(building_desc_x.depot);
   local dep = null; foreach (b in d) if (b.get_name() == "ami_monorail_depot") dep = b;
   tr("索の車庫への線", @() command_x.build_road(pl, g(18, 11), g(19, 11), W, true, ARG));
@@ -122,7 +122,7 @@ function rail() {
   stop("ami_rail_station", 3, 19);
   local rd = null; foreach (b in building_desc_x.get_building_list(building_desc_x.depot)) if (b.get_name() == "ami_rail_depot") rd = b;
   tr("線路の車庫", @() command_x.build_depot(pl, g(40, 17), rd));
-  foreach (q in [["ami_ryokan_2f", 1, 20, 2], ["ami_ryokan_3f", 4, 20, 2], ["RES_10_09", 7, 20, 0]]) house(q[0], q[1], q[2], q[3]);
+  foreach (q in [["ami_onsen_ryokan_2f", 1, 20, 2], ["ami_onsen_ryokan_3f", 4, 20, 2], ["RES_10_09", 7, 20, 0]]) house(q[0], q[1], q[2], q[3]);
 }
 // 傷んだ旧道（y=21 の東西の道、x=8 の踏切で線路を南北に越える）
 function old_road() {
@@ -173,7 +173,7 @@ function woods() {
     L.append([x, y]);
   }
   foreach (q in [[21, 3], [22, 4], [24, 3], [20, 6], [27, 5], [28, 6], [30, 11], [31, 12], [21, 12], [5, 12], [4, 11], [2, 6], [1, 13], [8, 12]])
-    if (free(q[0], q[1])) house((q[0] + q[1]) % 2 ? "ami_grove_bright" : "ami_grove_deep", q[0], q[1], q[0] % 4);
+    if (free(q[0], q[1])) house((q[0] + q[1]) % 2 ? "ami_nature_grove_bright" : "ami_nature_grove_deep", q[0], q[1], q[0] % 4);
   foreach (q in L) {
     local was = square_x(OX + q[0], OY + q[1]).get_climate();
     if (was != cl_tundra) command_x.change_climate_at(pub, g(q[0], q[1]), cl_tundra);

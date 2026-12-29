@@ -1,6 +1,6 @@
 # AMI: ami_quay_straight（CC BY 4.0）。岸壁の護岸の建物。シートは blender/render.py が描く（quay.py）
 obj=building
-name=ami_quay_straight
+name=ami_port_quay_straight
 copyright=AMI (CC BY 4.0)
 type=cur
 intro_year=1900

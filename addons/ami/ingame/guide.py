@@ -469,7 +469,7 @@ def viaduct():
     piers = Tool(RED, "ami_pier_rail", [one(x, 8) for x in range(4, 15, 2)])
     paving = Tool(BLUE, "ami_sidewalk_tile_road", [one(x, 8) for x in range(4, 15, 2)] + [seg(4, 9, 14, 9)])
     shops = Buildings(YELLOW, "高架下の店・改札口・駐輪場", [
-        (5, 8, "ami_viaduct_shop_a"), (7, 8, "ami_viaduct_shop_b"), (9, 8, "ami_viaduct_gate"), (11, 8, "ami_viaduct_bicycle"), (13, 8, "ami_viaduct_bicycle_open")])
+        (5, 8, "ami_plaza_viaduct_shop_a"), (7, 8, "ami_plaza_viaduct_shop_b"), (9, 8, "ami_plaza_viaduct_gate"), (11, 8, "ami_plaza_viaduct_bicycle"), (13, 8, "ami_plaza_viaduct_bicycle_open")])
     return Guide("viaduct", "高架下の店・改札口・駐輪場", (9, 8), (9, 8), (1088, 528), steps([
         ("高架を引く", "地面の上に、2 段高い線路や道路の高架を引く（図は線路）", [rail]),
         ("橋脚を 1 マスおきに", "高架の下の地面に敷く。建物は橋脚のマスには建たないので、交互に並べる", [piers]),

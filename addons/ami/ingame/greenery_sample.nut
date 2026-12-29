@@ -14,8 +14,8 @@ function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 // "0" は気候と高さを確かめる指定。続く数字が向き
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "0" + rot + n)); }
 local N = [];
-foreach (s in ["mix", "block", "tall"]) foreach (col in ["pink", "yellow"]) N.append("ami_flowerbed_" + s + "_" + col);
-N.append("ami_shrubbery_azalea"); N.append("ami_shrubbery_grass");
+foreach (s in ["mix", "block", "tall"]) foreach (col in ["pink", "yellow"]) N.append("ami_flora_flowerbed_" + s + "_" + col);
+N.append("ami_flora_shrubbery_azalea"); N.append("ami_flora_shrubbery_grass");
 foreach (i, n in N) for (local x = 0; x < 8; x++) house(n, x, i * 2, x % 4);
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;

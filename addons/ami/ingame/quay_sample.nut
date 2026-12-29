@@ -8,7 +8,7 @@ local ORIGINS = [[20, 20], [532, 20]];
 local pl = player_x(0), pub = player_x(1);
 local report = "";
 local OX = 0, OY = 0;
-local PAVE = "ami_sidewalk_concrete", STOP = "ami_quay_stop", CORNER = "ami_quay_corner", INNER = "ami_quay_inner";
+local PAVE = "ami_sidewalk_concrete", STOP = "ami_quay_stop", CORNER = "ami_port_quay_corner", INNER = "ami_port_quay_inner";
 function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
@@ -76,10 +76,10 @@ foreach (o in ORIGINS) {
     if (!((x + ",-3") in used)) pave(x, -4, x, -2);
     if (!((x + ",-5") in used)) pave(x, -6, x, -5);
   }
-  foreach (t in FRONT) house("ami_fishing_" + t[0], t[1], -3, t[2]);
-  foreach (t in BACK) house("ami_fishing_" + t[0], t[1], -5, t[2]);
+  foreach (t in FRONT) house("ami_port_fishing_" + t[0], t[1], -3, t[2]);
+  foreach (t in BACK) house("ami_port_fishing_" + t[0], t[1], -5, t[2]);
   foreach (t in [["net_grass", 3, -8, 0], ["wooden_boat_grass", 6, -8, 0], ["net_grass", 8, -9, 1], ["wooden_boat_grass", 11, -8, 1]])
-    house("ami_fishing_" + t[0], t[1], t[2], t[3]);
+    house("ami_port_fishing_" + t[0], t[1], t[2], t[3]);
   // 名前が見つからなくても建てる道具は成功を返すので、建物の名前を読み返す
   local placed = [];
   foreach (t in FRONT) placed.append([t[0], t[1], -3]);
@@ -87,7 +87,7 @@ foreach (o in ORIGINS) {
   foreach (t in [["net_grass", 3, -8], ["wooden_boat_grass", 6, -8], ["net_grass", 8, -9], ["wooden_boat_grass", 11, -8]]) placed.append(t);
   foreach (t in placed) {
     local b = tile(t[1], t[2]).find_object(mo_building);
-    if (b == null || b.get_desc().get_name() != "ami_fishing_" + t[0]) report += "漁港の飾りが無い " + t[0] + " " + (OX + t[1]) + "," + (OY + t[2]) + "\n";
+    if (b == null || b.get_desc().get_name() != "ami_port_fishing_" + t[0]) report += "漁港の飾りが無い " + t[0] + " " + (OX + t[1]) + "," + (OY + t[2]) + "\n";
   }
   local d = null, q = depot_x(OX - 2, OY + 9, tile(-2, 9).z);
   foreach (v in vehicle_desc_x.get_available_vehicles(wt_water)) if (v.get_name() == "Fishing_Boat_1") d = v;

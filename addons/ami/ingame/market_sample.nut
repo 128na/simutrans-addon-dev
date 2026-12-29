@@ -7,7 +7,7 @@ local ORIGINS = [[20, 20], [532, 20]];
 local pl = player_x(0), pub = player_x(1);
 local report = "";
 local OX = 0, OY = 0;
-local PAVE = "ami_sidewalk_concrete", STOP = "ami_quay_stop", CORNER = "ami_quay_corner", INNER = "ami_quay_inner";
+local PAVE = "ami_sidewalk_concrete", STOP = "ami_quay_stop", CORNER = "ami_port_quay_corner", INNER = "ami_port_quay_inner";
 local ROAD = "ami_road_narrow_paved";
 // 5 マスは 3 つの版を混ぜる
 local MIX1 = ["fish"], MIX3 = ["fish", "empty", "cart"], MIX5 = ["cart", "fish", "empty", "fish", "cart"];
@@ -21,7 +21,7 @@ function house(n, x, y, rot) { tr(n + " " + (OX + x) + "," + (OY + y), @() comma
 function stop(n, x, y) { tr(n + " " + (OX + x) + "," + (OY + y), @() command_x.build_station(pl, g(x, y), building_desc_x(n))); }
 function way(w, a, b, p, q) { tr(w + " " + (OX + a) + "," + (OY + b), @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(w), true)); }
 // (x, y) から (dx, dy) の向きへ、mix の版を 1 マスずつ並べる
-function row(mix, x, y, dx, dy, rot) { foreach (i, k in mix) house("ami_market_" + k, x + dx * i, y + dy * i, rot); }
+function row(mix, x, y, dx, dy, rot) { foreach (i, k in mix) house("ami_port_market_" + k, x + dx * i, y + dy * i, rot); }
 function first(list, ok) { foreach (v in list) if (ok(v)) return v; return null; }
 
 foreach (o in ORIGINS) {

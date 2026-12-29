@@ -1,6 +1,6 @@
 # AMI: ami_fishing_banya_grass（CC BY 4.0）。漁港の飾り。シートは blender/render.py が描く（fishing.py）
 obj=building
-name=ami_fishing_banya_grass
+name=ami_port_fishing_banya_grass
 copyright=AMI (CC BY 4.0)
 type=cur
 intro_year=1900
