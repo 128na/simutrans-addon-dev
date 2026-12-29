@@ -125,7 +125,7 @@ function shelters() {
 }
 function walks() {
   // 電車通りの歩道（交差する道の所は空ける）
-  foreach (q in [[-34, -10], [-8, -7], [-5, -4], [-2, 11], [14, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
+  foreach (q in [[-34, -10], [-8, -7], [-5, -4], [-2, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
   foreach (q in [[-34, -32], [-30, -15], [-13, 11], [14, 34]]) way(SG, q[0], 2, q[1], 2);
   // 並木通りの歩道
   foreach (q in [[-34, -15], [-13, -1], [1, 11], [17, 34]]) way(SG, q[0], 12, q[1], 12);
@@ -144,6 +144,8 @@ function trees() {
   obj(TR + "_front", -34, 15, 8, 15); obj(TR + "_hedge_front", 14, 15, 34, 15);
   foreach (x in [-31, -27, -23, -17, -2, 2, 9, 15, 22, 28]) { obj(LT + "center", x, -1, x, -1); obj(LT + "center", x + 1, 2, x + 1, 2); }
 }
+// 里道を引いた交差点は、格の高い電車通りを引き直して通す
+function crossings() { way(G, -10, 0, -2, 0); way(G, 17, 0, 19, 0); }
 // ---- 町並み
 local TOWN = ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_machiya_low", "ami_town_dozo_namako", "ami_town_machiya_plaster",
               "ami_town_shop_teahouse", "ami_town_machiya_low", "ami_town_dozo_yakisugi", "ami_town_machiya_board", "ami_town_shop_souvenir"];
@@ -244,7 +246,7 @@ function cars() {
 }
 local nc = 0; foreach (k in city_list_x()) nc++;
 if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
-foreach (q in [["streets", streets], ["marks", marks], ["junction", junction], ["tram", tram], ["platforms", platforms], ["shelters", shelters], ["corners", corners], ["walks", walks], ["trees", trees], ["oldtown", oldtown], ["fronts", fronts], ["town", town], ["outskirts", outskirts], ["cars", cars]]) {
+foreach (q in [["streets", streets], ["marks", marks], ["junction", junction], ["tram", tram], ["platforms", platforms], ["shelters", shelters], ["corners", corners], ["walks", walks], ["trees", trees], ["oldtown", oldtown], ["fronts", fronts], ["town", town], ["outskirts", outskirts], ["crossings", crossings], ["cars", cars]]) {
   try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; }
 }
 gui.close_all_windows();

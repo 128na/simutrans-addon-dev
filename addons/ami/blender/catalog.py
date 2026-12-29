@@ -497,7 +497,7 @@ RYOKAN_LAYOUTS = 4
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
-# 町の寺の本堂（#1716。ADR 0062）: type=cur の 2x2。名前 → 1 マスの費用（cost の値。100 が 1 cr）。向きは 4 つ（正面が南・東・北・西）。
+# 町の寺の本堂（#1716。ADR 0062）: type=cur の 3x2。名前 → 1 マスの費用（cost の値。100 が 1 cr）。向きは 4 つ（正面が南・東・北・西）。
 # 足元は白砂で、#1715 の白砂の境内に置く
 TEMPLE_BUILDINGS = {f"{PREFIX}temple_main_hall": 27000}
 # 寺の鐘楼（#1719。ADR 0062）: type=cur の 1x1。名前 → 費用（同じ単位）。向きは 4 つ（正面が南・東・北・西）。足元は本堂と同じ白砂。描くのは blender/belfry.py
