@@ -2,6 +2,9 @@
  "ami": [
   "ami_farm_farmhouse_tsushi",
   "ami_flora_shrubbery_grass",
+  "ami_mark_junction2",
+  "ami_mark_junction4_in",
+  "ami_mark_junction4_out",
   "ami_mark_lane4",
   "ami_nature_grove_bright",
   "ami_nature_grove_deep",
@@ -18,9 +21,9 @@
   "ami_road_general_elev_single",
   "ami_road_general_under",
   "ami_road_general_under_tunnel",
+  "ami_road_local",
   "ami_road_local_base_single",
   "ami_road_local_elev_single",
-  "ami_road_narrow_paved",
   "ami_road_pole_back",
   "ami_road_trunk",
   "ami_road_trunk_base_back",
@@ -54,8 +57,16 @@
   "ami_wall_sidewalk_front"
  ],
  "pak128": [
-  "PMNV 混載トラック",
-  "PMNV 混載トレーラー",
+  "Colonel's NovaBus RTS-06 WFD",
+  "Flxible ツイン FT2-40",
+  "PMNV セメントトラック",
+  "PMNV ミルクタンク車",
+  "PMNV ミルクトレーラー",
+  "PMNV 平ボディトラック (鉄鋼)",
+  "PMNV 旧型穀物輸送車",
+  "RENFE 447形 (中間車)",
+  "RENFE 447形電車",
+  "RENFE 447形電車 (後部)",
   "ぺガソ 6038 都市間バス",
   "イカルス 280",
   "イカルス 280 (連節後部ユニット)"
@@ -68,7 +79,6 @@
   "COM_01_23",
   "COM_01_29",
   "COM_01_36",
-  "COM_01_52",
   "COM_05_20",
   "COM_06_22",
   "COM_06_30",
@@ -76,7 +86,6 @@
   "COM_06_45",
   "COM_06_46",
   "COM_06_48",
-  "COM_07_04",
   "COM_07_06",
   "COM_07_22",
   "COM_08_40",
@@ -86,5 +95,13 @@
   "COM_11_53",
   "COM_11_59"
  ],
- "trees": []
+ "trees": [
+  "tree040",
+  "tree041",
+  "tree042",
+  "tree061",
+  "tree062",
+  "tree063",
+  "tree090"
+ ]
 }
