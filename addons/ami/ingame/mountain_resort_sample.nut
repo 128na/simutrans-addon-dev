@@ -28,6 +28,7 @@
 local OX = 200;
 local OY = 200;
 local STAGE = "";
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 民家を AMI の町家と土蔵にし、列車は JR の 373 系、バスは走らせず、山を雪線より低くする
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -59,7 +60,8 @@ function height(x, y) {
   if (x >= 20 && x <= 24) { if (y == -11 || y == -12) n = 10; if (y == -13 || y == -14) n = 12; }   // 山の宿
   // 高い所の尾根を崩す
   if (n >= 12 && y <= -14) n += ((x * 7 + 100) % 5 + (x * 3 + 90) % 4) / 3;
-  return n > w ? n : w;
+  local h = n > w ? n : w;
+  return GALLERY && h > 6 ? 6 : h;   // 高さ 7 から上は夏も雪になる（この地図の雪線）
 }
 function land() {
   for (local k = 0; k < 18; k++) for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
@@ -72,7 +74,7 @@ function valley() {
   dig(-4, 2, 2); sl(-4, 2, 56);
   for (local y = 3; y <= Y1; y++) foreach (x in [14, 15, 16]) dig(x, y, 2);
   // つづら折りの下の石積み（坂のマスを平らにすると、上の段との間が崖になる）
-  foreach (y in [-3, -5, -7]) for (local x = 21; x <= 24; x++) sl(x, y, slope.flat);
+  foreach (y in (GALLERY ? [-3, -5] : [-3, -5, -7])) for (local x = 21; x <= 24; x++) sl(x, y, slope.flat);
   // 降雪側の溝の底は高さ 6 で、雪線（7）より低く雪にならないので、気候を極地にして雪の絵にする
   if (OX >= 512) for (local y = 2; y <= Y1; y++) for (local x = (y == 2 ? -4 : 14); x <= 16; x++) if (y > 2 || x < 16) tr("climate " + x + "," + y, @() command_x.change_climate_at(pub, g(x, y), cl_arctic));
   // 鉄橋の両端は、谷へ下る坂（床を線路の高さにそろえる）
@@ -185,7 +187,7 @@ local ONSEN = [
 ];
 // 町と里に残した pak128 の民家（茶色い屋根の平屋）
 local HOMES = [[11, 5], [-2, 7], [11, 7], [-1, 12], [3, 12], [8, 12], [20, 12], [25, 12], [27, 10], [20, 3], [20, 6], [23, 10]];
-function town() { foreach (q in ONSEN) house(q[0], q[1], q[2], q[3]); foreach (q in HOMES) house("RES_10_09", q[0], q[1]); }
+function town() { foreach (q in ONSEN) house(q[0], q[1], q[2], q[3]); local H = ["ami_town_machiya_low", "ami_town_machiya_board", "ami_town_dozo_yakisugi", "ami_town_dozo_namako"]; foreach (i, q in HOMES) house(GALLERY ? H[i % 4] : "RES_10_09", q[0], q[1]); }
 function garden() {
   foreach (q in [["ami_flora_shrubbery_azalea", 0, 4], ["ami_flora_shrubbery_azalea", 5, 4], ["ami_flora_shrubbery_grass", 9, 4], ["ami_nature_grove_open", -1, 5], ["ami_flora_shrubbery_grass", 1, 5], ["ami_nature_grove_bright", 3, 5], ["ami_flora_shrubbery_azalea", 4, 5], ["ami_nature_grove_open", 5, 5], ["ami_plaza_parking_car_a", 7, 5], ["ami_plaza_parking_car_c", 8, 5], ["ami_nature_grove_open", 10, 5], ["ami_flora_shrubbery_azalea", 8, 7], ["ami_nature_grove_bright", 10, 7],
     ["ami_flora_shrubbery_azalea", 11, 4], ["ami_flora_shrubbery_grass", 13, 3], ["ami_nature_grove_bright", 13, 5], ["ami_flora_shrubbery_azalea", 0, 7],
@@ -251,10 +253,11 @@ function run(tag, wt, dp, cars, stops) {
   checks += "[車] " + tag + " id=" + cnv.id + "\n";
 }
 function cars() {
-  local d = g(34, 8), VT = ["Haru_VT98", "Haru_VT98_car"];
+  local d = g(34, 8), VT = GALLERY ? ["Haru-373"] : ["Haru_VT98", "Haru_VT98_car"];
   tr("rail depot", @() command_x.build_depot(pl, d, depot_of("ami_rail_depot")));
   run("待避", wt_rail, d, VT, [schedule_entry_x(g(5, 9), 100, 0), schedule_entry_x(g(30, 8), 0, 0)]);
   run("本線", wt_rail, d, VT, [schedule_entry_x(g(5, 8), 0, 0), schedule_entry_x(g(30, 8), 0, 0)]);
+  if (GALLERY) return;
   local e = g(24, -10);
   tr("road depot", @() command_x.build_depot(pl, e, depot_of("ami_road_depot")));
   run("バス", wt_road, e, ["S_Kroytor_Mercedes_Citaro"], [schedule_entry_x(g(3, 6), 0, 0), schedule_entry_x(g(22, -10), 0, 0)]);
