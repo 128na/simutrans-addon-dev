@@ -55,6 +55,7 @@ function roads() {
   way(RD, 9, Y0, 9, Y1); way(RD, -34, 8, 9, 8); way(RD, -3, 8, -3, Y1); way(RD, -34, 13, 9, 13);
   // 天端の道・田畑の中の道
   way(DIRT, 16, Y0, 16, Y1); way(PAVED, 33, Y0, 33, Y1); way(DIRT, 28, Y0, 28, Y1);
+  way(PAVED, 15, 13, 16, 13);   // 天端の道との交差点は、格の高い里道の絵にする（土の道の後に敷き直す。#1866）
   // 駅前の道の電柱。バス停のマスは空ける
   obj("ami_road_pole_front", -20, 8, -4, 8); obj("ami_road_pole_front", -2, 8, 2, 8); obj("ami_road_pole_front", 4, 8, 8, 8);
 }
@@ -65,8 +66,8 @@ function walks() {
   way("ami_sidewalk_tile", 4, 6, 4, 7); way("ami_sidewalk_tile", 2, 6, 2, 7);
 }
 function yard() {
-  house("ami_plaza_viaduct_bicycle", 5, 6); house("ami_town_machiya_board", 1, 6, 0);
-  stop("small_classic_bus_stop", 3, 8);
+  house("ami_plaza_viaduct_bicycle_open", 5, 6); house("ami_town_machiya_board", 1, 6, 0);
+  stop("ami_stop_shelter_wood_bus", 3, 8);
 }
 // 町の家は AMI の町家・土蔵・農家（pak128 の洋風の家は日本の町に見えないので置かない。#1824）。向きは 0 が正面南、2 が正面北
 local MACHIYA = ["ami_town_machiya_plaster", "ami_town_machiya_board", "ami_town_machiya_low"];
@@ -148,14 +149,14 @@ function fields() {
   fill(29, 52, -36, 3); fill(29, 52, 5, 44);
   fill(-20, -4, 5, 6); fill(-3, 0, 5, 7); fill(6, 8, 6, 7);   // 町と線路の間の残り
 }
-// 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは pak128 の架線。
+// 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは片持ちの柱の架線。
 // 架線つきの壁は橋の端から端まで引く（中間の架線のほうが速いので置き換わらず、両端の坂だけに付く）
 function bridge() {
   tr("bridge", @() command_x.build_bridge_at(pl, g(17, 4), bridge_desc_x("ami_rail_ballast_truss_bridge")));
   local z = g(16, 4).z;
   tr("truss catenary", @() command_x.build_wayobj(pl, coord3d(OX + 18, OY + 4, z), coord3d(OX + 26, OY + 4, z), wayobj_desc_x("ami_wall_rail_truss_catenary")));
   obj("ami_wall_rail_single_catenary", 17, 4, 27, 4);
-  local C = "classic_catenary";
+  local C = "ami_wall_rail_pole_back_catenary";
   obj(C, -14, 4, 16, 4); obj(C, 28, 4, 46, 4); obj(C, 0, 4, 0, 5); obj(C, 0, 5, 7, 5); obj(C, 7, 5, 7, 4);
 }
 // 駅舎は隣に駅が無いと建たないので、ホームの後

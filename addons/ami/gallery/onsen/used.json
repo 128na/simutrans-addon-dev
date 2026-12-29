@@ -30,6 +30,8 @@
   "ami_rail_platform",
   "ami_rail_platform_canopy",
   "ami_rail_station",
+  "ami_ravine_cascade",
+  "ami_ravine_fall",
   "ami_road_local",
   "ami_road_narrow_paved",
   "ami_road_pole_front",
@@ -66,9 +68,7 @@
  "pak128": [
   "JR東海 373系 (中間客車)",
   "JR東海 373系 (後部車)",
-  "JR東海 373系電車",
-  "小川 (航行不能)",
-  "小河川 (可航)"
+  "JR東海 373系電車"
  ],
  "houses": [],
  "trees": [
