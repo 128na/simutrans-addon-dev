@@ -1,18 +1,17 @@
 // 運河とモノレールの湾岸の街の場面（公開ページの景観の見本。#1849）。川から閘門で分かれる運河が倉庫と町の間を抜け、
-// 幹線道路の上を跨座式モノレールが、川の上を懸垂式モノレールが走る。検証用の flat_1024_left_3.sve の原点 (200,200) に敷く。撮るのは ingame/gallery_shots.sh。
+// 幹線道路の上に跨座式モノレールの高架と駅（車両は置かない）、川の上を懸垂式モノレールが走る。検証用の flat_1024_left_3.sve の原点 (200,200) に敷く。撮るのは ingame/gallery_shots.sh。
 // 返り値の先頭が ok なら全部敷けた。違えば check で「名前 場所=[本体のメッセージ]」が続く。最後の [置けた] は数。
 //
 // 座標（原点から。北 = y が小さい側 = 画面の右上、西 = x が小さい側 = 画面の左上）
 //   川 x=-19..-17（岸の坂 x=-20・-16）。上を懸垂式 x=-18。川沿いの小道 x=-14、対岸の道 x=-24 と林
-//   運河: 川の岸の閘門 (-16,-8) から東へ、(0,-8) で南へ折れて画面の外まで。荷の停留所 (0,0)・(0,10)、船庫 (-3,15)
-//     橋: 道路橋 y=-3、反り橋 y=3 と (-6,-8)、板の橋 y=12 と (-14,-8)。跳ね橋 y=8・20・31 と (-12,-8)
-//     西の岸（x=-2・-1）はコンクリートの荷揚げ場と倉庫、東の岸（x=1・2）はれんがの遊歩道と低い店
+//   運河: 川の岸の閘門 (-16,-8) から東へ、(0,-8) で南へ折れて画面の外まで。荷の停留所 (0,0)・(0,10)・(0,24)、船庫 (-3,15)
+//     橋: 道路橋 y=-3、木の歩道橋 y=3・12 と (-6,-8)・(-14,-8)。跳ね橋 y=8・20・31 と (-12,-8)
+//     西の岸（x=-2・-1）はコンクリートの荷揚げ場と倉庫（荷さばきの空き地と赤れんがの並び）、東の岸（x=1・2）はれんがの遊歩道と低い店
 //   幹線道路 x=9 の上に跨座式。駅 y=2..4。東は低い町家の町、西は商店とビル
-//   車庫は画面の外の台地: 跨座式 (9,42)、懸垂式 (-9,36)。懸垂式の先頭の列車は画面の外の駅 (-13,-34) で待たせる
+//   車庫は画面の外の台地: 懸垂式 (-9,36)。懸垂式の先頭の列車は画面の外の駅 (-13,-34) で待たせる
 // 2 回目に流すと、列車を止めた信号機を消し、月を進める間に市が建て替えた建物と道を戻す。列車が止まってから、時間を止めた後に流す
 local OX = 200;
 local OY = 200;
-function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "";
 local made = 0, failed = 0;
@@ -90,12 +89,13 @@ function canal() {
   way(CANAL, 0, 15, -3, 15);
 }
 // 橋は、岸の升に道が無いうちに架ける
-local ARCH = "ami_sidewalk_bridge_arch", WOOD = "ami_sidewalk_bridge_wood";
+// 歩道の橋は木の橋。朱塗りの反り橋は倉庫街に合わないので使わない
+local WOOD = "ami_sidewalk_bridge_wood";
 function bridges() {
   bridge("ami_road_general_bridge", -1, -3, 1, -3);
-  bridge(ARCH, -1, 3, 1, 3);
+  bridge(WOOD, -1, 3, 1, 3);
   bridge(WOOD, -1, 12, 1, 12);
-  bridge(ARCH, -6, -9, -6, -7);
+  bridge(WOOD, -6, -9, -6, -7);
   bridge(WOOD, -14, -9, -14, -7);
 }
 
@@ -146,7 +146,7 @@ function walks() {
   // 角の升は東の列の端なので、突き抜けて敷いてつなぐ
   way(BR, 2, -9, -5, -9); way(BR, 1, -9, 0, -9); way(BR, -11, -9, -7, -9);
   if (!DRY && (tile(0, -9).get_way_dirs(wt_water) & 2) == 0) bad("角の遊歩道がつながらない 0,-9");
-  // 反り橋の道と、川沿いの小道
+  // 北の歩道の橋の道と、川沿いの小道
   way(SW, -6, -13, -6, -9); way(SW, -6, -4, -6, -7);
   way(SW, -14, -32, -14, -9); way(SW, -14, 32, -14, -7);
   // 幹線道路の歩道
@@ -159,6 +159,21 @@ function wharf() {
   stop("canal_ware_stop", 0, 10); stop("Avila_Warehouse_StationBlg", -1, 10);
   stop("canal_ware_stop", 0, 24);
   tr("運河の船庫", @() command_x.build_depot(pl, g(-3, 15), building_desc_x("ami_canal_depot")));
+}
+
+// ---- 荷さばきの空き地とトラック。コンクリートの舗装を面にし、トラックとフォークリフトの升は空ける
+function yard(x0, x1, y0, y1, T) {
+  local at = @(x, y) T.filter(@(i, t) t[1] == x && t[2] == y).len() > 0;
+  for (local x = x0; x <= x1; x++) runs(y0, y1, T.filter(@(i, t) t[1] == x).map(@(t) t[2]), function(a, b) { if (a < b) way(CO, x, a, x, b); });
+  for (local y = y0; y <= y1; y++) for (local x = x0; x < x1; x++) if (!at(x, y) && !at(x + 1, y)) way(CO, x, y, x + 1, y);
+  foreach (t in T) house("ami_port_fishing_" + t[0], t[1], t[2], t[3]);
+}
+function yards() {
+  yard(-5, -4, 0, 6, [["kei_truck", -4, 1, 1], ["forklift", -5, 4, 0]]);
+  yard(-5, -4, 10, 13, [["kei_truck", -5, 11, 0]]);
+  yard(-5, -4, 22, 28, [["kei_truck", -4, 23, 1], ["forklift", -5, 26, 0], ["boxes", -4, 27, 1]]);
+  // 赤れんがの倉庫は運河沿いに 2 か所のまとまりにする。1 升ずつ空ける
+  foreach (y in [1, 3, 5, 22, 24]) house("IND_00_16", -3, y, 1);
 }
 
 // ---- モノレール
@@ -216,8 +231,8 @@ function street() {
 }
 
 // ---- 建物。向きは 0 = 南・1 = 東・2 = 北・3 = 西が正面
-// 倉庫（pak128 の市の工業）: 00_16 = 赤れんが、02_15 = 赤い波板、00_10 = のこぎり屋根、01_35 = 青い屋根の荷さばき棟、05_09 = 青い小屋、05_30 = 茶のれんが
-local WARE = ["IND_02_15", "IND_00_16", "IND_00_10", "ami_town_dozo_namako", "IND_02_15", "IND_01_35", "IND_05_09", "ami_port_fishing_gear_shed", "IND_00_16", "ami_town_dozo_yakisugi", "IND_05_30"];
+// 倉庫: pak128 の 02_15 = 赤い波板、00_16 = 赤れんが（運河沿いにまとめて置くので、乱数では選ばない）、AMI の土蔵と港の小屋
+local WARE = ["IND_02_15", "ami_town_dozo_namako", "ami_port_fishing_gear_shed", "IND_02_15", "ami_town_dozo_yakisugi", "ami_port_fishing_banya"];
 local YARD = ["ami_port_fishing_forklift", "ami_plaza_parking_car_a", "ami_port_fishing_boxes", "ami_plaza_parking_car_empty", "ami_port_fishing_kei_truck", "ami_plaza_parking_car_b"];
 local PARK = ["ami_plaza_parking_car_a", "ami_plaza_parking_car_b", "ami_plaza_parking_car_empty", "ami_plaza_parking_car_c"];
 local HS = ["ami_town_machiya_low", "ami_town_machiya_plaster", "ami_town_dozo_namako", "ami_town_machiya_board", "ami_town_shop_souvenir", "ami_town_dozo_yakisugi", "ami_town_shop_teahouse"];
@@ -234,7 +249,7 @@ function near(x, y, n) {
 }
 // 並ぶと 1 つの建物に見える仲間。れんがの倉庫は隣り合わせにせず、町家と店は続けて 2 軒まで
 function kin(n) {
-  if (n == "IND_00_16" || n == "IND_05_30" || n == "IND_05_23") return 1;
+  if (n == "IND_00_16") return 1;
   return n.find("ami_town_machiya") == 0 || n.find("ami_town_shop") == 0 ? 2 : 0;
 }
 function kin_at(x, y) { local k = K(x, y); return k in NAME ? kin(NAME[k]) : 0; }
@@ -275,8 +290,6 @@ function goods() {
   foreach (i, y in GOODS) house(L[i % 4], -2, y, i % 4 == 3 ? 1 : i % 2);
   local F = ["ami_flora_flowerbed_mix_pink", "ami_flora_flowerbed_block_yellow", "ami_flora_shrubbery_azalea", "ami_flora_flowerbed_tall_pink"];
   foreach (i, y in BEDS) house(F[i % 4], 2, y, i % 2);
-  // 煙突のある黒いれんがの工場は、目印に 2 棟だけ
-  house("IND_05_23", -4, 2); house("IND_05_23", -9, 22);
 }
 function one(x, y) {
   local k = rnd(x, y), rot = face(x, y), any = rnd(x + 1, y + 2) % 4, edge = rot >= 0;
@@ -376,7 +389,7 @@ function city() {
   foreach (k in city_list_x()) k.set_citygrowth_enabled(false);
 }
 function steps(L) { foreach (q in L) { try { q[1](); } catch (z) { bad("段 " + q[0] + " で止まった=[" + z + "]"); } } }
-local LAYOUT = [["city", city], ["land", land], ["canal", canal], ["bridges", bridges], ["roads", roads], ["walks", walks], ["wharf", wharf],
+local LAYOUT = [["city", city], ["land", land], ["canal", canal], ["bridges", bridges], ["roads", roads], ["walks", walks], ["wharf", wharf], ["yards", yards],
                 ["monorails", monorails], ["street", street], ["plaza", plaza], ["goods", goods], ["town", town]];
 
 // ---- 2 回目

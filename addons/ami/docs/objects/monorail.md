@@ -62,7 +62,7 @@
 2026-12-29、OTRPv64、`flat_1024_left_3.sve`。台本は `ingame/canal_gallery_sample.nut`。
 
 - 景観の運河の水の升の真上には、高架の懸垂式（`…_suspended_elev_center`）を敷けなかった（本体のメッセージは空）。運河の隣の列と、格子点を下げて水にした川の上には敷ける（柱が水面に立つ）。
-- pak128 の懸垂式の駅 `Suspended_Monorail_Bahnhof_Modern` は、高架の跨座式の升の上にも建つ（屋根つきのホームに見える）。跨座式の駅は pak128 にも AMI にも無い。
+- pak128 の懸垂式の駅 `Suspended_Monorail_Bahnhof_Modern` は、高架の跨座式の升の上にも建つ（屋根つきのホームに見える）。跨座式の駅は pak128 にも AMI にも無い（AMI の高架駅 `ami_guideway_station` は新交通用で、この場面では使っていない。跨座式の高架に建つかは確かめていない）。
 
 ## モノレールの電化の作り（#116）
 

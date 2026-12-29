@@ -25,6 +25,7 @@
   "ami_plaza_parking_taxi_a",
   "ami_plaza_parking_taxi_b",
   "ami_plaza_parking_taxi_empty",
+  "ami_port_fishing_banya",
   "ami_port_fishing_boxes",
   "ami_port_fishing_forklift",
   "ami_port_fishing_gear_shed",
@@ -35,7 +36,6 @@
   "ami_road_pole_back",
   "ami_road_trunk",
   "ami_sidewalk_brick",
-  "ami_sidewalk_bridge_arch",
   "ami_sidewalk_bridge_wood",
   "ami_sidewalk_concrete",
   "ami_sidewalk_light_andon_back",
@@ -80,13 +80,8 @@
   "COM_06_22",
   "COM_07_22",
   "COM_10_25",
-  "IND_00_10",
   "IND_00_16",
-  "IND_01_35",
-  "IND_02_15",
-  "IND_05_09",
-  "IND_05_23",
-  "IND_05_30"
+  "IND_02_15"
  ],
  "trees": []
 }
