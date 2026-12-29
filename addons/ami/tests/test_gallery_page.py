@@ -32,6 +32,15 @@ class GalleryPage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ami_renamed"):
             gallery.groups(["ami_renamed"], table)
 
+    def test_coverage(self):
+        table = {"ami_a": ("護岸（直線）", "building"), "ami_b": ("護岸（入り隅）", "building"), "ami_c": ("番屋", "building"),
+                 "ami_crossing_x_road_local": ("踏切 X", "crossing"), "ami_crossing_y_road_trunk": ("踏切 Y", "crossing"),
+                 "ami_road_local_under": ("生活道路（地下用）", "way")}
+        names = ["ami_a", "ami_b", "ami_c", "ami_crossing_x_road_local", "ami_crossing_y_road_trunk", "ami_road_local_under"]
+        rows, excluded = gallery.coverage({"ami_b", "ami_crossing_y_road_trunk"}, table, [("ami_x.pak", names), ("ami_rail_old.pak", ["ami_a"])])
+        self.assertEqual(rows, [("ami_x.pak", 2, 3, [("番屋", "building", ["ami_c"])])])
+        self.assertEqual(sorted(sum((n for _, n in excluded), [])), ["ami_a", "ami_road_local_under"])
+
     def test_name_is_before_the_blank_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "ja.tab")

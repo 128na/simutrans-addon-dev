@@ -4,6 +4,7 @@
     python -X utf8 pack/gallery_page.py --check                      # 一時のフォルダに作って確かめるだけ（check.sh）
     python -X utf8 pack/gallery_page.py --used <ログ> <テーマ>        # ingame/gallery_used.nut の返り値から gallery/<テーマ>/used.json を書く
     python -X utf8 pack/gallery_page.py --crop <撮った画像のフォルダ> <テーマ> <名前:左:上:幅:高さ> …   # 切り出して gallery/<テーマ>/<名前>.webp
+    python -X utf8 pack/gallery_page.py --coverage                   # どのテーマにも載っていない物を pak ごとに数える
 
 テーマは gallery/themes.json の順。gallery/<テーマ>/scene.json（題・説明・画像）と used.json（使った物。撮影の台本が地図から作る）を読む。
 AMI の物の名前は dat と訳の表から引くので、used.json にある名前が dat から無くなると失敗する（改名の後は撮り直す）。
@@ -25,6 +26,12 @@ HERE = lineup.HERE
 GALLERY = os.path.join(HERE, "gallery")
 TITLE = "AMI 景観の見本"
 HOUSES = ("RES_", "COM_", "IND_")
+# 風景に写らないので、数えない物（--coverage）。名前の判定と理由
+OUT_OF_SIGHT = (
+    (lambda n, pak: pak == "ami_rail_old.pak", "旧描画位置の版（古いアドオンの線路につなぐ用。見た目は今の版と同じ）"),
+    (lambda n, pak: n.endswith("_under"), "地下の中だけで使う（地下用の道と洞道）"),
+    (lambda n, pak: n.startswith("ami_tunnel_box_"), "トンネルの中の内壁"),
+)
 
 
 def used_from_log(text):
@@ -75,6 +82,51 @@ def groups(names, table):
         label, obj = table[n]
         found.setdefault((label.split("（")[0], obj), []).append(n)
     return [(table[ns[0]][0] if len(ns) == 1 else f"{base} {len(ns)} 種", ns[0]) for (base, _), ns in sorted(found.items())]
+
+
+def card_key(name, table):
+    """--coverage で 1 つと数える単位。版違いは groups と同じ。踏切は道の組み合わせ違いなので、交わる相手（水路・歩道・道路など）ごとに 1 つ"""
+    label, obj = table[name]
+    if obj == "crossing":
+        for end, kind in (("_ditch", "用水路の暗渠"), ("_canal", "運河の踏切"), ("_sidewalk", "歩行者専用踏切"), ("_rail_ballast", "線路どうしの交差")):
+            if name.endswith(end):
+                return kind, obj
+        return "道路の踏切", obj
+    return label.split("（")[0], obj
+
+
+def coverage(used, table, paks):
+    """used（載った名前の集合）と paks（[(pak の名前, その物の dat の名前の一覧)]）から、(pak ごとの [(pak, 載った数, 全部の数, [載っていない (札, 種類, 名前の一覧)])], 数えない [(理由, 名前の一覧)])"""
+    rows, excluded = [], {}
+    for pak, names in paks:
+        cards = {}
+        for n in names:
+            why = next((r for test, r in OUT_OF_SIGHT if test(n, pak)), None)
+            if why:
+                excluded.setdefault(why, []).append(n)
+            else:
+                cards.setdefault(card_key(n, table), []).append(n)
+        if cards:
+            missing = [(*k, v) for k, v in cards.items() if not used & set(v)]
+            rows.append((pak, len(cards) - len(missing), len(cards), missing))
+    return rows, list(excluded.items())
+
+
+def print_coverage(gallery=GALLERY):
+    with open(os.path.join(gallery, "themes.json"), encoding="utf8") as f:
+        slugs = json.load(f)
+    used = set()
+    for slug in slugs:
+        with open(os.path.join(gallery, slug, "used.json"), encoding="utf8") as f:
+            used.update(json.load(f)["ami"])
+    rows, excluded = coverage(used, ami_names(), [(p, [o["name"] for o in lineup.pak_objs(p[:-4])]) for p in lineup_page.KINDS])
+    print(f"テーマ {len(slugs)} 個。載った {sum(r[1] for r in rows)} / {sum(r[2] for r in rows)}（版違い・踏切の道の組み合わせは 1 つと数える）")
+    for pak, seen, total, missing in rows:
+        print(f"{pak}: {seen} / {total}")
+        for label, obj, names in missing:
+            print(f"  - {label}（{obj}。{names[0]}{'' if len(names) == 1 else f' ほか {len(names) - 1}'}）")
+    for why, names in excluded:
+        print(f"数えない {len(names)} 物: {why}")
 
 
 def section(slug, scene, used, table):
@@ -140,7 +192,11 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--used", nargs=2, metavar=("LOG", "THEME"))
     ap.add_argument("--crop", nargs="+", metavar="ARG")
+    ap.add_argument("--coverage", action="store_true")
     args = ap.parse_args()
+    if args.coverage:
+        print_coverage()
+        return 0
     if args.crop:
         crop(args.crop[0], args.crop[1], args.crop[2:])
         return 0
