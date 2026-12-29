@@ -186,13 +186,14 @@
 | 同じ升を端にする 2 本の `build_way` で三差路を作る | 同じ種類の道が 1 升に 2 本重なり（`has_two_ways` が真）、三差路がつながらない絵になることがある。通る側を先に 1 本で敷き、枝をその升まで敷くとつながる | ゲームで確認（`get_way_dirs_masked`。2026-12-29、OTRPv64、#1866。`temple_town_sample.nut`） |
 | 道の升に歩道（水路の waytype）を重ねて敷く | 踏切になる。AMI の道どうしでない踏切は、`pack/gallery_page.py` が名前を組み立てられず失敗する | ゲームで確認（2026-12-29、#1866。高速の IC の参道） |
 | 市の建物を置いた後に月を進める | `city_x.set_citygrowth_enabled(false)` を呼んでも、置いた商店が pak128 の住宅に、道が市の道に変わることがある（原因は確かめていない）。撮る前に建て直す | ゲームで確認（2026-12-29、OTRPv64、#1866。`ingame/bay_town_after.nut` が 15 升を直した） |
+| 1 行に複数の呼び出しがある行の途中に `//` コメントを足す | コメントは行末まで効くので、後ろの呼び出しが黙って消える（返り値は `ok` のまま）。コメントは独立した行に書く | `addons/ami/ingame/` の台本で起きた（2026-12-29、#1849 の前の作業。この行では再現させていない） |
 
 ## 21. 地図の物を数えるときに漏れる物
 
 | 物 | 挙動と数え方 | 根拠 |
 |---|---|---|
 | 車庫の中の編成の車両 | タイルの物にならないので、`tile_x::get_objects` を回しても出ない。`world.get_convoy_list()` の編成の `get_vehicles()`（`vehicle_desc_x` の並び）で名前を読む。保存して開き直した後も出る | 本体の `simdepot.cc` の `append_vehicle`（タイルに置かない。OTRP-KUTAv6 の c0e87f65a）。`addons/ami/ingame/save_compare.sh` を v1.18 → v1.18.1 の pak で流し、ロープウェイの車両 2 両が前後で出た（2026-12-27、#1637） |
-| 送電線の電線（`powerline_x`） | `get_desc` が無く、`get_name` はどの種類も「Leitung」。種類は script から読めないので、升の位置で数える。開くときに pak に名前の無い送電線は、ログに「Unknown powerline <名前> replaced by <名前>」の警告が出て、代わりの送電線になる | `obj/leitung2.h` の `get_name`、`obj/leitung2.cc` の `leitung_t::rdwr`、`script/api/api_map_objects.cc`（OTRP-KUTAv6 の c0e87f65a、コードの読み。2026-12-27、#1637） |
+| 送電線の電線（`powerline_x`） | `get_desc` が無く、`get_name` はどの種類も「Leitung」。種類は script から読めないので、升の位置で数える。公開ページの「使った物」（`addons/ami/ingame/gallery_used.nut`）では、テーマが敷いた名前を `gallery_shots.sh` の `POWERLINES` で渡す（2026-12-29、#1849）。開くときに pak に名前の無い送電線は、ログに「Unknown powerline <名前> replaced by <名前>」の警告が出て、代わりの送電線になる | `obj/leitung2.h` の `get_name`、`obj/leitung2.cc` の `leitung_t::rdwr`、`script/api/api_map_objects.cc`（OTRP-KUTAv6 の c0e87f65a、コードの読み。2026-12-27、#1637） |
 | 踏切（`mo_crossing`）と橋脚（`get_type()` が 20） | `get_desc` が無い。踏切の名前は、同じマスの 2 本の way の名前から組み立てる（`addons/ami/pack/gallery_page.py` の `crossing_name`。AMI の道どうし（水路の暗渠は `get_way(wt_water)`）のときだけ）。橋脚は橋の床の desc で数える | ゲームで確認（2026-12-29、#1824。`addon_check` の v64） |
 
 ## 22. 建設の窓の名前の絞り込みと、メニューからの開き方
