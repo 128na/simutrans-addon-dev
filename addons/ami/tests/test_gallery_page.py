@@ -58,5 +58,17 @@ class GalleryPage(unittest.TestCase):
             self.assertEqual(lineup_page.read_tab(path)["ami_q"], ("護岸（直線）", "出角（でかど）は空ける。置き方の注意"))
 
 
+    def test_crop_can_shrink(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "t"))
+            Image.new("RGB", (40, 30)).save(os.path.join(tmp, "a.png"))
+            gallery.crop(tmp, "t", ["a:0:0:40:20"], gallery=tmp)
+            with Image.open(os.path.join(tmp, "t", "a.webp")) as im:
+                self.assertEqual(im.size, (40, 20))
+            gallery.crop(tmp, "t", ["a:0:0:40:20:20:10"], gallery=tmp)
+            with Image.open(os.path.join(tmp, "t", "a.webp")) as im:
+                self.assertEqual(im.size, (20, 10))
+
 if __name__ == "__main__":
     unittest.main()
