@@ -92,6 +92,8 @@ class CatalogNameTest(unittest.TestCase):
             "ami_tram_catenary": "ami_tram",
             "ami_monorail_power": "ami_monorail_straddle",
             "ami_monorail_suspended_power": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_pillar": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_power_pillar": "ami_monorail_suspended_center",
             "ami_maglev_guide": "ami_maglev_beam",
             "ami_maglev_tube_cover": None,
             "ami_tunnel_box_rail_old_catenary": "ami_rail_ballast_old",

@@ -178,7 +178,8 @@ def _stacks(objs, name, d):
 
 # 決まった形の way にだけ載せる way-object（下の way の名前に含む語）
 ONLY = {"ami_maglev_guide": "guideway", "ami_maglev_tube_cover": "tube", "ami_monorail_power": "straddle",
-        "ami_monorail_suspended_power": "suspended"}
+        "ami_monorail_suspended_power": "suspended",
+        "ami_monorail_suspended_pillar": "suspended", "ami_monorail_suspended_power_pillar": "suspended"}
 
 
 def _way_scenes(objs):
