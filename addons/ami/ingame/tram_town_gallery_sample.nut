@@ -56,13 +56,12 @@ function marks() {
   // 並木通りと南北の通りの 4 車線の車線（交差点の腕の外まで延ばす）
   foreach (y in [13, 14]) { way(L4, -34, y, 3, y); way(L4, 22, y, 34, y); }
   foreach (x in [12, 13]) way(L4, x, 23, x, 34);
-  // 色つき舗装: 住宅地の道の通学路（緑）と、西の道の自転車の帯（青）。ラウンドアバウトの手前は赤の縞
+  // 色つき舗装: 住宅地の道の通学路（緑）と、南へ下る道の自転車の帯（青）。ラウンドアバウトの手前は赤の縞
   way("ami_mark_paving_green", -9, 7, -2, 7);
-  way("ami_mark_paving_blue", -24, 7, -18, 7);
+  way("ami_mark_paving_blue", 0, 8, 0, 11);
   way("ami_mark_paving_red_striped", -14, 3, -14, 4);
 }
 // ---- 4 車線どうしの十字と左折バイパス（ingame/left_turn_diag_sample.nut と同じ敷き方）
-function cx4(x, y) { return [AX + x, AY + y]; }
 function w4(n, x0, y0, x1, y1) { way(n, AX + x0, AY + y0, AX + x1, AY + y1); }
 function x4() {
   foreach (y in [8, 9]) { w4(L4, 0, y, 5, y); w4(L4, 12, y, 17, y); }
@@ -112,13 +111,13 @@ function platforms() {
   for (local y = -12; y <= -10; y++) stop("ami_tram_platform", -6, y);
 }
 function shelters() {
-  stop("ami_stop_shelter_wood_bus", -20, 7); stop("ami_stop_shelter_flat_bus", -4, 7);
+  stop("ami_stop_shelter_wood_bus", -11, 7); stop("ami_stop_shelter_flat_bus", -4, 7);
   stop("ami_stop_shelter_vault_taxi", 17, 1); stop("ami_stop_shelter_flat_taxi", 18, 1); turn(17, 1); turn(18, 1);
   stop("ami_stop_shelter_vault_bus", 26, 0); stop("ami_stop_shelter_wood_taxi", 9, 0);
 }
 function walks() {
   // 電車通りの歩道（交差する道の所は空ける）
-  foreach (q in [[-34, -16], [-12, -7], [-5, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
+  foreach (q in [[-34, -7], [-5, 17], [19, 34]]) way(SG, q[0], -1, q[1], -1);
   foreach (q in [[-34, -16], [-12, 11], [14, 34]]) way(SG, q[0], 2, q[1], 2);
   // 並木通りの歩道
   foreach (q in [[-34, -15], [-13, -1], [1, 11], [17, 34]]) way(SG, q[0], 12, q[1], 12);
@@ -169,7 +168,7 @@ function block(x0, y0, x1, y1) {
 function corners() {
   foreach (i, n in ["taxi_a", "taxi_b", "taxi_empty", "taxi_a"]) house("ami_plaza_parking_" + n, 1 + i, -3, 0);
   foreach (i, n in ["car_a", "car_b", "car_empty", "car_c"]) house("ami_plaza_parking_" + n, 1 + i, -4, 2);
-  way(SB, -12, 10, -2, 10);
+  way(SB, -13, 10, -1, 10);   // 両端は道の脇まで
   for (local y = 9; y <= 11; y++) for (local x = -12; x <= -2; x++) if (free(x, y)) house(GARDEN[(x * 3 + y * 5 + 600) % 6], x, y, (x + y + 100) % 4);
   foreach (x in [-10, -7, -4]) sign("ami_sign_plaza_bench", x, 10);
   sign("ami_sign_plaza_clock", -11, 10); sign("ami_sign_plaza_board", -3, 10);
@@ -214,7 +213,7 @@ function convoy(tag, dp, v, wt, stops) {
 function cars() {
   local v = veh(wt_tram, "T_221_Combino_A");
   if (v == null) { report += "T_221_Combino_A=[missing]\n"; return; }
-  
+
   // 荷を積み切るまで待つので、電停に止まったままになる（画像に電車が写る）
   convoy("電車 1", c(-37, 0), v, wt_tram, [schedule_entry_x(c(5, 1), 100, 0), schedule_entry_x(c(30, 1), 0, 0)]);
   convoy("電車 2", c(-3, -14), v, wt_tram, [schedule_entry_x(c(-6, -10), 100, 0), schedule_entry_x(c(30, 0), 0, 0)]);

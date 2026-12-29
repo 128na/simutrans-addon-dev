@@ -13,6 +13,7 @@ import argparse
 import html
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -30,7 +31,7 @@ HOUSES = ("RES_", "COM_", "IND_")
 OUT_OF_SIGHT = (
     (lambda n, pak: pak == "ami_rail_old.pak", "旧描画位置の版（古いアドオンの線路につなぐ用。見た目は今の版と同じ）"),
     (lambda n, pak: n.endswith("_under"), "地下の中だけで使う（地下用の道と洞道）"),
-    (lambda n, pak: n.startswith("ami_tunnel_box_"), "トンネルの中の内壁"),
+    (lambda n, pak: n.startswith(("ami_tunnel_box_", "ami_tunnel_shield_")), "トンネルの中の内壁"),
 )
 
 
@@ -88,11 +89,16 @@ def card_key(name, table):
     """--coverage で 1 つと数える単位。版違いは groups と同じ。踏切は道の組み合わせ違いなので、交わる相手（水路・歩道・道路など）ごとに 1 つ"""
     label, obj = table[name]
     if obj == "crossing":
-        for end, kind in (("_ditch", "用水路の暗渠"), ("_canal", "運河の踏切"), ("_sidewalk", "歩行者専用踏切"), ("_rail_ballast", "線路どうしの交差")):
-            if name.endswith(end):
+        base = name.removesuffix("_fast")
+        for end, kind in (("_ditch", "用水路の暗渠"), ("_canal", "運河の踏切"), ("_sidewalk", "歩行者専用踏切")):
+            if base.endswith(end):
                 return kind, obj
-        return "道路の踏切", obj
-    return label.split("（")[0], obj
+        return ("道路の踏切" if "_road_" in base else "線路どうしの交差"), obj
+    # 括弧の中だけを落とす（「高速線（スラブ軌道）の高架」は地上と別の 1 つ）
+    n = 1
+    while n:
+        label, n = re.subn(r"（[^（）]*）", "", label)
+    return label, obj
 
 
 def coverage(used, table, paks):
