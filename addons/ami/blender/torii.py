@@ -44,7 +44,6 @@ WOOD = _grain("wood", (0.60, 0.38, 0.19), (0.74, 0.50, 0.27), 1.6, 0.06)
 WOOD_END = _flat("wood_end", (0.80, 0.60, 0.36), 0.8, 0.06)
 ROPE = _grain("rope", (0.62, 0.45, 0.17), (0.80, 0.62, 0.28), 3.0, 0.10)
 PAPER = _flat("paper", (0.92, 0.92, 0.90), 0.9, 0.12)
-SNOW = _flat("snow", core.SNOW_RGB, 0.9, 0.16)
 
 
 class Scene(P._Scene):
@@ -92,12 +91,6 @@ def roof(d, z0, z1, eave):
     """笠木の断面: 両側へ下がる浅い屋根の形"""
     return [(-d / 2, z0), (d / 2, z0), (d / 2, z0 + eave), (0, z1), (-d / 2, z0 + eave)]
 
-def cap(d, z0, z1, eave, th):
-    """笠木の上の雪: 屋根の面に沿い、角を丸めた厚み th"""
-    w = d / 2 + 0.02
-    return [(-w, z0 + eave - 0.03), (w, z0 + eave - 0.03), (w, z0 + eave + th * 0.7), (w * 0.55, z1 + th * 0.85), (0, z1 + th),
-            (-w * 0.55, z1 + th * 0.85), (-w, z0 + eave + th * 0.7)]
-
 def pillar(x0, x1, z0, z1, r0, r1, n=24):
     """傾き（転び）つきの丸柱。x0・r0 = 下、x1・r1 = 上"""
     verts = [Vector((x + r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z))
@@ -107,7 +100,7 @@ def pillar(x0, x1, z0, z1, r0, r1, n=24):
 def turned(x, rings):
     return SL._turned(Vector((x, 0, 0)), rings, n=24)
 
-def myojin(sc, k, snow, stone, px=PX, only=None):
+def myojin(sc, k, stone, px=PX, only=None):
     """px = 柱の横のずれ。only = -1・1 なら、その側の柱だけ（奥の柱を切り分ける型紙。#1595）"""
     body = STONE if stone else RED
     lean = 0.14                                   # 転び（上ほど内へ。画面で約 1px）
@@ -126,8 +119,6 @@ def myojin(sc, k, snow, stone, px=PX, only=None):
             sc.add(BLACK, pillar(at(0.1), at(0.62), 0.1, 0.62, 0.335, 0.335), k)
             sc.add(RED, turned(at(top), [(top - 0.13, 0.30), (top - 0.08, 0.38), (top + 0.01, 0.38)]), k)   # 台輪
         sc.add(body, pillar(at(0.1), at(top), 0.1, top, r0, r1), k)
-        if snow:                                  # 亀腹に積もった雪
-            sc.add(SNOW, turned(s * px, [(0.0, 0.62), (0.13, 0.60), (0.26, 0.40), (0.30, 0.30)]), k, shadow=False)
     if only is not None:
         return
     sc.add(body, beam(3.72 + out, rect(0.30, *nuki)), k)
@@ -139,15 +130,10 @@ def myojin(sc, k, snow, stone, px=PX, only=None):
     w, a, b = 0.40, nuki[1] - 0.06, top + 0.12
     sc.box(STONE if stone else GOLD, -w, w, -0.44, -0.28, a, b, k, shadow=False)
     sc.box(PLATE if stone else BLACK, -w + 0.16, w - 0.16, -0.47, -0.40, a + 0.14, b - 0.14, k, shadow=False)
-    if snow:
-        sc.add(SNOW, beam(half + 0.17, cap(depth, z1, z1 + kasa, kasa * 0.55, 0.17), rise, full=full), k, shadow=False)
-        for s in (-1, 1):                         # 貫の上（柱の外と、柱と扁額の間）
-            for x0, x1 in ((3.30 + out, 3.70 + out), (0.50, 2.62 + out)):
-                sc.box(SNOW, *sorted((s * x0, s * x1)), -0.16, 0.16, nuki[1] - 0.01, nuki[1] + 0.12, k, shadow=False)
     if stone:
-        shimenawa(sc, k, snow, px)
+        shimenawa(sc, k, px)
 
-def shimenawa(sc, k, snow, px=PX):
+def shimenawa(sc, k, px=PX):
     """柱の間のしめ縄（中ほどが太い）と紙垂"""
     y, z, sag, half = -0.36, 2.50, 0.34, px - 0.12
     n = 24
@@ -166,15 +152,13 @@ def shimenawa(sc, k, snow, px=PX):
         for dx, za, zb in ((-0.06, 0.12, 0.36), (0.08, 0.34, 0.60)):   # 段ちがいの 2 枚で折れを見せる
             sc.box(PAPER, p.x + dx - 0.13, p.x + dx + 0.13, y - 0.05, y + 0.01, p.z - zb, p.z - za, k, shadow=False)
 
-def shinmei(sc, k, snow, px=PX, only=None):
+def shinmei(sc, k, px=PX, only=None):
     """素木の神明系: 反りの無い丸太の笠木、柱の外へ出ない貫、額なし。px・only は myojin と同じ"""
     top, r = 3.92, 0.27
     kasa = 4.15 + SIGN_STRETCH * (px - PX)
     for s in ((-1, 1) if only is None else (only,)):
         sc.add(BASE, turned(s * px, [(0, 0.46), (0.07, 0.46), (0.10, 0.40)]), k)
         sc.add(WOOD, pillar(s * px, s * px, 0.05, top, r, r - 0.02), k)
-        if snow:
-            sc.add(SNOW, turned(s * px, [(0.0, 0.56), (0.10, 0.52), (0.20, 0.36), (0.22, 0.28)]), k, shadow=False)
     if only is not None:
         return
     sc.add(WOOD, beam(px, rect(0.24, 2.86, 3.20)), k)
@@ -184,17 +168,14 @@ def shinmei(sc, k, snow, px=PX, only=None):
     for s in (-1, 1):                             # 木口（明るい切り口）
         v, f = beam(0.02, ring(R - 0.03))
         sc.add(WOOD_END, ([p + Vector((s * kasa, 0, 0)) for p in v], f), k, shadow=False)
-    if snow:
-        sc.add(SNOW, beam(kasa + 0.01, ring(R + 0.10, math.radians(12), math.radians(180), 14)), k, shadow=False)
-        sc.box(SNOW, -px + 0.26, px - 0.26, -0.14, 0.14, 3.19, 3.31, k, shadow=False)
 
 
-def _build(kind, k, snow, px=PX, only=None):
+def _build(kind, k, px=PX, only=None):
     sc = Scene()
     if kind == "wood":
-        shinmei(sc, k, snow, px, only)
+        shinmei(sc, k, px, only)
     else:
-        myojin(sc, k, snow, kind == "stone", px, only)
+        myojin(sc, k, kind == "stone", px, only)
     return sc
 
 
@@ -218,9 +199,9 @@ def sign_sheet(name, kind, road):
     out = np.zeros((N, (FIRST_COLUMN + 6) * N, 4), np.uint8)
     out[...] = (*core.TRANSPARENT, 255)
     for k in range(2):
-        whole = _render(f"{name}_{k}", _build(kind, k, False, px))
+        whole = _render(f"{name}_{k}", _build(kind, k, px))
         # 奥の柱: 画面で上に写る側
-        stencils = [P._render(f"{name}_{k}_{n}", _build(kind, k, False, px, s)) for n, s in enumerate((-1, 1))]
+        stencils = [P._render(f"{name}_{k}_{n}", _build(kind, k, px, s)) for n, s in enumerate((-1, 1))]
         far = min(stencils, key=lambda im: np.nonzero(im[..., 3] == 255)[0].mean())
         same = (far[..., 3] == 255) & (np.abs(whole[..., :3].astype(int) - far[..., :3].astype(int)).max(axis=2) <= 6)
         back = (whole[..., 3] > 0) & (same | (whole[..., 3] < 255))

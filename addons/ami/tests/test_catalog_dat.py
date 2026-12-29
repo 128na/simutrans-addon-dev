@@ -751,7 +751,8 @@ class SignToriiDatTest(unittest.TestCase):
     """鳥居の標識（#1595）の dat。cost は cr 単位、image は列 2〜5、frontimage は行き止まりで絵が欠けないための列"""
 
     def test_keys(self):
-        for name, road, cost in (("ami_sign_torii_red", False, "50"), ("ami_sign_torii_stone_road", True, "80")):
+        for name, road, cost in (("ami_sign_torii_red", False, "50"), ("ami_sign_torii_stone_road", True, "80"),
+                                 ("ami_sign_torii_wood", False, "30")):
             material = name.split("_")[3]
             keys = dict(x.split("=", 1) for x in ami_dat.sign_torii_dat_text(name, material, road).splitlines() if "=" in x)
             self.assertEqual(keys["cost"], cost)
