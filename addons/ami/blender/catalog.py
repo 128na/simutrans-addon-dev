@@ -397,6 +397,13 @@ AIRPORT_WAYS = {
     **{_n: ("rw_shoulder", _s) for _n, _s in AIRPORT_RW_SHOULDERS.items()},
 }
 AIRPORTS = tuple(AIRPORT_WAYS)
+# 斜めの大型の誘導路の路肩の道（#1865）: 名前 → (種類, 側)。種類と側は sheetlib の airport_edge_shoulder_sheet に渡す値。diag の側は、誘導路のどちら側に敷くか
+# （nw・ne・se・sw = 画面の上・右・下・左）。acute は直線の路肩の、rw_acute・rw_obtuse は滑走路の路肩の、端の 1 升
+AIRPORT_EDGE_SHOULDERS = {
+    **{f"{PREFIX}taxiway_shoulder_diag_{_s}": ("diag", _s) for _s in ("nw", "ne", "se", "sw")},
+    **{f"{PREFIX}taxiway_shoulder_acute_{_s}": ("acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
+    **{f"{PREFIX}runway_shoulder_{_k}_{_s}": (f"rw_{_k}", _s) for _k in ("acute", "obtuse") for _s in AIRPORT_SHOULDER_SIDES},
+}
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032。形の元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay）:
 # 停留所（type=stop・1 升。周りの 8 升にエプロンを敷いて 3×3 にする）、格納庫の建物（type=extension・3×3。口の升は空き）、
 # 口の升に置く車庫（type=depot・1 升）。描くのは sheetlib の airport_large.py の airport_stand_sheet・airport_hangar_sheet・airport_hangar_bay_sheet

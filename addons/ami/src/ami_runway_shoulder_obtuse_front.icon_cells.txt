@@ -1,0 +1,3 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_runway_shoulder_obtuse_front cursor 0 1 0348952e79c691a513c4545e581033c3c28fccf3957ebea764218dc7869ee318
+ami_runway_shoulder_obtuse_front icon 0 0 e47f6bec7807caa8b672a641c381941b94cc1ececc3e257e6036ae153dc1faf8
