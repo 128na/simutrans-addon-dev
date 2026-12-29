@@ -56,7 +56,7 @@ class ScriptToolsTest(unittest.TestCase):
     def test_readme_lists_tools(self):
         with open(os.path.join(ADDON, "release", "readme.txt"), encoding="utf-8") as f:
             text = f.read()
-        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]:
+        for name in [t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"], build.SHOULDER["name"]]:
             self.assertIn(name, text, f"readme に {name} が無い")
         for t in build.TOOLS:
             if t["name"] not in build.SHIPPED:
@@ -69,7 +69,7 @@ class ScriptToolsTest(unittest.TestCase):
                 build.main()
             finally:
                 sys.argv = old
-            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"]]))
+            self.assertEqual(sorted(os.listdir(d)), sorted([t["name"] for t in build.shipped_tools()] + [build.AUTO["name"], build.SIGNAL["name"], build.SHOULDER["name"]]))
             for n in os.listdir(d):
                 for f in ("tool.nut", "description.tab"):
                     self.assertTrue(os.path.isfile(os.path.join(d, n, f)), f"{n}/{f}")
@@ -98,6 +98,12 @@ class ScriptToolsTest(unittest.TestCase):
         """信号機を置く道具（ami_place_signal）が使う名前が、pak の dat にある（#1276）"""
         used = set(re.findall(r'"(ami_sign_[a-z0-9_]+)"', build.signal_text(0)))
         self.assertIn("ami_sign_traffic_light", used)
+        self.assertEqual(used - dat_names(), set())
+
+    def test_shoulder_names_exist_in_dat(self):
+        """誘導路の路肩を敷く道具（ami_place_taxiway_shoulder）が使う名前が、pak の dat にある（#1899）"""
+        used = set(re.findall(r'"(ami_(?:taxiway|runway)[a-z0-9_]*)"', build.shoulder_text())) - {"ami_taxiway_shoulder_"}
+        self.assertIn("ami_taxiway_shoulder_back", used)
         self.assertEqual(used - dat_names(), set())
 
     def test_auto_includes_bypass(self):

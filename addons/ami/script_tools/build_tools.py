@@ -8,6 +8,7 @@ lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて�
 0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
 配るのは ami_place_auto（道路に合わせて置く）と SHIPPED の物だけ。景観ごとの単体のツール（TOOLS の残り。#918 で配布から外した）は、ami_place_auto が同じ物を置けるので配らない。
 --all を付けると、単体のツールも作る（verify.py・verify_auto.py が、自動設置の結果と突き合わせる基準に使う）。
+大型の誘導路の路肩を敷く ami_place_taxiway_shoulder（#1899。shoulder.nut だけで動き、lib.nut を使わない）も作る。
 元の絵・dat は変えない。個人の絶対パスは入れない。
 """
 import argparse
@@ -109,6 +110,17 @@ def signal_text(trim):
     return head + lib + "ami_opt <- {direct = true};\n" + "".join(body)
 
 
+# 大型の誘導路の路肩を敷くツール（#1899）。景観の共通部（lib.nut）は使わない
+SHOULDER = dict(name="ami_place_taxiway_shoulder", title="AMI 誘導路の路肩を敷く（Ctrl で外す）",
+                tip="大型の誘導路をクリックすると、つながる誘導路と、口のある滑走路の両脇に路肩を敷く。長い誘導路は 1 回で約 150 マスまで。続きは、敷き終わりの近くをもう一度クリックする。Ctrl を押してクリックすると外す")
+
+
+def shoulder_text():
+    head = f"// {SHOULDER['title']}（AMI。#1899）。{SHOULDER['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/shoulder.nut を直す\n"
+    with open(os.path.join(HERE, "shoulder.nut"), encoding="utf-8") as f:
+        return head + f.read()
+
+
 def auto_text(trim):
     lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
     by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
@@ -196,7 +208,13 @@ def main():
         f.write(signal_text(args.trim))
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"title={SIGNAL['title']}\ntooltip={SIGNAL['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
-    print(f"[script_tools] {len(tools) + 2} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, SHOULDER["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(shoulder_text())
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={SHOULDER['title']}\ntooltip={SHOULDER['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(tools) + 3} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":
