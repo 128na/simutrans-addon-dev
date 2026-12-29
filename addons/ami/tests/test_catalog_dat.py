@@ -260,7 +260,7 @@ class SignGateTest(unittest.TestCase):
         self.assertEqual([n for n in dats if n.startswith(("ami_sidewalk_gate_", "ami_sidewalk_torii_"))], [])
         for name in catalog.SIGN_GATES:
             d = dats[name]
-            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"], d["single_way"]), ("roadsign", "water", "200", "1", "1"), name)
+            self.assertEqual((d["obj"], d["waytype"], d["cost"], d["no_foreground"], d["single_way"], d["offset_left"]), ("roadsign", "water", "200", "1", "1", "0"), name)
             self.assertEqual({k: v for k, v in d.items() if k.startswith("image")},
                              {f"image[{i}]": f"{name}.0.{2 + i},-64,-32" for i in range(4)}, name)
 
