@@ -23,10 +23,10 @@ case "$THEME" in
   station-city)   # 赤い屋根の洋風の建物（LOW）は使わず、バスは走らせない
     NUT=ingame/station_city_sample.nut; OX=200; OY=200; RECT="-30 -22 46 42"; SED='s/^local GALLERY = false;/local GALLERY = true;/; s/^local LOW = .*/local LOW = MID;/'; MUST="^local GALLERY = true; ^local LOW = MID;"
     VIEWS="overview:8:10:4 front:10:8:3 park:-8:26:3"
-    CROPS="overview:0:33:2400:1346 front:500:275:1400:850 park:500:275:1400:850" ;;
+    CROPS="overview:0:33:2400:1290 front:500:275:1400:850 park:500:275:1400:850" ;;
   airport)
     NUT=ingame/airport_international_sample.nut; OX=100; OY=500; RECT="-30 -30 60 40"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
-    VIEWS="overview:12:6:4 terminal:12:4:3 stands:6:8:3"
+    VIEWS="overview:13:8:4 terminal:12:4:3 stands:6:8:3"
     CROPS="overview:0:33:2400:1346 terminal:500:275:1400:850 stands:500:275:1400:850" ;;
   tram-town)
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"
@@ -46,12 +46,13 @@ case "$THEME" in
     CROPS="overview:0:33:2400:1346 shrine:500:275:1400:850 temple:500:275:1400:850" ;;
   onsen)
     NUT=ingame/mountain_resort_sample.nut; OX=200; OY=200; RECT="-36 -40 55 32"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
-    VIEWS="overview:8:0:4 town:4:2:3 shrine:10:-4:3"
-    CROPS="overview:0:33:2400:1290 town:500:275:1400:850 shrine:500:275:1400:850" ;;   # 下の端に記録のお知らせの帯が出るので短くする
+    # 縮小の表示（倍率 4）は木の影の網目がつぶれて黒い丸になるので、大きい画面の等倍で撮って 3/4 に縮める（切り出しの 5・6 番目が縮めた後の大きさ）
+    SCREEN=3200x1866; VIEWS="overview:8:0:3 town:4:2:3 shrine:10:-4:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 town:900:508:1400:850 shrine:900:508:1400:850" ;;   # 下の端に記録のお知らせの帯が出るので短くする
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
-export PORT GAME_DIR GAME_ARGS="-screensize 2400x1400" CONF_LINES="show_names = 0"
+export PORT GAME_DIR GAME_ARGS="-screensize ${SCREEN:=2400x1400}" CONF_LINES="show_names = 0"
 g() { bash -o igncr ingame/game.sh "$@"; }
 running=0
 trap '[ "$running" = 1 ] && [ "${KEEP:-}" != 1 ] && g STOP' EXIT
@@ -92,7 +93,7 @@ read x0 y0 x1 y1 <<< "$RECT"
 # 使った物は画像に写る物だけ。切り出しごとに [中心, 倍率×100, 切り出し]（倍率の番号 3 は等倍、4 は 3/4 倍）
 views=""
 for c in $CROPS; do
-  IFS=: read cn left top w h <<< "$c"
+  IFS=: read cn left top w h _ <<< "$c"
   for v in $VIEWS; do
     IFS=: read n x y z <<< "$v"
     [ "$n" = "$cn" ] || continue
@@ -102,7 +103,8 @@ for c in $CROPS; do
 done
 sed -e "s/^local X0 = 0;/local X0 = $((OX + x0));/" -e "s/^local Y0 = 0;/local Y0 = $((OY + y0));/" \
   -e "s/^local X1 = 0;/local X1 = $((OX + x1));/" -e "s/^local Y1 = 0;/local Y1 = $((OY + y1));/" \
-  -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" ingame/gallery_used.nut > "$W/used.nut"
+  -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" -e "s/^local CX = 1200, CY = 700;/local CX = $((${SCREEN%x*} / 2)), CY = $((${SCREEN#*x} / 2));/" ingame/gallery_used.nut > "$W/used.nut"
+grep -q "^local CX = $((${SCREEN%x*} / 2)), CY = " "$W/used.nut" || { echo "[gallery] 画面の中心の置き換えが外れた" >&2; exit 1; }
 NUT=$W/used.nut g RUN > "$W/used.log" 2>&1
 python -X utf8 pack/gallery_page.py --used "$W/used.log" "$THEME" || exit 1
 python -X utf8 pack/gallery_page.py --crop "$W" "$THEME" $CROPS || exit 1
