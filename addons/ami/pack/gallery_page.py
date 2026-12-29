@@ -190,9 +190,11 @@ def crop(src, theme, specs, gallery=GALLERY):
         x, y, w, h, *size = map(int, box)   # size（幅:高さ）があれば縮める
         with Image.open(os.path.join(src, name + ".png")) as im:
             out = im.convert("RGB").crop((x, y, x + w, y + h))
-            if size:
-                out = out.resize(tuple(size), Image.LANCZOS)
-            out.save(os.path.join(gallery, theme, name + ".webp"), lossless=True, quality=100, method=6)
+            path = os.path.join(gallery, theme, name + ".webp")
+            if size:   # 縮めると色が増えて可逆では数倍重くなるので、非可逆で保存する
+                out.resize(tuple(size), Image.LANCZOS).save(path, quality=92, method=6)
+            else:
+                out.save(path, lossless=True, quality=100, method=6)
 
 
 def main():

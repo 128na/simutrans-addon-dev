@@ -100,6 +100,7 @@ done
 sed -e "s/^local X0 = 0;/local X0 = $((OX + x0));/" -e "s/^local Y0 = 0;/local Y0 = $((OY + y0));/" \
   -e "s/^local X1 = 0;/local X1 = $((OX + x1));/" -e "s/^local Y1 = 0;/local Y1 = $((OY + y1));/" \
   -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" -e "s/^local CX = 1200, CY = 700;/local CX = $((${SCREEN%x*} / 2)), CY = $((${SCREEN#*x} / 2));/" ingame/gallery_used.nut > "$W/used.nut"
+grep -q "^local CX = $((${SCREEN%x*} / 2)), CY = " "$W/used.nut" || { echo "[gallery] 画面の中心の置き換えが外れた" >&2; exit 1; }
 NUT=$W/used.nut g RUN > "$W/used.log" 2>&1
 python -X utf8 pack/gallery_page.py --used "$W/used.log" "$THEME" || exit 1
 python -X utf8 pack/gallery_page.py --crop "$W" "$THEME" $CROPS || exit 1
