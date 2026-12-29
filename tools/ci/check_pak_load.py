@@ -333,7 +333,9 @@ def judge_self_test(timeout=3):
     for name, code, want in cases:
         print(f"== {name}")
         t0 = time.time()
-        lines, end, rc = collect([sys.executable, "-c", code], None, dict(os.environ), timeout)
+        # 眠り続ける物のうち合図を出さない 2 つは、時間切れを待つだけ（短くしても結果は失敗のまま）なので、待ちを短くする
+        hang = "time.sleep" in code and FAKE_DONE not in code
+        lines, end, rc = collect([sys.executable, "-c", code], None, dict(os.environ), 1 if hang else timeout)
         got = report(lines, end, rc, ["x.pak"], time.time() - t0)
         if got != want:
             print(f"  期待と違う: {'通った' if got else '失敗した'}（期待は{'通る' if want else '失敗'}）")
