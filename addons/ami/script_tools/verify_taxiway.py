@@ -11,7 +11,7 @@
 - add: 誘導路を半分だけ敷いてクリックし、残りを足してもう一度クリックした結果が、最初から全部敷いて 1 回のときと同じ。
 - turn: 場面を 90・180・270 度回して敷き、クリックした結果の形（升の位置とつながる向き）が、回した表と同じ（奥・手前は向きで入れ替わるので役の種類だけ比べる）。
 - remove: Ctrl を押したクリックで、路肩が全部外れ、誘導路は残る。
-- cap: 上限（150 升）を超える長い誘導路（まっすぐと 45 度の階段）を、離れた升を何回かクリックして敷いた結果が、上限を外した道具の 1 回と同じ。
+- cap: 上限（150 升）を超える長い誘導路（まっすぐと 45 度の階段）を、離れた升を何回かクリックして敷いた結果が、上限を外した道具の 1 回と同じ。建物の脇は続きの座標にしない。
 - runway: 口が両側にある・滑走路の端に口がある・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
   2 本を押す順を入れ替えても同じで、Ctrl のクリックで路肩が全部外れる。
 - maprot: 地図を 90・180・270 度回した状態で敷いてクリックした結果が、回した向きの場面を回していない地図に敷いた結果と、名前まで同じ。
@@ -286,7 +286,7 @@ def stage_cap(g):
     keep, g.tool = g.tool, g.tool.replace("AMI_CAP <- 150;", "AMI_CAP <- 20;")
     build = "".join(f'command_x(tool_build_house).work(player_x(1), g({ox + x}, {oy - 1}), "10ami_civic_fire_station");\n' for x in (10, 11))
     g.run(lay(LARGE, ox, oy, [(0, 0), (50, 0)]) + build, ox, oy)
-    msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox}, {oy}, square_x({ox}, {oy}).get_ground_tile().z), 0); return (square_x({ox + 10}, {oy - 1}).get_ground_tile().find_object(mo_building) == null ? \"建物なし \" : \"\") + (r == null ? \"\" : r);", 600)
+    msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox}, {oy}, square_x({ox}, {oy}).get_ground_tile().z), 0); return (square_x({ox + 10}, {oy - 1}).get_ground_tile().find_object(mo_building) == null || square_x({ox + 11}, {oy - 1}).get_ground_tile().find_object(mo_building) == null ? \"建物なし \" : \"\") + (r == null ? \"\" : r);", 600)
     m = re.search(r"続きがあります。\((\d+),(\d+)\)", msg)
     g.check("cap: 建物の脇は続きにしない", [] if m and int(m[1]) >= ox + 18 and "建物なし" not in msg else [msg])
     g.tool = keep
