@@ -30,11 +30,13 @@ for (local y = Y0; y <= Y1; y++) for (local x = X0; x <= X1; x++) {
   for (local z = gz - 3; z <= gz + 6; z++) {
     local t = sq.get_tile_at_height(z);
     if (t == null || !t.is_valid() || !seen(x, y, z)) continue;
+    local deck = t.find_object(mo_bridge) != null;
     foreach (o in t.get_objects()) {
       local type = o.get_type();
       if (type >= 64 && type < 82) continue;   // 動く物（歩行者・車・船・飛行機。obj_t の車両の予約の範囲）。車両は下で編成から数える
       if (type >= 3 && type <= 5) continue;   // 煙（wolke。車の排気）
       if (type == 20) continue;   // 橋脚（obj_t::pillar）。橋の一部で、橋の床の名前で数える
+      if (deck && type == mo_way) continue;   // 橋の床に自動で入る道は描かれない（橋の速度から本体が選ぶ）
       local name = null;
       // 踏切は get_desc が無いので、2 本の道の名前を返す（名前は pack/gallery_page.py が組み立てる）
       if (type == mo_crossing) {
