@@ -6,5 +6,6 @@
 # バイナリ（改行を変換せず、差分も取らない）
 *.png binary
 *.jpg binary
+*.webp binary
 *.pak binary
 *.sve binary

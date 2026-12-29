@@ -71,6 +71,7 @@ CHECKS = {
     "dat_lint_extra（src256/）": ((f"{AMI}/src256/*.dat", "tools/dat_lint_extra/*"), ["tools/dat_lint_extra/dat_lint_extra.py", "{ami}/src256"], False),
     "lineup": (DATS, ["{ami}/pack/lineup.py", "--check"], True),
     "lineup_page": (DATS + (f"{AMI}/release/readme.txt",), ["{ami}/pack/lineup_page.py", "--check"], False),
+    "gallery_page": (DATS + (f"{AMI}/gallery/*", f"{AMI}/release/text/*"), ["{ami}/pack/gallery_page.py", "--check"], False),
     "release": (DATS + (f"{AMI}/release/*", f"{AMI}/checks/check_icon_cards.txt"), ["{ami}/pack/release.py", "--check"], True),
     "changelog": ((f"{AMI}/changes/*",), ["{ami}/pack/changelog.py", "--version", "v0.0", "--check"], False),
     "icons_config": ((), ["{ami}/blender/icons_config.py"], False),

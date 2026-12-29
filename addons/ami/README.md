@@ -705,6 +705,7 @@ python -X utf8 pack/lineup_page.py
 - `-o` のフォルダで消すのは、前に自分で作った絵だけ（`lineup_page_files.txt` に名前を書いておく）
 - 一覧に出ない物・名前（日本語と英語）の無い物・絵の無い物があると失敗する（`--check` は確かめるだけ。`check.sh` が流す）
 - アイコンの無い物（建物・踏切・車両の一部）は、置いたときの絵を出す
+- 景観の見本の頁（`/ami/gallery/`。#1824）は [`pack/gallery_page.py`](pack/gallery_page.py) が `gallery/` のテーマから作る。テーマの画像と使った物は `ingame/gallery_shots.sh` で撮り直す（物を改名・削除すると頁を作る段で失敗する）
 - 公開は [`addon-pages.yml`](../../.github/workflows/addon-pages.yml)。PR では作れることだけを確かめ、main に入ると GitHub Pages の `/ami/` に出す。Pages が無効の間は出す段を飛ばす。有効にするのは、リポジトリの Settings → Pages の Source を「GitHub Actions」にし、この workflow を main で手で流す（AMI か `tools/` を変える変更が main へ入ったときにも流れる。`.md` と `docs/`・`src256/` だけの変更では流れない）
 
 ## クラウドの Claude Code での検査
