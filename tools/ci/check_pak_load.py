@@ -2,7 +2,8 @@
 
     python -X utf8 tools/ci/check_pak_load.py --sim <sim> --pakset <simutrans-test-base.zip> <pak>...
     python -X utf8 tools/ci/check_pak_load.py --sim <sim> --pakset <zip> --self-test <壊す元の pak>
-    python -X utf8 tools/ci/check_pak_load.py --sim <sim> --pakset <zip> --makeobj makeobj <pak>...   # 登録された名前の一覧も比べる（#245）
+    python -X utf8 tools/ci/check_pak_load.py --sim <sim> --pakset <zip> --makeobj makeobj <pak>...   # 登録された名前も比べる（#245・#1843）
+    （--hidden <一覧> は、わざと道具の一覧に出さない物。--hidden-complete は、渡した pak で全部がそろう呼び出し）
 
 - pakset は本体の tests/simutrans-test-base.zip（本体の既定の pak）。一時の作業フォルダに展開し、その addons/pak/ に <pak>... を置いて起動する。
 - 起動の前に必ず settings.xml を消す（OTRP は settings.xml の記録で、起動のたびに使用状況を外へ送る）。作業フォルダは毎回新しく作り、終わりに消す。
@@ -11,13 +12,15 @@
   FATAL が出たら本体は終わらない（Windows）ので、その時点で止める。時間切れ・合図なしの終了・異常終了は失敗（終了コードは、合図なしで終わったときだけ見る）。
 - 見つけられないもの: 絵の画素の破損・末尾が数バイト欠けた pak・必須の絵の書き忘れ・空の絵・タイルの大きさの取り違え（記録の「壊した pak の結果」）。
   半分で切れた pak は何も出さずに物が消える。これは --makeobj を渡したときの「名前の一覧の比較」で見つける（#245。下）。
-- --makeobj <makeobj>（#245）: scenario（tools/ci/pak_names_scenario/）で、本体に登録された way・way-object・tunnel・bridge・roadsign・building の名前を出し、
-  `makeobj list` の同じ種類の名前と比べる。pak に入っているのに登録されていない名前（足りない）と、pak に無いのに登録された名前（余る。pakset だけで起動した一覧を引いて求める）があれば失敗。
-  比べない種類: crossing など（本体に一覧を出す API が無い。件数だけ出す）。
+- --makeobj <makeobj>（#245・#1843）: scenario（tools/ci/pak_names_scenario/）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を
+  1 つずつ本体に引く。引けない名前（足りない）は失敗。道具の一覧（get_available_* など）も出し、引けるのに一覧に出ない物（アイコンの無い way など）は
+  --hidden の一覧（<種類><タブ><名前><タブ><理由>）に無ければ失敗。一覧に書いた物が一覧に出るようになったら失敗（--hidden-complete では、pak に無くなっても失敗）。
+  pak に無いのに一覧に出る名前（余る。pakset だけで起動した一覧を引いて求める）も失敗。比べない種類: crossing など（本体に API が無い。件数だけ出す）。
 - --self-test: 判定そのもの（疑似の本体でハング・すぐ終了・異常終了・合図なし・使用状況の送信）と、元の pak から壊した pak（空・ROOT の大きさ・参照切れ・名前の重複）で、
   失敗することと、元の pak で通ることを確かめる。--makeobj も渡すと、名前の一覧の比較も確かめる（ROOT の子を 1 つ削った pak・半分で切った pak は、出力に何も出ないが一覧の比較で失敗する）。
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -50,9 +53,10 @@ READ = "obj_reader_t::read_file():"
 SCENARIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pak_names_scenario")
 SCENARIO_NAME = "pakchk"
 NAMES = re.compile(r"PAKNAMES (\S+) (.+?)\s*$")
+HAS = re.compile(r"PAKHAS (\S+) (.+?)\s*$")
 NAMES_DONE = re.compile(r"PAKNAMES done\s*$")
-# makeobj list の種類のうち、本体に一覧を出す API があって比べる物
-COMPARED = ("way", "way-object", "tunnel", "bridge", "roadsign", "building")
+# makeobj list の種類のうち、本体に名前で引く API があって比べる物
+COMPARED = ("way", "way-object", "tunnel", "bridge", "roadsign", "building", "vehicle")
 # 使用状況を送らない印（settings.xml が無いときに出る）。FATAL で止まったときは出ないので要求しない
 NOT_SENT = "statistics log is not send."
 
@@ -99,8 +103,19 @@ def clean_settings(root):
             os.remove(f)
 
 
-def run(sim, pakset_zip, paks, timeout, names=False):
-    """pak を読んで、(出力の行, 終わり方, 終了コード) を返す。names なら、名前の一覧を出す scenario も動かす"""
+def install_scenario(dest, expected):
+    """名前を引く scenario を dest に置く。expected（{(種類, 名前)}）を scenario.nut の先頭に足す"""
+    shutil.copytree(SCENARIO_DIR, dest)
+    nut = os.path.join(dest, "scenario.nut")
+    with open(nut, encoding="utf8") as f:
+        body = f.read()
+    rows = ",\n".join(json.dumps([t, n], ensure_ascii=False) for t, n in sorted(expected))
+    with open(nut, "w", encoding="utf8", newline="\n") as f:
+        f.write("expected <- [\n" + rows + "\n]\n" + body)
+
+
+def run(sim, pakset_zip, paks, timeout, names=None):
+    """pak を読んで、(出力の行, 終わり方, 終了コード) を返す。names（{(種類, 名前)}。空でもよい）を渡すと、名前を引く scenario も動かす"""
     work = tempfile.mkdtemp(prefix="pakload_")
     try:
         with zipfile.ZipFile(pakset_zip) as z:
@@ -111,19 +126,19 @@ def run(sim, pakset_zip, paks, timeout, names=False):
         os.makedirs(add, exist_ok=True)
         for p in paks:
             shutil.copy(p, add)
-        if names:
+        if names is not None:
             # 本体は addons/<pak>/scenario/ を先に探し（addons/pak/ に物があるときだけ）、無ければ pakset の pak/scenario/ を探す。
             # 先に探す側に無いと ERROR の行が出るので、両方に置く
             for base in (add, os.path.join(root, "pak")):
-                shutil.copytree(SCENARIO_DIR, os.path.join(base, "scenario", SCENARIO_NAME))
+                install_scenario(os.path.join(base, "scenario", SCENARIO_NAME), names)
         clean_settings(root)  # 使用状況を送らないために消す（展開した物に入っていなくても毎回確かめる）
         cmd = [os.path.abspath(sim), "-use_workdir", "-singleuser", "-objects", "pak/", "-addons", "-nosound", "-debug", "3"]
-        if names:
+        if names is not None:
             cmd += ["-scenario", SCENARIO_NAME]
         env = dict(os.environ)
         env["PATH"] = os.path.dirname(os.path.abspath(sim)) + os.pathsep + env.get("PATH", "")  # Windows は DLL を sim の隣と PATH から探す
         try:
-            return collect(cmd, root, env, timeout, NAMES_DONE if names else DONE)
+            return collect(cmd, root, env, timeout, NAMES_DONE if names is not None else DONE)
         finally:
             clean_settings(root)  # 終了後も消す（送信用の記録が書かれている）
     finally:
@@ -154,7 +169,7 @@ def judge(lines, end, rc, paks=()):
 
 
 def parse_names(lines):
-    """scenario の出力から (登録された名前の集合 {(種類, 名前)}, 年表が有効か)"""
+    """scenario の出力から (道具の一覧に出た名前の集合 {(種類, 名前)}, 年表が有効か)"""
     got, timeline = set(), None
     for l in lines:
         m = NAMES.search(l)
@@ -165,6 +180,26 @@ def parse_names(lines):
         elif m.group(1) != "done":
             got.add((m.group(1), m.group(2)))
     return got, timeline
+
+
+def parse_has(lines):
+    """scenario の出力から、名前で引けた物の集合 {(種類, 名前)}"""
+    return {(m.group(1), m.group(2)) for m in map(HAS.search, lines) if m}
+
+
+def read_hidden(path):
+    """--hidden の一覧（<種類><タブ><名前><タブ><理由>。# の行と空行は飛ばす）を {(種類, 名前): 理由} で返す"""
+    out = {}
+    with open(path, encoding="utf8") as f:
+        for i, l in enumerate(f, 1):
+            l = l.rstrip("\n")
+            if not l.strip() or l.startswith("#"):
+                continue
+            cols = l.split("\t")
+            if len(cols) != 3 or not all(c.strip() for c in cols) or cols[0] not in COMPARED or (cols[0], cols[1]) in out:
+                sys.exit(f"[pak-load] --hidden の {i} 行目が読めない（<種類><タブ><名前><タブ><理由>。重複も不可）: {l}")
+            out[(cols[0], cols[1])] = cols[2]
+    return out
 
 
 LIST_ROW = re.compile(r"^(\S+)\s+(.+?)\s+\d+\s+\d+\s*$")
@@ -202,27 +237,34 @@ def base_names(sim, pakset, timeout):
     """pakset だけで起動したときに登録されている名前（これより多い名前が「余る」物）"""
     key = (os.path.abspath(sim), os.path.abspath(pakset))
     if key not in _base_cache:
-        lines, end, rc = run(sim, pakset, [], timeout, names=True)
+        lines, end, rc = run(sim, pakset, [], timeout, names=set())
         if end != "done":
             sys.exit(f"[pak-load] pakset だけの起動で名前の一覧が出ない（終わり方 {end}）")
         _base_cache[key] = parse_names(lines)[0]
     return _base_cache[key]
 
 
-def compare_names(lines, expected, base):
-    """pak の名前（expected。makeobj list）と本体に登録された名前を比べて、失敗の理由の一覧を返す"""
-    got, timeline = parse_names(lines)
+def compare_names(lines, expected, base, hidden=None, hidden_complete=False):
+    """pak の名前（expected。makeobj list）を本体の出力と比べて、失敗の理由の一覧を返す。hidden は read_hidden の結果"""
+    hidden = hidden or {}
+    listed, timeline = parse_names(lines)
+    has = parse_has(lines)
     bad = []
     if timeline is None:
         bad.append("名前の一覧が出ていない（scenario の出力に timeline の行が無い）")
         return bad
     if timeline:
         bad.append("年表（timeline）が有効（intro_year が先の物が一覧に出ず、比べられない）")
-    # 同じ名前の橋がある way は、道具の一覧に出さないためにアイコンを持たせない道（前の版の保存データの橋を読むための物。#1594）
-    hidden = {("way", n) for t, n in expected if t == "bridge"}
-    for t, n in sorted(expected - got - hidden):
-        bad.append(f"pak にあるが登録されていない: {t} {n}" + ("（アイコンの無い way は一覧に出ない）" if t == "way" else ""))
-    for t, n in sorted(got - base - expected):
+    for t, n in sorted(expected - has):
+        bad.append(f"pak にあるが登録されていない: {t} {n}")
+    for t, n in sorted((expected & has) - listed - set(hidden)):
+        bad.append(f"登録されたが道具の一覧に出ない（アイコンが無いなど。わざとなら --hidden の一覧に理由を添えて足す）: {t} {n}")
+    for t, n in sorted(set(hidden) & listed):
+        bad.append(f"隠した物の一覧が古い（道具の一覧に出ている）: {t} {n}")
+    if hidden_complete:
+        for t, n in sorted(set(hidden) - expected):
+            bad.append(f"隠した物の一覧が古い（pak に無い）: {t} {n}")
+    for t, n in sorted(listed - base - expected):
         bad.append(f"pak に無いのに登録されている: {t} {n}")
     return bad
 
@@ -230,10 +272,10 @@ def compare_names(lines, expected, base):
 LAST_BAD = []  # 直前の report の失敗の理由（自己確認が文面を照合する）
 
 
-def report(lines, end, rc, paks, secs, expected=None, base=None, skipped=None):
+def report(lines, end, rc, paks, secs, expected=None, base=None, skipped=None, hidden=None, hidden_complete=False):
     bad = judge(lines, end, rc, paks)
     if expected is not None and end == "done":
-        bad += compare_names(lines, expected, base)
+        bad += compare_names(lines, expected, base, hidden, hidden_complete)
     LAST_BAD[:] = bad
     print(f"[pak-load] {len(paks)} pak, {len(lines)} 行, {secs:.1f} 秒, 終わり方 {end}"
           + (f", 名前の一覧: {len(expected)} 個を比べた" if expected is not None else "")
@@ -245,15 +287,15 @@ def report(lines, end, rc, paks, secs, expected=None, base=None, skipped=None):
     return not bad
 
 
-def check(sim, pakset, paks, timeout, makeobj=None, expected_paks=None):
+def check(sim, pakset, paks, timeout, makeobj=None, expected_paks=None, hidden=None, hidden_complete=False):
     """expected_paks は makeobj list で名前を求める pak（既定は paks。壊した pak の確かめでは元の pak）"""
     t0 = time.time()
     expected = base = skipped = None
     if makeobj:
         expected, skipped = makeobj_names(makeobj, expected_paks or paks)
         base = base_names(sim, pakset, timeout)
-    lines, end, rc = run(sim, pakset, paks, timeout, names=bool(makeobj))
-    return report(lines, end, rc, paks, time.time() - t0, expected, base, skipped)
+    lines, end, rc = run(sim, pakset, paks, timeout, names=expected)
+    return report(lines, end, rc, paks, time.time() - t0, expected, base, skipped, hidden, hidden_complete)
 
 
 FAKE_SENT = "Warning: log_sender_t::send_launch_log():\tstatistics log is not send."
@@ -326,8 +368,9 @@ def break_xref(data):
     return bytes(b)
 
 
-def drop_last_object(data):
-    """ROOT の直下の最後の物（WAY など。参照されていない物）を 1 つ削り、ROOT の子の数を 1 減らす。本体は何も出さずに、その物だけを登録しない"""
+def drop_last_object(data, kind=None):
+    """ROOT の直下の最後の物（kind を渡すと、その種類〔b"VHCL" など〕の最後の物。参照されていない物）を 1 つ削り、ROOT の子の数を 1 減らす。
+    本体は何も出さずに、その物だけを登録しない"""
     head = data.index(b"\x1a") + 1
     root = head + 4
     assert data[root:root + 4] == b"ROOT"
@@ -345,13 +388,23 @@ def drop_last_object(data):
 
     n = struct.unpack_from("<H", data, root + 4)[0]
     assert n >= 2, "削る物と残る物が要る"
-    p, last = root + 8, None
+    p, cut = root + 8, None
     for _ in range(n):
-        last, p = p, node_end(p)
+        start, p = p, node_end(p)
+        if kind is None or data[start:start + 4] == kind:
+            cut = (start, p)
     assert p == len(data), "ノードの木が pak の終わりまで続かない"
-    b = bytearray(data[:last])
+    assert cut, f"削る物が無い: {kind}"
+    b = bytearray(data[:cut[0]] + data[cut[1]:])
     struct.pack_into("<H", b, root + 4, n - 1)
     return bytes(b)
+
+
+def rename_object(data, name):
+    """name の物の名前の最後の 1 文字を変える（同じ長さ。参照する側も一緒に変わる）"""
+    old = name.encode("utf8") + b"\0"
+    assert old in data, name
+    return data.replace(old, old[:-2] + (b"#" if old[-2:-1] != b"#" else b"$") + b"\0")
 
 
 # 自己確認で、失敗の理由に含まれるはずの文字列（別の理由で失敗していても通らないように）
@@ -359,7 +412,9 @@ WANT_MSG = {"空のファイル": "unexpected end of file", "ROOT の大きさ":
             "名前の重複（同じ pak を 2 本）": "is overlaid",
             "登録されない物が 1 つ（ROOT の最後の物を削る）": "pak にあるが登録されていない",
             "半分で切れた pak": "pak にあるが登録されていない",
-            "余る物が 1 つ（makeobj list の側が 1 つ少ない）": "pak に無いのに登録されている"}
+            "余る物が 1 つ（makeobj list の側が 1 つ少ない）": "pak に無いのに登録されている",
+            "名前の違い（物の名前を 1 文字変える）": "pak にあるが登録されていない",
+            "車両が 1 つ欠ける": "pak にあるが登録されていない: vehicle"}
 
 
 def self_test(sim, pakset, src, timeout, makeobj=None):
@@ -385,6 +440,10 @@ def self_test(sim, pakset, src, timeout, makeobj=None):
             with open(os.path.join(few, base), "wb") as f:
                 f.write(drop_last_object(raw))
             cases += [("余る物が 1 つ（makeobj list の側が 1 つ少ない）", [(base, raw)], False, few + os.sep + base)]
+            names = sorted(makeobj_names(makeobj, [src])[0], key=lambda x: (x[0] != "vehicle", x))
+            cases += [("名前の違い（物の名前を 1 文字変える）", [(base, rename_object(raw, names[0][1]))], False)]
+            if names[0][0] == "vehicle":
+                cases += [("車両が 1 つ欠ける", [(base, drop_last_object(raw, b"VHCL"))], False)]
         for name, files, want_pass, *expected in cases:
             d = os.path.join(work, str(len(os.listdir(work))))
             os.makedirs(d)
@@ -413,6 +472,8 @@ def main():
     ap.add_argument("--pakset", required=True, help="本体の tests/simutrans-test-base.zip")
     ap.add_argument("--timeout", type=float, default=90)
     ap.add_argument("--makeobj", help="makeobj（渡すと、登録された名前の一覧を makeobj list と比べる。#245）")
+    ap.add_argument("--hidden", help="わざと道具の一覧に出さない物の一覧（<種類><タブ><名前><タブ><理由>）")
+    ap.add_argument("--hidden-complete", action="store_true", help="渡した pak に --hidden の物が全部ある（無ければ一覧が古いとして失敗）")
     ap.add_argument("--self-test", action="store_true", help="壊した pak で失敗することを確かめる（pak は 1 本）")
     ap.add_argument("paks", nargs="+")
     a = ap.parse_args()
@@ -424,7 +485,8 @@ def main():
             sys.exit("[pak-load] --self-test は pak を 1 本だけ渡す")
         good = self_test(a.sim, a.pakset, a.paks[0], a.timeout, a.makeobj)
     else:
-        good = check(a.sim, a.pakset, a.paks, a.timeout, a.makeobj)
+        hidden = read_hidden(a.hidden) if a.hidden else None
+        good = check(a.sim, a.pakset, a.paks, a.timeout, a.makeobj, hidden=hidden, hidden_complete=a.hidden_complete)
     sys.exit(0 if good else 1)
 
 

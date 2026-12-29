@@ -651,12 +651,14 @@ else
   else
     # 種類別の pak は全部一緒に、全部入りの ami.pak は単独で読む（一緒に置くと名前が重複する）
     kinds=(); for f in "$AMI"/dist/ami_*.pak; do kinds+=("$f"); done
-    # --makeobj: 本体に登録された名前（way・橋・トンネル・架線・標識・建物）を makeobj list の名前と比べる（#245）
-    pl=("$PY" -X utf8 "$ROOT/tools/ci/check_pak_load.py" --sim "$sim" --pakset "$pakset" --makeobj makeobj)
-    try "本体での読み込み（種類別の pak）" "${pl[@]}" "${kinds[@]}"
+    # --makeobj: makeobj list の名前（way・橋・トンネル・架線・標識・建物・車両）を本体に 1 つずつ引く（#245・#1843）
+    # --hidden: わざと道具の一覧に出さない物。種類別の pak は全部そろうので --hidden-complete
+    pl=("$PY" -X utf8 "$ROOT/tools/ci/check_pak_load.py" --sim "$sim" --pakset "$pakset" --makeobj makeobj --hidden "$AMI/checks/pak_hidden.tab")
+    try "本体での読み込み（種類別の pak）" "${pl[@]}" --hidden-complete "${kinds[@]}"
     try "本体での読み込み（ami.pak）" "${pl[@]}" "$AMI/dist/ami.pak"
-    # 壊した pak（空・ROOT の大きさ・参照切れ・名前の重複・登録されない物・半分で切れた pak・余る物）で失敗することの確かめ（XREF を持つ種類別の pak から作る）
-    try "check_pak_load.py の自己テスト" selftest "${pl[@]}" --self-test "$AMI/dist/ami_monorail.pak"
+    # 壊した pak（空・ROOT の大きさ・参照切れ・名前の重複・登録されない物・半分で切れた pak・余る物・名前の違い・車両の欠け）で失敗することの確かめ
+    # （XREF と車両を持つ種類別の pak から作る）
+    try "check_pak_load.py の自己テスト" selftest "${pl[@]}" --self-test "$AMI/dist/ami_ropeway.pak"
   fi
 fi
 
