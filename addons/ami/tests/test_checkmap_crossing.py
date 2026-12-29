@@ -32,6 +32,37 @@ class CrossingWaysTest(unittest.TestCase):
                 errors.append(f"{item['name']}: waytype が踏切の dat と違う: {' '.join(pair)}")
         self.assertEqual(errors, [])
 
+    def chosen(self, items, year):
+        ng, shapes = {}, {}
+        checkmap.check_chosen(items, checkmap.Context(items), year, ng, shapes)
+        return ng, shapes
+
+    def test_only_fast_copies_differ(self):
+        """本体の選び方で、置こうとした踏切が出ないのは運河の踏切の写し（_fast）だけ"""
+        for year in (0, 2000, 2030):
+            ng, shapes = self.chosen(self.items, year)
+            self.assertEqual((ng, sorted(shapes)), ({}, sorted(checkmap.fast_copies())), year)
+        self.assertEqual(len(checkmap.fast_copies()), 7)
+
+    def test_other_difference_fails(self):
+        """写しでない踏切が別の物に替わると、置けなかった物にする（用水路の速さを運河と同じにした形）"""
+        items = [i if i["name"] != "ami_canal_ditch" else {**i, "keys": {**i["keys"], "topspeed": "60"}} for i in self.items]
+        ng, _ = self.chosen(items, 0)
+        self.assertIn(("", "ami_crossing_road_local_ditch"), ng)
+
+    def test_fast_copy_on_fast_water(self):
+        """水の速さ 62 なら写しが選ばれ、絵の指定は元の踏切と同じ"""
+        table = checkmap.crossing_table(self.items)
+        by_name = {i["name"]: i for i in self.items}
+        for copy, original in checkmap.fast_copies().items():
+            keys, base = by_name[copy]["keys"], by_name[original]["keys"]
+            images = lambda k: {name: v for name, v in k.items() if "image" in name}
+            self.assertEqual(images(keys), images(base), copy)
+            usable = [c for c in table if c[1] == keys["waytype[0]"] and c[6] == "water"]
+            got = checkmap.crossing_select.select(usable, int(keys["speed[0]"]), int(keys["speed[1]"]))
+            self.assertEqual(got[0], copy)
+            self.assertEqual(int(keys["speed[1]"]), 62, copy)
+
     def test_unknown_name_stops(self):
         with self.assertRaises(ValueError):
             checkmap.crossing_ways({"name": "ami_crossing_rail_ballast_moat"}, self.ctx)
