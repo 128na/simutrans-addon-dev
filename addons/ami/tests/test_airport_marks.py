@@ -60,6 +60,7 @@ class TaxiwaySwitchTest(unittest.TestCase):
     def test_lines_and_only_the_corner_outside_the_tile(self):
         for key, (b, leg, branch) in self.CASES.items():
             with self.subTest(key=key), mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: (tile, colour)), \
+                    mock.patch.object(A, "_clear_north", lambda piece: piece), \
                     mock.patch.object(A, "_compose", lambda name, pieces, lamps=(): pieces):
                 back, front = A._switch_cells("x", "taxiway", key, False)
                 corner_tile = self.CORNER["".join(sorted(b + leg))]
@@ -126,6 +127,7 @@ class TaxiwayDiagonalTest(unittest.TestCase):
 
     def cells(self, key, kind="taxiway"):
         with mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: (tile, colour)), \
+                mock.patch.object(A, "_clear_north", lambda piece: piece), \
                 mock.patch.object(A, "_compose", lambda name, pieces, lamps=(): pieces):
             back, front = A._diagonal_cells("x", kind, key, False)
         return dict(back), dict(front or ())

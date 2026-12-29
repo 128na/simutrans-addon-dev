@@ -2,6 +2,7 @@
 
 役目の期待は、docs/objects/airport.md の「斜めの路肩の道」の表から直に書く。絵は src/ の PNG を dat のキーで並べ、誘導路との間に地面が見えないことを見る。
 """
+import functools
 import os
 import re
 import sys
@@ -31,9 +32,16 @@ def roles(kind, side):
     return {r: [p[0] for p in parts] for r, parts in A._edge_role_table(kind, side).items()}
 
 
+@functools.lru_cache(maxsize=None)
 def dat(name):
     with open(os.path.join(SRC, name + ".dat"), encoding="utf8") as f:
         return dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+
+
+@functools.lru_cache(maxsize=None)
+def picture(name):
+    with Image.open(os.path.join(SRC, name + ".png")) as im:
+        return np.array(im.convert("RGB"))
 
 
 def cell(name, key):
@@ -41,10 +49,8 @@ def cell(name, key):
     m = re.match(r"(\w+)\.(\d+)\.(\d+)", dat(name).get(key, "-"))
     if not m:
         return None
-    with Image.open(os.path.join(SRC, m[1] + ".png")) as im:
-        a = np.array(im.convert("RGB"))
     r, c = int(m[2]) * CELL, int(m[3]) * CELL
-    return a[r:r + CELL, c:c + CELL]
+    return picture(m[1])[r:r + CELL, c:c + CELL]
 
 
 def compose(items, size=1024):
@@ -151,6 +157,69 @@ class PictureTest(unittest.TestCase):
                     self.assertFalse((on & grey(after)).any())           # 路肩の色は描かない
                     self.assertTrue((after[on].min(1) >= 200).any())     # 縁の線が続く
                     self.assertLess(int(on.sum()), 100)                  # 飛行機より後に描かれるので、広げない
+
+
+class FrontOverhangTest(unittest.TestCase):
+    """手前の絵は飛行機より後に描かれるので、先に描かれる隣の升に掛かると、そこを通る飛行機の翼に舗装の筋が出る（#1865）。
+    その画素を升ごとに数え、分かっている残りだけであることを見る。後に描かれる升に掛かる分は、その升の飛行機が上に描かれるので数えない"""
+
+    # (物, キー) → {先に描かれる升: 画素}。どれも持ち分を上へ 2 行広げた余り（AIRPORT_RISE）で、わざと見せる絵ではない
+    NORTH = {(0, -1): 13}       # 後から描かれる地面に掛かる 1〜2px。消すと、路肩の無い誘導路の角に地面の点線が出る（_clear_north）
+    KNOWN = {
+        (TAXI, "frontdiagonal[ne]"): NORTH, (TAXI, "frontimage[nse1]"): NORTH, (TAXI, "frontimage[new1]"): NORTH,
+        (TAXI + "_apron", "frontdiagonal[nw]"): {(0, -1): 2, (-1, 0): 4, (-1, 1): 27},
+        # 路肩の帯（鈍い角・鋭い角）の上の縁の余り。まだ削っていない
+        ("ami_taxiway_shoulder_diag_ne", "frontimage[w]"): {(-1, 1): 60},
+        ("ami_taxiway_shoulder_diag_sw", "frontimage[n]"): {(0, -1): 60},
+        **{(f"ami_{way}_shoulder_acute_front", key): tiles for way in ("taxiway", "runway") for key, tiles in (
+            ("frontimage[w]", {(0, -1): 4}), ("frontimage[n]", {(-1, 0): 4, (-1, 1): 101}))},
+    }
+
+    def test_only_the_known_pixels_cover_tiles_drawn_before(self):
+        got, seen = {}, 0
+        for name in (TAXI, TAXI + "_apron", "ami_runway_large", *catalog.AIRPORT_EDGE_SHOULDERS):
+            for key in dat(name):
+                c = cell(name, key) if key.startswith("front") else None
+                if c is None:
+                    continue
+                seen += 1
+                ys, xs = np.nonzero((c != KEY).any(2))
+                a, b = (xs + 0.5 - 128) / 64, (ys + 0.5 - A.ROAD_CY) / 32 + 1
+                u, v = np.floor((b + a) / 2).astype(int), np.floor((b - a) / 2).astype(int)
+                before = (u + v < 0) | ((u + v == 0) & (u < 0))
+                tiles = {}
+                for tile in zip(u[before].tolist(), v[before].tolist()):
+                    tiles[tile] = tiles.get(tile, 0) + 1
+                if tiles:
+                    got[name, key] = tiles
+        self.assertGreater(seen, 60)
+        self.assertEqual(got, {(name, f"{key}[{s}]"): tiles for (name, key), tiles in self.KNOWN.items() for s in (0, 1)})
+
+    def test_no_ground_shows_where_the_front_picture_was_cut(self):
+        """滑走路から直に斜めに出る口（西へ出て北へ曲がる）。升ごとに地面・奥の絵の順に敷き、削った所に地面が出ないことを見る"""
+        ground = A._ground_mask(None) > 0
+        ways = {(0, y): ("ami_runway_large", "image[ns]") for y in range(-3, 4)}
+        ways[0, 0] = ("ami_runway_large", "image[nsw1]" if A._switch_ends("nsw1")[1] == "s" else "image[nsw2]")
+        for k in range(3):
+            ways[-1 - k, -k] = (TAXI, "diagonal[ne]")
+            ways[-1 - k, -1 - k] = (TAXI, "diagonal[sw]")
+        for season in (0, 1):
+            bare = np.zeros((1024, 1024), bool)      # 地面が見えているか。升 (0, 0) のセルの左上を (384, 384) に置く
+            for part in ("", "front"):
+                for x, y in sorted(((x, y) for x in range(-4, 3) for y in range(-4, 3)), key=lambda t: (t[0] + t[1], t[0])):
+                    at = 384 + (x + y) * 32, 384 + (x - y) * 64
+                    if min(at) < 0 or max(at) > 1024 - CELL:
+                        continue
+                    here = bare[at[0]:at[0] + CELL, at[1]:at[1] + CELL]
+                    if not part:
+                        here[ground] = True
+                    c = cell(ways[x, y][0], f"{part}{ways[x, y][1]}[{season}]") if (x, y) in ways else None
+                    if c is not None:
+                        here[(c != KEY).any(2)] = False
+            for k in (0, 1):      # 斜めの升 ne (-1 - k, -k) の、北の升と三角の境のまわり
+                r, q = 384 + (-1 - 2 * k) * 32 + A.ROAD_CY, 384 - 64 + 192
+                with self.subTest(season=season, k=k):
+                    self.assertFalse(bare[r - 7:r + 1, q:q + 12].any())
 
 
 class RunwaySwitchPictureTest(unittest.TestCase):

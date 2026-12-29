@@ -967,6 +967,23 @@ def _corner_piece(key, snow):
     return _piece(tile, colour, snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)))
 
 
+def _clear_north(piece):
+    """手前の絵の部品 piece から、北の隣の升に掛かる画素を消す。北の升は先に描かれるので、そこを通る飛行機の翼を手前の絵が切る（#1865）。
+    消した所は、北の升の image が同じ舗装で塗る。ただし、この升・北東・東の升の地面（way より 1px 上から始まる）は北の升の image より後に描かれるので、
+    その地面に掛かる画素（境の 1〜2px）は残す（消すと、路肩を敷かない誘導路の角に地面の点線が出た）。
+    範囲は本体が車両を切り取る線（grund.cc の add_poly_clip と simgraph16.cc の clip_line_t）と同じ画素"""
+    if piece is None:
+        return None
+    y, x = np.mgrid[:CELL, :CELL]
+    west = CELL // 2 + 2 * (y - (ROAD_CY - CELL // 8))    # 南西の辺。この列から升の中
+    east = CELL * 3 // 4 + 2 * (ROAD_CY - y)              # 南東の辺。この列から升の外
+    out = piece.copy()
+    ground = _ground_mask(None) > 0
+    ground = ground | np.roll(ground, CELL // 2, 1) | np.roll(ground, (CELL // 8, CELL // 4), (0, 1))    # この升・北東・東の升
+    out[(west <= x) & (x < east) & (y < ROAD_CY) & ~ground] = 0
+    return out
+
+
 def _segment_distance(u, v, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
     t = np.clip(((u - a[0]) * dx + (v - a[1]) * dy) / (dx * dx + dy * dy), 0, 1)
@@ -1041,7 +1058,7 @@ def _diagonal_cells(name, kind, key, snow):
     corner = [] if apron else [_corner_piece(key, snow)]
     in_front = key in CORNER_IN_FRONT
     back = _compose(name, [piece((0, 0))] + [piece(t) for t in out if sum(t) < 0] + ([] if in_front else corner), lamps)
-    front = _compose(name + "_front", [piece(t) for t in out if sum(t) > 0] + (corner if in_front else []))
+    front = _compose(name + "_front", [_clear_north(p) for p in [piece(t) for t in out if sum(t) > 0] + (corner if in_front else [])])
     return back, front
 
 
@@ -1078,7 +1095,7 @@ def _switch_cells(name, kind, key, snow):
     turn = next(k for k in CORNER_TILE if set(k) == {b, leg})   # 斜めの帯の向き
     piece = _corner_piece(turn, snow)
     if turn in CORNER_IN_FRONT:
-        return _compose(name, base, lamps), _compose(name + "_front", [piece])
+        return _compose(name, base, lamps), _compose(name + "_front", [_clear_north(piece)])
     return _compose(name, [*base, piece], lamps), None
 
 
