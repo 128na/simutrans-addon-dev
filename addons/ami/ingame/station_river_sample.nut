@@ -1,4 +1,4 @@
-// 川を渡るローカル線と、小さな町の駅の場面（交換駅・踏切・築堤と堤防・川の鉄橋・対岸の田畑・高架の道路。#1324・#1325）。
+// 川を渡るローカル線と、小さな町の駅の場面（交換駅・踏切・築堤と堤防・川の鉄橋・対岸の田畑。#1324・#1325）。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,200) に敷く。温暖側のほか、SNOW=1（OX=712。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/station_river_sample.nut bash ingame/game.sh
@@ -9,7 +9,7 @@
 // 座標（原点から。本線は y=4、交換の線は y=5。川は y の向き）:
 //   x=0..7 交換駅（ホーム x=2..5）、x=9 踏切（生活道路）、x=11..15 築堤、x=16 西の堤防の天端（土の道の踏切）、x=17..27 鉄橋（水面 x=21..23）、
 //   x=28 東の堤防の天端（土の道の踏切）、x=33 農道（舗装の里道の踏切）、x=40..42 川向こうの駅
-//   y=-1 高架の道路（x=13 で北へ曲がる）、x=19・25・26 河原の建物
+//   y=-9 里道、x=19・25・26 河原の建物。町の外の空いた平地は田畑・農家・木立で埋める
 // 堤防と川は、格子の点を上げ下げした地形（天端の両側が 2 段の坂）。水面は 1 段掘った所に張る。
 // 車両は往復の予定で走る（交換待ちの列車は満載まで待って駅に止まる）。車の [車] の id で位置を読める。
 local OX = 200;
@@ -26,9 +26,8 @@ function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function stop(n, x, y, rot = null) { tr(n + " " + x + "," + y, @() rot == null ? command_x.build_station(pl, g(x, y), building_desc_x(n)) : command_x.build_station(pl, g(x, y), building_desc_x(n), rot)); }
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
-function farm(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_factory).work(pub, g(x, y), "1" + rot + "100," + n)); }
 
-local Y0 = -16, Y1 = 28;
+local Y0 = -32, Y1 = 40;   // 全景の画面の外まで道と川を続ける（途中で切れて見えないように。#1824）
 // 格子の点 (x, y0..y1) を高さ h（周りの土地から）にする
 function grid(x, y0, y1, h) {
   for (local y = y0; y <= y1; y++) for (local k = 0; k < (h < 0 ? -h : h); k++) {
@@ -52,7 +51,8 @@ function rail() {
 }
 function roads() {
   way(PAVED, 9, 13, 16, 13);   // 町の南の道から天端の道へ上る里道。角のマスを生活道路の絵にするため、生活道路より先に敷く
-  way(RD, 9, Y0, 9, Y1); way(RD, -20, 8, 9, 8); way(RD, -3, 8, -3, Y1); way(RD, -20, 13, 9, 13);
+  way(DIRT, -34, -9, 9, -9);
+  way(RD, 9, Y0, 9, Y1); way(RD, -34, 8, 9, 8); way(RD, -3, 8, -3, Y1); way(RD, -34, 13, 9, 13);
   // 天端の道・田畑の中の道
   way(DIRT, 16, Y0, 16, Y1); way(PAVED, 33, Y0, 33, Y1); way(DIRT, 28, Y0, 28, Y1);
   // 駅前の道の電柱。バス停のマスは空ける
@@ -65,43 +65,88 @@ function walks() {
   way("ami_sidewalk_tile", 4, 6, 4, 7); way("ami_sidewalk_tile", 2, 6, 2, 7);
 }
 function yard() {
-  house("ami_viaduct_bicycle", 5, 6); house("COM_05_02", 1, 6);
+  house("ami_viaduct_bicycle", 5, 6); house("ami_machiya_board", 1, 6, 0);
   stop("small_classic_bus_stop", 3, 8);
 }
-// 町の家。[名前, 向きの数]。瓦の色に近い黒・灰・茶の屋根の低い物を選んだ
-local HS = [["RES_01_10", 4], ["RES_06_04", 4], ["RES_05_16", 1], ["RES_11_09", 4], ["RES_06_12", 8], ["RES_07_09", 4], ["RES_07_14", 1], ["RES_07_04", 4], ["RES_10_09", 4], ["RES_08_06", 4], ["RES_01_05", 4], ["RES_01_03", 4]];
-local kn = 0;
-function homes(y, x0, x1, skip) {
+// 町の家は AMI の町家・土蔵・農家（pak128 の洋風の家は日本の町に見えないので置かない。#1824）。向きは 0 が正面南、2 が正面北
+local MACHIYA = ["ami_machiya_plaster", "ami_machiya_board", "ami_machiya_low"];
+local FIELD = ["ami_field_leaf", "ami_field_negi", "ami_field_soil"];
+// 通りに面した列。ところどころを土蔵・畑・木立にして、同じ屋根が並び続けないようにする
+function row(y, x0, x1, rot) {
   for (local x = x0; x <= x1; x++) {
-    if (x == -3 || x == 9 || (x * 5 + y * 3 + 200) % skip == 0) continue;
-    local h = HS[kn % HS.len()]; kn += 1;
-    house(h[0], x, y, h[1] == 1 ? 0 : (kn / 3) % 4);
+    if (x == -3 || x == 9) continue;
+    local k = (x * 7 + y * 11 + 500) % 13;
+    if (k == 0) house("ami_grove_bright", x, y, (x + y + 40) % 4);
+    else if (k == 1) house(x % 2 == 0 ? "ami_dozo_namako" : "ami_dozo_yakisugi", x, y, rot);
+    else if (k == 2) house(FIELD[(x + y + 60) % 3], x, y, 0);
+    else house(MACHIYA[(x * 5 + y * 2 + 300) % 3], x, y, rot);
+  }
+}
+// 通りの裏の列。畑と土蔵と木立
+function backs(y, x0, x1) {
+  for (local x = x0; x <= x1; x++) {
+    if (x == -3 || x == 9) continue;
+    local k = (x * 5 + y * 7 + 500) % 9;
+    if (k < 4) house(FIELD[(x / 2 + y + 60) % 3], x, y, 0);
+    else if (k < 6) house("ami_grove_bright", x, y, (x + y + 40) % 4);
+    else if (k == 6) house(x % 2 == 0 ? "ami_dozo_namako" : "ami_dozo_yakisugi", x, y, 0);
+    else if (k == 7) house("ami_farmhouse_tsushi", x, y, 0);
   }
 }
 function town() {
   // 駅前の店
-  house("COM_00_12", -1, 7); house("COM_05_06", -2, 9); house("COM_00_09", 1, 9); house("COM_05_04", 3, 9); house("COM_00_06", 7, 9); house("COM_05_02", 8, 9); house("COM_05_05", 5, 9);
-  homes(9, -20, -4, 7); homes(10, -20, 8, 5); homes(11, -20, 8, 3); homes(12, -20, 14, 7); homes(14, -20, 14, 7); homes(15, -20, 14, 3); homes(17, -20, 8, 4);
-  homes(7, -20, -4, 4); homes(6, -20, -6, 3);
-  foreach (q in [[10, 6], [10, 2], [8, 2], [8, -9], [10, 7], [32, 2], [32, 1], [34, 6], [32, 10], [34, 16], [32, -12]]) { local h = HS[kn++ % HS.len()]; house(h[0], q[0], q[1]); }
+  house("ami_shop_teahouse", -1, 7, 0); house("ami_shop_souvenir", 1, 9, 2); house("ami_shop_teahouse", 5, 9, 2); house("ami_shop_souvenir", 8, 9, 2);
+  foreach (x in [-2, 3, 7]) house("ami_machiya_plaster", x, 9, 2);
+  row(7, -20, -4, 0); row(9, -20, -4, 2); row(12, -20, 8, 0); row(14, -20, 8, 2);
+  backs(6, -20, -6); backs(10, -20, 8); backs(11, -20, 8); backs(15, -20, 14); backs(17, -20, 8);
+  // 踏切の東の家と、川向こうの駅のまわり
+  foreach (q in [[10, 7, 0], [10, 6, 0], [10, 2, 0], [8, 2, 0], [32, 2, 0], [32, 1, 0], [34, 6, 2], [32, 10, 0], [34, 16, 2], [32, -12, 0], [34, 2, 0], [34, 3, 0]])
+    house(MACHIYA[(q[0] + q[1] + 300) % 3], q[0], q[1], q[2]);
+  house("ami_farmhouse_irimoya", 34, -13, 0); house("ami_farmhouse_irimoya", 34, 17, 0);
 }
-function wood(x, y, w, h) { tr("forest " + x + "," + y, @() command_x(tool_forest).work(pub, g(x, y), g(x + w - 1, y + h - 1), "")); }
+// 木立は AMI の雑木林（pak128 の木は枯れ木のように見える種類が混じる。#1824）。空いた平地だけに置く（坂では土台の石垣が出る）
+function wood(x, y, w, h) {
+  local G = ["ami_grove_bright", "ami_grove_deep", "ami_grove_open"];
+  for (local j = y; j < y + h; j++) for (local i = x; i < x + w; i++) {
+    local t = square_x(OX + i, OY + j).get_ground_tile();
+    if (t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water()) house(G[(i * 3 + j * 5 + 600) % 3], i, j, (i + j + 80) % 4);
+  }
+}
 // 線路が堤防へ登る所の、南西を向く坂。pak128 の地形の明るさで白く（夏は黄緑に）見えるので、坂とその手前に木を植える
 function slope_trees() {
-  for (local i = 0; i < 3; i++) { wood(11, 5, 5, 2); wood(29, 5, 3, 2); }
+  wood(11, 5, 5, 2); wood(29, 5, 3, 2);
 }
 function green() {
   slope_trees();
-  foreach (q in [[-9, 0, 5, 3], [-16, -4, 5, 5], [12, -15, 3, 4], [10, 18, 4, 5], [31, 18, 3, 3], [30, -15, 3, 3], [-1, 19, 5, 4], [41, -12, 5, 5], [44, 1, 3, 2], [-6, 1, 3, 2], [-12, 19, 5, 4]]) wood(q[0], q[1], q[2], q[3]);
+  foreach (q in [[-9, 0, 5, 3], [-16, -4, 5, 5], [12, -15, 3, 4], [10, 18, 4, 5], [31, 18, 3, 3], [30, -15, 3, 3], [-1, 19, 5, 4], [41, -12, 5, 5], [44, 1, 3, 2], [-2, -2, 3, 1], [-12, 19, 5, 4]]) wood(q[0], q[1], q[2], q[3]);
+}
+// 町の外の空いた平地を、区画ごとに田んぼ・畑・農家・木立で埋める（空き地を残さない。坂に置くと土台の石垣が出るので平地だけ。#1824）
+function free(x, y) {
+  local t = square_x(OX + x, OY + y).get_ground_tile();
+  return t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water();
+}
+function paddy(x, y) {
+  local b = square_x(OX + x, OY + y).get_ground_tile().find_object(mo_building);
+  return b != null && b.get_desc().get_name().find("ami_paddy") == 0;
+}
+function fill(x0, x1, y0, y1) {
+  local F = ["ami_field_leaf", "ami_field_negi", "ami_field_soil"];
+  for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) {
+    if (!free(x, y)) continue;
+    local bx = (x + 70) / 7, by = (y + 70) / 5, kind = (bx * 3 + by * 5) % 8;
+    if (kind <= 4) {   // 田んぼ。区画の中で続く所の両端は、畦が 3 辺の版にする
+      local w = x > x0 && (x + 69) / 7 == bx && paddy(x - 1, y), e = x < x1 && (x + 71) / 7 == bx && free(x + 1, y);
+      house(w && e ? "ami_paddy" : "ami_paddy_end", x, y, w ? 2 : 0);
+    }
+    else if (kind == 5) house(F[(by + x / 3 + 70) % 3], x, y, 0);
+    else if (kind == 6) house((x * 3 + y + 300) % 11 == 0 ? "ami_farmhouse_tsushi" : (x + y * 5 + 500) % 13 == 0 ? "ami_dozo_yakisugi" : F[(by + x / 2 + 70) % 3], x, y, 0);
+    else house((x * x * 3 + y * 7 + x * y + 9000) % 11 == 0 ? "ami_farmhouse_tsushi" : "ami_grove_bright", x, y, (x + y + 80) % 4);
+  }
 }
 function fields() {
-  farm("cotton_field", 11, 9);
-  foreach (q in [[3, -7], [36, 9], [36, -4]]) farm("grain_farm_w_fields", q[0], q[1]);
-}
-// 高架の道路（駅の裏のバイパス）。橋脚は下の地面に敷く（踏切へ行く道 x=9 のマスは空ける）
-function viaduct() {
-  way("ami_road_general_elev_single", -20, -1, 13, -1); way("ami_road_general_elev_single", 13, -1, 13, Y0);
-  way("ami_pier_road", -20, -1, 8, -1); way("ami_pier_road", 10, -1, 13, -1); way("ami_pier_road", 13, -1, 13, Y0);
+  fill(-44, 14, -36, 3); fill(10, 14, 6, 40); fill(-44, 8, 18, 44); fill(-44, -21, 4, 17);
+  fill(29, 52, -36, 3); fill(29, 52, 5, 44);
+  fill(-20, -4, 5, 6); fill(-3, 0, 5, 7); fill(6, 8, 6, 7);   // 町と線路の間の残り
 }
 // 下路トラスの鉄橋と架線。橋の中間（x=18..26）は壁も柱も無い架線、両端の坂（x=17・27）は架線つきの壁、ほかは pak128 の架線。
 // 架線つきの壁は橋の端から端まで引く（中間の架線のほうが速いので置き換わらず、両端の坂だけに付く）
@@ -148,14 +193,11 @@ function run(tag, wt, dp, cars, stops) {
   checks += "[車] " + tag + " id=" + cnv.id + "\n";
 }
 function cars() {
-  local d = g(-14, 4), VT = ["Haru_VT98", "Haru_VT98_car"], EMU = ["Haru-373"];  // 電車は先頭車を渡すと 3 両がそろう
+  local d = g(-14, 4), EMU = ["Haru-373"];  // 電車は先頭車を渡すと 3 両がそろう
   tr("rail depot", @() command_x.build_depot(pl, d, depot_of("ami_rail_depot")));
   // 本線は電車（架線が鉄橋の上まで続いていないと走れない）。1 本目は交換の線（y=5）で満載まで待って止まり、2 本目が本線を鉄橋の向こうまで往復する
-  run("交換待ち", wt_rail, d, VT, [schedule_entry_x(g(4, 5), 100, 0), schedule_entry_x(g(-10, 4), 0, 0)]);
+  run("交換待ち", wt_rail, d, EMU, [schedule_entry_x(g(4, 5), 100, 0), schedule_entry_x(g(-10, 4), 0, 0)]);
   run("本線", wt_rail, d, EMU, [schedule_entry_x(g(4, 4), 0, 0), schedule_entry_x(g(42, 4), 0, 0)]);
-  local e = g(9, Y0);
-  tr("road depot", @() command_x.build_depot(pl, e, depot_of("ami_road_depot")));
-  run("バス", wt_road, e, ["S_Kroytor_Mercedes_Citaro"], [schedule_entry_x(g(3, 8), 0, 0), schedule_entry_x(g(9, -12), 0, 0)]);
 }
 function city() {
   local n = 0; foreach (k in city_list_x()) n++;
@@ -170,7 +212,7 @@ function crossings() {
   }
 }
 // STAGE: "" は全部、段の名前ならその段だけ
-local STEPS = [["city", city], ["land", land], ["rail", rail], ["roads", roads], ["walks", walks], ["viaduct", viaduct], ["bridge", bridge], ["yard", yard], ["station", station], ["riverbed", riverbed], ["town", town], ["green", green], ["fields", fields], ["cars", cars], ["crossings", crossings]];
+local STEPS = [["city", city], ["land", land], ["rail", rail], ["roads", roads], ["walks", walks], ["bridge", bridge], ["yard", yard], ["station", station], ["riverbed", riverbed], ["town", town], ["green", green], ["fields", fields], ["cars", cars], ["crossings", crossings]];
 foreach (q in STEPS) if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
