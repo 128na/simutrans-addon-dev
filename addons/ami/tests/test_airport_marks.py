@@ -53,17 +53,24 @@ class TaxiwaySwitchTest(unittest.TestCase):
     CASES = {"nse1": ("e", "n", "s"), "nse2": ("e", "s", "n"), "nsw1": ("w", "s", "n"), "nsw2": ("w", "n", "s"),
              "new1": ("n", "e", "w"), "new2": ("n", "w", "e"), "sew1": ("s", "w", "e"), "sew2": ("s", "e", "w")}   # キー: (幹, 斜めの足, 弧の先)
 
-    def test_chord_runs_to_the_leg_and_arc_to_the_other_side(self):
+    def test_lines_and_no_paint_outside_the_tile(self):
         for key, (b, leg, branch) in self.CASES.items():
-            with self.subTest(key=key), mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: colour), \
+            with self.subTest(key=key), mock.patch.object(A, "_piece", lambda tile, colour, *a, **k: (tile, colour)), \
                     mock.patch.object(A, "_compose", lambda name, pieces, lamps=(): pieces):
-                junction = A._switch_cells("x", "taxiway_apron", key, False)[0][0]
+                back, front = A._switch_cells("x", "taxiway", key, False)
+                self.assertIsNone(front)
+                self.assertEqual([tile for tile, _ in back], [(0, 0)])   # 隣の升は塗らない
+                junction = back[0][1]
 
                 def mid(c):
                     return tuple((self.MID[b][i] + self.MID[c][i]) / 2 for i in (0, 1))
 
-                self.assertEqual(junction(*mid(leg)), A.YELLOW)
+                corner = [self.MID[b][i] + self.MID[branch][i] - 0.5 for i in (0, 1)]
+                arc = [abs(c - 0.5 * 0.5 ** 0.5) for c in corner]   # 弧の中点
+                self.assertEqual(junction(*mid(leg)), A.YELLOW)     # 斜めの足の弦
                 self.assertEqual(junction(*mid(branch)), A.ASPHALT)
+                self.assertEqual(junction(*arc), A.YELLOW)          # もう一方への弧
+                self.assertEqual(junction(0.5, 0.5), A.YELLOW)      # まっすぐの線
 
 
 class ApronTaxiwayTest(unittest.TestCase):
