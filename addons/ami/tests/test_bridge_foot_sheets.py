@@ -15,7 +15,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CELL = 256
 TRANSPARENT = (231, 255, 255)
 RAMP_ROWS = (1, 3, 5, 7)   # 端の坂と坂から始まる端（夏と雪）
-LEFTOVER = 12              # 1 セルの片側で欠けてよい列（台の角と柱）。直す前は線路 36〜37、道路 31〜32
+LEFTOVER = 12              # 1 セルの片側で欠けてよい列（台の角と柱）。直す前は線路 33〜37、道路 31〜32
 
 
 def short_columns(px, row, col):
