@@ -10,6 +10,7 @@ GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
+AFTER=
 case "$THEME" in
   river-station)
     NUT=ingame/station_river_sample.nut; OX=200; OY=200; RECT="-44 -36 52 44"
@@ -51,8 +52,14 @@ case "$THEME" in
     CROPS="overview:0:44:3200:1720:2400:1290 town:900:508:1400:850 shrine:900:508:1400:850" ;;   # 下の端に記録のお知らせの帯が出るので短くする
   bay-town)   # 新交通は全部入りの ami.pak に入らないので足す
     NUT=ingame/bay_town_sample.nut; OX=200; OY=300; RECT="-44 -42 44 34"; export EXTRA_PAKS="dist/ami_guideway.pak"
+    AFTER=ingame/bay_town_after.nut
     VIEWS="overview:-1:5:4 station:-12:4:3 shore:8:10:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 shore:500:275:1400:850" ;;
+  valley)   # ロープウェイは全部入りの ami.pak に入らないので足す。2 回目の台本（AGAIN=1）で、ゴンドラを止めた信号機を消してから撮る
+    NUT=ingame/valley_gallery_sample.nut; OX=200; OY=200; RECT="-20 -33 50 44"; export EXTRA_PAKS="dist/ami_ropeway.pak"
+    POWERLINES='"ami_power_275", "ami_power_66"'   # 敷いた送電線の名前（スクリプトから読めない）
+    SCREEN=3200x1866; AGAIN=1; VIEWS="overview:17:1:3 ropeway:17:-3:3 gorge:15:2:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 ropeway:1000:625:1200:728 gorge:900:508:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
@@ -83,10 +90,14 @@ for _ in $(seq 1 90); do
   [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
   sleep 2
 done
+# 夏まで進む間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
+if [ -n "${AFTER:-}" ]; then NUT=$AFTER g RUN > "$W/after.log" 2>&1; grep -q '"result":"ok' "$W/after.log" || { echo "[gallery] 建て直しに失敗: $W/after.log" >&2; exit 1; }; fi
 NUT=$W/slow.nut g RUN > /dev/null
 [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || { echo "[gallery] 夏にならない（month=$m）" >&2; exit 1; }
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
+# 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
+[ "${AGAIN:-}" = 1 ] && { NUT=$NUT g RUN > "$W/again.log"; grep -q '"result":"ok' "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }; }
 # 撮れなくても game.sh は終了コード 0 なので、前の回の画像を消しておく（無ければ切り出しで失敗する）
 rm -f "$W"/*.png
 for v in $VIEWS; do
@@ -107,7 +118,7 @@ for c in $CROPS; do
 done
 sed -e "s/^local X0 = 0;/local X0 = $((OX + x0));/" -e "s/^local Y0 = 0;/local Y0 = $((OY + y0));/" \
   -e "s/^local X1 = 0;/local X1 = $((OX + x1));/" -e "s/^local Y1 = 0;/local Y1 = $((OY + y1));/" \
-  -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" -e "s/^local CX = 1200, CY = 700;/local CX = $((${SCREEN%x*} / 2)), CY = $((${SCREEN#*x} / 2));/" ingame/gallery_used.nut > "$W/used.nut"
+  -e "s/^local VIEWS = \[\];/local VIEWS = [${views%, }];/" -e "s/^local POWERLINES = \[\];/local POWERLINES = [${POWERLINES:-}];/" -e "s/^local CX = 1200, CY = 700;/local CX = $((${SCREEN%x*} / 2)), CY = $((${SCREEN#*x} / 2));/" ingame/gallery_used.nut > "$W/used.nut"
 grep -q "^local CX = $((${SCREEN%x*} / 2)), CY = " "$W/used.nut" || { echo "[gallery] 画面の中心の置き換えが外れた" >&2; exit 1; }
 NUT=$W/used.nut g RUN > "$W/used.log" 2>&1
 python -X utf8 pack/gallery_page.py --used "$W/used.log" "$THEME" || exit 1

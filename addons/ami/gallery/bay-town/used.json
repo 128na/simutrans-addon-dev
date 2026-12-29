@@ -46,13 +46,12 @@
   "ami_sidewalk_light_center",
   "ami_sidewalk_light_quay",
   "ami_sidewalk_tile",
-  "ami_sidewalk_tree_ginkgo_hedge_back",
+  "ami_sidewalk_tree_ginkgo_back",
   "ami_sidewalk_tree_ginkgo_hedge_front",
   "ami_sign_crosswalk",
   "ami_sign_plaza_bench",
   "ami_sign_plaza_board",
   "ami_sign_plaza_clock",
-  "ami_sign_speed_60",
   "ami_sign_stop",
   "ami_town_dozo_namako",
   "ami_town_dozo_yakisugi",
@@ -65,9 +64,19 @@
   "ami_wall_sidewalk_stone_front",
   "ami_wave_stop"
  ],
- "pak128": [
-  "漁場"
+ "pak128": [],
+ "houses": [
+  "COM_00_22",
+  "COM_01_17",
+  "COM_01_19",
+  "COM_01_21",
+  "COM_01_23",
+  "COM_05_20",
+  "COM_05_23",
+  "COM_06_22",
+  "COM_07_22",
+  "COM_10_25",
+  "COM_11_29"
  ],
- "houses": [],
  "trees": []
 }
