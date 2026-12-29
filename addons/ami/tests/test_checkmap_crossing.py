@@ -1,7 +1,10 @@
 """検証マップ（ingame/checkmap.py）が、配る踏切の全部の名前を、実在する道 2 本に分けられることを確かめる（#1835）。"""
+import contextlib
 import importlib.util
+import io
 import os
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,6 +52,20 @@ class CrossingWaysTest(unittest.TestCase):
         items = [i if i["name"] != "ami_canal_ditch" else {**i, "keys": {**i["keys"], "topspeed": "60"}} for i in self.items]
         ng, _ = self.chosen(items, 0)
         self.assertIn(("", "ami_crossing_road_local_ditch"), ng)
+
+    def test_era_narrows_crossings(self):
+        """時代設定の年が早いと、まだ出ていない踏切の交わりは置けなかった物になる"""
+        ng, _ = self.chosen(self.items, 1950)
+        self.assertIn(("", "ami_crossing_narrow_ballast_rail_slab"), ng)
+
+    def test_plan_lists_fast_copies(self):
+        """main が踏切の選びを見て、写しを index.md の「出ていない形」に載せる"""
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(checkmap.main(["--plan", "--out", d]), 0)
+            with open(os.path.join(d, "index.md"), encoding="utf8") as f:
+                shapes = f.read().split("## 出ていない形")[1].split("## 置けなかった物")[0]
+        for name in checkmap.fast_copies():
+            self.assertIn(name, shapes)
 
     def test_fast_copy_on_fast_water(self):
         """水の速さ 62 なら写しが選ばれ、絵の指定は元の踏切と同じ"""

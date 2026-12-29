@@ -245,7 +245,7 @@ def switch_differs(item):
 def crossing_ways(item, ctx):
     """踏切の名前から 2 本の way（beta_check.nut の check_crossing と同じ分け方）。分けられない名前は ValueError"""
     rest = item["name"].removeprefix("ami_crossing_")
-    suffix = next((s for s in check_beta.WATER_SUFFIXES if rest.endswith(s)), None)
+    suffix = next((s for s in crossing_select.WATER_SUFFIXES if rest.endswith(s)), None)
     if suffix:  # 水路の踏切: 運河とその写し（_canal_fast）は運び手の水の way、暗渠（_ditch。#1802）は用水路
         way0 = "ami_canal_ditch" if suffix == "_ditch" else ctx.tables["CARRIER"]["water"]
         other = rest[:-len(suffix)]
@@ -272,18 +272,18 @@ def crossing_table(items):
 
 def chosen_crossing(item, table, ctx, year):
     """item の交わりに本体が置く踏切の名前。year は時代設定の年（0 は時代設定なし）"""
+    # crossing_select は waytype[0] の速さから比べるので、waytype[0] の番号が小さい前提（AMI と pak128 の踏切はどれもそう）
     speed = {ctx.items[w]["waytype"]: int(ctx.items[w]["keys"]["topspeed"]) for w in crossing_ways(item, ctx)}
     wt0, wt1 = item["keys"]["waytype[0]"], item["keys"]["waytype[1]"]
-    usable = [c for c in table if {c[1], c[6]} == {wt0, wt1} and (year == 0 or c[4] <= year < c[5])]
-    usable = [c for c in usable if c[1] == wt0]
+    usable = [c for c in table if (c[1], c[6]) == (wt0, wt1) and (year == 0 or c[4] <= year < c[5])]
     got = crossing_select.select(usable, speed[wt0], speed[wt1])
     return got[0] if got else None
 
 
 def fast_copies():
     """運河の踏切の写し（_fast）→ 元の踏切。速い水の way（DITCH_SPEED + 1 以上）用で、AMI にも pak128 にも無い"""
-    return {name: lineup.catalog.canal_crossing(way) for name, (way, _art, water_speed)
-            in lineup.catalog.CANAL_CROSSING_COPIES.items() if water_speed is not None}
+    copies = getattr(lineup.catalog, "CANAL_CROSSING_COPIES", {})  # 前のタグの catalog には無い（addon-ami-game-check.yml）
+    return {name: lineup.catalog.canal_crossing(way) for name, (way, _art, water_speed) in copies.items() if water_speed is not None}
 
 
 def check_chosen(items, ctx, year, ng, shapes):
