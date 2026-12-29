@@ -1,0 +1,763 @@
+# AMI の配った版にあった物の名前（#1829）。読み方と足し方は check_released_names.py の冒頭。行は消さない。
+# 種類	名前	最初の版	区分	消えた版	替わる物	理由
+bridge	ami_power_275_bridge	ami-v1.18	正式版			
+bridge	ami_rail_ballast_bridge	ami-beta.1	正式版			
+bridge	ami_rail_ballast_old_bridge	ami-beta.2	正式版			
+bridge	ami_rail_ballast_truss_bridge	ami-v1.10	正式版			
+bridge	ami_rail_concrete_bridge	ami-beta.1	正式版			
+bridge	ami_rail_concrete_old_bridge	ami-beta.2	正式版			
+bridge	ami_rail_ladder_bridge	ami-beta.1	正式版			
+bridge	ami_rail_ladder_old_bridge	ami-beta.2	正式版			
+bridge	ami_rail_slab_bridge	ami-beta.1	正式版			
+bridge	ami_rail_slab_old_bridge	ami-beta.2	正式版			
+bridge	ami_rail_wood_bridge	ami-v1.0	正式版			
+bridge	ami_road_expressway_bridge	ami-beta.1	正式版			
+bridge	ami_road_general_bridge	ami-beta.1	正式版			
+bridge	ami_road_local_bridge	ami-beta.1	正式版			
+bridge	ami_road_trunk_bridge	ami-beta.4	正式版			
+bridge	ami_sidewalk_bridge_arch	ami-v1.18	正式版			
+bridge	ami_sidewalk_bridge_arch_road	ami-v1.18	正式版			
+bridge	ami_sidewalk_bridge_stairs	ami-v1.19	正式版			
+bridge	ami_sidewalk_bridge_suspension	ami-v1.18	正式版			
+bridge	ami_sidewalk_bridge_wood	ami-v1.18	正式版			
+bridge	ami_sidewalk_bridge_wood_road	ami-v1.18	正式版			
+building	ami_air_stop_large	ami-v1.3	正式版			
+building	ami_air_stop_large_bridge	ami-v1.20	プレリリース			
+building	ami_airport_lounge	ami-v1.20	プレリリース			
+building	ami_airport_terminal_annex	ami-v1.20	プレリリース			
+building	ami_airport_terminal_annex_solar	ami-v1.20	プレリリース			
+building	ami_airport_terminal_corner	ami-v1.20	プレリリース			
+building	ami_airport_terminal_corridor	ami-v1.20	プレリリース			
+building	ami_airport_terminal_deck	ami-v1.20	プレリリース			
+building	ami_airport_terminal_main	ami-v1.20	プレリリース			
+building	ami_canal_depot	ami-beta.2	正式版			
+building	ami_chozuya_red	ami-v1.17	正式版		ami_temple_chozuya_red	#1823 名所の建物の改名
+building	ami_chozuya_wood	ami-v1.17	正式版		ami_temple_chozuya_wood	#1823 名所の建物の改名
+building	ami_control_tower	ami-v1.20	プレリリース			
+building	ami_deck_elevator_glass	ami-v1.16	正式版		ami_plaza_deck_elevator_glass	#1823 名所の建物の改名
+building	ami_deck_elevator_wall	ami-v1.16	正式版		ami_plaza_deck_elevator_wall	#1823 名所の建物の改名
+building	ami_embankment_building	ami-beta.6	正式版			
+building	ami_embankment_building_angle	ami-v1.9	正式版		ami_embank_building_angle	#1823 名所の建物の改名
+building	ami_embankment_building_corner	ami-beta.6	正式版			
+building	ami_embankment_building_inner	ami-v1.6	正式版			
+building	ami_embankment_building_low	ami-v1.6	正式版			
+building	ami_embankment_building_ramp1_cut	ami-v1.9	正式版		ami_embank_building_ramp1_cut	#1823 名所の建物の改名
+building	ami_embankment_building_ramp1_cut_left	ami-v1.6	正式版			
+building	ami_embankment_building_ramp1_cut_right	ami-v1.6	正式版			
+building	ami_embankment_building_ramp1_fill	ami-v1.9	正式版		ami_embank_building_ramp1_fill	#1823 名所の建物の改名
+building	ami_embankment_building_ramp1_fill_left	ami-v1.6	正式版			
+building	ami_embankment_building_ramp1_fill_right	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_cut	ami-v1.9	正式版		ami_embank_building_ramp_cut	#1823 名所の建物の改名
+building	ami_embankment_building_ramp_cut_left	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_cut_right	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_edge	ami-v1.9	正式版		ami_embank_building_ramp_edge	#1823 名所の建物の改名
+building	ami_embankment_building_ramp_edge_left	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_edge_right	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_fill	ami-v1.9	正式版		ami_embank_building_ramp_fill	#1823 名所の建物の改名
+building	ami_embankment_building_ramp_fill_left	ami-v1.6	正式版			
+building	ami_embankment_building_ramp_fill_right	ami-v1.6	正式版			
+building	ami_embankment_building_slope	ami-v1.9	正式版		ami_embank_building_slope	#1823 名所の建物の改名
+building	ami_fire_station	ami-v1.20	プレリリース		ami_civic_fire_station	#1823 名所の建物の改名
+building	ami_fishing_banya	ami-v1.19	正式版		ami_port_fishing_banya	#1823 名所の建物の改名
+building	ami_fishing_banya_grass	ami-v1.19	正式版		ami_port_fishing_banya_grass	#1823 名所の建物の改名
+building	ami_fishing_boat	ami-v1.19	正式版		ami_port_fishing_boat	#1823 名所の建物の改名
+building	ami_fishing_boxes	ami-v1.19	正式版		ami_port_fishing_boxes	#1823 名所の建物の改名
+building	ami_fishing_forklift	ami-v1.20	プレリリース		ami_port_fishing_forklift	#1823 名所の建物の改名
+building	ami_fishing_gear_shed	ami-v1.19	正式版		ami_port_fishing_gear_shed	#1823 名所の建物の改名
+building	ami_fishing_gear_shed_grass	ami-v1.19	正式版		ami_port_fishing_gear_shed_grass	#1823 名所の建物の改名
+building	ami_fishing_kei_truck	ami-v1.20	プレリリース		ami_port_fishing_kei_truck	#1823 名所の建物の改名
+building	ami_fishing_net	ami-v1.19	正式版		ami_port_fishing_net	#1823 名所の建物の改名
+building	ami_fishing_net_grass	ami-v1.19	正式版		ami_port_fishing_net_grass	#1823 名所の建物の改名
+building	ami_fishing_pots	ami-v1.19	正式版		ami_port_fishing_pots	#1823 名所の建物の改名
+building	ami_fishing_wooden_boat	ami-v1.19	正式版		ami_port_fishing_wooden_boat	#1823 名所の建物の改名
+building	ami_fishing_wooden_boat_grass	ami-v1.19	正式版		ami_port_fishing_wooden_boat_grass	#1823 名所の建物の改名
+building	ami_flowerbed_block_pink	ami-v1.16	正式版		ami_flora_flowerbed_block_pink	#1823 名所の建物の改名
+building	ami_flowerbed_block_yellow	ami-v1.16	正式版		ami_flora_flowerbed_block_yellow	#1823 名所の建物の改名
+building	ami_flowerbed_mix_pink	ami-v1.16	正式版		ami_flora_flowerbed_mix_pink	#1823 名所の建物の改名
+building	ami_flowerbed_mix_yellow	ami-v1.16	正式版		ami_flora_flowerbed_mix_yellow	#1823 名所の建物の改名
+building	ami_flowerbed_tall_pink	ami-v1.16	正式版		ami_flora_flowerbed_tall_pink	#1823 名所の建物の改名
+building	ami_flowerbed_tall_yellow	ami-v1.16	正式版		ami_flora_flowerbed_tall_yellow	#1823 名所の建物の改名
+building	ami_footbath_gable	ami-v1.17	正式版		ami_onsen_footbath_gable	#1823 名所の建物の改名
+building	ami_footbath_pavilion	ami-v1.17	正式版		ami_onsen_footbath_pavilion	#1823 名所の建物の改名
+building	ami_ground_carts	ami-v1.20	プレリリース			
+building	ami_ground_fuel	ami-v1.20	プレリリース			
+building	ami_ground_stairs	ami-v1.20	プレリリース			
+building	ami_grove_bright	ami-v1.16	正式版		ami_nature_grove_bright	#1823 名所の建物の改名
+building	ami_grove_deep	ami-v1.16	正式版		ami_nature_grove_deep	#1823 名所の建物の改名
+building	ami_grove_open	ami-v1.16	正式版		ami_nature_grove_open	#1823 名所の建物の改名
+building	ami_guideway_station	ami-v1.20	プレリリース			
+building	ami_hangar_3x3	ami-v1.3	正式版			
+building	ami_hangar_3x3_bay	ami-v1.3	正式版			
+building	ami_lighthouse_red	ami-v1.19	正式版		ami_port_lighthouse_red	#1823 名所の建物の改名
+building	ami_lighthouse_white	ami-v1.19	正式版		ami_port_lighthouse_white	#1823 名所の建物の改名
+building	ami_machiya_board	ami-v1.20	プレリリース		ami_town_machiya_board	#1823 名所の建物の改名
+building	ami_machiya_low	ami-v1.20	プレリリース		ami_town_machiya_low	#1823 名所の建物の改名
+building	ami_machiya_plaster	ami-v1.20	プレリリース		ami_town_machiya_plaster	#1823 名所の建物の改名
+building	ami_maglev_depot	ami-beta.6	正式版			
+building	ami_market_cart	ami-v1.19	正式版		ami_port_market_cart	#1823 名所の建物の改名
+building	ami_market_empty	ami-v1.19	正式版		ami_port_market_empty	#1823 名所の建物の改名
+building	ami_market_fish	ami-v1.19	正式版		ami_port_market_fish	#1823 名所の建物の改名
+building	ami_monorail_depot	ami-beta.2	正式版			
+building	ami_narrow_depot	ami-beta.6	正式版			
+building	ami_onsen_derrick	ami-v1.17	正式版			
+building	ami_onsen_spring	ami-v1.17	正式版			
+building	ami_onsen_wellhouse	ami-v1.17	正式版			
+building	ami_parking_car_a	ami-v1.16	正式版		ami_plaza_parking_car_a	#1823 名所の建物の改名
+building	ami_parking_car_b	ami-v1.16	正式版		ami_plaza_parking_car_b	#1823 名所の建物の改名
+building	ami_parking_car_c	ami-v1.16	正式版		ami_plaza_parking_car_c	#1823 名所の建物の改名
+building	ami_parking_car_empty	ami-v1.16	正式版		ami_plaza_parking_car_empty	#1823 名所の建物の改名
+building	ami_parking_taxi_a	ami-v1.16	正式版		ami_plaza_parking_taxi_a	#1823 名所の建物の改名
+building	ami_parking_taxi_b	ami-v1.16	正式版		ami_plaza_parking_taxi_b	#1823 名所の建物の改名
+building	ami_parking_taxi_empty	ami-v1.16	正式版		ami_plaza_parking_taxi_empty	#1823 名所の建物の改名
+building	ami_power_substation_1x1	ami-v1.18	正式版		ami_civic_power_substation_1x1	#1823 名所の建物の改名
+building	ami_power_substation_2x2	ami-v1.18	正式版		ami_civic_power_substation_2x2	#1823 名所の建物の改名
+building	ami_quay_boat_stop	ami-v1.20	プレリリース			
+building	ami_quay_cargo_stop	ami-v1.20	プレリリース			
+building	ami_quay_corner	ami-v1.19	正式版		ami_port_quay_corner	#1823 名所の建物の改名
+building	ami_quay_inner	ami-v1.19	正式版		ami_port_quay_inner	#1823 名所の建物の改名
+building	ami_quay_light_stop	ami-v1.19	正式版			
+building	ami_quay_stop	ami-v1.19	正式版			
+building	ami_quay_stop_left	ami-v1.20	プレリリース			
+building	ami_quay_stop_right	ami-v1.20	プレリリース			
+building	ami_quay_straight	ami-v1.19	正式版		ami_port_quay_straight	#1823 名所の建物の改名
+building	ami_quay_wall_corner	ami-v1.19	正式版		ami_port_quay_wall_corner	#1823 名所の建物の改名
+building	ami_quay_wall_inner	ami-v1.19	正式版		ami_port_quay_wall_inner	#1823 名所の建物の改名
+building	ami_quay_wall_stop	ami-v1.19	正式版			
+building	ami_quay_wall_stop_left	ami-v1.20	プレリリース			
+building	ami_quay_wall_stop_right	ami-v1.20	プレリリース			
+building	ami_rail_depot	ami-beta.2	正式版			
+building	ami_rail_footbridge	ami-v1.10	正式版			
+building	ami_rail_footbridge_reverse	ami-v1.12	正式版			
+building	ami_rail_platform	ami-v1.2	正式版			
+building	ami_rail_platform_canopy	ami-v1.10	正式版			
+building	ami_rail_platform_canopy_folded	ami-v1.16	正式版			
+building	ami_rail_platform_canopy_skylight	ami-v1.16	正式版			
+building	ami_rail_platform_escalator_folded	ami-v1.16	正式版			
+building	ami_rail_platform_escalator_skylight	ami-v1.16	正式版			
+building	ami_rail_platform_stairs_folded	ami-v1.16	正式版			
+building	ami_rail_platform_stairs_skylight	ami-v1.16	正式版			
+building	ami_rail_station	ami-v1.10	正式版			
+building	ami_rail_station_block	ami-v1.16	正式版			
+building	ami_rail_station_colonnade	ami-v1.16	正式版			
+building	ami_rail_station_glass	ami-v1.16	正式版			
+building	ami_rail_station_slab	ami-v1.16	正式版			
+building	ami_rail_station_tower	ami-v1.16	正式版			
+building	ami_rail_station_vault	ami-v1.16	正式版			
+building	ami_rail_yard	ami-beta.2	正式版			
+building	ami_riverbed_grass	ami-v1.10	正式版		ami_nature_riverbed_grass	#1823 名所の建物の改名
+building	ami_riverbed_gravel	ami-v1.10	正式版		ami_nature_riverbed_gravel	#1823 名所の建物の改名
+building	ami_riverbed_reed	ami-v1.10	正式版		ami_nature_riverbed_reed	#1823 名所の建物の改名
+building	ami_road_bus_stop	ami-beta.4	プレリリース	ami-beta.5	無し	ADR 0021 ベータの間の保存データは追わない
+building	ami_road_depot	ami-beta.2	正式版			
+building	ami_road_truck_stop	ami-beta.4	プレリリース	ami-beta.5	無し	ADR 0021 ベータの間の保存データは追わない
+building	ami_rock_cliff	ami-v1.18	正式版		ami_nature_rock_cliff	#1823 名所の建物の改名
+building	ami_rock_field	ami-v1.18	正式版		ami_nature_rock_field	#1823 名所の建物の改名
+building	ami_ropeway_base	ami-v1.18	正式版			
+building	ami_ropeway_hall	ami-v1.18	正式版			
+building	ami_ropeway_summit	ami-v1.18	正式版			
+building	ami_runway_approach_lights	ami-v1.2	正式版			
+building	ami_runway_overrun	ami-v1.2	正式版			
+building	ami_ryokan_2f	ami-v1.17	正式版		ami_onsen_ryokan_2f	#1823 名所の建物の改名
+building	ami_ryokan_3f	ami-v1.17	正式版		ami_onsen_ryokan_3f	#1823 名所の建物の改名
+building	ami_ryokan_copper	ami-v1.17	正式版		ami_onsen_ryokan_copper	#1823 名所の建物の改名
+building	ami_ryokan_garden	ami-v1.17	正式版		ami_onsen_ryokan_garden	#1823 名所の建物の改名
+building	ami_shop_souvenir	ami-v1.20	プレリリース		ami_town_shop_souvenir	#1823 名所の建物の改名
+building	ami_shop_teahouse	ami-v1.20	プレリリース		ami_town_shop_teahouse	#1823 名所の建物の改名
+building	ami_shrine_red	ami-v1.17	正式版		ami_temple_shrine_red	#1823 名所の建物の改名
+building	ami_shrine_wood	ami-v1.17	正式版		ami_temple_shrine_wood	#1823 名所の建物の改名
+building	ami_shrubbery_azalea	ami-v1.16	正式版		ami_flora_shrubbery_azalea	#1823 名所の建物の改名
+building	ami_shrubbery_grass	ami-v1.16	正式版		ami_flora_shrubbery_grass	#1823 名所の建物の改名
+building	ami_stop_rotary_bus	ami-v1.9	正式版			
+building	ami_stop_rotary_taxi	ami-v1.9	正式版			
+building	ami_stop_shelter_flat_bus	ami-v1.16	正式版			
+building	ami_stop_shelter_flat_taxi	ami-v1.16	正式版			
+building	ami_stop_shelter_vault_bus	ami-v1.16	正式版			
+building	ami_stop_shelter_vault_taxi	ami-v1.16	正式版			
+building	ami_stop_shelter_wood_bus	ami-v1.16	正式版			
+building	ami_stop_shelter_wood_taxi	ami-v1.16	正式版			
+building	ami_temple_belfry	ami-v1.20	プレリリース			
+building	ami_temple_hall	ami-v1.20	プレリリース			
+building	ami_tollgate_etc_opposite	ami-v1.2	正式版			
+building	ami_tollgate_etc_same	ami-v1.2	正式版			
+building	ami_tollgate_etc_same_reverse	ami-v1.17	正式版			
+building	ami_tollgate_staffed_opposite	ami-v1.2	正式版			
+building	ami_tollgate_staffed_same	ami-v1.2	正式版			
+building	ami_tollgate_staffed_same_reverse	ami-v1.17	正式版			
+building	ami_tram_depot	ami-beta.2	正式版			
+building	ami_tram_platform	ami-v1.5	正式版			
+building	ami_tram_platform_curve	ami-v1.5	正式版			
+building	ami_viaduct_bicycle	ami-v1.9	正式版		ami_plaza_viaduct_bicycle	#1823 名所の建物の改名
+building	ami_viaduct_bicycle_open	ami-v1.14	正式版		ami_plaza_viaduct_bicycle_open	#1823 名所の建物の改名
+building	ami_viaduct_gate	ami-v1.9	正式版		ami_plaza_viaduct_gate	#1823 名所の建物の改名
+building	ami_viaduct_shop_a	ami-v1.9	正式版		ami_plaza_viaduct_shop_a	#1823 名所の建物の改名
+building	ami_viaduct_shop_b	ami-v1.9	正式版		ami_plaza_viaduct_shop_b	#1823 名所の建物の改名
+building	ami_wave_stop	ami-v1.19	正式版			
+building	ami_wave_stop_left	ami-v1.19	正式版			
+building	ami_wave_stop_right	ami-v1.19	正式版			
+crossing	ami_crossing_narrow_ballast_rail_ballast	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_rail_concrete	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_rail_ladder	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_rail_slab	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_road_expressway	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_road_general	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_road_local	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_ballast_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_narrow_ballast_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_narrow_ballast_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_narrow_ballast_road_trunk	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_rail_ballast	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_rail_concrete	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_rail_ladder	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_rail_slab	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_road_expressway	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_road_general	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_road_local	ami-v1.2	正式版			
+crossing	ami_crossing_narrow_wood_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_narrow_wood_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_narrow_wood_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_narrow_wood_road_trunk	ami-v1.2	正式版			
+crossing	ami_crossing_rail_ballast_canal	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ballast_road_expressway	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ballast_road_general	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ballast_road_local	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ballast_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_rail_ballast_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_rail_ballast_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_rail_ballast_road_trunk	ami-beta.4	正式版			
+crossing	ami_crossing_rail_concrete_canal	ami-beta.2	正式版			
+crossing	ami_crossing_rail_concrete_road_expressway	ami-beta.2	正式版			
+crossing	ami_crossing_rail_concrete_road_general	ami-beta.2	正式版			
+crossing	ami_crossing_rail_concrete_road_local	ami-beta.2	正式版			
+crossing	ami_crossing_rail_concrete_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_rail_concrete_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_rail_concrete_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_rail_concrete_road_trunk	ami-beta.4	正式版			
+crossing	ami_crossing_rail_ladder_canal	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ladder_road_expressway	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ladder_road_general	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ladder_road_local	ami-beta.2	正式版			
+crossing	ami_crossing_rail_ladder_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_rail_ladder_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_rail_ladder_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_rail_ladder_road_trunk	ami-beta.4	正式版			
+crossing	ami_crossing_rail_slab_canal	ami-beta.2	正式版			
+crossing	ami_crossing_rail_slab_road_expressway	ami-beta.2	正式版			
+crossing	ami_crossing_rail_slab_road_general	ami-beta.2	正式版			
+crossing	ami_crossing_rail_slab_road_local	ami-beta.2	正式版			
+crossing	ami_crossing_rail_slab_road_narrow_dirt	ami-v1.10	正式版			
+crossing	ami_crossing_rail_slab_road_narrow_paved	ami-v1.10	正式版			
+crossing	ami_crossing_rail_slab_road_sidewalk	ami-v1.12	正式版			
+crossing	ami_crossing_rail_slab_road_trunk	ami-beta.4	正式版			
+crossing	ami_crossing_road_expressway_canal	ami-beta.2	正式版			
+crossing	ami_crossing_road_general_canal	ami-beta.2	正式版			
+crossing	ami_crossing_road_local_canal	ami-beta.2	正式版			
+roadsign	ami_guideway_signal	ami-v1.20	プレリリース			
+roadsign	ami_sign_crosswalk	ami-beta.3	正式版			
+roadsign	ami_sign_crosswalk_one_way	ami-beta.3	正式版			
+roadsign	ami_sign_deck_lamp	ami-v1.16	正式版			
+roadsign	ami_sign_min_50	ami-beta.2	正式版			
+roadsign	ami_sign_one_way	ami-beta.2	正式版			
+roadsign	ami_sign_plaza_bench	ami-v1.16	正式版			
+roadsign	ami_sign_plaza_board	ami-v1.16	正式版			
+roadsign	ami_sign_plaza_clock	ami-v1.16	正式版			
+roadsign	ami_sign_speed_40	ami-beta.2	正式版			
+roadsign	ami_sign_speed_60	ami-beta.2	正式版			
+roadsign	ami_sign_speed_80	ami-beta.2	正式版			
+roadsign	ami_sign_stop	ami-beta.2	正式版			
+roadsign	ami_sign_torii_red	ami-v1.18	正式版			
+roadsign	ami_sign_torii_red_road	ami-v1.18	正式版			
+roadsign	ami_sign_torii_stone	ami-v1.18	正式版			
+roadsign	ami_sign_torii_stone_road	ami-v1.18	正式版			
+roadsign	ami_sign_torii_wood	ami-v1.18	正式版			
+roadsign	ami_sign_torii_wood_road	ami-v1.18	正式版			
+roadsign	ami_sign_traffic_light	ami-v1.2	正式版			
+roadsign	ami_sign_traffic_light_mast_nw	ami-v1.7	正式版			
+roadsign	ami_sign_traffic_light_mast_se	ami-v1.7	正式版			
+roadsign	ami_sign_traffic_light_mast_t_nw	ami-v1.7	正式版			
+roadsign	ami_sign_traffic_light_mast_t_se	ami-v1.7	正式版			
+roadsign	ami_sign_traffic_light_rhd	ami-v1.2	正式版			
+roadsign	ami_sign_traffic_light_stop	ami-v1.7	正式版			
+tunnel	ami_maglev_beam_tunnel	ami-beta.6	正式版			
+tunnel	ami_maglev_guideway_tunnel	ami-beta.6	正式版			
+tunnel	ami_maglev_tube_tunnel	ami-beta.6	正式版			
+tunnel	ami_monorail_straddle_tunnel	ami-beta.2	正式版			
+tunnel	ami_narrow_ballast_tunnel	ami-beta.6	正式版			
+tunnel	ami_power_275_tunnel	ami-v1.18	正式版			
+tunnel	ami_rail_ballast_old_tunnel	ami-beta.2	正式版			
+tunnel	ami_rail_ballast_tunnel	ami-beta.1	正式版			
+tunnel	ami_rail_concrete_old_tunnel	ami-beta.2	正式版			
+tunnel	ami_rail_concrete_tunnel	ami-beta.1	正式版			
+tunnel	ami_rail_ffu_tunnel	ami-v1.0	正式版			
+tunnel	ami_rail_ladder_old_tunnel	ami-beta.2	正式版			
+tunnel	ami_rail_ladder_tunnel	ami-beta.1	正式版			
+tunnel	ami_rail_slab_old_tunnel	ami-beta.2	正式版			
+tunnel	ami_rail_slab_tunnel	ami-beta.1	正式版			
+tunnel	ami_rail_wood_tunnel	ami-v1.0	正式版			
+tunnel	ami_road_expressway_tunnel	ami-beta.1	正式版			
+tunnel	ami_road_expressway_under_tunnel	ami-v1.0	正式版			
+tunnel	ami_road_general_tunnel	ami-beta.1	正式版			
+tunnel	ami_road_general_under_tunnel	ami-v1.0	正式版			
+tunnel	ami_road_local_tunnel	ami-beta.1	正式版			
+tunnel	ami_road_trunk_tunnel	ami-beta.4	正式版			
+vehicle	ami_guideway_car	ami-v1.20	プレリリース			
+vehicle	ami_ropeway_cabin	ami-v1.18	正式版			
+vehicle	ami_ropeway_tram	ami-v1.18	正式版			
+way	ami_apron	ami-v1.2	正式版			
+way	ami_apron_line	ami-v1.2	正式版			
+way	ami_canal	ami-beta.2	正式版	ami-v1.2	無し	#680 運河を配らなくした
+way	ami_canal_scenic	ami-beta.3	正式版			
+way	ami_describe_blue	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_blue_elev	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_green	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_green_elev	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_red	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_red_elev	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_yellow	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_describe_yellow_elev	ami-beta.6	正式版	ami-v1.2	無し	#674 説明用の線を外した
+way	ami_embankment_back	ami-beta.2	正式版			
+way	ami_embankment_back_closed	ami-v1.2	正式版			
+way	ami_embankment_back_pyramid	ami-v1.2	正式版			
+way	ami_embankment_front	ami-beta.2	正式版			
+way	ami_embankment_front_closed	ami-v1.2	正式版			
+way	ami_embankment_front_pyramid	ami-v1.2	正式版			
+way	ami_guideway_nopillar	ami-v1.20	プレリリース			
+way	ami_guideway_way	ami-v1.20	プレリリース			
+way	ami_maglev_beam	ami-beta.6	正式版			
+way	ami_maglev_beam_elev_back	ami-beta.6	正式版			
+way	ami_maglev_beam_elev_center	ami-beta.6	正式版			
+way	ami_maglev_beam_elev_front	ami-beta.6	正式版			
+way	ami_maglev_guideway_back	ami-beta.6	正式版			
+way	ami_maglev_guideway_center	ami-beta.6	正式版			
+way	ami_maglev_guideway_elev_back	ami-beta.6	正式版			
+way	ami_maglev_guideway_elev_center	ami-beta.6	正式版			
+way	ami_maglev_guideway_elev_front	ami-beta.6	正式版			
+way	ami_maglev_guideway_elev_single	ami-beta.6	正式版			
+way	ami_maglev_guideway_front	ami-beta.6	正式版			
+way	ami_maglev_guideway_single	ami-beta.6	正式版			
+way	ami_maglev_tube_back	ami-beta.6	正式版			
+way	ami_maglev_tube_center	ami-beta.6	正式版			
+way	ami_maglev_tube_elev_back	ami-beta.6	正式版			
+way	ami_maglev_tube_elev_center	ami-beta.6	正式版			
+way	ami_maglev_tube_elev_front	ami-beta.6	正式版			
+way	ami_maglev_tube_elev_single	ami-beta.6	正式版			
+way	ami_maglev_tube_front	ami-beta.6	正式版			
+way	ami_maglev_tube_single	ami-beta.6	正式版			
+way	ami_mark_bypass_a	ami-v1.2	正式版			
+way	ami_mark_bypass_b	ami-v1.2	正式版			
+way	ami_mark_bypass_ne	ami-v1.7	正式版			
+way	ami_mark_bypass_nw	ami-v1.7	正式版			
+way	ami_mark_bypass_se	ami-v1.7	正式版			
+way	ami_mark_bypass_sw	ami-v1.7	正式版			
+way	ami_mark_center_yellow	ami-beta.5	正式版			
+way	ami_mark_cracks_heavy	ami-v1.20	プレリリース			
+way	ami_mark_cracks_light	ami-v1.20	プレリリース			
+way	ami_mark_diverge_main	ami-beta.3	正式版	ami-v1.2	無し	#795 分岐・合流の古い部品を引退させた
+way	ami_mark_diverge_ramp	ami-beta.3	正式版	ami-v1.2	無し	#795 分岐・合流の古い部品を引退させた
+way	ami_mark_expwy_a	ami-v1.2	正式版			
+way	ami_mark_expwy_b	ami-v1.2	正式版			
+way	ami_mark_expwy_c	ami-v1.2	正式版			
+way	ami_mark_expwy_lane_diverge	ami-v1.5	正式版			
+way	ami_mark_expwy_lane_merge	ami-v1.5	正式版			
+way	ami_mark_expwy_ramp_diverge	ami-v1.2	正式版			
+way	ami_mark_expwy_ramp_merge	ami-v1.2	正式版			
+way	ami_mark_junction2	ami-beta.3	正式版			
+way	ami_mark_junction2_t	ami-beta.3	正式版			
+way	ami_mark_junction2_tb	ami-v1.2	正式版			
+way	ami_mark_junction2_ts	ami-v1.2	正式版			
+way	ami_mark_junction4_c	ami-beta.5	正式版			
+way	ami_mark_junction4_e	ami-v1.2	正式版			
+way	ami_mark_junction4_in	ami-beta.3	正式版			
+way	ami_mark_junction4_in_bp	ami-v1.2	正式版			
+way	ami_mark_junction4_in_t	ami-v1.2	正式版			
+way	ami_mark_junction4_out	ami-beta.3	正式版			
+way	ami_mark_junction4_out_bp	ami-v1.2	正式版			
+way	ami_mark_junction4_out_ts	ami-v1.2	正式版			
+way	ami_mark_junction6_c	ami-beta.3	正式版			
+way	ami_mark_junction6_cl_e	ami-v1.2	正式版			
+way	ami_mark_junction6_cl_n	ami-v1.2	正式版			
+way	ami_mark_junction6_cl_s	ami-v1.2	正式版			
+way	ami_mark_junction6_cl_w	ami-v1.2	正式版			
+way	ami_mark_junction6_e	ami-v1.2	正式版			
+way	ami_mark_junction6_in	ami-beta.3	正式版			
+way	ami_mark_junction6_in_bp	ami-v1.5	正式版			
+way	ami_mark_junction6_in_t	ami-v1.2	正式版			
+way	ami_mark_junction6_in_tb	ami-v1.2	正式版			
+way	ami_mark_junction6_m	ami-beta.3	正式版			
+way	ami_mark_junction6_m_tb	ami-v1.2	正式版			
+way	ami_mark_junction6_out	ami-beta.3	正式版			
+way	ami_mark_junction6_out_bp	ami-v1.5	正式版			
+way	ami_mark_lane4	ami-beta.3	正式版			
+way	ami_mark_lane6_a	ami-beta.3	正式版			
+way	ami_mark_lane6_b	ami-beta.3	正式版			
+way	ami_mark_lane6_m	ami-beta.3	正式版			
+way	ami_mark_merge_main	ami-beta.3	正式版	ami-v1.2	無し	#795 分岐・合流の古い部品を引退させた
+way	ami_mark_merge_ramp	ami-beta.3	正式版	ami-v1.2	無し	#795 分岐・合流の古い部品を引退させた
+way	ami_mark_paving_blue	ami-beta.5	正式版			
+way	ami_mark_paving_green	ami-beta.5	正式版			
+way	ami_mark_paving_red	ami-beta.5	正式版			
+way	ami_mark_paving_red_striped	ami-beta.5	正式版			
+way	ami_mark_roundabout	ami-beta.6	正式版			
+way	ami_mark_roundabout_b	ami-v1.2	正式版			
+way	ami_mark_verge	ami-v1.16	正式版			
+way	ami_mark_verge_asphalt	ami-v1.16	正式版			
+way	ami_mark_verge_brick	ami-v1.16	正式版			
+way	ami_mark_verge_tile	ami-v1.16	正式版			
+way	ami_mark_weeds	ami-v1.18	正式版			
+way	ami_mark_worn_heavy	ami-v1.18	正式版			
+way	ami_mark_worn_light	ami-v1.18	正式版			
+way	ami_mark_worn_weeds_heavy	ami-v1.18	正式版			
+way	ami_mark_worn_weeds_light	ami-v1.18	正式版			
+way	ami_monorail_straddle	ami-beta.2	正式版			
+way	ami_monorail_straddle_elev_back	ami-beta.2	正式版			
+way	ami_monorail_straddle_elev_center	ami-beta.2	正式版			
+way	ami_monorail_straddle_elev_front	ami-beta.2	正式版			
+way	ami_monorail_suspended_back	ami-beta.2	正式版			
+way	ami_monorail_suspended_center	ami-beta.2	正式版			
+way	ami_monorail_suspended_elev_back	ami-beta.2	正式版			
+way	ami_monorail_suspended_elev_center	ami-beta.2	正式版			
+way	ami_monorail_suspended_elev_front	ami-beta.2	正式版			
+way	ami_monorail_suspended_front	ami-beta.2	正式版			
+way	ami_narrow_ballast	ami-beta.6	正式版			
+way	ami_narrow_wood	ami-beta.6	正式版			
+way	ami_pier_rail	ami-beta.1	正式版			
+way	ami_pier_rail_elev	ami-v1.2	正式版			
+way	ami_pier_rail_gate	ami-beta.1	正式版			
+way	ami_pier_rail_old	ami-beta.2	正式版			
+way	ami_pier_rail_old_elev	ami-v1.2	正式版			
+way	ami_pier_rail_old_gate	ami-beta.2	正式版			
+way	ami_pier_road	ami-beta.1	正式版			
+way	ami_pier_road_elev	ami-v1.2	正式版			
+way	ami_power_275	ami-v1.18	正式版			
+way	ami_power_275_under	ami-v1.18	正式版			
+way	ami_power_500	ami-v1.18	正式版			
+way	ami_power_500r	ami-v1.18	正式版			
+way	ami_power_66	ami-v1.18	正式版			
+way	ami_power_66p	ami-v1.18	正式版			
+way	ami_rail_ballast	ami-beta.1	正式版			
+way	ami_rail_ballast_base_back	ami-beta.1	正式版			
+way	ami_rail_ballast_base_center	ami-beta.1	正式版			
+way	ami_rail_ballast_base_front	ami-beta.1	正式版			
+way	ami_rail_ballast_base_single	ami-beta.1	正式版			
+way	ami_rail_ballast_double	ami-v1.6	正式版			
+way	ami_rail_ballast_elev_back	ami-beta.1	正式版			
+way	ami_rail_ballast_elev_center	ami-beta.1	正式版			
+way	ami_rail_ballast_elev_front	ami-beta.1	正式版			
+way	ami_rail_ballast_elev_single	ami-beta.1	正式版			
+way	ami_rail_ballast_old	ami-beta.2	正式版			
+way	ami_rail_ballast_old_base_back	ami-beta.2	正式版			
+way	ami_rail_ballast_old_base_center	ami-beta.2	正式版			
+way	ami_rail_ballast_old_base_front	ami-beta.2	正式版			
+way	ami_rail_ballast_old_base_single	ami-beta.2	正式版			
+way	ami_rail_ballast_old_elev_back	ami-beta.2	正式版			
+way	ami_rail_ballast_old_elev_center	ami-beta.2	正式版			
+way	ami_rail_ballast_old_elev_front	ami-beta.2	正式版			
+way	ami_rail_ballast_old_elev_single	ami-beta.2	正式版			
+way	ami_rail_concrete	ami-beta.1	正式版			
+way	ami_rail_concrete_base_back	ami-beta.1	正式版			
+way	ami_rail_concrete_base_center	ami-beta.1	正式版			
+way	ami_rail_concrete_base_front	ami-beta.1	正式版			
+way	ami_rail_concrete_base_single	ami-beta.1	正式版			
+way	ami_rail_concrete_elev_back	ami-beta.1	正式版			
+way	ami_rail_concrete_elev_center	ami-beta.1	正式版			
+way	ami_rail_concrete_elev_front	ami-beta.1	正式版			
+way	ami_rail_concrete_elev_single	ami-beta.1	正式版			
+way	ami_rail_concrete_old	ami-beta.2	正式版			
+way	ami_rail_concrete_old_base_back	ami-beta.2	正式版			
+way	ami_rail_concrete_old_base_center	ami-beta.2	正式版			
+way	ami_rail_concrete_old_base_front	ami-beta.2	正式版			
+way	ami_rail_concrete_old_base_single	ami-beta.2	正式版			
+way	ami_rail_concrete_old_elev_back	ami-beta.2	正式版			
+way	ami_rail_concrete_old_elev_center	ami-beta.2	正式版			
+way	ami_rail_concrete_old_elev_front	ami-beta.2	正式版			
+way	ami_rail_concrete_old_elev_single	ami-beta.2	正式版			
+way	ami_rail_ffu	ami-v1.0	正式版			
+way	ami_rail_ladder	ami-beta.1	正式版			
+way	ami_rail_ladder_base_back	ami-beta.1	正式版			
+way	ami_rail_ladder_base_center	ami-beta.1	正式版			
+way	ami_rail_ladder_base_front	ami-beta.1	正式版			
+way	ami_rail_ladder_base_single	ami-beta.1	正式版			
+way	ami_rail_ladder_elev_back	ami-beta.1	正式版			
+way	ami_rail_ladder_elev_center	ami-beta.1	正式版			
+way	ami_rail_ladder_elev_front	ami-beta.1	正式版			
+way	ami_rail_ladder_elev_single	ami-beta.1	正式版			
+way	ami_rail_ladder_old	ami-beta.2	正式版			
+way	ami_rail_ladder_old_base_back	ami-beta.2	正式版			
+way	ami_rail_ladder_old_base_center	ami-beta.2	正式版			
+way	ami_rail_ladder_old_base_front	ami-beta.2	正式版			
+way	ami_rail_ladder_old_base_single	ami-beta.2	正式版			
+way	ami_rail_ladder_old_elev_back	ami-beta.2	正式版			
+way	ami_rail_ladder_old_elev_center	ami-beta.2	正式版			
+way	ami_rail_ladder_old_elev_front	ami-beta.2	正式版			
+way	ami_rail_ladder_old_elev_single	ami-beta.2	正式版			
+way	ami_rail_slab	ami-beta.1	正式版			
+way	ami_rail_slab_base_back	ami-beta.1	正式版			
+way	ami_rail_slab_base_center	ami-beta.1	正式版			
+way	ami_rail_slab_base_front	ami-beta.1	正式版			
+way	ami_rail_slab_base_single	ami-beta.1	正式版			
+way	ami_rail_slab_elev_back	ami-beta.1	正式版			
+way	ami_rail_slab_elev_center	ami-beta.1	正式版			
+way	ami_rail_slab_elev_front	ami-beta.1	正式版			
+way	ami_rail_slab_elev_single	ami-beta.1	正式版			
+way	ami_rail_slab_old	ami-beta.2	正式版			
+way	ami_rail_slab_old_base_back	ami-beta.2	正式版			
+way	ami_rail_slab_old_base_center	ami-beta.2	正式版			
+way	ami_rail_slab_old_base_front	ami-beta.2	正式版			
+way	ami_rail_slab_old_base_single	ami-beta.2	正式版			
+way	ami_rail_slab_old_elev_back	ami-beta.2	正式版			
+way	ami_rail_slab_old_elev_center	ami-beta.2	正式版			
+way	ami_rail_slab_old_elev_front	ami-beta.2	正式版			
+way	ami_rail_slab_old_elev_single	ami-beta.2	正式版			
+way	ami_rail_turntable	ami-beta.5	正式版			
+way	ami_rail_wood	ami-v1.0	正式版			
+way	ami_rail_wood_base_back	ami-v1.0	正式版			
+way	ami_rail_wood_base_center	ami-v1.0	正式版			
+way	ami_rail_wood_base_front	ami-v1.0	正式版			
+way	ami_rail_wood_base_single	ami-v1.0	正式版			
+way	ami_rail_wood_elev_back	ami-v1.0	正式版			
+way	ami_rail_wood_elev_center	ami-v1.0	正式版			
+way	ami_rail_wood_elev_front	ami-v1.0	正式版			
+way	ami_rail_wood_elev_single	ami-v1.0	正式版			
+way	ami_ravine_cascade	ami-v1.18	正式版			
+way	ami_ravine_fall	ami-v1.18	正式版			
+way	ami_road_expressway	ami-beta.1	正式版			
+way	ami_road_expressway_base_back	ami-beta.1	正式版			
+way	ami_road_expressway_base_center	ami-beta.1	正式版			
+way	ami_road_expressway_base_front	ami-beta.1	正式版			
+way	ami_road_expressway_base_single	ami-beta.1	正式版			
+way	ami_road_expressway_elev_back	ami-beta.1	正式版			
+way	ami_road_expressway_elev_center	ami-beta.1	正式版			
+way	ami_road_expressway_elev_front	ami-beta.1	正式版			
+way	ami_road_expressway_elev_single	ami-beta.1	正式版			
+way	ami_road_expressway_lane1	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane2	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane3	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane4	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane5	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane6	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane7	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_expressway_lane_back	ami-v1.2	正式版			
+way	ami_road_expressway_lane_front	ami-v1.2	正式版			
+way	ami_road_expressway_under	ami-v1.0	正式版			
+way	ami_road_general	ami-beta.1	正式版			
+way	ami_road_general_base_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_base_single	ami-beta.1	正式版			
+way	ami_road_general_elev_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_elev_single	ami-beta.1	正式版			
+way	ami_road_general_lane1	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane2	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane3	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane4	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane5	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane6	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_lane7	ami-beta.2	プレリリース	ami-beta.3	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_general_under	ami-v1.0	正式版			
+way	ami_road_local	ami-beta.1	正式版			
+way	ami_road_local_base_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_base_single	ami-beta.1	正式版			
+way	ami_road_local_elev_back	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_center	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_front	ami-beta.1	プレリリース	ami-beta.4	無し	ADR 0021 ベータの間の保存データは追わない
+way	ami_road_local_elev_single	ami-beta.1	正式版			
+way	ami_road_narrow_dirt	ami-v1.10	正式版			
+way	ami_road_narrow_paved	ami-v1.10	正式版			
+way	ami_road_trunk	ami-beta.4	正式版			
+way	ami_road_trunk_base_back	ami-beta.4	正式版			
+way	ami_road_trunk_base_center	ami-beta.4	正式版			
+way	ami_road_trunk_base_front	ami-beta.4	正式版			
+way	ami_road_trunk_base_single	ami-beta.4	正式版			
+way	ami_road_trunk_elev_back	ami-beta.4	正式版			
+way	ami_road_trunk_elev_center	ami-beta.4	正式版			
+way	ami_road_trunk_elev_front	ami-beta.4	正式版			
+way	ami_road_trunk_elev_single	ami-beta.4	正式版			
+way	ami_ropeway_cable	ami-v1.18	正式版			
+way	ami_ropeway_mast_truss	ami-v1.20	プレリリース			
+way	ami_ropeway_mast_tube	ami-v1.20	プレリリース			
+way	ami_runway_large	ami-v1.2	正式版			
+way	ami_runway_shoulder_ew_n	ami-v1.2	正式版			
+way	ami_runway_shoulder_ew_s	ami-v1.2	正式版			
+way	ami_runway_shoulder_ns_e	ami-v1.2	正式版			
+way	ami_runway_shoulder_ns_w	ami-v1.2	正式版			
+way	ami_sidewalk	ami-beta.1	正式版			
+way	ami_sidewalk_asphalt	ami-beta.2	正式版			
+way	ami_sidewalk_asphalt_road	ami-v1.9	正式版			
+way	ami_sidewalk_brick	ami-beta.2	正式版			
+way	ami_sidewalk_brick_road	ami-v1.9	正式版			
+way	ami_sidewalk_bridge_arch	ami-v1.17	正式版			
+way	ami_sidewalk_bridge_arch_road	ami-v1.17	正式版			
+way	ami_sidewalk_bridge_wood	ami-v1.17	正式版			
+way	ami_sidewalk_bridge_wood_road	ami-v1.17	正式版			
+way	ami_sidewalk_concrete	ami-v1.19	正式版			
+way	ami_sidewalk_concrete_road	ami-v1.19	正式版			
+way	ami_sidewalk_elev	ami-beta.2	正式版			
+way	ami_sidewalk_gate_romon_e	ami-v1.20	プレリリース		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_gate_romon_n	ami-v1.20	プレリリース		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_gate_romon_s	ami-v1.20	プレリリース		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_gate_romon_w	ami-v1.20	プレリリース		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_gravel	ami-v1.20	プレリリース			
+way	ami_sidewalk_gravel_white	ami-v1.20	プレリリース			
+way	ami_sidewalk_road	ami-v1.9	正式版			
+way	ami_sidewalk_tile	ami-beta.2	正式版			
+way	ami_sidewalk_tile_road	ami-v1.9	正式版			
+way	ami_sidewalk_torii_red	ami-v1.17	正式版		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_torii_stone	ami-v1.17	正式版		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_torii_wood	ami-v1.17	正式版		ami_sidewalk	#1822 道の版の門と鳥居を消した
+way	ami_sidewalk_weeds_dense	ami-v1.18	正式版			
+way	ami_sidewalk_weeds_sparse	ami-v1.18	正式版			
+way	ami_stayed_rail_back	ami-beta.7	正式版			
+way	ami_stayed_rail_front	ami-beta.7	正式版			
+way	ami_stayed_road_back	ami-beta.7	正式版			
+way	ami_stayed_road_front	ami-beta.7	正式版			
+way	ami_taxiway_large	ami-v1.2	正式版			
+way	ami_taxiway_shoulder_back	ami-v1.2	正式版			
+way	ami_taxiway_shoulder_front	ami-v1.2	正式版			
+way	ami_taxiway_shoulder_outer_back	ami-v1.2	正式版			
+way	ami_taxiway_shoulder_outer_front	ami-v1.2	正式版			
+way	ami_tram	ami-beta.1	正式版			
+way	ami_tram_stone	ami-v1.0	正式版			
+way-object	ami_apron_light	ami-v1.20	プレリリース			
+way-object	ami_maglev_guide	ami-beta.6	正式版			
+way-object	ami_maglev_tube_cover	ami-beta.6	正式版			
+way-object	ami_monorail_power	ami-beta.2	正式版			
+way-object	ami_monorail_suspended_power	ami-beta.2	正式版			
+way-object	ami_road_pole_back	ami-v1.2	正式版			
+way-object	ami_road_pole_front	ami-v1.2	正式版			
+way-object	ami_ropeway_rope	ami-v1.20	プレリリース			
+way-object	ami_ropeway_tower_truss	ami-v1.18	正式版			
+way-object	ami_ropeway_tower_tube	ami-v1.18	正式版			
+way-object	ami_sidewalk_flowers_pink_back	ami-v1.16	正式版			
+way-object	ami_sidewalk_flowers_pink_front	ami-v1.16	正式版			
+way-object	ami_sidewalk_flowers_yellow_back	ami-v1.16	正式版			
+way-object	ami_sidewalk_flowers_yellow_front	ami-v1.16	正式版			
+way-object	ami_sidewalk_hedge_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_hedge_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_lantern_kasuga_back	ami-v1.17	正式版			
+way-object	ami_sidewalk_lantern_kasuga_front	ami-v1.17	正式版			
+way-object	ami_sidewalk_light_andon_back	ami-v1.17	正式版			
+way-object	ami_sidewalk_light_andon_front	ami-v1.17	正式版			
+way-object	ami_sidewalk_light_back	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_back_road	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_center	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_center_road	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_front	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_front_road	ami-v1.9	正式版			
+way-object	ami_sidewalk_light_quay	ami-v1.19	正式版			
+way-object	ami_sidewalk_pole_back	ami-beta.2	正式版			
+way-object	ami_sidewalk_pole_front	ami-beta.2	正式版			
+way-object	ami_sidewalk_tree_dogwood_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_dogwood_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_dogwood_hedge_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_dogwood_hedge_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_ginkgo_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_ginkgo_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_ginkgo_hedge_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_ginkgo_hedge_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_sweetgum_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_sweetgum_front	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_sweetgum_hedge_back	ami-v1.2	正式版			
+way-object	ami_sidewalk_tree_sweetgum_hedge_front	ami-v1.2	正式版			
+way-object	ami_tram_catenary	ami-beta.6	正式版			
+way-object	ami_tunnel_box_rail	ami-v1.2	正式版			
+way-object	ami_tunnel_box_rail_catenary	ami-v1.2	正式版			
+way-object	ami_tunnel_box_rail_old	ami-v1.2	正式版			
+way-object	ami_tunnel_box_rail_old_catenary	ami-v1.2	正式版			
+way-object	ami_tunnel_box_road	ami-v1.2	正式版			
+way-object	ami_tunnel_box_road_arc	ami-v1.2	正式版			
+way-object	ami_tunnel_box_road_ell	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_rail	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_rail_catenary	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_rail_old	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_rail_old_catenary	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_road	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_road_arc	ami-v1.2	正式版			
+way-object	ami_tunnel_shield_road_ell	ami-v1.2	正式版			
+way-object	ami_wall_rail_back	ami-beta.1	正式版			
+way-object	ami_wall_rail_back_catenary	ami-beta.1	正式版			
+way-object	ami_wall_rail_center	ami-beta.1	正式版			
+way-object	ami_wall_rail_center_catenary	ami-beta.1	正式版			
+way-object	ami_wall_rail_front	ami-beta.1	正式版			
+way-object	ami_wall_rail_front_catenary	ami-beta.1	正式版			
+way-object	ami_wall_rail_gate_back_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_gate_center_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_gate_front_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_gate_twin_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_old_back	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_back_catenary	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_center	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_center_catenary	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_front	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_front_catenary	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_single	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_single_catenary	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_twin	ami-beta.2	正式版			
+way-object	ami_wall_rail_old_twin_catenary	ami-beta.2	正式版			
+way-object	ami_wall_rail_pole_back_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_pole_front_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_pole_twin_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_single	ami-beta.1	正式版			
+way-object	ami_wall_rail_single_catenary	ami-beta.1	正式版			
+way-object	ami_wall_rail_truss_catenary	ami-v1.10	正式版			
+way-object	ami_wall_rail_twin	ami-beta.1	正式版			
+way-object	ami_wall_rail_twin_catenary	ami-beta.1	正式版			
+way-object	ami_wall_rail_wire_catenary	ami-v1.17	正式版			
+way-object	ami_wall_rail_woodpole_back_catenary	ami-v1.18	正式版			
+way-object	ami_wall_rail_woodpole_front_catenary	ami-v1.18	正式版			
+way-object	ami_wall_rail_woodpole_twin_catenary	ami-v1.18	正式版			
+way-object	ami_wall_road_back	ami-beta.1	正式版			
+way-object	ami_wall_road_back_divider	ami-v1.0	正式版			
+way-object	ami_wall_road_back_divider_light	ami-v1.7	正式版			
+way-object	ami_wall_road_back_planter	ami-v1.2	正式版			
+way-object	ami_wall_road_back_planter_light	ami-v1.7	正式版			
+way-object	ami_wall_road_center	ami-beta.1	正式版			
+way-object	ami_wall_road_center_divider	ami-beta.2	正式版			
+way-object	ami_wall_road_center_divider_light	ami-v1.7	正式版			
+way-object	ami_wall_road_center_planter	ami-v1.2	正式版			
+way-object	ami_wall_road_center_planter_light	ami-v1.7	正式版			
+way-object	ami_wall_road_clear	ami-v1.2	正式版			
+way-object	ami_wall_road_front	ami-beta.1	正式版			
+way-object	ami_wall_road_front_divider	ami-beta.2	正式版			
+way-object	ami_wall_road_front_divider_light	ami-v1.7	正式版			
+way-object	ami_wall_road_front_planter	ami-v1.2	正式版			
+way-object	ami_wall_road_front_planter_light	ami-v1.7	正式版			
+way-object	ami_wall_road_guardrail_back	ami-v1.18	正式版			
+way-object	ami_wall_road_guardrail_front	ami-v1.18	正式版			
+way-object	ami_wall_road_guardrail_single	ami-v1.18	正式版			
+way-object	ami_wall_road_guardrail_single_arc	ami-v1.18	正式版			
+way-object	ami_wall_road_guardrail_single_ell	ami-v1.18	正式版			
+way-object	ami_wall_road_lane_back	ami-v1.5	正式版			
+way-object	ami_wall_road_lane_front	ami-v1.5	正式版			
+way-object	ami_wall_road_median_hedge	ami-v1.5	正式版			
+way-object	ami_wall_road_median_hedge_light	ami-v1.7	正式版			
+way-object	ami_wall_road_median_planter	ami-v1.5	正式版			
+way-object	ami_wall_road_rockfall_back	ami-v1.18	正式版			
+way-object	ami_wall_road_rockfall_front	ami-v1.18	正式版			
+way-object	ami_wall_road_rockfall_guardrail_back	ami-v1.18	正式版			
+way-object	ami_wall_road_rockfall_guardrail_front	ami-v1.18	正式版			
+way-object	ami_wall_road_single	ami-beta.1	正式版			
+way-object	ami_wall_road_single_arc	ami-beta.4	正式版			
+way-object	ami_wall_road_single_ell	ami-beta.4	正式版			
+way-object	ami_wall_road_twin	ami-beta.1	正式版			
+way-object	ami_wall_road_twin_divider	ami-beta.2	正式版			
+way-object	ami_wall_road_twin_divider_light	ami-v1.7	正式版			
+way-object	ami_wall_road_twin_planter	ami-v1.2	正式版			
+way-object	ami_wall_road_twin_planter_light	ami-v1.7	正式版			
+way-object	ami_wall_sidewalk_back	ami-beta.2	正式版			
+way-object	ami_wall_sidewalk_back_pole	ami-beta.2	正式版			
+way-object	ami_wall_sidewalk_front	ami-beta.2	正式版			
+way-object	ami_wall_sidewalk_front_pole	ami-beta.2	正式版			
+way-object	ami_wall_sidewalk_itabei_back	ami-v1.20	プレリリース			
+way-object	ami_wall_sidewalk_itabei_front	ami-v1.20	プレリリース			
+way-object	ami_wall_sidewalk_log_back	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_log_front	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_single	ami-beta.2	正式版			
+way-object	ami_wall_sidewalk_stone_andon_back	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_stone_andon_front	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_stone_back	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_stone_front	ami-v1.17	正式版			
+way-object	ami_wall_sidewalk_tsuiji_back	ami-v1.20	プレリリース			
+way-object	ami_wall_sidewalk_tsuiji_front	ami-v1.20	プレリリース			
