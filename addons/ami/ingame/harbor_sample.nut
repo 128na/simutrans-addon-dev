@@ -24,7 +24,7 @@
 local OX = 200;
 local OY = 300;
 local STAGE = "";
-local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 家を AMI の町家と土蔵にし、英字の看板の水産加工場を市場の小屋に替え、pak128 の船は出さない（岸壁の漁船は AMI の物）
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 家を AMI の町家と土蔵にし、英字の看板の水産加工場を漁具倉庫と番屋に替え、pak128 の船・造船所・旅客ドックは置かない（漁船は AMI の物）。町の道はつないで行き止まりを無くし、坂の上と脇は AMI の雑木林と段々畑にする
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -64,7 +64,8 @@ function rail() { way("ami_rail_ballast", X0 + 2, -5, X1 - 2, -5); }
 function roads() {
   // 港の道と町の道は、生活道路とつながる角のマスを生活道路の絵にするため、先に敷く
   way(PA, -3, -1, 1, -1); way(PA, -3, -1, -3, -3); way(PA, 1, -1, 1, -3); way(PA, 14, -1, 14, -3);
-  way(PA, -12, -6, 16, -6); way(PA, -12, -9, 15, -9); way(PA, 8, -9, 8, -12); way(PA, -12, -12, 15, -12);
+  way(PA, -12, -6, GALLERY ? 15 : 16, -6); way(PA, -12, -9, 15, -9); way(PA, 8, -9, 8, -12); way(PA, -12, -12, 15, -12);
+  if (GALLERY) { way(PA, -12, -3, -12, -12); way(PA, 15, -6, 15, -12); }
   way(LO, X0 + 2, -3, X1 - 2, -3);
   way(LO, 1, -3, 1, -9); way(LO, 14, -3, 14, -6);
   obj("ami_road_pole_back", -16, -3, 0, -3); obj("ami_road_pole_back", 2, -3, 13, -3); obj("ami_road_pole_back", 15, -3, 30, -3);
@@ -76,16 +77,18 @@ function corners(x, y) { return [sea(x, y), sea(x + 1, y), sea(x + 1, y + 1), se
 function walled(x, y) { return (x == 19 && y >= -2) || (y == 10 && x >= 16) || (y == -2 && x >= 19 && x <= 21); }
 // 岸壁: 直線は船の停留所の版（荷役 x=6・7 と漁船の着いた版を含む）、角は名所の建物の版。pak の船の停留所 (13,1) から隣へ順に置く（岸壁は 1 つの駅。外海の側の胸壁つきと消波ブロックの停留所も同じ駅になる。西の突堤だけは別の駅）
 function quay() {
-  way("canal_020", 4, 0, 4, 1);
-  tr("boat depot", @() command_x.build_depot(pl, g(4, 0), building_desc_x("ShipDepot")));
+  if (!GALLERY) {
+    way("canal_020", 4, 0, 4, 1);
+    tr("boat depot", @() command_x.build_depot(pl, g(4, 0), building_desc_x("ShipDepot")));
+  }
   // 船揚場: 岸の坂へコンクリートの舗装を下ろす（1 段の坂なので階段にならず、斜路に見える）
   way(CO, 2, 0, 3, 0); way(CO, 2, 0, 2, 1); way(CO, 3, 0, 3, 1);
-  stop("ShipStop", 13, 1);
+  stop(GALLERY ? "ami_quay_stop" : "ShipStop", 13, 1);
   local todo = [], done = [[13, 1]];
   for (local y = -2; y <= 10; y++) for (local x = -3; x <= 22; x++) {
     local c = corners(x, y), n = c.filter(@(i, v) v).len();
     // 空ける所: 水路、pak の停留所、斜路
-    if (n == 0 || n == 4 || (y == 1 && (x == 2 || x == 3 || x == 4 || x == 13))) continue;
+    if (n == 0 || n == 4 || (y == 1 && (x == 2 || x == 3 || (x == 4 && !GALLERY) || x == 13))) continue;
     local w = walled(x, y) ? "wall_" : "";
     // 胸壁の外海の南東の出角（(19,10)）は角の升を空け、両隣を胸壁つきの端の版にする（#1681）
     if (x == 19 && y == 10) continue;
@@ -125,6 +128,7 @@ function breakwater() {
 // 荷さばき場と舗装のエプロン、漁具と引き揚げた船。建物は舗装を敷かないマスに建てる
 function yard() {
   way(CO, 5, 0, 7, 0); way(CO, 9, 0, 14, 0); way(CO, 5, -2, 5, 0); way(CO, 13, -1, 13, 0);
+  if (GALLERY) way(CO, 3, 0, 5, 0);   // 造船所を置かない分のエプロン
   way(CO, 3, 0, 3, -2); way(CO, 3, -1, 5, -1);
   foreach (i, k in ["fish", "cart", "empty", "fish", "cart"]) house("ami_port_market_" + k, 6 + i, -1);
   house("ami_port_fishing_kei_truck", 8, 0, 3); house("ami_plaza_parking_car_empty", 8, -2); house("ami_port_fishing_kei_truck", 9, -2, 1); house("ami_plaza_parking_car_empty", 10, -2);
@@ -151,7 +155,7 @@ function shrine() {
   foreach (y in [-7, -13]) tr("torii " + y, @() command_x.build_sign_at(pl, g(17, y), TS.ami_sign_torii_stone));
   house("ami_temple_shrine_wood", 17, -16); house("ami_temple_chozuya_wood", 15, -15, 1);
   foreach (q in [["front", -9], ["back", -10], ["front", -12]]) obj("ami_sidewalk_lantern_kasuga_" + q[0], 17, q[1], 17, q[1]);
-  foreach (q in [["ami_nature_grove_deep", 15, -16, 1], ["ami_nature_grove_bright", 16, -16, 0], ["ami_nature_grove_deep", 18, -16, 1], ["ami_nature_grove_deep", 19, -16, 0], ["ami_nature_grove_bright", 19, -15, 2], ["ami_nature_grove_deep", 16, -14, 0], ["ami_nature_grove_open", 18, -14, 3], ["ami_nature_grove_deep", 18, -11, 2], ["ami_nature_grove_bright", 16, -11, 1], ["ami_nature_grove_open", 18, -8, 1], ["ami_flora_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], q[2], q[3]);
+  foreach (q in [["ami_nature_grove_deep", 15, -16, 1], ["ami_nature_grove_bright", 16, -16, 0], ["ami_nature_grove_deep", 18, -16, 1], ["ami_nature_grove_deep", 19, -16, 0], ["ami_nature_grove_bright", 19, -15, 2], ["ami_nature_grove_deep", 16, -14, 0], ["ami_nature_grove_open", 18, -14, 3], ["ami_nature_grove_deep", 18, -11, 2], ["ami_nature_grove_bright", 16, -11, 1], ["ami_nature_grove_open", 18, -8, 1], ["ami_flora_shrubbery_azalea", 16, -8, 1]]) house(q[0], q[1], GALLERY && (q[2] == -8 || q[2] == -11 || q[2] == -14) ? q[2] + 1 : q[2], q[3]);   // 見本では坂の段を避ける（石垣の台が出る）
 }
 // 町の家。[名前, 向きの数]。黒・灰・茶の屋根の低い物
 local HS = [["RES_10_09", 4], ["RES_06_04", 4], ["RES_11_09", 4], ["RES_01_10", 4], ["RES_07_09", 4], ["RES_10_09", 4], ["RES_07_04", 4], ["RES_08_06", 4], ["RES_01_05", 4], ["RES_01_03", 4]];
@@ -174,6 +178,17 @@ function wood(x, y, w, h) { tr("forest " + x + "," + y, @() command_x(tool_fores
 // 降雪側は極地の気候で、森の道具では木が植わらない。植える間だけツンドラにして、植えた後に戻す
 function climate(c) { for (local y = Y0; y <= -7; y++) for (local x = X0; x <= X1; x++) { local a = x, b = y; tr("climate", @() command_x.change_climate_at(pub, g(a, b), c)); } }
 function green() {
+  if (GALLERY) {
+    local G = ["ami_nature_grove_deep", "ami_nature_grove_bright", "ami_nature_grove_deep", "ami_nature_grove_open"];
+    for (local y = Y0; y <= -6; y++) for (local x = X0; x <= X1; x++) {
+      if (y > -15 && x >= -13 && x <= 19) continue;   // 町と参道
+      local t = tile(x, y);
+      if (t.get_slope() != 0 || !free(x, y)) continue;
+      if (y <= -15) house(G[((x + 70) * (y + 90) * 7 + x * 13 + y * 3 + 9000) % 11 % 4], x, y, ((x + 70) * 5 + (y + 90) * (x + 70)) % 4);
+      else house(((x + 700) / 6 + (y + 700) / 3) % 2 == 0 ? "ami_farm_field_leaf" : "ami_farm_field_soil", x, y);
+    }
+    return;
+  }
   local was = square_x(OX, OY - 20).get_climate(), snow = OX >= 512;
   if (snow) climate(cl_tundra);
   for (local y = -32; y <= -18; y += 5) for (local x = X0 + 1; x < X1 - 5; x += 6) wood(x, y, 6, 5);

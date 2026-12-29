@@ -1,6 +1,9 @@
 {
  "ami": [
   "ami_crossing_rail_ballast_road_local",
+  "ami_crossing_rail_ballast_road_narrow_paved",
+  "ami_farm_field_leaf",
+  "ami_farm_field_soil",
   "ami_flora_shrubbery_azalea",
   "ami_nature_grove_bright",
   "ami_nature_grove_deep",
@@ -60,33 +63,8 @@
   "ami_wave_stop"
  ],
  "pak128": [
-  "内陸用細運河 (狭幅)",
-  "旅客ドック",
-  "漁場",
-  "造船所"
+  "漁場"
  ],
  "houses": [],
- "trees": [
-  "tree020",
-  "tree021",
-  "tree022",
-  "tree023",
-  "tree024",
-  "tree032",
-  "tree040",
-  "tree041",
-  "tree042",
-  "tree062",
-  "tree063",
-  "tree070",
-  "tree071",
-  "tree072",
-  "tree080",
-  "tree081",
-  "tree082",
-  "tree083",
-  "tree091",
-  "tree100",
-  "tree110"
- ]
+ "trees": []
 }
