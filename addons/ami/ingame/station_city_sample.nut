@@ -22,7 +22,7 @@ local OX = 200;
 local OY = 200;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local STAGE = "";
-local BUSES = true;   // false ならバスを走らせない（公開ページの見本は日本の車両だけ。ingame/gallery_shots.sh が置き換える）
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: バスを走らせず（日本の車両だけ）、駅の奥の空きを駐車場で埋める
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
@@ -125,6 +125,7 @@ local BUILDINGS = [
 // 駅の奥の西は駐車場（向き 0 と 2 の背中合わせ）
 local PARK_LOT = [];
 foreach (i, n in ["car_a", "car_b", "car_c", "car_empty", "car_b", "car_a", "car_empty", "car_c", "car_a", "car_b"]) PARK_LOT.append([-15 + i, n]);
+if (GALLERY) foreach (i, x in [-4, -3, -2, -1, 0, 1, 9, 10, 16, 17, 18]) PARK_LOT.append([x, ["car_a", "car_empty", "car_b", "car_c"][i % 4]]);
 local BH = {};
 foreach (p in PARK_LOT) { BH[p[0] + ",-2"] <- true; BH[p[0] + ",-1"] <- true; }
 foreach (b in BUILDINGS) for (local i = 0; i < b[3]; i++) for (local j = 0; j < b[4]; j++) BH[(b[1] + i) + "," + (b[2] + j)] <- true;
@@ -330,7 +331,7 @@ function cars() {
     tr("rail depot", @() command_x.build_depot(pl, c(-25, y, 2), depot_of("ami_rail_depot")));
     convoy("列車 y=" + y, c(-25, y, 2), veh(wt_rail, "Haru-373"), 10, wt_rail, [schedule_entry_x(c(15, y, 2), y == 1 || y == 4 ? 100 : 0, 0), schedule_entry_x(c(35, y, 2), 0, 0)]);
   }
-  if (!BUSES) return;
+  if (GALLERY) return;
   tr("road depot 2", @() command_x.build_depot(pl, c(36, 14), depot_of("ami_road_depot")));
   convoy("くぐる道のバス", c(36, 14), veh(wt_road, "Man_Lions_City"), 1, wt_road, [schedule_entry_x(c(30, 14), 0, 0), schedule_entry_x(c(20, -10), 0, 0)]);
   tr("road depot", @() command_x.build_depot(pl, c(-20, 18), depot_of("ami_road_depot")));
