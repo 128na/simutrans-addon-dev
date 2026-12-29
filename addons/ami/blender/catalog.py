@@ -499,7 +499,7 @@ SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrin
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
 # 町の寺の本堂（#1716。ADR 0062）: type=cur の 2x2。名前 → 1 マスの費用（cost の値。100 が 1 cr）。向きは 4 つ（正面が南・東・北・西）。
 # 足元は白砂で、#1715 の白砂の境内に置く
-TEMPLE_BUILDINGS = {f"{PREFIX}temple_hall": 40000}
+TEMPLE_BUILDINGS = {f"{PREFIX}temple_main_hall": 27000}
 # 寺の鐘楼（#1719。ADR 0062）: type=cur の 1x1。名前 → 費用（同じ単位）。向きは 4 つ（正面が南・東・北・西）。足元は本堂と同じ白砂。描くのは blender/belfry.py
 BELFRY_BUILDINGS = {f"{PREFIX}temple_belfry": 20000}
 # 町家と、茶屋・土産物屋（#1718。ADR 0062）: type=cur の 1x1。名前 → machiya.py の kind。向きは 4 つ（正面が南・東・北・西）。横に並べると軒がつながる
@@ -564,7 +564,7 @@ def sidewalk_wall(variant):
 # 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
 VISITOR_PASSENGERS = {
     "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
-    "temple_hall": 2, "shrine_red": 4, "shrine_wood": 4,
+    "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4,
     "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
     "viaduct_shop_a": 1, "viaduct_shop_b": 1,

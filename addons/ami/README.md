@@ -117,7 +117,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 畑・茶畑 | `ami_farm_field_leaf`（葉物）・`ami_farm_field_negi`（ネギ）・`ami_farm_field_soil`（土の畝）・`ami_farm_tea_field`（茶畑）。名所の建物（公共事業者）。向き 0・2 は畝が東西に長い、1・3 は南北。絵は 5 季節。#1786・ADR 0063・[docs/objects/field.md](docs/objects/field.md) |
 | 漁港の荷さばき場 | `ami_port_market_fish`・`ami_port_market_cart`・`ami_port_market_empty`（1×1。魚箱・台車と台はかり・荷なし）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。同じ向きで並べると 1 棟につながる。#1645。[「作り」](docs/objects/market.md) |
 | 社殿と手水舎 | `ami_temple_shrine_wood`・`ami_temple_shrine_red`・`ami_temple_chozuya_wood`・`ami_temple_chozuya_red`（1×1。素木と朱塗り）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。#1510・ADR 0053。[「作り」](docs/objects/shrine.md) |
-| 寺の本堂 | `ami_temple_hall`（2×2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・ADR 0062。[「作り」](docs/objects/temple.md) |
+| 寺の本堂 | `ami_temple_main_hall`（正面 3 × 奥行き 2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・#1856・ADR 0062。[「作り」](docs/objects/temple.md) |
 | 寺の鐘楼 | `ami_temple_belfry`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵（夜の灯は無い）。足元は白砂で、白砂の玉砂利の境内に置く。#1719・ADR 0062。[「作り」](docs/objects/temple.md#鐘楼の作り1719) |
 | 土蔵 | `ami_town_dozo_{namako,yakisugi}`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵。旅客 0・維持費 0。説明の画像 `release/guide/dozo.png` は `ingame/dozo_sample.nut` の秋の画面から切り出す。#1788・ADR 0063。[「作り」](docs/objects/dozo.md) |
 | 農家の母屋 | `ami_farm_farmhouse_{irimoya,tsushi}`（irimoya は 2×1、tsushi は 1×1）。名所の建物（公共事業者）。4 向き、季節の絵は夏・秋・冬・春・雪。旅客 0・維持費 0。説明の画像 `release/guide/farmhouse.png` は `ingame/farmhouse_sample.nut` の秋の画面から切り出す。#1789・ADR 0065。[「作り」](docs/objects/farmhouse.md) |

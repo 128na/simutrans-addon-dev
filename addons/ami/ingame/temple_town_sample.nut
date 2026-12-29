@@ -85,7 +85,7 @@ foreach (q in [[-5, 2], [-4, 2], [-3, 3], [-5, 4], [-3, 5], [-4, 7], [-3, 8], [-
 // 寺の境内
 if (GALLERY) {
   way(ST, 13, 9, 17, 9); way(ST, 19, 9, 23, 9); way(ST, 18, 4, 18, 20);   // 門の升は道がまっすぐ通るようにする（塀の下の道は門の手前で止める。#1859）
-  local taken = [[17, 2], [18, 2], [17, 3], [18, 3], [14, 6], [16, 8], [22, 3], [21, 6], [15, 3], [21, 3], [23, 7], [15, 5], [15, 6], [20, 5], [21, 8], [22, 8], [14, 3], [20, 3], [21, 5], [14, 8]];
+  local taken = [[17, 2], [18, 2], [19, 2], [17, 3], [18, 3], [19, 3], [14, 6], [16, 8], [22, 3], [21, 6], [15, 3], [21, 3], [23, 7], [15, 5], [15, 6], [20, 5], [21, 8], [22, 8], [14, 3], [20, 3], [21, 5], [14, 8]];
   local GW = "ami_sidewalk_gravel_white";
   for (local y = 2; y <= 8; y++) {
     local from = null;
@@ -102,7 +102,7 @@ if (GALLERY) {
   obj(TJ + "front", 13, 9, 17, 9); obj(TJ + "front", 19, 9, 23, 9);
   sign("ami_sign_gate_romon", 18, 9); sign("ami_sign_gate_romon", 18, 9);   // 2 回目で南の辺へ移る
   obj("ami_sidewalk_lantern_kasuga_back", 18, 5, 18, 6);
-  house("ami_temple_hall", 17, 2, 0);
+  house("ami_temple_main_hall", 17, 2, 0);
   house("ami_temple_belfry", 14, 6, 0);
   house("Pagoda01", 22, 3, 0);
   house("ami_temple_chozuya_wood", 16, 8, 1);

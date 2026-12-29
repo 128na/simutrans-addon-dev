@@ -161,7 +161,7 @@ function oldtown() {
     foreach (q in [[-8, 3], [-4, 1], [-11, 3], [-1, 1]]) put(TOWN[((y * 7 - q[0] * 3 + 200) % TOWN.len())], q[0], y, q[1]);
   }
   for (local y = -15; y <= -10; y++) for (local x = -16; x <= -12; x++) put("ami_nature_cedar_shrine", x, y, (x + y + 80) % 4);
-  put("ami_temple_hall", 2, -14, 0); put("ami_temple_belfry", 4, -13, 0); put("ami_temple_chozuya_wood", 2, -12, 0);
+  put("ami_temple_main_hall", 2, -14, 0); put("ami_temple_belfry", 5, -13, 0); put("ami_temple_chozuya_wood", 2, -12, 0);
 }
 // 街区の奥: 商店に駐車場と緑を混ぜる（地方の街の密度にする）
 function block(x0, y0, x1, y1) {
