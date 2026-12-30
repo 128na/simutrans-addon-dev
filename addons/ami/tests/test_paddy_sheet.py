@@ -34,8 +34,18 @@ looks = []
 for kind in ("leaf", "soil", "negi", "tea"):
     ew, snow = (field.cell(kind, season, 0) for season in (0, 4))
     looks.append([kind, bool((field.cell(kind, 0, 0) != field.cell(kind, 0, 1)).any()), float(snow[snow[..., 3] > 0][:, :3].mean() - ew[ew[..., 3] > 0][:, :3].mean())])
-print(json.dumps({"looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
+import numpy as np
+v_, u_ = np.meshgrid(*[(np.arange(64) + 0.5) / 64] * 2, indexing="ij")
+turned = [float(np.abs(paddy.rice(season, v_, u_) - paddy.rice(season, u_, v_).transpose(1, 0, 2)).max()) for season in (paddy.SUMMER, paddy.AUTUMN)]
+means = {}
+for name, im in (("paddy_summer", paddy.cell("paddy", 0, 0)), ("paddy_autumn", paddy.cell("paddy", 1, 0)), ("leaf_summer", field.cell("leaf", 0, 0)), ("tea_summer", field.cell("tea", 0, 0))):
+    means[name] = im[im[..., 3] > 0][:, :3].mean(0).tolist()
+print(json.dumps({"turned": turned, "means": means, "looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
 """
+
+
+# 夏と秋の升の平均の色（葉の粒を足しても、ここから動かさない。#1955）。粒の値を変えたら、意図して色を変えるときだけ直す
+MEANS = {"paddy_summer": (76.13, 129.97, 65.93), "paddy_autumn": (181.0, 162.87, 96.73), "leaf_summer": (113.37, 138.19, 70.77), "tea_summer": (73.99, 109.53, 49.07)}
 
 
 class PaddySheetTest(unittest.TestCase):
@@ -54,6 +64,16 @@ class PaddySheetTest(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertTrue(turned)
                 self.assertGreater(brighter, 20)
+
+    def test_leaf_grain_keeps_the_mean_color(self):
+        for name, mean in self.data["means"].items():
+            for got, want in zip(mean, MEANS[name]):
+                with self.subTest(name=name):
+                    self.assertAlmostEqual(got, want, delta=0.5)
+
+    def test_rice_grain_turns_with_the_rows(self):
+        for diff in self.data["turned"]:  # 南北の田の面は、東西の田の面を転置した物（植えた列を横切る列を出さない）
+            self.assertLess(diff, 1e-6)
 
     def test_edges_follow_map_rotation(self):
         turn = dict(zip("wnes", "nesw"))  # 本体は地図を 1 回回すと向きを (向き + 3) % 4 にする

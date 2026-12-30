@@ -202,13 +202,13 @@ def blade_texture(seed):
     return tex
 
 
-def blades(season):
-    """点ごとに足す色。升の中の平均は 0（面の色を変えない）"""
+def blades(season, s, t):
+    """点ごとに足す色。升の中の平均は 0（面の色を変えない）。s, t = 面の向き（株の列が s に沿う。南北の田では模様が左右に裏返る）"""
     tex = blade_texture(900 + season)
 
     def colored(a):
         return BLADE[season] * a[..., None] * np.where(a[..., None] > 0, rgb(1.0, 1.0, 0.55), rgb(0.75, 0.9, 0.8))
-    x, y = (U - V) * 64, (U + V) * 32
+    x, y = (s - t) * 64, (s + t) * 32
     at = tex[np.floor(y * Q).astype(int) % tex.shape[0], np.floor(x * Q).astype(int) % tex.shape[1]]
     return colored(at) - colored(tex).mean((0, 1))
 
@@ -224,7 +224,7 @@ def rice(season, s, t):
     if season == AUTUMN:                                 # 畦ぎわは青みが少し残る
         edge = np.minimum(t, 1 - t) * SIDE + 1.6 * line_noise(s, 833, 2, 7)
         out = mix(out, out * rgb(0.93, 0.97, 0.84), 0.4 * (1 - step(edge, 6, 14)))
-    return out + blades(season) + LIFT[season]
+    return out + blades(season, s, t) + LIFT[season]
 
 
 def surface(season, cut, s, t, along_u):
