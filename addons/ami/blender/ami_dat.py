@@ -2033,7 +2033,7 @@ LARGE_AIRPORT_INTRO_YEAR = 1900
 # 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
 AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2,
                            "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4,
-                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
+                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_fill_bridge": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
 # 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
 AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
@@ -2042,6 +2042,7 @@ AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹
                           "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
                           "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）",
                           "concourse_diagonal": "大型空港の斜めの棟（升の角から角へ）", "concourse_diagonal_fill": "大型空港の斜めの棟の、隣の升の隅の半分",
+                          "concourse_diagonal_fill_bridge": "大型空港の斜めの棟の隅の半分と、斜めの駐機場への固定橋",
                           "concourse_diagonal_joint": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（右へ曲がる）",
                           "concourse_diagonal_joint_left": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（左へ曲がる）", "concourse_diagonal_end": "大型空港の斜めの棟（先端）"}
 
@@ -2088,6 +2089,21 @@ def airport_stand_dat_text(name):
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def diagonal_stand_column(layout):
+    """斜めの駐機場の 48 配置 → シートの列。0〜15 は直線（偶数が南北）。16〜47 は、曲がり（0x10 = 北東か南西、0x20 = 南東か北西。ビット 0 = 西を含む）とビット 3 で決まる。
+    ビット 1・2 は隣の駅とのつながりで、絵は同じ（本体の bauer/hausbauer.cc の calc_diagonal_station_layout）"""
+    if layout < 16:
+        return sheet_rows.AIR_DIAGONAL_STAND_STRAIGHT + (layout & 1)
+    return sheet_rows.AIR_DIAGONAL_STAND_LAYOUTS.index((layout & 0x39) | 6)
+
+
+def airport_stand_diagonal_dat_text(name):
+    cells = [("backimage", layout, 0, 0, season, (season, diagonal_stand_column(layout))) for season in (0, 1) for layout in range(48)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。斜めの搭乗棟の脇の、誘導路の曲がりの升に建つ大型の駐機場（停留所。48 配置は OTRP だけ）。シートは blender/render.py が描く（sheetlib の airport_diagonal_stand.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], "1,1,48",
+                         sheet_rows.AIR_DIAGONAL_STAND_ICON_CELL, sheet_rows.AIR_DIAGONAL_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
 def airport_stand_bridge_dat_text(name, what="固定橋つきの大型の駐機場（停留所。ゲートから升の辺まで固定橋を延ばし、隣の搭乗待合につなぐ）"):
@@ -2805,6 +2821,7 @@ def write_all():
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
+    put(catalog.AIRPORT_STAND_DIAGONAL, airport_stand_diagonal_dat_text(catalog.AIRPORT_STAND_DIAGONAL))
     put(catalog.AIRPORT_STAND_BRIDGE, airport_stand_bridge_dat_text(catalog.AIRPORT_STAND_BRIDGE))
     for name, hand in catalog.AIRPORT_STAND_SIDE_BRIDGES.items():
         word = {"right": "右", "left": "左"}[hand]

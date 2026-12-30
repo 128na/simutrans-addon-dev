@@ -1251,6 +1251,8 @@ ami_hangar_3x3
 3×3 の格納庫（建物。駅の隣に置く）（AMI）
 ami_hangar_3x3_bay
 3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）
+ami_air_stop_large_diagonal
+大型の駐機場・斜めの棟の脇（誘導路の曲がりに建てる。線が棟の側を向かないときは「建物を回転」を 1 回）（AMI）
 ami_air_stop_large_bridge
 大型の駐機場・固定橋つき（隣に搭乗待合を建てないとターミナルが駅につながりません）（AMI）
 ami_air_stop_large_bridge_right
@@ -1281,6 +1283,8 @@ ami_airport_concourse_diagonal
 空港の搭乗棟（斜め。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_fill
 空港の搭乗棟（斜めの隅の半分。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_diagonal_fill_bridge
+空港の搭乗棟（斜めの隅の半分・固定橋つき。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_joint
 空港の搭乗棟（斜めへの継ぎ目（右へ）。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_joint_left
