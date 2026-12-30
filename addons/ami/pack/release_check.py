@@ -267,10 +267,13 @@ class Run:
         out = os.path.join(HERE, "work", "save_compare", str(self.a.base_port + offset))  # save_compare.sh の出力
         texts = [os.path.join(out, n) for n in ("before.txt", "after.txt")]
         self.clear(os.path.join(self.compare, name), *texts)
+        compat = f"{self.unpacked}/ami-{self.a.version}{suffix}/pak128/compat.tab"  # 旧描画位置の zip には無い
         try:
             return self.game("ingame/save_compare.sh", offset, {
                 "OLD_DAT_DIR": f"work/old_dat/{self.a.prev}/src", "OLD_NUT": f"work/old_dat/{self.a.prev}/ingame/beta_check.nut",
-                "OLD_PAKS": " ".join(self.prev_paks(suffix)), "NEW_PAKS": " ".join(self.new_paks(suffix))})
+                "OLD_PAKS": " ".join(self.prev_paks(suffix)), "NEW_PAKS": " ".join(self.new_paks(suffix)),
+                "COMPAT": compat if os.path.isfile(os.path.join(HERE, compat)) else "",
+                "REMOVED": "checks/released_names.tsv"})
         finally:
             counts = []
             for path in texts:

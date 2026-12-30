@@ -1213,16 +1213,18 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
 
 
 # ---------------------------------------------------------------- 斜めの誘導路の路肩の道（#1865）
-# 斜めの誘導路の路肩は、直線・曲がりの路肩と同じく別の道が描く。物は 10:
+# 斜めの誘導路の路肩は、直線・曲がりの路肩と同じく別の道が描く。物は 18:
 # - diag（側 nw・ne・se・sw。誘導路のどちら側に敷くか。画面の上・右・下・左）: 斜めの誘導路に沿う階段。
 #   内の升（誘導路の 2 升に辺で接する）が帯、外の升（角だけで接する）が絵なし、外の升の端が、隣の直線の路肩の端の升に鈍い角の縁を描く。
 #   まっすぐつながる升（ns・ew）は 45 度の曲がりの外側で、直線の縁と斜めの縁が交わる所で止めた帯
 # - acute（back・front）: 口と T 字の鋭い角の側の、直線の路肩の端の 1 升
 # - rw_acute・rw_obtuse（back・front）: 滑走路から直に斜めへ出る口の、滑走路の路肩の端の 1 升。滑走路の縁の線は、口の幅（斜めの舗装の幅）だけ切る
+# - short_acute・rw_short_acute（back・front、誘導路と滑走路）: 直線が 1 升の所の鋭い角の 1 升（#1928）
+# - end（側 nw・ne・se・sw）: 滑走路から直に斜めの、斜めの端。舗装の曲がり角で止め、外側の相手の升へつなぐ（#1928）
 # 誘導路の升の中に残る、舗装の無い角も、隣の路肩の道が描く。1 つの角に 2 つの路肩の升が接する所は半分ずつ。北東・南西の側は、角の升より後に描かれる
 # 升が image で全部を描く（手前の絵を増やさない）。北西の側は、誘導路の升が後に描かれるので手前の絵になる。
 # 形は、1 つの向きの基準（直線の誘導路は南、斜めは北東へ）だけを式で書き、升の 8 つの対称で写す
-EDGE_KINDS = ("diag", "acute", "rw_acute", "rw_obtuse")
+EDGE_KINDS = ("diag", "acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute", "end")
 _REACH = 0.5 * math.sqrt(2) - 0.5            # 斜めの舗装の帯が、升の角の先へ出る長さ（升。軸に沿って）
 _STEP = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
 _SYMS = [(swap, fu, fv) for swap in (0, 1) for fu in (0, 1) for fv in (0, 1)]
@@ -1283,6 +1285,15 @@ _EDGE_ROLES = {
     "convex": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), _near_s, True)]),
     "rw_acute": ("rw", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
     "rw_obtuse": ("rw", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
+    # 直線が 1 升の所の版（#1928）: 鋭い角の隣の 1 升は舗装なので塗らない
+    "short_acute": ("tx", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
+    "rw_short_acute": ("rw", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
+    # 滑走路から直に斜めの、斜めの端の 1 升（#1928）: mid と同じで、隣の 2 升を半分ずつにせず全部塗る
+    "end": (None, _to_mid, [((0, 0), None, False), ((1, 0), None, True), ((0, 1), None, True)]),
+    # 同じ端で直線の路肩へもつなぐ版: 曲がりの外側なので、舗装の角（直線の縁と斜めの縁の交点）で折れて直線の縁に沿う。
+    # end_w は直線が西へ延びる（舗装は北）、end_n は北へ延びる（舗装は西）
+    "end_w": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), None, True)]),
+    "end_n": (None, lambda u, v: _max(u, _to_acute(u, v)), [((0, 0), None, False), ((-1, 0), None, True)]),
 }
 
 
@@ -1349,7 +1360,16 @@ def _edge_role_table(kind, side):
     table = {}
     for s in _SYMS:
         n, e, so, w = (_dirs_from_base(s, d) for d in (N, E, S, W))
-        if kind == "diag":
+        if kind == "end":
+            o = _BIT[side[0]] | _BIT[side[1]]
+            if n | w == o:
+                for d in (n, w):                    # 外の向き 1 つ（相手の升へ）と、そこへ内の向きを足した 2 つ（直線の路肩へもつなぐ）
+                    table[d] = [("end", s, (0, 0))]
+            if so | e == o:
+                for d in (so, e):
+                    table[d | w] = [("end_w", s, (0, 0))]
+                    table[d | n] = [("end_n", s, (0, 0))]
+        elif kind == "diag":
             o = _BIT[side[0]] | _BIT[side[1]]
             if n | w == o:
                 for r in (o, n, w):
@@ -1367,7 +1387,7 @@ def _edge_fallback(kind, side, r, snow):
     """表に無いつながり方の絵: diag は内の升、ほかは、もとの直線の路肩"""
     if kind == "diag":
         return None
-    way, sd = ("shoulder", side) if kind == "acute" else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
+    way, sd = ("shoulder", side) if kind in ("acute", "short_acute") else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
     fn, face = KINDS[way](sd), _way_face(way, sd, r)
     if not (face.mat != "").any():
         return None
@@ -1386,6 +1406,8 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             roles = table.get(r)
             if roles is None and kind == "diag":
                 roles = table[_BIT[side[0]] | _BIT[side[1]]]
+            if roles is None and kind == "end":
+                roles = []                       # 相手の升（内の向き 1 つ）と、ほかのつながり方は絵なし
             key = (snow, "fallback", r) if roles is None else (snow, *roles)
             if key not in done:
                 back, front, lamps = [], [], [[], []]

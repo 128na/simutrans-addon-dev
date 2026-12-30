@@ -98,7 +98,7 @@ for _i, (_n, _t) in enumerate((("66", "ami_place_t66"), ("64", "ami_place_t64"),
 
 # 既にある高架の本線に飾るだけ（s_*。クリックの高さは本線の高さ）、橋脚の下の地面の高さでクリック（s_*_g）、何も無い地面から本線ごと置く（fs_*。キーで線路・道路と向き）、橋の下に橋脚のある高架に置いて撤去の知らせを見る（s_*_under。1 マスは歩道を重ねる）
 for _n, (_w, _a, _b, _c) in STAYED.items():
-    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=0, stayed=(_w, _a, _b, _c), bz=2)
+    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", keys=1 if "road" in _n else 0, stayed=(_w, _a, _b, _c), bz=2)   # 道路用の飾りは Shift（#1956）
     CASES[_n + "_g"] = dict(CASES[_n], bz=0)
     CASES[_n + "_long"] = dict(CASES[_n], long=4)   # 橋より長い本線（前後 4 マスずつ）に飾るだけ
     if _n == "s_rail_ew":
@@ -251,6 +251,200 @@ def run_stayed(name, c, k):
 
 STAYED_OK = True
 
+# 斜張橋の複線（#1956）: 並べた高架の本線のいちばん外の両脇に、1 本のときの手本と同じ形の飾りが付く。
+# lanes = 列（直角の向きのずれ → 本線の way）。keys は飾りの種類（0 = 線路用、1 = 道路用）。way の "std_rail"・"std_road" は pak128 の標準の高架
+DECO = '''function ami_deco(bx, by, ns) {
+local s = "", bad = 0, g0 = square_x(bx, by).get_ground_tile().z;
+for (local l = -5; l <= 10; l++) for (local i = -7; i <= 7; i++) {
+local x = ns ? bx + l : bx + i, y = ns ? by + i : by + l, g = square_x(x, y).get_ground_tile();
+if (g.z != g0 || g.get_slope() != 0) bad++;
+for (local k = 1; k <= 10; k++) {
+local t = tile_x(x, y, g0 + k);
+if (!t.is_valid() || t.z != g0 + k) continue;
+local w = t.get_way(wt_maglev);
+if (w != null && w.get_desc().get_name().find("ami_stayed_") == 0) s += i + "," + l + ":" + w.get_desc().get_name() + "/" + k + "/" + w.get_dirs() + ";";
+}
+}
+return bad + "|" + s;
+}
+'''
+STD = '''function ami_std(wt) {
+foreach (d in way_desc_x.get_available_ways(wt, st_elevated)) if (d.get_name().find("ami_") != 0) return d.get_name();
+return "";
+}
+'''
+MR, MD = "ami_rail_ballast_elev_single", "ami_road_general_elev_single"
+MULTI = {
+    "m2_rail_ew": dict(lanes={0: MR, 1: MR}), "m3_rail_ew": dict(lanes={0: MR, 1: MR, 2: MR}), "m4_rail_ew": dict(lanes={0: MR, 1: MR, 2: MR, 3: MR}),
+    "m2_road_ns": dict(lanes={0: MD, 1: MD}, ns=True, keys=1), "m4_road_ew": dict(lanes={0: MD, 1: MD, 2: MD, 3: MD}, keys=1),
+    "m3_mix_ns": dict(lanes={0: MR, 1: MD, 2: MR}, ns=True), "m1_road_ew": dict(lanes={0: MD}), "m2_std_rail": dict(lanes={0: "std_rail", 1: "std_rail"}),
+    "m2_std_road": dict(lanes={0: "std_road", 1: "std_road"}, keys=1),
+}
+# 置かずに理由を返す場面: lanes のほかに extra（[way, (i0, l0), (i1, l1), 地面か]）を敷き、press（i, l, keys）で why を含む文が返る
+REFUSE = {
+    "r_short": dict(lanes={0: MR}, extra=[(MR, (-6, 1), (2, 1), False)], press=(0, 0, 0), why="7 マス続いていない"),
+    "r_branch": dict(lanes={0: MD}, extra=[(MD, (2, 0), (2, 4), False)], press=(0, 0, 0), why="脇の列に高架"),
+    "r_cross": dict(lanes={0: MD, 1: MD}, extra=[(MD, (2, 0), (2, 1), False)], press=(0, 0, 0), why="分かれている"),
+    "r_side": dict(lanes={0: MD, 1: MD}, extra=[(MD, (-2, 2), (2, 2), True)], press=(0, 0, 0), why="道や線路がある"),
+    "r_side_up": dict(lanes={0: MR}, extra=[(MR, (1, 1), (6, 1), False)], press=(-2, 0, 0), why="脇の列に高架"),
+    "r_fresh": dict(lanes={0: MR}, press=(0, 1, 0), why="脇の列に高架"),
+    "r_label": dict(lanes={0: MR}, label=(1, 1), press=(0, 0, 0), why="地形を動かせない"),
+    "r_none": dict(lanes={0: MR}, press=(0, 0, 2), why="外す斜張橋の飾りが無い"),
+}
+# 間に空きがある並び: 空きが 2 マスなら両方の組に付き、1 マスなら隣の組の飾りと脇の列が重なるので後の組は置かない
+GAP = {"g2": 3, "g1": 2}
+
+
+def stayed_lanes(c, bx, by, extra=()):
+    ns = c.get("ns", False)
+
+    def pos(i, l):
+        return (bx + l, by + i) if ns else (bx + i, by + l)
+
+    code = STD + "local pl = player_x(0);\n"
+    ways = [(w, (-6, l), (6, l), False) for l, w in c["lanes"].items()] + list(extra)
+    for w, a, b, ground in ways:
+        name = {"std_rail": "ami_std(wt_rail)", "std_road": "ami_std(wt_road)"}.get(w, f'"{w}"')
+        p, q = pos(*a), pos(*b)
+        if ground:
+            name = '"ami_road_general"'
+        code += f"command_x.build_way(pl, coord3d({p[0]}, {p[1]}, 0), coord3d({q[0]}, {q[1]}, 0), way_desc_x({name}), true);\n"
+    if "label" in c:
+        p = pos(*c["label"])
+        code += f'label_x.create(coord({p[0]}, {p[1]}), pl, "x");\n'
+    mcp(code + 'return "ok";')
+    return pos
+
+
+def press(tool, pos, keys, bx, by, ns):
+    got = mcp(tool + "\n" + DECO + f"local r = work(player_x(0), coord3d({pos[0]}, {pos[1]}, 0), {keys});\nreturn (r == null ? \"ok\" : r) + \"\\n\" + ami_deco({bx}, {by}, {'true' if ns else 'false'});")
+    head, _, dump = got.partition("\n")
+    bad, _, items = dump.partition("|")
+    return head, int(bad), sorted(filter(None, items.split(";")))
+
+
+def single_profile(ns):
+    """手本の 1 本の橋の飾り: i（-3〜3）→ (高さ, 向き)。back と front は同じ形"""
+    _, a, b, ck = STAYED["s_rail_ns" if ns else "s_rail_ew"]
+    ox, oy = SAMPLE_ORIGIN
+    dump = mcp(DECO + f"return ami_deco({ox + ck[0]}, {oy + ck[1]}, {'true' if ns else 'false'});")
+    out = {}
+    for item in filter(None, dump.partition("|")[2].split(";")):
+        at, v = item.split(":")
+        i, l = (int(x) for x in at.split(","))
+        if l == -1 and -3 <= i <= 3:
+            out[i] = v.split("/", 1)[1]
+    assert len(out) == 7, f"手本の飾りが 7 個でない: {out}"
+    return out
+
+
+def expected(prof, keys, lo, hi):
+    kind = "road" if keys & 1 else "rail"
+    return sorted(f"{i},{l}:ami_stayed_{kind}_{side}/{v}" for i, v in prof.items() for l, side in ((lo - 1, "back"), (hi + 1, "front")))
+
+
+def fail(name, text):
+    global STAYED_OK
+    STAYED_OK = False
+    print(f"[verify] {name}: {text}")
+
+
+def run_multi(name, c, k):
+    bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
+    tool = strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_stayed", "tool.nut"), encoding="utf-8").read())
+    ns, keys = c.get("ns", False), c.get("keys", 0)
+    pos = stayed_lanes(c, bx, by, c.get("extra", ()))
+    if "why" in c:
+        i, l, pk = c["press"]
+        head, bad, items = press(tool, pos(i, l), pk, bx, by, ns)
+        ok = c["why"] in head and bad == 0 and not items
+        print(f"[verify] {name}: {'同じ' if ok else '違う'}（work の返り値: {head}。飾り {len(items)} 個）")
+        if not ok:
+            fail(name, f"坂や段の残り {bad}")
+        return
+    n = len(c["lanes"])
+    want = expected(single_profile(ns), keys, 0, n - 1)
+    for l in range(n):
+        head, bad, items = press(tool, pos(0, l), keys, bx, by, ns)
+        if head != "ok" or bad or items != want:
+            return fail(name, f"違う（{l} 番目の本線を押した。返り値: {head}、坂や段の残り {bad}、飾り {len(items)} 個: {items[:4]}、手本 {want[:4]}）")
+        head, bad, items = press(tool, pos(0, l), keys, bx, by, ns)
+        if "もう付いている" not in head or bad or items != want:
+            return fail(name, f"違う（2 回目。返り値: {head}、飾り {len(items)} 個）")
+        # 橋の端に近いマスを Ctrl で押しても全部外れる
+        head, bad, items = press(tool, pos(2, n - 1 - l), 2 | (l & 1), bx, by, ns)
+        if head != "ok" or bad or items:
+            return fail(name, f"違う（Ctrl で外す。返り値: {head}、坂や段の残り {bad}、残った飾り {len(items)} 個: {items[:4]}）")
+    print(f"[verify] {name}: 同じ（{n} 本のどれを押しても同じ。2 回目は変えず、Ctrl で外れる）")
+
+
+def run_gap(name, gap, k):
+    bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
+    tool = strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_stayed", "tool.nut"), encoding="utf-8").read())
+    pos = stayed_lanes(dict(lanes={0: MR, 1: MR, 1 + gap: MR}), bx, by)
+    prof = single_profile(False)
+    head, bad, items = press(tool, pos(0, 0), 0, bx, by, False)
+    if head != "ok" or bad or items != expected(prof, 0, 0, 1):
+        return fail(name, f"違う（手前の組。返り値: {head}、飾り {len(items)} 個）")
+    head, bad, items = press(tool, pos(0, 1 + gap), 0, bx, by, False)
+    if gap >= 3:
+        want = sorted(expected(prof, 0, 0, 1) + expected(prof, 0, 1 + gap, 1 + gap))
+        ok = head == "ok" and items == want
+    else:
+        ok = "脇の列に斜張橋の飾り" in head and items == expected(prof, 0, 0, 1)
+    # 後の組の本線を Ctrl で押しても、手前の組の飾りは残る（空き 1 マスは何も外れず、空き 2 マスは後の組だけが外れる）
+    head, bad2, items = press(tool, pos(0, 1 + gap), 2, bx, by, False)
+    cleared = items == expected(prof, 0, 0, 1) and (head == "ok" if gap >= 3 else "外さない" in head)
+    ok, bad = ok and cleared, bad or bad2
+    print(f"[verify] {name}: {'同じ' if ok and not bad else '違う'}（空き {gap - 1} マス。後の組の返り値: {head}。飾り {len(items)} 個）")
+    if not ok or bad:
+        fail(name, f"坂や段の残り {bad}")
+
+
+def run_between(name, ns, k):
+    """1 マスの空きで両隣に飾った橋がある、間の本線を Ctrl で押しても何も外れず、両隣の橋はそれぞれ外せる"""
+    bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
+    tool = strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_stayed", "tool.nut"), encoding="utf-8").read())
+    pos = stayed_lanes(dict(lanes={0: MR, 2: MR, 4: MR}, ns=ns), bx, by)
+    prof = single_profile(ns)
+    for l in (0, 4):
+        head, bad, items = press(tool, pos(0, l), 0, bx, by, ns)
+        if head != "ok" or bad:
+            return fail(name, f"違う（{l} の橋。返り値: {head}）")
+    steps = ((2, "外さない", expected(prof, 0, 0, 0) + expected(prof, 0, 4, 4)), (0, "ok", expected(prof, 0, 4, 4)), (4, "ok", []))
+    for l, why, want in steps:
+        head, bad, items = press(tool, pos(0, l), 2, bx, by, ns)
+        if why not in head or bad or items != sorted(want):
+            return fail(name, f"違う（{l} の本線を Ctrl。返り値: {head}、飾り {len(items)} 個）")
+    print(f"[verify] {name}: 同じ（間の本線の Ctrl は断り、両隣の橋は外れる）")
+
+
+def run_half(name, k):
+    """片側の列の飾りだけを撤去した橋を Ctrl で押すと、残りは外さない"""
+    bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
+    tool = strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_stayed", "tool.nut"), encoding="utf-8").read())
+    pos = stayed_lanes(dict(lanes={0: MR}), bx, by)
+    prof = single_profile(False)
+    head, bad, items = press(tool, pos(0, 0), 0, bx, by, False)
+    if head != "ok" or bad:
+        return fail(name, f"違う（置く。返り値: {head}）")
+    mcp(tool + f"\nami_pl = player_x(0); ami_stayed_strip(ami_pl, square_x({bx}, {by}).get_ground_tile().z, {bx}, {by + 1}, false); return 1;")
+    want = sorted(x for x in expected(prof, 0, 0, 0) if "_back/" in x)
+    head, bad, items = press(tool, pos(0, 0), 2, bx, by, False)
+    ok = "そろっていない" in head and not bad and items == want
+    print(f"[verify] {name}: {'同じ' if ok else '違う'}（片側だけの橋を Ctrl。返り値: {head}。飾り {len(items)} 個）")
+    if not ok:
+        fail(name, "残りの飾りが変わった")
+
+
+for _n, _ns in (("between", False), ("between_ns", True)):
+    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", between=True, ns=_ns)
+CASES["half"] = dict(nut="stayed.nut", tool="ami_place_stayed", half=True)
+for _n, _c in {**MULTI, **REFUSE}.items():
+    CASES[_n] = dict(_c, nut="stayed.nut", tool="ami_place_stayed", multi=True)
+for _n, _g in GAP.items():
+    CASES[_n] = dict(nut="stayed.nut", tool="ami_place_stayed", gap=_g)
+
 
 def run_group(nut, names):
     env = dict(GAME_DIR=os.environ["GAME_DIR"], PORT=PORT, NUT="ingame/" + nut,
@@ -260,6 +454,18 @@ def run_group(nut, names):
     try:
         for k, name in enumerate(names):
             c = CASES[name]
+            if "multi" in c:
+                run_multi(name, c, k)
+                continue
+            if "between" in c:
+                run_between(name, c["ns"], k)
+                continue
+            if "half" in c:
+                run_half(name, k)
+                continue
+            if "gap" in c:
+                run_gap(name, c["gap"], k)
+                continue
             if "stayed" in c:
                 run_stayed(name, c, k)
                 continue
