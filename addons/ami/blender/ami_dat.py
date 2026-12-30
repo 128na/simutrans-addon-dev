@@ -1024,7 +1024,7 @@ def power_line_dat_text(name):
 POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1),
                        "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1),
                        "275high": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
-POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}
+POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}   # 引き込みの標識（#1933）もこの値段
 # dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、北東・北西が電線だけ（鉄塔が 1 つおき。#1857）で、単独の曲がりは鉄塔つきのまま
 POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
     (f"diagonal[{d}]", r, c) for d, r, c in (("ne", 0, 4), ("nw", 0, 5), ("se", 1, 6), ("sw", 1, 7)))
@@ -1052,6 +1052,19 @@ def power_scenic_tower_dat_text(name):
                 after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_TOWERS[name]]}", "offset_left=0",
                        f"icon=> {name}.0.2", f"cursor={name}.0.3,{offset}"])
     out += [f"image[0]={name}.0.0,{offset}", "image[1]=-", f"image[2]={name}.0.1,{offset}", "image[3]=-"]
+    return NL.join(out) + NL
+
+
+def power_scenic_lead_dat_text(name):
+    """末端の鉄塔から隣の変電設備へ電線を引き込む標識（#1933）の dat。絵は frontimage[] だけに置く: 本体は frontimage を、向きが 1 つの標識
+    （行き止まり）でだけ使うので、直線のマスでは何も出ない（obj/roadsign.cc の calc_image）。番号は [0]=北・[1]=南・[2]=西・[3]=東（電線の来る辺）"""
+    offset = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線の引き込み。シートは blender/render.py が描く（power_scenic.py）", "roadsign", name,
+                POWER_SCENIC_VALUES[catalog.POWER_SCENIC_LEADS[name]]["intro_year"], before=["waytype=monorail_track"],
+                after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_LEADS[name]]}", "offset_left=0",
+                       f"icon=> {name}.0.4", f"cursor={name}.0.5,{offset}"])
+    for i in range(4):
+        out += [f"image[{i}]=-", f"frontimage[{i}]={name}.0.{i},{offset}"]
     return NL.join(out) + NL
 
 
@@ -2586,6 +2599,8 @@ def write_all():
         put(name, power_scenic_dat_text(name))
     for name in catalog.POWER_SCENIC_TOWERS:
         put(name, power_scenic_tower_dat_text(name))
+    for name in catalog.POWER_SCENIC_LEADS:
+        put(name, power_scenic_lead_dat_text(name))
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())

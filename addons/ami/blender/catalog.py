@@ -545,8 +545,11 @@ POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
 POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
+# 末端の鉄塔から隣の変電設備（1×1）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
+POWER_SCENIC_LEADS = {f"{_n}_lead": _k for _n, _k in POWER_SCENIC.items()}
+POWER_SCENIC_ALL = {**POWER_SCENIC, **POWER_SCENIC_TOWERS, **POWER_SCENIC_LEADS}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
-            **{_n: _k.removesuffix("high") for _n, _k in {**POWER_SCENIC, **POWER_SCENIC_TOWERS}.items()}}  # 名前 → 電圧（アイコンの数字）
+            **{_n: _k.removesuffix("high") for _n, _k in POWER_SCENIC_ALL.items()}}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -1019,6 +1022,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("power_scenic_66_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="66")),  # #1767
     ("power_scenic_275_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="275")),
     ("power_scenic_275_high_tower$", NameKind("power", "送電線の鉄塔（景観用・高架越え用）", speed=False, mark="275")),
+    ("power_scenic_66_lead$", NameKind("power", "送電線の引き込み（景観用）", speed=False, mark="66")),  # #1933
+    ("power_scenic_275_lead$", NameKind("power", "送電線の引き込み（景観用）", speed=False, mark="275")),
+    ("power_scenic_275_high_lead$", NameKind("power", "送電線の引き込み（景観用・高架越え用）", speed=False, mark="275")),
     ("power_scenic_275_high$", NameKind("power", "送電線（景観用・高架越え用）")),
     ("power_scenic_", NameKind("power", "送電線（景観用）")),
     ("power_", NameKind("power", "送電線")),

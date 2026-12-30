@@ -145,7 +145,7 @@ def describe(d):
     elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける。背の高い標識〔信号機〕は等倍で上端を切る絵。#893）
         info.update(kind="sign", label=kind.mark)  # 字があるのは歩行者デッキの灯（#1453）だけ
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
-        if name in catalog.POWER_SCENIC_TOWERS:  # 景観用の送電線の鉄塔（#1767）: way と同じ右下の字
+        if name in catalog.POWER_SCENIC_TOWERS or name in catalog.POWER_SCENIC_LEADS:  # 景観用の送電線の鉄塔・引き込み（#1767・#1933）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
