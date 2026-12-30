@@ -30,7 +30,7 @@ trap game_cleanup EXIT
 trap 'exit 130' INT TERM
 mkdir -p "$OUT"
 GAME_TAG=seam
-game_start "$PAK=ami.pak" || exit 1
+game_start "$PAK=ami.pak" $EXTRA_PAKS || exit 1  # EXTRA_PAKS: つなぐ相手の pak（SIS など。GAME_DIR に無いもの）
 exprs=()
 if [ -n "$TRACKS_LIST" ]; then  # 見本の TRACKS（線路の種類）と REF（つなぐ相手）を替える
   q=$(for t in $TRACKS_LIST; do printf '"%s", ' "$t"; done); q=${q%, }
