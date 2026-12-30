@@ -1,5 +1,5 @@
 // 都市の駅の場面（高架 6 線とホーム 3 面・駅ビル・駅前広場とロータリー・歩行者のデッキ・6 車線の幹線道路の交差点・
-// ビルの並ぶ町・町外れの公園。#1446。v1.16 の物で組む）。
+// ビルの並ぶ町・町外れの公園。#1446。v1.16 の物で組み、デッキの階段は v1.19 の歩道橋。#1922）。
 // AMI と pak128 の物だけで敷く。検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (200,200) に敷く。
 // 温暖側のほか、SNOW=1（OX=712。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
@@ -199,19 +199,22 @@ function items() {
   sign("ami_sign_plaza_board", -3, 13);
 }
 function deck() {
-  // 階段は 2 段の坂に歩道を敷いた物。床（高架の歩道）とは絵だけが続く
+  // 階段は歩道橋（階段。#1596）。地形の坂に歩道を敷いた階段は、側面に崖の岩肌が出る（#1922）
   // デッキの下は道路用の歩道で通して敷く（橋脚と同じマスに敷けるのはこちらだけで、運河の歩道とはつながらない）
-  tr("slope 17,10", @() command_x.set_slope(pl, c(17, 10), 72)); way(SW, 17, 16, 17, 10); way(SW, 17, 6, 17, 9); way(SW, 16, 6, 16, 8); way(SW, 16, 10, 16, 16);
-  tr("slope 18,23", @() command_x.set_slope(pl, c(18, 23), 72)); way(SW, 18, 27, 18, 23);
+  way(SW, 17, 16, 17, 10); way(SW, 17, 6, 17, 9); way(SW, 16, 6, 16, 8); way(SW, 16, 10, 16, 16);
   local h = hole_cells();
   pave(SR, 18, 6, 19, 16, h); way(SR, 17, 22, 19, 22); way(SR, 17, 22, 17, 23); way(SR, 19, 22, 19, 23);
   pave(SW, 17, 24, 19, 27); way(SW, 18, 27, 18, 23);
-  way("ami_sidewalk_elev", 18, 6, 18, 22); way("ami_sidewalk_elev", 17, 9, 18, 9);
+  way("ami_sidewalk_elev", 18, 6, 18, 22);
+  // 歩道橋は高架の歩道の端の直線の続きにしか架からないので、北側は仮の 1 マス（17,8）を向きの先に敷き、架けてから外して床を横へつなぐ
+  way("ami_sidewalk_elev", 17, 8, 17, 9);
+  tr("stairs 17,9", @() command_x.build_bridge(pl, c(17, 10), c(17, 9, 2), bridge_desc_x("ami_sidewalk_bridge_stairs")));
+  way("ami_sidewalk_elev", 17, 9, 18, 9);
+  tr("remove 17,8", @() command_x(tool_remover).work(pl, c(17, 8, 2)));
+  tr("stairs 18,22", @() command_x.build_bridge(pl, c(18, 23), c(18, 22, 2), bridge_desc_x("ami_sidewalk_bridge_stairs")));
   foreach (y in [8, 10, 14, 16, 22]) way("ami_pier_road", 18, y, 18, y);
   // 17,9 は南が階段の上り口なので、柵は奥（北）の側だけにする（両側の柵だと口がふさがる。西の端は 16,9 のエレベーター棟。#1866）
   obj("ami_wall_sidewalk_single", 18, 6, 18, 22, 2); obj("ami_wall_sidewalk_back", 17, 9, 17, 9, 2);
-  // 階段の 2 マス（坂）にも柵を敷く（#1866）
-  obj("ami_wall_sidewalk_single", 17, 10, 17, 10); obj("ami_wall_sidewalk_single", 18, 23, 18, 23);
 }
 // エレベーター棟（#1453）: デッキの隣に建て、渡りをデッキの側に向ける。東の隣の 2 棟は、渡りが接するデッキのマスの柵を奥の側だけにする（西の端の 1 棟は deck() の柵のまま）
 function elevators() {
