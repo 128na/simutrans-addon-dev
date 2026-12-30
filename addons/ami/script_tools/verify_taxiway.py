@@ -530,6 +530,13 @@ def stage_short(g):
     got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
     expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_ne", 8), (8, 2): None}
     g.check("short 相手の升の取り合い", diff(expect, {p: got.get(p) for p in expect}))
+    # 向き合う 2 つの端（(6, 2) と (7, 2)）は互いを相手にして、両方に部品を置く（#1928）
+    b = [(x + 4, y) for x, y in short_path(-1, 0, 4, 1)]
+    ox = 140
+    code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
+    got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_nw", 12)}
+    g.check("short 向き合う端", diff(expect, {p: got.get(p) for p in expect}))
 
 
 def stage_size(g):

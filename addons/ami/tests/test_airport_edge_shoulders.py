@@ -183,7 +183,7 @@ class FrontOverhangTest(unittest.TestCase):
         ("ami_taxiway_shoulder_diag_ne", "frontimage[w]"): {(-1, 1): 60},
         ("ami_taxiway_shoulder_diag_sw", "frontimage[n]"): {(0, -1): 60},
         # 斜めの端（#1928）は斜めの帯の上の縁と同じ余り
-        **{("ami_taxiway_shoulder_end_nw", f"frontimage[{k}]"): {(-1, 1): 60} for k in ("ns", "ew", "w", "n", "sw", "ne")},
+        **{("ami_taxiway_shoulder_end_nw", f"frontimage[{k}]"): {(-1, 1): 60} for k in ("ew", "w", "n", "ne")},
         **{(f"ami_{way}_shoulder_acute_front", key): tiles for way in ("taxiway", "runway") for key, tiles in (
             ("frontimage[w]", {(0, -1): 4}), ("frontimage[n]", {(-1, 0): 4, (-1, 1): 101}))},
     }

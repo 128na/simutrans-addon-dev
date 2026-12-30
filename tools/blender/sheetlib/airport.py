@@ -1288,6 +1288,10 @@ _EDGE_ROLES = {
     "rw_short_acute": ("rw", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
     # 滑走路から直に斜めの、斜めの端の 1 升（#1928）: mid と同じで、隣の 2 升を半分ずつにせず全部塗る
     "end": (None, _to_mid, [((0, 0), None, False), ((1, 0), None, True), ((0, 1), None, True)]),
+    # 同じ端で直線の路肩へもつなぐ版: 曲がりの外側なので、舗装の角（直線の縁と斜めの縁の交点）で折れて直線の縁に沿う。
+    # end_w は直線が西へ延びる（舗装は北）、end_n は北へ延びる（舗装は西）
+    "end_w": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), None, True)]),
+    "end_n": (None, lambda u, v: _max(u, _to_acute(u, v)), [((0, 0), None, False), ((-1, 0), None, True)]),
 }
 
 
@@ -1359,8 +1363,10 @@ def _edge_role_table(kind, side):
             if n | w == o:
                 for d in (n, w):                    # 外の向き 1 つ（相手の升へ）と、そこへ内の向きを足した 2 つ（直線の路肩へもつなぐ）
                     table[d] = [("end", s, (0, 0))]
-                    for i in (x for x in (1, 2, 4, 8) if not x & o):
-                        table[d | i] = [("end", s, (0, 0))]
+            if so | e == o:
+                for d in (so, e):
+                    table[d | w] = [("end_w", s, (0, 0))]
+                    table[d | n] = [("end_n", s, (0, 0))]
         elif kind == "diag":
             o = _BIT[side[0]] | _BIT[side[1]]
             if n | w == o:

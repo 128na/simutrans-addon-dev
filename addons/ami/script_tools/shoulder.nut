@@ -444,23 +444,35 @@ function ami_shoulders(taxi, rw) {
     }
   }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
-  // 部品は画面の左右の外側の空いた升（相手の升。絵なし）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
-  // 相手の升が空いていなければ置かない
-  local ends = [];
-  foreach (q, v in out) if (v[0] in AMI_DIAGNAME && v[1] == 0) ends.append([q, v[0], 0]);
-  foreach (q, v in gone) ends.append([q, v[0], v[1]]);
-  ends.sort(@(a, b) a[0] <=> b[0]);
-  foreach (it in ends) {
-    local q = it[0], side = it[1], e = it[2], d = 0;
+  // 部品は画面の左右の外側の升（相手の升）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
+  // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
+  local ends = [], cand = {};
+  foreach (q, v in out) if (v[0] in AMI_DIAGNAME && v[1] == 0) cand[q] <- [v[0], 0];
+  foreach (q, v in gone) cand[q] <- [v[0], v[1]];
+  foreach (q, v in cand) ends.append(q);
+  ends.sort();
+  local toward = function(side) {
     local want = (side == "ne" || side == "se") ? 2 : 8;
-    foreach (x in ami_D) if (ami_screen(x) == want) d = x;
-    local p = q + ami_DK[d];
-    if (p in out || !ami_free(p) || !ami_free(q)) continue;
-    local y = q + (e == 0 ? 0 : ami_DK[e]);
-    if (e != 0 && !(y in out)) continue;
-    out[q] <- ["E" + side, d | e];
-    out[p] <- ["E" + side, ami_opp(d)];
-    if (e != 0) out[y][1] = out[y][1] | ami_opp(e);
+    foreach (x in ami_D) if (ami_screen(x) == want) return x;
+    return 0;
+  };
+  local done = {};
+  foreach (q in ends) {
+    if (q in done) continue;
+    local side = cand[q][0], e = cand[q][1], d = toward(side), p = q + ami_DK[d];
+    local pair = p in cand && !(p in done) && toward(cand[p][0]) == ami_opp(d);
+    if (!ami_free(q) || !ami_free(p) || (!pair && (p in out || p in cand))) continue;
+    local links = [[q, side, e, d]];
+    if (pair) links.append([p, cand[p][0], cand[p][1], ami_opp(d)]);
+    local ok = true;
+    foreach (l in links) if (l[2] != 0 && !((l[0] + ami_DK[l[2]]) in out)) ok = false;
+    if (!ok) continue;
+    foreach (l in links) {
+      out[l[0]] <- ["E" + l[1], l[3] | l[2]];
+      done[l[0]] <- true;
+      if (l[2] != 0) out[l[0] + ami_DK[l[2]]][1] = out[l[0] + ami_DK[l[2]]][1] | ami_opp(l[2]);
+    }
+    if (!pair) out[p] <- ["E" + side, ami_opp(d)];
   }
   ami_rwside = rwg;
   return out;
