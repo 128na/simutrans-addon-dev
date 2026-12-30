@@ -25,13 +25,26 @@ function ring(BX, BY, s, n) {
   way(T, -6, -6, W + 6, -6); way(T, W + 6, -6, W + 6, W + 6); way(T, W + 6, W + 6, -6, W + 6); way(T, -6, W + 6, -6, -6);
   local stands = [];
   foreach (i in at) {
-    way(T, i + 1, -6, i + 1, -2); way(T, i + 1, -2, i, -2); stands.append([L, i, -2, i, -1, 2]);
-    way(T, i + 1, W + 6, i + 1, W + 2); way(T, i + 1, W + 2, i, W + 2); stands.append([R, i, W + 2, i, W + 1, 0]);
-    way(T, -6, i + 1, -2, i + 1); way(T, -2, i + 1, -2, i); stands.append([R, -2, i, -1, i, 3]);
-    way(T, W + 6, i + 1, W + 2, i + 1); way(T, W + 2, i + 1, W + 2, i); stands.append([L, W + 2, i, W + 1, i, 1]);
+    way(T, i + 1, -6, i + 1, -2); way(T, i + 1, -2, i, -2); stands.append([L, i, -2, 1, 0, 0, 1]);
+    way(T, i + 1, W + 6, i + 1, W + 2); way(T, i + 1, W + 2, i, W + 2); stands.append([R, i, W + 2, 1, 0, 0, -1]);
+    way(T, -6, i + 1, -2, i + 1); way(T, -2, i + 1, -2, i); stands.append([R, -2, i, 0, 1, 1, 0]);
+    way(T, W + 6, i + 1, W + 2, i + 1); way(T, W + 2, i + 1, W + 2, i); stands.append([L, W + 2, i, 0, 1, -1, 0]);
   }
+  // 待合（停留所版）の下と駐機場の周りは、敷き方の頁の順でエプロンをドラッグする。[道具, x, y, 入口の向き ex,ey, 建物の向き lx,ly]
+  foreach (q in stands) {
+    local x = q[1], y = q[2], ex = q[3], ey = q[4], lx = q[5], ly = q[6];
+    way("ami_apron", x + lx, y + ly, x + lx + ex, y + ly + ey);                          // 建物の側の 2 マス
+    way("ami_apron", x - ex - lx, y - ey - ly, x - ex + lx, y - ey + ly);                // 入口の反対の 3 マス
+    way("ami_apron", x - lx, y - ly, x - lx, y - ly);                                    // 残りの側（隣は誘導路）
+  }
+  // 画面の下側（南と東の辺）の待合は、置いたままだと固定橋が建物を向くので「建物を回転」で 1 回直す
+  local lounge = function(q) {
+    local x = q[1] + q[5], y = q[2] + q[6];
+    stop("ami_airport_lounge_stop", x, y);
+    if (q[5] + q[6] < 0) rep("rotate", x, y, command_x(tool_rotate_building).work(pl, g(BX + x, BY + y)));
+  };
   stop(stands[0][0], stands[0][1], stands[0][2]);
-  ext("ami_airport_lounge", stands[0][3], stands[0][4], stands[0][5]);
+  lounge(stands[0]);
   local J = C + "_diagonal_joint", JL = J + "_left", D = C + "_diagonal", F = D + "_fill";
   local diag = function(x, y, dx, dy, lays, h, v) {
     for (local k = 0; k <= n; k++) {
@@ -52,7 +65,7 @@ function ring(BX, BY, s, n) {
   ext(JL, 0, d + s + 1, 3);
   for (local y = d + s; y >= d + 1; y--) ext(C, 0, y, 1);
   ext(J, 0, d, 1); diag(0, d, 1, -1, 0, 0, 2);
-  foreach (i, q in stands) if (i > 0) { ext("ami_airport_lounge", q[3], q[4], q[5]); stop(q[0], q[1], q[2]); }
+  foreach (i, q in stands) if (i > 0) { lounge(q); stop(q[0], q[1], q[2]); }
   for (local y = -7; y <= W + 7; y++)
     for (local x = -7; x <= W + 7; x++) {
       local t = tile(BX + x, BY + y);
