@@ -544,7 +544,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 
 ## 導入と検証
 
-ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64_3）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は `sim-WinGDI64-OTRPv64_3.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`（v64_3 の保存形式は v64 と同じで、フォークの試し版 `OTRPv64_3.exe` は別の物）。前後の比べは、前と後を同じ版の本体で撮る（別の版にするときは、両方に同じ `EXE` を渡す）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
+ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64_3_1）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は `sim-WinGDI64-OTRPv64_3_1.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`（v64_3_1 の保存形式は v64 と同じで、フォークの試し版 `OTRPv64_3.exe` は別の物）。前後の比べは、前と後を同じ版の本体で撮る（別の版にするときは、両方に同じ `EXE` を渡す）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
 右側通行の地図で見るときは、起動したゲームで `gui.open_dialog_tool(27)`（高度な設定）を開き、全般の `drive_left` のチェックを `gui.click` で外して、`gui.close_all_windows()` で閉じる（閉じた時に反映される。`settings.get_drive_on_left()` で確かめる）。向きのある物は、切り替えた後に敷く（2026-12-28、OTRP v64、#1666）。
 ゲームは最小化して起動し、使っている窓から最前面を奪わない（`ingame/launch_min.py`。撮影と MCP は最小化のまま動く。#654、本体の癖は [`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.2.2）。開いたままのゲームを画面で見るときは、タスクバーから戻す。`GAME_KEEP=1` を付けると、今までどおり画面に出して起動する（呼び方によっては最前面に出る）。`game_cleanup` で閉じるスクリプトは閉じなくなる（`before_after.sh` と `sample_parallel.sh` はこの指定でも閉じる）。
 `ingame/` の `sample_check.sh` などは、今ある `dist/` の pak をそのまま入れる（組み直さない）。絵や dat を直した・ブランチを替えた後は、撮る前に `pack/build.py` を流し直す（古い pak の絵が写る。`shoot.py` は描いて組んでから撮る）。
@@ -842,7 +842,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 
 ## カタログ（見て回る保存データ。#203・#1349）
 
-すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**OTRP v64 系（`sim-WinGDI64-OTRPv64_3.exe`）用**（保存形式は v64。フォークの試し版 `OTRPv64_3.exe` は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
+すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**OTRP v64 系（`sim-WinGDI64-OTRPv64_3_1.exe`）用**（保存形式は v64。フォークの試し版 `OTRPv64_3.exe` は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
 
 - 土台の地図の控えは [`ingame/maps/`](ingame/maps/) にある（`flat_512_left_v64.sve` と `flat_1024_left_3.sve`。検査を CI で流すため（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)）。どちらも v64・pak128 の保存データで、手元の名前やパスは入っていない）。**検証用の保存データはリポジトリに入れない決まりの例外は、この 2 つだけ**（2026-12-25、ユーザーの決定）。ほかの保存データは足さない。（本体の自動テストから写した CI 用の空の地図 `tools/ci/pak_names_scenario/empty-16x16.sve` は、検証用の物ではないので対象外。）手元の道具は今までどおり `GAME_DIR/save/` の物を読むので、地図を作り直したら控えも差し替える。
 - 地図を開くと `crossing_t::finish_rd: way/ground missing` が踏切 1 つに 1 件ログに出るが、害は無い（読み込みの途中で 1 回早く呼ばれるだけで、全部読んだ後にもう一度呼ばれ、踏切は列車が来ると閉まる。本体の `boden/grund.cc` の `rdwr` と `simworld.cc` の `load` の `plans_finish_rd` を読んだ。2026-12-25）。

@@ -36,7 +36,7 @@ OLD_NOTE=
 case " $PAKS " in *ami_rail_old.pak*) OLD_NOTE="ami_rail_old.pak は ami-${VERSION}-old.zip に入っている（ami-${VERSION}.zip だけで開くと、旧描画位置の線路が別の線路に置き換わる）" ;; esac
 game_defaults  # EXE を渡さないときの既定を、下の index.md に書く（game_start より前）
 EXE_NOTE=$EXE  # CI の下書きに添える index.md（#1346）に、Linux の実行ファイル名を出さない
-game_linux && EXE_NOTE="OTRP の v64 系（sim-WinGDI64-OTRPv64_3.exe など）"
+game_linux && EXE_NOTE="OTRP の v64 系（sim-WinGDI64-OTRPv64_3_1.exe など）"
 k=1
 maps=1
 code=0
