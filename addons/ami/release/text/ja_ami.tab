@@ -1445,14 +1445,20 @@ ami_power_scenic_66
 送電線（景観用）66kV（AMI）
 ami_power_scenic_66_tower
 送電線の鉄塔（景観用）66kV（AMI）
+ami_power_scenic_66_lead
+送電線の引き込み（景観用）66kV（AMI）
 ami_power_scenic_275
 送電線（景観用）275kV（AMI）
 ami_power_scenic_275_tower
 送電線の鉄塔（景観用）275kV（AMI）
+ami_power_scenic_275_lead
+送電線の引き込み（景観用）275kV（AMI）
 ami_power_scenic_275_high
 送電線（景観用・高架越え用）275kV（AMI）
 ami_power_scenic_275_high_tower
 送電線の鉄塔（景観用・高架越え用）275kV（AMI）
+ami_power_scenic_275_high_lead
+送電線の引き込み（景観用・高架越え用）275kV（AMI）
 ami_power_66p
 送電線 66kV（鋼管柱）（AMI）
 ami_power_275
