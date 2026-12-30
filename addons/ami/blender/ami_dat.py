@@ -1499,6 +1499,8 @@ AIRPORT_NAME_VALUES = {
     "taxiway_apron": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),   # 大型の誘導路と同じ値（#1792）
     "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
+    "sides": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),         # 間が 1 升の列の路肩（#1953）。路肩と同じ値
+    "sides_mouth": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     # エプロン（#829。値は pak256 の pak256_apron・pak256_apron_line）。誘導路 25 > 誘導線付き 17 > エプロン 15 > 路肩 10:
     # 誘導路を重ねて引くと誘導路、誘導線付きをエプロンに重ねると誘導線付きになり、誘導路の路肩を重ねてもエプロンが残る
     "apron": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=15),
@@ -1555,6 +1557,7 @@ def airport_dat_text(name, sheet):
     v = AIRPORT_NAME_VALUES[kind]
     what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "taxiway_apron": "エプロンの中で使う大型の誘導路（曲がりの外側はエプロンの舗装）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
+            "sides": "誘導路の間が 1 升の所の両脇の路肩", "sides_mouth": "誘導路の間が 1 升の所の両脇の路肩の、口の側の端",
             "runway": "大型の滑走路（中央の升。system_type=1。両脇に滑走路の路肩を敷く）", "rw_shoulder": "滑走路の路肩（絵のための別の道）",
             "apron": "エプロン（コンクリートの舗装）", "apron_line": "誘導線付きのエプロン（エプロンの舗装に黄色の誘導線）"}[kind]
     out = _head(

@@ -977,6 +977,10 @@ ami_taxiway_shoulder_back
 誘導路の路肩（東西の誘導路の北側・南北の誘導路の西側）（AMI）
 ami_taxiway_shoulder_front
 誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）（AMI）
+ami_taxiway_shoulder_sides
+誘導路の路肩・両脇（誘導路の間が1マスの所）（AMI）
+ami_taxiway_shoulder_sides_mouth
+誘導路の路肩・両脇の端（間が1マスの所の、口の側の端）（AMI）
 ami_taxiway_shoulder_diag_nw
 斜めの誘導路の路肩（画面で横に延びる誘導路の上側）（AMI）
 ami_taxiway_shoulder_diag_ne

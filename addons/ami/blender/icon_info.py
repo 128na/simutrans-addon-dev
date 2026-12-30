@@ -173,6 +173,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
         if catalog.RAVINES.get(name) == "cascade":
             info["icon_mark"] = info["plate_mark"] = CASCADE_MARK
+        if name in catalog.AIRPORT_SIDE_SHOULDERS:  # 間が 1 升の列の路肩（#1953）: 両脇は「両」、口の端は「口」
+            info["tag"] = info["plate_mark"] = "口" if catalog.AIRPORT_SIDE_SHOULDERS[name] == "sides_mouth" else "両"
         if name in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 誘導路の画面の上・右・下・左。端の 1 升の物は右上に角の「鋭」「鈍」（右下は版の 後・前）
             shape, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
             if shape == "diag":

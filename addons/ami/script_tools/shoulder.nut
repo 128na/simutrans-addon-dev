@@ -4,8 +4,10 @@
 // Ctrl を押しながらクリックすると、同じ範囲の路肩を外す（keys の Ctrl は 2）。
 // 路肩は誘導路の形だけから決める（置いてある路肩は判定に使わない）ので、何回・どこからクリックしても同じ形になる。
 // 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角、SA・RSA は直線が 1 升の鋭い角、E は斜めの端（#1928）。
+// D は間が 1 升の列の両脇の路肩、DM はその口の側の端（#1953）。
 AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
+  D = "ami_taxiway_shoulder_sides", DM = "ami_taxiway_shoulder_sides_mouth",
   OB = "ami_taxiway_shoulder_outer_back", OF = "ami_taxiway_shoulder_outer_front",
   nw = "ami_taxiway_shoulder_diag_nw", ne = "ami_taxiway_shoulder_diag_ne",
   se = "ami_taxiway_shoulder_diag_se", sw = "ami_taxiway_shoulder_diag_sw",
@@ -358,11 +360,24 @@ function ami_shoulders(taxi, rw) {
       out[q] <- [dirname[ami_screen(o)], 0];
     }
   }
+  // 両脇に舗装がある升（間が 1 升の列。#1953）。集めた誘導路でなく隣の升そのものを見る（つながらない 2 本の間でも、どこをクリックしても同じになる）。
+  // 曲がりの誘導路の外側は、舗装が升の辺に接しないので数えない
+  local paved = {};
+  foreach (q in order) {
+    local m = 0;
+    foreach (d in ami_D) {
+      local n = q + ami_DK[d], c = ami_cell(n);
+      if (c == null || c.n != AMI_TAXI || ami_bend(c.r) || (c.r & ami_opp(d)) || !(c.r & ((d == 1 || d == 4) ? 10 : 5)) || ami_isdiag(n)) continue;
+      m = m | d;
+    }
+    paved[q] <- m;
+  }
   // 残りのまっすぐの路肩。滑走路の脇と重なる升は、速い滑走路の路肩にする
   foreach (q in order) {
     if (q in out) continue;
     local name = null;
     foreach (n in ["SB", "SF", "OB", "OF"]) if (n in gn[q]) { name = n; break; }
+    if ((paved[q] & 5) == 5 || (paved[q] & 10) == 10) name = "D";
     local ribi = gr[q];
     if (q in rwg) {
       name = rwg[q][0];
@@ -372,7 +387,7 @@ function ami_shoulders(taxi, rw) {
   }
   // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
   foreach (q, v in beside) {
-    if (!(q in out) || q in rwg) continue;
+    if (!(q in out) || q in rwg || out[q][0] == "D") continue;
     local short = out[q][0].find("SA") != null;   // 短い端の部品も、道の側の版を選び直す（部品の種類は変えない）
     local r = out[q][1];
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
@@ -398,7 +413,7 @@ function ami_shoulders(taxi, rw) {
     if (inner[q][it[1]] != "convex") continue;
     foreach (d in ami_D) {
       local x = q + ami_DK[d];
-      if (x in out && !ami_core(x) && (out[x][0] == "SB" || out[x][0] == "SF")) {
+      if (x in out && !ami_core(x) && (out[x][0] == "SB" || out[x][0] == "SF" || out[x][0] == "D")) {
         out[q][1] = out[q][1] | d;
         out[x][1] = out[x][1] | ami_opp(d);
       }
@@ -490,6 +505,12 @@ function ami_shoulders(taxi, rw) {
     if (!(v[0] in AMI_DIAGNAME) || !ami_bend(v[1])) continue;
     local m = ami_screen(v[1]), side = (v[0] == "nw" || v[0] == "ne" ? 1 : 4) | (v[0] == "ne" || v[0] == "se" ? 2 : 8);
     if ((m & side) != 0 && (m & ~side) != 0) v[0] = "E" + v[0];
+  }
+  // 両脇の路肩の端で、つながりの無い側の隣が大型の誘導路なら、口の側にも路肩を敷く版にする（#1953）
+  foreach (q, v in out) {
+    if (v[0] != "D" || (v[1] != 1 && v[1] != 2 && v[1] != 4 && v[1] != 8)) continue;
+    local c = ami_cell(q + ami_DK[ami_opp(v[1])]);
+    if (c != null && c.n == AMI_TAXI) v[0] = "DM";
   }
   ami_rwside = rwg;
   return out;
