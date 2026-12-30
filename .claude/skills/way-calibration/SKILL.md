@@ -128,6 +128,7 @@ Blender は `blender -b --factory-startup --python <script> -- <引数>` で動�
   平らなタイルのセルで合わせる（`slope_measure.py` の `[locate]`、`ingame_diff.py` の `INGAME_OFFSET`）。
 - 坂の見本の斜め隣を崖のままにすると、崖の岩が草の色の判定に掛からず、道床の縁が測れない。角だけ上げた坂にする。
 - ゲームの画面はコンピューター操作ではなく MCP（`--run-squirrel`・`--capture`）で操作して撮る。
+- 倍率 2 で撮った画像は、そう書く。等倍での見え方は別に確かめる。
 - README や `render.py` は CRLF のことがある。Python で置き換えるときは改行をそろえるか、Edit ツールを使う。
 - `-X utf8` を付けずに標準入力で Python に日本語を流すと cp932 で壊れる。`python -X utf8` で動かす。
 - `tools/blender/sheetlib/sheetlib.py` の `_track_sheet`（`render.py` は `track_sheet` を呼ぶだけ）では、坂の高さの式が外側の変数 `half` を使っている。同じ名前の変数を足すと坂のセルだけが崩れる。
