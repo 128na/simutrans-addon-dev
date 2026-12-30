@@ -55,6 +55,22 @@ ami_apron_light
 Apron floodlight mast (AMI)
 ami_apron_line
 Apron with guide lines (AMI)
+ami_crossing_narrow_wood_canal
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_canal_fast
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_ditch
+Culvert: 30 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_wood_water_sidewalk
+Pedestrian level crossing: 30 km/h narrow gauge and sidewalk (ship menu) (AMI)
+ami_crossing_narrow_ballast_canal
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_canal_fast
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_ditch
+Culvert: 60 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_ballast_water_sidewalk
+Pedestrian level crossing: 60 km/h narrow gauge and sidewalk (ship menu) (AMI)
 ami_crossing_narrow_ballast_rail_ballast
 Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
 ami_crossing_narrow_ballast_rail_concrete
@@ -957,6 +973,18 @@ ami_taxiway_shoulder_back
 Taxiway shoulder (north or west side) (AMI)
 ami_taxiway_shoulder_front
 Taxiway shoulder (south or east side) (AMI)
+ami_taxiway_shoulder_diag_nw
+Diagonal taxiway shoulder (upper side of a taxiway running across on screen) (AMI)
+ami_taxiway_shoulder_diag_ne
+Diagonal taxiway shoulder (right side of a taxiway running up-down on screen) (AMI)
+ami_taxiway_shoulder_diag_se
+Diagonal taxiway shoulder (lower side of a taxiway running across on screen) (AMI)
+ami_taxiway_shoulder_diag_sw
+Diagonal taxiway shoulder (left side of a taxiway running up-down on screen) (AMI)
+ami_taxiway_shoulder_acute_back
+Taxiway shoulder end at diagonal junction, sharp corner (north or west side) (AMI)
+ami_taxiway_shoulder_acute_front
+Taxiway shoulder end at diagonal junction, sharp corner (south or east side) (AMI)
 ami_taxiway_shoulder_outer_back
 Taxiway shoulder end at bend, outside (north or west side) (AMI)
 ami_taxiway_shoulder_outer_front
@@ -1185,6 +1213,14 @@ ami_runway_shoulder_ns_w
 Runway shoulder, west of N-S runway (AMI)
 ami_runway_shoulder_ns_e
 Runway shoulder, east of N-S runway (AMI)
+ami_runway_shoulder_acute_back
+Runway shoulder end at direct diagonal exit, sharp corner (north or west side) (AMI)
+ami_runway_shoulder_obtuse_back
+Runway shoulder end at direct diagonal exit, blunt corner (north or west side) (AMI)
+ami_runway_shoulder_acute_front
+Runway shoulder end at direct diagonal exit, sharp corner (south or east side) (AMI)
+ami_runway_shoulder_obtuse_front
+Runway shoulder end at direct diagonal exit, blunt corner (south or east side) (AMI)
 ami_runway_overrun
 Runway end (overrun; build next to a station) (AMI)
 ami_runway_approach_lights
@@ -1239,6 +1275,10 @@ ami_airport_lounge
 Airport boarding lounge with fixed bridge (next to a stand with fixed bridge; hold Ctrl to set the direction) (AMI)
 ami_airport_lounge_stop
 Airport departure lounge with fixed bridge\n\n(AMI. A stop built on an apron tile that is connected to its neighbours. Place it in the row next to a stand with a fixed bridge. If it faces the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
+ami_airport_lounge_stop_right
+Airport departure lounge with fixed bridge (walkway to the terminal, right)\n\n(AMI. Use the right lounge with a right stand. A stop for a tile where the concourse is on your right when facing the end of the fixed bridge; an upper-level walkway joins its wall. If the bridge points the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
+ami_airport_lounge_stop_left
+Airport departure lounge with fixed bridge (walkway to the terminal, left)\n\n(AMI. Use the left lounge with a left stand. A stop for a tile where the concourse is on your left when facing the end of the fixed bridge; an upper-level walkway joins its wall. If the bridge points the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
 ami_stop_rotary_bus
 Bus stop: station rotary bus bay (AMI)
 ami_stop_rotary_taxi
@@ -1421,14 +1461,20 @@ ami_power_scenic_66
 Scenery power line 66 kV (AMI)
 ami_power_scenic_66_tower
 Scenery power line tower 66 kV (AMI)
+ami_power_scenic_66_lead
+Scenery power line lead-in 66 kV (AMI)
 ami_power_scenic_275
 Scenery power line 275 kV (AMI)
 ami_power_scenic_275_tower
 Scenery power line tower 275 kV (AMI)
+ami_power_scenic_275_lead
+Scenery power line lead-in 275 kV (AMI)
 ami_power_scenic_275_high
 Scenery power line 275 kV, over elevated ways (AMI)
 ami_power_scenic_275_high_tower
 Scenery power line tower 275 kV, over elevated ways (AMI)
+ami_power_scenic_275_high_lead
+Scenery power line lead-in 275 kV, over elevated ways (AMI)
 ami_power_66p
 Power line 66 kV (steel pole) (AMI)
 ami_power_275
@@ -1537,6 +1583,12 @@ ami_ground_fuel
 Fuel and ground power trucks\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
 ami_ground_fuel_stop
 Fuel truck and ground power unit\n\n(AMI. A stop built on an apron tile that is connected to its neighbours. Place it around a large stand. Use Rotate building to move the vehicles to the other side. Do not pick it as a stop in an aircraft schedule.)
+ami_heliport
+Heliport (ground)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
+ami_heliport_roof
+Heliport (rooftop style)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
+ami_heliport_island
+Heliport (island or mountain)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
 ami_civic_fire_station
 Fire station\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back

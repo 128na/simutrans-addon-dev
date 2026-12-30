@@ -8,6 +8,7 @@ lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて�
 0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
 配るのは ami_place_auto（道路に合わせて置く）と SHIPPED の物だけ。景観ごとの単体のツール（TOOLS の残り。#918 で配布から外した）は、ami_place_auto が同じ物を置けるので配らない。
 --all を付けると、単体のツールも作る（verify.py・verify_auto.py が、自動設置の結果と突き合わせる基準に使う）。
+大型の誘導路と滑走路の路肩を敷く ami_place_taxiway_shoulder（#1899・#1925。shoulder.nut だけで動き、lib.nut を使わない）も作る。
 元の絵・dat は変えない。個人の絶対パスは入れない。
 """
 import argparse
@@ -76,7 +77,7 @@ TOOLS += [
          tip="クリックしたタイルが、本線の列の、ランプが分かれる所（合流の始まり）。本線の列と、ランプ側の隣の 1 マスの路面表示を置く。進む向きは、キーなしで東、Shift で西、Ctrl で南、Shift+Ctrl で北。ランプは進む向きの左。道路は敷かない（路面表示だけ）。平らな空き地が要る"),
     dict(name="ami_place_stayed", scene="stayed", opts=dict(direct="true"), click=(3, 0), bbox=lambda T: (0, 6, -3, 3), rot=True,
          title="AMI 斜張橋（何も無い地面でも置ける。Shift で道路、Ctrl で南北）",
-         tip="何も無い平らな地面をクリックすると、高架の本線と橋脚を橋と同じ 7 マス（クリックしたマスが真ん中）敷き、その両脇に斜張橋の飾りを置く（置く間だけ地形を上げて平らに戻す）。キーなしで線路の東西、Shift で道路、Ctrl で南北。地面より上に線路や道路がある所をクリックしたときは、その本線（7 マスが直線で続く）に飾りだけを置く"),
+         tip="何も無い平らな地面をクリックすると、高架の本線を橋と同じ 7 マス（クリックしたマスが真ん中。橋脚は敷かない）敷き、その両脇に斜張橋の飾りを置く（置く間だけ地形を上げて平らに戻す）。キーなしで線路の東西、Shift で道路、Ctrl で南北。地面より上に線路や道路がある所をクリックしたときは、その本線（7 マスが直線で続く）に飾りだけを置く"),
 ]
 
 
@@ -107,6 +108,17 @@ def signal_text(trim):
     head = f"// {SIGNAL['title']}（AMI。#1171）。{SIGNAL['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/ の lib.nut・junction.nut・signal.nut を直す\n"
     body = [open(os.path.join(HERE, n), encoding="utf-8").read() for n in ("junction.nut", "signal.nut")]
     return head + lib + "ami_opt <- {direct = true};\n" + "".join(body)
+
+
+# 大型の誘導路と滑走路の路肩を敷くツール（#1899・#1925）。景観の共通部（lib.nut）は使わない
+SHOULDER = dict(name="ami_place_taxiway_shoulder", title="AMI 空港の路肩を敷く（Ctrl で外す）",
+                tip="大型の誘導路か滑走路をクリックすると、つながる誘導路と、滑走路の両脇に路肩を敷く。長い誘導路は 1 回で約 150 マスまで。続きは、知らせの座標か、敷き終わりの近くの誘導路をもう一度クリックする。Ctrl を押してクリックすると外す")
+
+
+def shoulder_text():
+    head = f"// {SHOULDER['title']}（AMI。#1899）。{SHOULDER['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/shoulder.nut を直す\n"
+    with open(os.path.join(HERE, "shoulder.nut"), encoding="utf-8") as f:
+        return head + f.read()
 
 
 def auto_text(trim):
@@ -217,7 +229,13 @@ def main():
         f.write(windows_text())
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(windows_desc())
-    print(f"[script_tools] {len(tools) + 3} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, SHOULDER["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(shoulder_text())
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={SHOULDER['title']}\ntooltip={SHOULDER['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(tools) + 4} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":

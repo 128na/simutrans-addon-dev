@@ -280,11 +280,15 @@ def main(argv=None):
     ap.add_argument("--prev", metavar="ZIP", help="--verify で、前の版の zip との差（足した・無くなった・変わったファイル）も出す")
     ap.add_argument("--extract", action="store_true", help="work/release/ami-<版>/ にも展開する")
     ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うかだけを確かめる（check.sh）")
+    ap.add_argument("--check-tools", action="store_true", help="dist/tool/ が配る zip のスクリプトツールと同じかだけを確かめる（check.sh。#1923）")
     ap.add_argument("--self-test", action="store_true", help="固定の版名の検出を確かめる")
     a = ap.parse_args(argv)
 
     if a.self_test:
         self_test()
+        return
+    if a.check_tools:
+        check_tools(DIST)
         return
     if a.check:
         readmes = sorted(glob.glob(os.path.join(TEMPLATE, "readme*.txt")))
@@ -406,6 +410,22 @@ def script_tools():
             with open(os.path.join(out, name, f), "rb") as fh:
                 files.append((f"pak128/tool/{name}/{f}", fh.read()))
     return files
+
+
+def check_tools(dist):
+    """dist/tool/（build.py が作る。CI の成果物 ami-pak に入る）が、配る zip に入るスクリプトツールと同じかを照らす。違えば 1 で終わる（#1923）"""
+    expected = {arc[len("pak128/"):]: data for arc, data in script_tools()}
+    actual = {}
+    for root, _, files in os.walk(os.path.join(dist, "tool")):
+        for f in files:
+            path = os.path.join(root, f)
+            with open(path, "rb") as fh:
+                actual[os.path.relpath(path, dist).replace(os.sep, "/")] = fh.read()
+    extra, lost, changed = zip_diff(expected, actual)
+    if extra or lost or changed:
+        lines = [f"  {label}: {n}" for label, names in (("足りない", lost), ("余分", extra), ("中身が違う", changed)) for n in names]
+        sys.exit(f"[release] {dist} の tool/ が、配る zip のスクリプトツールと合わない（先に build.py）:\n" + "\n".join(lines))
+    print(f"[release] 照合 ok: {dist} の tool/ の {len(actual)} ファイルが、配る zip のスクリプトツールと一致")
 
 
 def crlf_bom(text):

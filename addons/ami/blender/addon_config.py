@@ -22,6 +22,7 @@ SHEETS[catalog.SIDEWALK_STAIRS_BRIDGE] = catalog.SIDEWALK_STAIRS_BRIDGE  # 歩�
 SHEETS.update(catalog.SIDEWALK_ROADS)  # 道路の属性の歩道（#1180）は元の歩道のシートを指す
 SHEETS.update({_e: _e for _e in catalog.EMBANKMENTS})
 SHEETS.update({_a: _a for _a in catalog.AIRPORTS})  # 空港の way（ADR 0025）
+SHEETS.update({_a: _a for _a in catalog.AIRPORT_EDGE_SHOULDERS})  # 斜めの誘導路の路肩の道（#1865）
 SHEETS.update({_b: _b for _b in catalog.AIRPORT_BUILDINGS})  # 滑走路の端の建物（#831）
 SHEETS.update({_b: _b for _b in catalog.AIRPORT_LARGE_BUILDINGS})  # 大型の駐機場と 3×3 の格納庫（#1046）
 SHEETS.update({_t: _t for _t in catalog.TOLLGATES})  # 料金所（ADR 0026）

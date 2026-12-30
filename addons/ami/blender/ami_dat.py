@@ -1024,7 +1024,7 @@ def power_line_dat_text(name):
 POWER_SCENIC_VALUES = {"66": dict(intro_year=1911, cost=20000, maintenance=15, topspeed=1),
                        "275": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1),
                        "275high": dict(intro_year=1952, cost=35000, maintenance=25, topspeed=1)}
-POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}
+POWER_SCENIC_TOWER_COST = {"66": 8000, "275": 14000, "275high": 14000}   # 引き込みの標識（#1933）もこの値段
 # dat のキー → シートの (行, 列)。夏の行に 4 を足すと雪（power_scenic.py の CELLS）。斜めの列の絵は、北東・北西が電線だけ（鉄塔が 1 つおき。#1857）で、単独の曲がりは鉄塔つきのまま
 POWER_SCENIC_KEYS = tuple((k, r, c) for k, r, c in POWER_LINE_KEYS if not k.startswith("diagonal")) + tuple(
     (f"diagonal[{d}]", r, c) for d, r, c in (("ne", 0, 4), ("nw", 0, 5), ("se", 1, 6), ("sw", 1, 7)))
@@ -1052,6 +1052,19 @@ def power_scenic_tower_dat_text(name):
                 after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_TOWERS[name]]}", "offset_left=0",
                        f"icon=> {name}.0.2", f"cursor={name}.0.3,{offset}"])
     out += [f"image[0]={name}.0.0,{offset}", "image[1]=-", f"image[2]={name}.0.1,{offset}", "image[3]=-"]
+    return NL.join(out) + NL
+
+
+def power_scenic_lead_dat_text(name):
+    """末端の鉄塔から隣の変電設備へ電線を引き込む標識（#1933）の dat。絵は frontimage[] だけに置く: 本体は frontimage を、向きが 1 つの標識
+    （行き止まり）でだけ使うので、直線のマスでは何も出ない（obj/roadsign.cc の calc_image）。番号は [0]=北・[1]=南・[2]=西・[3]=東（電線の来る辺）"""
+    offset = f"{-64 * sheet_settings.SCALE},{-64 * sheet_settings.SCALE}"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。景観用の送電線の引き込み。シートは blender/render.py が描く（power_scenic.py）", "roadsign", name,
+                POWER_SCENIC_VALUES[catalog.POWER_SCENIC_LEADS[name]]["intro_year"], before=["waytype=monorail_track"],
+                after=[f"cost={POWER_SCENIC_TOWER_COST[catalog.POWER_SCENIC_LEADS[name]]}", "offset_left=0",
+                       f"icon=> {name}.0.4", f"cursor={name}.0.5,{offset}"])
+    for i in range(4):
+        out += [f"image[{i}]=-", f"frontimage[{i}]={name}.0.{i},{offset}"]
     return NL.join(out) + NL
 
 
@@ -1486,6 +1499,12 @@ AIRPORT_NAME_VALUES = {
     "apron": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=15),
     "apron_line": dict(AIRPORT_VALUES, cost=8000, maintenance=100, topspeed=17),
     # 滑走路（#830。値は pak256 の pak256_runway_large・pak256_runway_shoulder_*）。滑走路 100 > 誘導路 25 > 滑走路の路肩 20 > 誘導線付き 17 > エプロン 15 > 路肩 10 > 路肩の端 9
+    # 斜めの誘導路の路肩の道（#1865）: 斜めの帯は路肩 10 より速い 11（45 度の曲がりの外の升まで直線の路肩を引いても、斜めの帯が残って両方がつながる）。
+    # 端の 1 升の物は 9（曲がりの外側の路肩の端と同じく、隣の路肩の升から引いても、その升は路肩のまま残る）
+    "diag": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=11),
+    "acute": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
+    "rw_acute": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
+    "rw_obtuse": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "runway": dict(AIRPORT_VALUES, cost=175000, maintenance=3000, topspeed=100),
     "rw_shoulder": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=20),
 }
@@ -1497,19 +1516,29 @@ assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_l
     > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
 # 空港の way の共通の絵のキー（sheetlib の airport_sheet）。坂の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）。
-# 斜めと分岐の絵は大型の誘導路だけが持つ（_taxiway_extra_images）
+# 斜めと分岐の絵は大型の誘導路（_taxiway_extra_images）と滑走路（_runway_extra_images）だけが持つ
 AIRPORT_KEYS = ("image",)
 
 
 def _taxiway_extra_images(sheet, kind):
-    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。分岐は手前の絵を持たない"""
+    """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。草地用の手前の絵は、帯の舗装の先の三角（#1865）が後に描かれる升に乗る、北東・南東の斜めと分岐の 4 つ"""
+    corner = kind == "taxiway"
+    diagonal_fronts = sheet_rows.TAXIWAY_CORNER_DIAGONAL_FRONTS if corner else sheet_rows.TAXIWAY_DIAGONAL_FRONTS
     out = []
     for season in (0, 1):
-        for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", sheet_rows.TAXIWAY_DIAGONAL_FRONTS),
-                                ("image", sheet_rows.TAXIWAY_SWITCHES)):
+        for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("frontdiagonal", diagonal_fronts),
+                                ("image", sheet_rows.TAXIWAY_SWITCHES),
+                                ("frontimage", sheet_rows.TAXIWAY_CORNER_SWITCH_FRONTS if corner else {})):
             out += [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                     for key, (row, col) in table.items()]
     return out
+
+
+def _runway_extra_images(sheet):
+    """大型の滑走路の、斜めの誘導路が直に出る T 字の分岐の絵と、曲がりのセルを指す斜めのキー（#1865。わけは sheet_rows の RUNWAY_DIAGONALS）"""
+    return [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
+            for season in (0, 1) for key_name, table in (("diagonal", sheet_rows.RUNWAY_DIAGONALS), ("image", sheet_rows.RUNWAY_SWITCHES))
+            for key, (row, col) in table.items()]
 
 
 def airport_dat_text(name, sheet):
@@ -1527,10 +1556,34 @@ def airport_dat_text(name, sheet):
     out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
     if kind in ("taxiway", "taxiway_apron"):
         out += _taxiway_extra_images(sheet, kind)
+    if kind == "runway":
+        out += _runway_extra_images(sheet)
     if catalog.AIRPORT_WAYS[name] == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
         out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{row + sheet_rows.AIRPORT_FRONT_ROW + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                                                  if idx in ("[n]", "[e]", "[s]", "[w]") else "-")
                 for season in (0, 1) for key, idx, row, col in IMAGES if key in AIRPORT_KEYS and idx not in SWITCH_IDX]
+    return NL.join(out) + NL
+
+
+def airport_edge_shoulder_dat_text(name):
+    """斜めの誘導路の路肩の道（#1865）の dat。手前の絵は、描く側と同じ表（sheet_rows の EDGE_SHOULDER_FRONTS）のつながり方だけ。
+    斜めの帯の外の升（絵なし）も空のセルを指す"""
+    kind, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
+    v = AIRPORT_NAME_VALUES[kind]
+    what = {"diag": "斜めの大型の誘導路の路肩", "acute": "誘導路の路肩の端（斜めの口の鋭い角）",
+            "rw_acute": "滑走路の路肩の端（斜めの口の鋭い角）", "rw_obtuse": "滑走路の路肩の端（斜めの口の鈍い角）"}[kind]
+    out = _head(
+        f"# AMI: {name}（CC BY 4.0）。{what}（絵のための別の道）。シートは blender/render.py が描く",
+        "way", name, v["intro_year"],
+        after=[*_way_values(v), "system_type=0", f"max_weight={v['max_weight']}", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    fronts = sheet_rows.EDGE_SHOULDER_FRONTS.get((kind, side), ())
+    for season in (0, 1):
+        for key, idx, row, col in IMAGES:
+            if key not in AIRPORT_KEYS or idx in SWITCH_IDX:
+                continue
+            r = row + season * sheet_rows.WAY_FRONT_SNOW_ROWS
+            out.append(f"image{idx}[{season}]={name}.{r}.{col},{OFFSET}")
+            out.append(f"frontimage{idx}[{season}]=" + (f"{name}.{r + sheet_rows.WAY_FRONT_ROW}.{col},{OFFSET}" if idx[1:-1] in fronts else "-"))
     return NL.join(out) + NL
 
 
@@ -1625,6 +1678,42 @@ def canal_crossing_dat_text(name, way, art=None, water_speed=None):
                 "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは絵を借りる道が出てから
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
+
+
+def _narrow_water_images(sheet):
+    """狭軌 × 水路の踏切の絵の行（#1952）。waytype[0] が水路なので、線路の版（waytype[0] が線路）とは向きも開閉も逆に指す:
+    dat の [ns] は水路が南北（= 狭軌は東西 = シートの [ew] の列）。本体は狭軌（waytype[1]）の列車が来ると「閉」にするので、
+    閉の絵に下ろした桁（シートの開の列）、開の絵に上げた桁（シートの閉の列）を割り当てる。暗渠は開閉で同じ絵"""
+    out = []
+    for season in (0, 1):
+        row = season * CROSSING_SNOW_ROW
+        for d, sheet_dir in (("ns", "ew"), ("ew", "ns")):
+            for closed, key in ((False, "openimage"), (True, "closedimage")):
+                col = CROSSING_COLS[(sheet_dir, not closed)]
+                out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
+                out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
+    return out
+
+
+def narrow_water_crossing_dat_text(name, narrow, water, sheet, water_speed=None):
+    """狭軌 × 運河の跳ね橋（water は catalog.CANAL）か暗渠（catalog.DITCH）。水の番号が狭軌より小さいので水路が waytype[0]（#1952）"""
+    n, c = VALUES[narrow], VALUES[water]
+    kind = "暗渠" if water == catalog.DITCH else "跳ね橋"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {water} の踏切（{kind}）。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], c["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={water_speed or c['speed']}",
+                       f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _narrow_water_images(sheet)) + NL
+
+
+def narrow_sidewalk_water_crossing_dat_text(name, narrow):
+    """狭軌 × 歩道（水路の歩道）の踏切（#1952）。水の速さ 1 の道だけがこれになる（本体は速さで選ぶ）。waytype[0] が水なので、
+    絵は狭軌 × 道路の属性の歩道の踏切と同じ指し方で、そのシートを使う"""
+    n, w = VALUES[narrow], SIDEWALK_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {catalog.SIDEWALK} の踏切。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], w["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={w['topspeed']}", f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _crossing_images(catalog.narrow_crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD))) + NL
 
 
 def ditch_crossing_dat_text(name, way):
@@ -1892,12 +1981,23 @@ def ground_vehicle_stop_dat_text(name):
                          name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n), _stop_cells(), offset=OFFSET)
 
 
-def lounge_stop_dat_text(name):
+def lounge_stop_dat_text(name, words="搭乗待合と固定橋の停留所の版"):
     # cost を書く: 書かないと、空港の停留所は付属の建物より高い倍率（pak128 の cost_multiply_airterminal 1000・cost_multiply_post 500）になる。付属の建物の版と同じ額
     v = dict(cost=100000, level=AIRPORT_TERMINAL_LEVELS["lounge"])
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。搭乗待合と固定橋の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{words}。エプロンの way の上に建てる。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", v, f"1,1,{STOP_LAYOUTS}", sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL,
                          _stop_cells(), enables=("enables_pax=1", "enables_post=1"))
+
+
+HELIPORT_WORDS = {"a": "地上のヘリポート", "b1": "病院の屋上風（緑の床に黄）", "c": "島や山の小さな発着場"}
+
+
+def heliport_dat_text(name):
+    """ヘリポートの見た目の駐機場（#1858）: 16 向き（どれも同じ絵。向き 4 の停留所は、誘導路につながらない升に建たない）。値は停留所版の作業車と同じ"""
+    cells = [("backimage", layout, 0, 0, season, (season, 0)) for season in (0, 1) for layout in range(STOP_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{HELIPORT_WORDS[catalog.HELIPORTS[name]]}の見た目の停留所。誘導路の上に建てる。シートは blender/render.py が描く（heliport.py）",
+                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, 1), (1, 1), cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)
 
 
 def fire_station_dat_text(name):
@@ -2449,6 +2549,8 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:
         put(name, airport_dat_text(name, name))
+    for name in catalog.AIRPORT_EDGE_SHOULDERS:
+        put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:
         put(name, sidewalk_wall_dat_text(name, name))
     for name, (variant, fence) in catalog.SIDEWALK_POLES.items():
@@ -2518,7 +2620,12 @@ def write_all():
         put(name, _without_tool(name, ground_vehicle_dat_text(name)))
     for name in catalog.GROUND_VEHICLE_STOPS:
         put(name, ground_vehicle_stop_dat_text(name))
+    for name in catalog.HELIPORTS:
+        put(name, heliport_dat_text(name))
     put(catalog.AIRPORT_LOUNGE_STOP, lounge_stop_dat_text(catalog.AIRPORT_LOUNGE_STOP))
+    for name, kind in catalog.AIRPORT_SIDE_LOUNGES.items():     # #1934
+        side = "右" if kind.endswith("right") else "左"
+        put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
@@ -2544,6 +2651,8 @@ def write_all():
         put(name, power_scenic_dat_text(name))
     for name in catalog.POWER_SCENIC_TOWERS:
         put(name, power_scenic_tower_dat_text(name))
+    for name in catalog.POWER_SCENIC_LEADS:
+        put(name, power_scenic_lead_dat_text(name))
     put(catalog.POWER_BRIDGE, power_bridge_dat_text())
     put(catalog.POWER_TUNNEL, power_tunnel_dat_text())
     put(catalog.POWER_UNDER, power_under_dat_text())
@@ -2593,6 +2702,12 @@ def write_all():
         put(name, canal_crossing_dat_text(name, way))
     for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
         put(name, canal_crossing_dat_text(name, way, art, water_speed))
+    for name, (narrow, water_speed) in catalog.NARROW_CANAL_CROSSINGS.items():  # 狭軌 × 運河（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.CANAL, catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, water_speed))
+    for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.DITCH, name))
+    for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():  # 狭軌 × 歩道（#1952）
+        put(name, narrow_sidewalk_water_crossing_dat_text(name, narrow))
     for name, way in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）
         put(name, ditch_crossing_dat_text(name, way))
     put(catalog.DITCH, ditch_dat_text(catalog.DITCH))
