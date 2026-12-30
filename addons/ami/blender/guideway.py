@@ -316,8 +316,14 @@ def junction(m, cross):
     beyond(m, "swen" if cross else "swe")
 
 
-def tile(col, pillar, snow=False):
-    """列 col の (部品, 回す角度)"""
+def _chord(y, slope):
+    """坂の高さ。重ね（LAP）の端から端までの 1 本の直線にする。升の辺で折ると、端の点しか持たない長い面（走行路など）が、短く区切った轍や
+    継ぎ目より坂の下で高くなり、轍が埋もれて明るい四角に見える（#1954）"""
+    return min(max((y + 5 + LAP) / (10 + 2 * LAP), 0), 1) * 10 * slope
+
+
+def tile(col, pillar, snow=False, ramp=_chord):
+    """列 col の (部品, 回す角度)。ramp(y, 傾き) は坂の高さ"""
     m = M.Parts(snow)
     slope, rot, at, ang = 0.0, 0, (0, 0), 0.0
     if col < 2 or 6 <= col < 14:
@@ -361,10 +367,11 @@ def tile(col, pillar, snow=False):
         rot = 0 if col == 22 else 90 * ropeway.JUNCTIONS[col][1]
         junction(m, col == 22)
     if slope:                     # 坂: 南の辺から北の辺へ持ち上げる
-        for geos in m.parts.values():
+        for (tag, _), geos in m.parts.items():
+            height = _chord if tag == "x" else ramp      # 隣のマスの続き（影だけ）は、升の外で平ら
             for vs, _ in geos:
                 for v in vs:
-                    v.z += min(max(v.y + 5, 0), 10) * slope
+                    v.z += height(v.y, slope)
     if pillar:
         p = M.Parts()
         pier(p, at, ang, slope, rot)

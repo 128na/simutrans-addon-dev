@@ -1515,6 +1515,12 @@ ami_guideway_way
 New transit guideway (AMI)
 ami_guideway_nopillar
 New transit guideway, no pier (AMI)
+ami_guideway_ground
+New transit ground guideway (AMI)
+ami_guideway_bridge
+New transit bridge (AMI)
+ami_guideway_tunnel
+New transit tunnel (AMI)
 ami_guideway_car
 New transit car (AMI)
 ami_guideway_station

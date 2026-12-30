@@ -2430,6 +2430,61 @@ def guideway_way_dat_text(name):
     return NL.join(out) + NL
 
 
+# 新交通の地上・橋・トンネル（#1954）。地上は跨座式の地上と同じ値（最高速度は 60）。橋は 2 倍、トンネルは 4 倍
+GUIDEWAY_GROUND_VALUES = dict(waytype="monorail_track", speed=60, cost=30000, maintenance=600, intro_year=1900)
+
+
+def _guideway_head(name, obj, what, cost_k, icon_col, extra, offset=ROPEWAY_OFFSET):
+    v = GUIDEWAY_GROUND_VALUES
+    return _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway_ground.py）", obj, name, v["intro_year"],
+                 after=[*_way_values(v, cost_k, topspeed=v["speed"]), *extra, f"icon=> {name}.0.{icon_col}", f"cursor={name}.0.{icon_col + 1},{offset}"])
+
+
+def guideway_ground_dat_text(name):
+    out = _guideway_head(name, "way", "新交通の地上の軌道", 1, ROPEWAY_WAY_ICON[1], ["system_type=0"])
+    for season in (0, 1):
+        def lines(key, idx, col):
+            got = [f"{key}{idx}[{season}]={name}.{2 * season}.{col},{ROPEWAY_OFFSET}"]
+            if col >= 6 and col not in (14, 16):  # 手前の絵は坂・角・分岐だけ（直線と端は高架駅の手前の柵を隠すので持たない。sw・ne は空）
+                got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
+            return got
+
+        for idx, col in ROPEWAY_WAY_COLS.items():
+            out += lines("image", idx, col)
+        for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+            out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
+        for i, idx in enumerate(ROPEWAY_SLOPES):
+            out += lines("imageup", idx, 6 + i)
+            out += lines("imageup2", idx, 10 + i)
+    return NL.join(out) + NL
+
+
+# 橋のシート: 行 0 奥・行 1 手前（夏）、行 2・3 が雪。列は 0 NS・1 EW、2〜5 ramp・6〜9 ramp2・10〜13 start・14〜17 start2（n w s e）、18 橋脚、19 空、20 アイコン
+GUIDEWAY_BRIDGE_EMPTY = 19
+
+
+def guideway_bridge_dat_text(name):
+    out = _guideway_head(name, "bridge", "新交通の橋", BRIDGE_COST_K, 20, ["pillar_distance=2", "clip_below=0"])
+    cells = {"image[ns]": 0, "image[ew]": 1, "pillar[s]": 18, "pillar[w]": 18}
+    for kind, col in (("ramp", 2), ("ramp2", 6), ("start", 10), ("start2", 14)):
+        cells.update({f"{kind}[{d}]": col + i for i, d in enumerate("nwse")})
+    for season in (0, 1):
+        out += [f"back{k}[{season}]={name}.{2 * season}.{c},{ROPEWAY_OFFSET}" for k, c in cells.items()]
+        # makeobj は手前のキーが無いと警告する。手前の絵の無い物は空のセル
+        front = {k: (c if k.startswith("ramp") else GUIDEWAY_BRIDGE_EMPTY) for k, c in cells.items()}
+        front.update(dict.fromkeys(("image2[ns]", "image2[ew]", "pillar2[s]", "pillar2[w]"), GUIDEWAY_BRIDGE_EMPTY))
+        out += [f"front{k}[{season}]={name}.{2 * season + 1}.{c},{ROPEWAY_OFFSET}" for k, c in front.items()]
+    return NL.join(out) + NL
+
+
+def guideway_tunnel_dat_text(name):
+    # 行 0 奥・行 1 手前（夏）、行 2・3 が雪。列 0〜3 が n・w・s・e、4 アイコン。セルの中の位置は線路・道路の坑口と同じ（OFFSET）
+    out = _guideway_head(name, "tunnel", "新交通のトンネル", TUNNEL_COST_K, 4, [f"way={catalog.GUIDEWAY_GROUND}"], OFFSET)
+    out += [f"{side}image[{d}][{season}]={name}.{2 * season + r}.{c},{OFFSET}"
+            for season in (0, 1) for c, d in enumerate("nwse") for r, side in enumerate(("back", "front"))]
+    return NL.join(out) + NL
+
+
 def guideway_vehicle_dat_text(name):
     v = GUIDEWAY_CAR_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の車両。シートは blender/render.py が描く（guideway.py）", "vehicle", name, 1900,
@@ -2756,6 +2811,9 @@ def write_all():
         put(name, ropeway_vehicle_dat_text(name))
     for name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR):  # 新交通（#1702）
         put(name, guideway_way_dat_text(name))
+    put(catalog.GUIDEWAY_GROUND, guideway_ground_dat_text(catalog.GUIDEWAY_GROUND))  # #1954
+    put(catalog.GUIDEWAY_BRIDGE, guideway_bridge_dat_text(catalog.GUIDEWAY_BRIDGE))
+    put(catalog.GUIDEWAY_TUNNEL, guideway_tunnel_dat_text(catalog.GUIDEWAY_TUNNEL))
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))

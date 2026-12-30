@@ -139,7 +139,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。道路には歩道の `road_sidewalk` も入る。#663） |
 | 狭軌の水路の踏切 | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch\|water_sidewalk>`（例 `ami_crossing_narrow_ballast_canal`。`water_sidewalk` は歩道の上の歩行者の踏切。#1952） |
 | ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
-| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）、駅から道路をまたいで歩道へ降りる橋と階段（`ami_guideway_footbridge`・`_stairs_right`・`_stairs_left`。#1766）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
+| 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）、駅から道路をまたいで歩道へ降りる橋と階段（`ami_guideway_footbridge`・`_stairs_right`・`_stairs_left`。#1766）。地上の軌道・橋・トンネル `ami_guideway_ground`・`_bridge`・`_tunnel`（#1954。v1.22 から）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)・[0068](../../docs/adr/0068-ami-guideway-ground-bridge-tunnel.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
 | 操車場 | `ami_rail_yard`（#115） |
 | プラットホーム | `ami_rail_platform`（#691。乗客・郵便を扱う線路の低いホーム。OTRP 専用。斜め・坂にも建つ 112 配置で、本家のメニューには出ない。[「プラットホームの作り」](docs/objects/platform.md)） |
