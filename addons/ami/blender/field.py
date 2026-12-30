@@ -103,6 +103,37 @@ def earth(season, bed, k=1.0):
     return tint(mix(flat(low), top, bed), 1.8 * blur_noise(21, 9, 0.5) + 3.0 * blur_noise(22, 3)) * k
 
 
+# ---------------------------------------------------------------- 葉の粒（#1955）
+# 葉の粒を足すと陰が増えて暗くなるので、株の見えている所に色を足して、升の平均の色を粒の無い絵に合わせる。
+# (この高さ px より上が株, 季節〔夏・秋・冬・春〕ごとの (東西の畝, 南北の畝) の色)
+LIFT = {
+    "tea": (0.6, (((5.4, 7.4, 3.5), (5.3, 7.0, 3.4)), ((5.7, 7.1, 3.8), (5.5, 6.7, 3.6)),
+                  ((6.0, 6.8, 4.0), (5.7, 6.3, 3.7)), ((7.3, 9.1, 4.2), (7.1, 8.7, 4.1)))),
+    "leaf": (2.0, (((4.4, 4.9, 3.0), (4.5, 4.8, 3.0)), ((3.8, 4.2, 2.7), (3.9, 4.1, 2.7)),
+                   ((5.1, 4.9, 3.6), (5.1, 4.8, 3.5)), ((6.9, 6.9, 4.3), (7.0, 6.5, 4.5)))),
+}
+
+
+@lru_cache(maxsize=None)
+def leaf_grain(seed, radius, count):
+    """升の面（周期 1）に小さい葉を散らす。(左上の光る側 1〜右下の陰 -1, 葉の盛り上がり 0〜1)。radius = 葉の大きさ（px）"""
+    rng = np.random.default_rng(seed)
+    tone, up = np.zeros((N, N)), np.zeros((N, N))
+    half = int(radius * 1.8 / TRUE * N) + 1
+    yy, xx = np.mgrid[-half:half + 1, -half:half + 1] * TRUE / N
+    for _ in range(count):
+        cs, ct = rng.integers(0, N, 2)
+        a = rng.uniform(-0.7, 0.7) - 0.6
+        p, q = xx * np.cos(a) + yy * np.sin(a), -xx * np.sin(a) + yy * np.cos(a)
+        rr = np.hypot(p / (radius * 1.3), q / (radius * 0.85))
+        lit = -(xx + yy) / (radius * 1.6) + rng.uniform(-0.35, 0.35)
+        iy, ix = np.nonzero(rr < 1)
+        ty, tx = (ct + iy - half) % N, (cs + ix - half) % N
+        tone[ty, tx] = np.clip(lit[iy, ix], -1, 1)
+        up[ty, tx] = 1 - rr[iy, ix] ** 2
+    return tone, up
+
+
 # ---------------------------------------------------------------- 4 つの畑。どれも (高さ px, 色) を返す
 #         株の半径, 高さ, 外の葉              玉・芯
 LEAF = {
@@ -148,7 +179,16 @@ def leaf(season):
     h = np.where(on, h + high * body, h)
     green = mix(flat(outer), heart, 0.15 + 0.85 * step(ball, 0.05, 1.0))
     green = tint(green * (1 - 0.09 * step(np.cos(5 * a + turn), 0.1, 0.9) * step(r, 0.45, 0.8))[..., None], tone * 5)
-    return h, np.where(on[..., None], green, col)
+    col = np.where(on[..., None], green, col)
+    # 葉の 1 枚ずつ（#1955）
+    plant = h > 2.0
+    lit, up = leaf_grain(302, 1.35, 2400)
+    h = h + np.where(plant, 0.7 * (up - 0.4), 0)
+    col = col + (np.where(plant, lit, 0) * 22)[..., None] * rgb(1.0, 1.05, 0.65)
+    # 株ごとの大きさと色の差（並びを少し乱す。#1955）
+    each, size = pick(-1, 1), pick(0.8, 1.15)              # 株の半径・色の乱数の続きから引く（使い回すと、大きい株ほど明るくなる）
+    h = np.where(plant, h * size, h)
+    return h, col + (np.where(plant, each, 0) * 13)[..., None] * rgb(1.0, 1.0, 0.4)
 
 
 #        芽の半径, 高さ, 色, 残す割合
@@ -259,7 +299,13 @@ def tea(season):
         bush = tint(bush, 3.0 * clump)
     under = 0.84 if season == SNOW else 0.68
     bush = bush * (under + (1 - under) * step(round_, 0.1, 0.85))[..., None]     # 裾は葉の陰で暗い。畝の丸みがどの向きでも見える
-    return h, np.where(on[..., None], bush, col)
+    col = np.where(on[..., None], bush, col)
+    if season != SNOW:                                                        # 葉の 1 枚ずつ（#1955）
+        bushy = h > 0.6
+        lit, up = leaf_grain(301, 1.15, 2600)
+        h = h + np.where(bushy, 0.9 * (up - 0.4), 0)
+        col = col + (np.where(bushy, lit, 0) * 20)[..., None] * rgb(1.0, 1.05, 0.6)
+    return h, col
 
 
 # ---------------------------------------------------------------- 光と影、画面への写し
@@ -332,6 +378,9 @@ def _cell(kind, season, layout):
     paddy._grid()
     along_u = layout % 2 == 0
     out, high = _shade_view(kind, season, along_u)
+    if kind in LIFT and season != SNOW:
+        above, colors = LIFT[kind]
+        out = out + rgb(*colors[season][layout]) * (high > above)[..., None]
     if kind == "tea":                                                    # 茶の縁は田と同じ畦
         t = paddy.V if along_u else paddy.U
         front = (high > 2.2) & (t < 0.5)                                 # 奥の縁には、いちばん奥の畝の葉が少しかぶる
