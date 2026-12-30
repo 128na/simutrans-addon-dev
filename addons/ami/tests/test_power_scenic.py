@@ -89,5 +89,24 @@ class PowerScenicDatTest(unittest.TestCase):
             self.assertEqual([d[f"image[{i}]"].split(",")[0].split(".", 1)[1] for i in (0, 2)], ["0.0", "0.1"])
 
 
+    def test_lead_sign_draws_only_at_a_dead_end(self):
+        for name in catalog.POWER_SCENIC_LEADS:
+            d = dat(ami_dat.power_scenic_lead_dat_text(name))
+            self.assertEqual((d["waytype"], d["offset_left"]), ("monorail_track", "0"))  # offset_left が無いと makeobj の既定 14 でずれる
+            # image[] が空で frontimage[] だけ: 本体は frontimage を向きが 1 つの標識でしか使わないので、直線のマスには何も出ない
+            self.assertEqual([d[f"image[{i}]"] for i in range(4)], ["-"] * 4)
+            self.assertEqual([d[f"frontimage[{i}]"].split(",")[0].split(".", 1)[1] for i in range(4)], ["0.0", "0.1", "0.2", "0.3"])
+
+    def test_lead_sheet_columns_follow_the_sign_image_order(self):
+        # 列 = 本体の標識の image[0..3] の順 n・s・w・e（obj/roadsign.h の single_dir_index）。末端の way の並び（n・e・s・w）とは違う
+        fake = {name: mock.MagicMock() for name in ("sheetlib", "sheetlib.cells", "power_yard")}
+        with mock.patch.dict(sys.modules, fake):
+            sys.modules.pop("power_scenic", None)
+            import power_scenic
+            with mock.patch.object(power_scenic, "lead_image", lambda key, side: side), mock.patch.object(power_scenic.K, "save_cells") as save:
+                power_scenic.lead_sheet("x", "275")
+        self.assertEqual(save.call_args.args[1], {(0, 0): "n", (0, 1): "s", (0, 2): "w", (0, 3): "e"})
+
+
 if __name__ == "__main__":
     unittest.main()

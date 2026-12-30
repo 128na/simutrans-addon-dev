@@ -179,6 +179,8 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
                           "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk",
+                          # 狭軌 × 水路（#1952）
+                          "ami_crossing_canal_narrow_rail", "ami_crossing_narrow_wood_ditch", "ami_crossing_narrow_ballast_ditch",
                           # 暗渠の踏切（#1802）
                           *(f"ami_crossing_{key}_ditch" for key in (
                               "rail_ballast", "rail_concrete", "rail_ladder", "rail_slab", "road_local", "road_general",
@@ -223,6 +225,23 @@ class AirportWayTest(unittest.TestCase):
             "ami_runway_shoulder_ns_w": ("rw_shoulder", ("ns", "back")),
             "ami_runway_shoulder_ns_e": ("rw_shoulder", ("ns", "front")),
         })
+
+
+class RunwaySwitchDatTest(unittest.TestCase):
+    """大型の滑走路の分岐の絵と斜めのキー（#1865）"""
+
+    def test_keys(self):
+        dat, dup = parse_dat(ami_dat.airport_dat_text("ami_runway_large", "ami_runway_large"))
+        self.assertEqual(dup, [])
+        for season in (0, 1):
+            for key in ("sw", "nw", "ne", "se"):   # 斜めの絵は曲がりの絵と同じ（見た目を変えない）
+                self.assertEqual(dat[f"diagonal[{key}][{season}]"], dat[f"image[{key}][{season}]"])
+            switches = [dat[f"image[{key}{n}][{season}]"] for key in ("nse", "new", "nsw", "sew") for n in (1, 2)]
+            others = {v for k, v in dat.items() if k.startswith("image[") and not re.match(r"image\[\w+[12]\]", k)}
+            self.assertEqual(len(set(switches)), 8)
+            self.assertFalse(set(switches) & others)
+        # 十字の分岐の絵と、手前の絵は持たない
+        self.assertEqual([k for k in dat if k.startswith(("image[nsew1", "image[nsew2", "front"))], [])
 
 
 class SidewalkRoadTest(unittest.TestCase):
@@ -327,7 +346,7 @@ class DatTest(unittest.TestCase):
                 if name in catalog.AIRPORT_LARGE_BUILDINGS or name in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
-                if name == catalog.AIRPORT_LOUNGE_STOP:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
+                if name == catalog.AIRPORT_LOUNGE_STOP or name in catalog.AIRPORT_SIDE_LOUNGES:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
                     self.assertNotIn("maintenance", dat)
                     required = tuple(k for k in required if k != "maintenance")
                 self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
@@ -472,9 +491,10 @@ class DatTest(unittest.TestCase):
     def test_bridge_and_tunnel_values(self):
         # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
         # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
-        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
+        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center",
+                 catalog.GUIDEWAY_TUNNEL: catalog.GUIDEWAY_GROUND}
         # トラスの鉄橋（#1329）は、名前に形が入るので、下の way を名前から導けない
-        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
+        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way, catalog.GUIDEWAY_BRIDGE: catalog.GUIDEWAY_GROUND}
         seen = collections.Counter()
         for name, dat in self.dats.items():
             if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
@@ -518,6 +538,9 @@ class DatTest(unittest.TestCase):
         pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK_CROSSING_WAY if road == catalog.SIDEWALK_CROSSING_ROAD else road.way, narrow)
                   for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
+        pairs += [(name, "ami_canal", narrow) for name, (narrow, speed) in catalog.NARROW_CANAL_CROSSINGS.items() if speed is None]
+        pairs += [(name, catalog.DITCH, narrow) for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items()]
+        pairs += [(name, catalog.SIDEWALK, narrow) for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK_CROSSING_WAY, track.way) for name, (track, _road) in catalog.SIDEWALK_CROSSINGS.items()]
         pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
         pairs += [(name, road.way, track.way) for name, (track, road) in catalog.STREET_CROSSINGS.items()]
@@ -609,6 +632,34 @@ class DatTest(unittest.TestCase):
         extra = {"under_grid", "face_lines", "railing_rgb", "girder_rgb"}
         self.assertEqual(by_kind["road"] & extra, extra)
         self.assertEqual(by_kind["rail"] & extra, {"under_grid", "girder_rgb"})
+
+    def test_narrow_water_crossing_images(self):
+        # 狭軌 × 水路（#1952）は waytype[0] が水路。dat の [ns] は水路が南北 = 狭軌が東西（シートの ew の列 2・3）。
+        # 狭軌の列車が来ると「閉」になるので、閉の絵が下ろした桁（シートの開の列 0・2）、開の絵が上げた桁（列 1・3）
+        sheet = catalog.CANAL_CROSSING_NARROW_RAIL_SHEET
+        cols = {("ns", "openimage"): 3, ("ns", "closedimage"): 2, ("ew", "openimage"): 1, ("ew", "closedimage"): 0}
+        for name, (narrow, _speed) in catalog.NARROW_CANAL_CROSSINGS.items():
+            dat = self.dats[name]
+            self.assertEqual((dat["waytype[0]"], dat["waytype[1]"]), ("water", "narrowgauge_track"), name)
+            for (d, key), col in cols.items():
+                with self.subTest(name=name, d=d, key=key):
+                    self.assertEqual(dat[f"{key}[{d}][0]"].split(",")[0], f"{sheet}.0.{col}")
+                    self.assertEqual(dat[f"front_{key}[{d}][1]"].split(",")[0], f"{sheet}.3.{col}")
+        for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():
+            dat = self.dats[name]
+            with self.subTest(name=name):
+                self.assertEqual(dat["openimage[ns][0]"].split(",")[0], f"{name}.0.3")
+                self.assertEqual(dat["openimage[ew][0]"].split(",")[0], f"{name}.0.1")
+
+    def test_narrow_sidewalk_water_crossing_images(self):
+        # 歩道の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を、道路の版と同じ指し方で使う（#1952）
+        for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():
+            road = next(n for n, (w, r) in catalog.NARROW_ROAD_CROSSINGS.items() if w == narrow and r == catalog.SIDEWALK_CROSSING_ROAD)
+            dat, other = self.dats[name], self.dats[road]
+            images = lambda d: {k: v for k, v in d.items() if "image" in k}
+            with self.subTest(name=name):
+                self.assertEqual(images(dat), images(other))
+                self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), ("water", self.dats[catalog.SIDEWALK]["topspeed"]))
 
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）

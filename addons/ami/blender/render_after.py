@@ -28,7 +28,7 @@ for _t in sorted(_targets):
             _after(_t, _in)
 # 空港の作業車と消防車庫（#1693）: 地面はエプロンのシートのセルを写す。pak128 だけに描く
 if sheet_settings.SCALE == 1:
-    for _n in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
+    for _n in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION, *catalog.HELIPORTS):
         _after(_n, f"{catalog.PREFIX}apron")
 # 壁の front・back どうし: 奥の壁は手前の壁の絵、分離帯つきの手前の壁は今の奥の壁（ami_wall_road_back）をそのまま使う
 _after("ami_wall_road_back", "ami_wall_road_front")
@@ -73,6 +73,9 @@ for _sheet in (catalog.crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD), catalog.n
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
+AFTER[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = (catalog.CANAL,)
+for _n, _w in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）: 狭軌の直線のセルを写す
+    AFTER[_n] = (_w,)
 for _n, _w in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）: 道・線路の直線のセルを写す
     AFTER[_n] = (catalog.SIDEWALK if _w == catalog.SIDEWALK_CROSSING_ROAD else _w.way,)
 AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACKS if _t.crossing)  # 雪の絵に線路の雪のセルを写す（#1414）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
@@ -80,6 +83,13 @@ AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACK
 # pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
 if sheet_settings.SCALE == 1:
     _after(catalog.AIRPORT_HANGAR_BAY, catalog.AIRPORT_HANGAR)
+# 斜めの誘導路の路肩の道（#1865）のアイコン: 誘導路・滑走路と隣の路肩を薄く敷く
+for _n, (_kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items():
+    _after(_n, catalog.AIRPORT_TAXIWAY, *(() if _kind == "diag" else catalog.AIRPORT_SHOULDERS if _kind == "acute" else
+                                          (catalog.AIRPORT_RUNWAY, *(_s for _s, (_a, _) in catalog.AIRPORT_RW_SHOULDERS.items() if _a == "ew"))))
+# 新交通の坑口（#1954）のアイコンは、中の地上の軌道のシートから作る。これも pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    _after(catalog.GUIDEWAY_TUNNEL, catalog.GUIDEWAY_GROUND)
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に塗る（アイコンも読む）。これも pak128 だけに描く
 if sheet_settings.SCALE == 1:
     for _n in catalog.ROAD_WEARS:

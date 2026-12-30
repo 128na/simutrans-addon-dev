@@ -21,7 +21,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
 - 滑走路の端の建物（#831。type=extension の過走帯・進入灯。`airport_building_sheet`）は、ファイルの末尾。升ごとのセル（行 = 置く向き、列 = 升の番号）で、地面の印は板、進入灯は柱・横木・灯の立体。
 - 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046・#1057）は、`airport_large.py` に分けた（#1079。中身は変えずに移した）。
 
-坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。斜めと分岐の絵は大型の誘導路 2 版だけが持つ（#1825。下の「斜めと分岐」）。
+坂の絵は持たない（air の道は坂に敷けない。pak256 の空港と同じ）。斜めの絵は大型の誘導路 2 版だけ、分岐の絵は大型の誘導路 2 版と大型の滑走路が持つ（#1825・#1865。下の「斜めと分岐」「滑走路の分岐」）。
 
 色の塗り方（#1216。「帯の舗装」）: Blender で描くのは板の輪郭（と影・立体）だけで、面の色は _pavement・_snow が升の面（FACE_N × FACE_N）で決め、
 _raster が画面の画素に写す。面の明るさは、1 升で一周するゆるい模様（_noise）と中心線からの距離だけで決めるので、升の境でつながる。
@@ -49,11 +49,17 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_ICON_CELL,
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
+    EDGE_SHOULDER_FRONTS,
+    RUNWAY_SWITCHES,
     SIDEWALK_SNOW_ROWS,
     TAXIWAY_COLUMNS,
+    TAXIWAY_CORNER_DIAGONAL_FRONTS,
+    TAXIWAY_CORNER_SWITCH_FRONTS,
     TAXIWAY_DIAGONAL_FRONTS,
     TAXIWAY_DIAGONALS,
     TAXIWAY_SWITCHES,
+    WAY_FRONT_ROW,
+    WAY_FRONT_SNOW_ROWS,
 )
 
 from . import sheetlib as _s
@@ -99,7 +105,6 @@ RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
 TX_RIM = 0.05     # 曲がりの升に残す、外側の弧に沿う路肩の細い縁（升。#1420）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
-TX_DIAG_W = 3.5 / 26.4  # 斜めの帯の路肩の幅（升）。直線の路肩（TX_W）より細くして、口に残る帯の先が黄色の線に届かないようにする（#1865）
 FILLET = 0.30       # 内の隅の丸みの半径（升）
 THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
 THRESH_N = 6           # 中心線の片側の本数
@@ -495,9 +500,9 @@ class Face:
     """1 升の面: 色の関数の答え mat、滑走路の帯の並び runs（[(中心線からの距離〔升〕, 帯の縁のゆれ)]。十字は 2 本）、誘導路の線からの距離
     wheel（車輪の帯。無い升は None）、端の升の開いた辺からの距離 end、路肩の舗装までの距離 paved（縁線と雪の縁）"""
 
-    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None, bank=None):
+    def __init__(self, mat, runs=(), wheel=None, end=None, paved=None):
         self.mat, self.runs, self.wheel, self.end = mat, runs, wheel, end
-        self.paved, self.bank = paved, bank   # bank: 雪の縁の位置（無ければ BANK_AT）
+        self.paved = paved
 
 
 def colour_face(colour_fn):
@@ -628,7 +633,6 @@ WHEEL_SOFT = 0.028         # 車輪の帯の縁で、粒の割合が替わる幅
 RUBBER_SOFT = 0.25         # タイヤの跡の縁で、粒の割合が替わる範囲（_rubber の値の 0.5 からの幅）
 JOINT_SNOW_W = 0.0125      # エプロンの目地に残る雪の幅の半分（升）
 BANK_AT = 0.115            # 路肩の雪の縁の位置（舗装からの距離。升）
-DIAG_BANK_AT = BANK_AT * TX_DIAG_W / TX_W   # 斜めの路肩は細いので、雪の縁も同じ割合で舗装に寄せる（寄せないと雪が残らない。#1865）
 BANK_WAVE = 0.022          # 雪の縁のゆれ（升。標準偏差）。模様の波の長さは 0.6 升より長い成分だけ（1 升に 1〜2 山。#1216）
 BANK_RIM = 0.028           # 雪の縁の陰の幅（升）
 
@@ -677,7 +681,7 @@ def _snow(p, f):
     """除雪した舗装に残る雪: 路肩の外寄りと、エプロンの目地"""
     m = f.mat
     if f.paved is not None:
-        edge = f.paved - (BANK_AT if f.bank is None else f.bank) - BANK_WAVE * _noise(21, 0.6, 0.6)   # 0 より大きい所が雪
+        edge = f.paved - BANK_AT - BANK_WAVE * _noise(21, 0.6, 0.6)   # 0 より大きい所が雪
         p.put((m == SHOULDER) & (edge > 0), SNOW, np.where(edge < BANK_RIM, 0.0, 2.0))
     p.put(np.isin(m, (CONCRETE, JOINT)) & (_joint_distance() < JOINT_SNOW_W), SNOW, 0.0)
     p.put(m == LIGHT_BASE, PAVE["slab"], 1.0)                        # 雪の地面の上で読めるように暗く
@@ -934,21 +938,50 @@ def _own(cname, more=None):
 
 
 # ---------------------------------------------------------------- 斜めと分岐（大型の誘導路。#1825）
-# 斜め（diagonal）は、3 升の幅の帯（舗装の半分 0.5 升と路肩 TX_DIAG_W）を中央の升が描く。升の外は、つながらない 2 つの隣の升へはみ出して描く
-# （先に描かれる升へは image、後に描かれる升へは frontdiagonal）。路肩の物は斜めの所には敷かない。
-# T 字の switch の絵は、まっすぐの線と、斜めの足の弦と、枝から斜めへの弧を自分の升にだけ描き、手前の絵は持たない。斜めでない T 字で
-# 枝が次の升で曲がる形にも同じ絵が出るので、隣の升は塗らない（枝の口には斜めの路肩の帯が残る）。
+# 斜め（diagonal）は、帯の舗装（幅 1 升）だけを描く（#1865）。舗装の先は、つながる 2 辺の角の斜め向かいの升へ小さい三角（1 辺 0.21 升）で出る
+# （_corner_piece）。T 字の分岐の絵も、枝と斜めの足の角に同じ三角を描く。三角は舗装の色だけで、縁の線は路肩の道が描く。
+# 斜めの路肩は、別の道（下の「斜めの誘導路の路肩の道」）が、誘導路の升の中に残る角も含めて描く。敷かなければ、舗装の縁がまっすぐ続く。
+# 分岐の絵は、三角のほかは隣の升を塗らない（斜めでない T 字で枝が次の升で曲がる形にも同じ絵が出る）。
+# エプロン版は、隣の升へ舗装だけをはみ出させる（三角は持たない）。
 # 升の面は直線と同じ塗り方（_pavement・_snow）で、斜めの帯の隣の升の分は升 1 つ分ずらして重ねる
 EDGE_MID = {"n": (0.5, 0.0), "e": (1.0, 0.5), "s": (0.5, 1.0), "w": (0.0, 0.5)}
 FIRST_LEG = {"e": "n", "w": "s", "n": "e", "s": "w"}     # T 字の無い向きの反対 → 本体の n1（weg.cc の select_switch_image）
 # 斜めの帯がはみ出す、つながらない 2 つの隣の升
 DIAGONAL_OUT = {"ne": ((-1, 0), (0, 1)), "sw": ((1, 0), (0, -1)), "nw": ((1, 0), (0, 1)), "se": ((-1, 0), (0, -1))}
-HALF_BAND = 0.5 + TX_DIAG_W
+# つながる 2 辺の角の、斜め向かいの升。舗装の三角が乗る
+CORNER_TILE = {"ne": (1, -1), "sw": (-1, 1), "nw": (-1, -1), "se": (1, 1)}
+CORNER_IN_FRONT = ("ne", "se")   # 三角の乗る升の地面が後に描かれる向き。image に描くと地面が消すので、手前の絵に置く（飛行機より後に描かれる）
 
 
 def _diagonal_signed(key, u, v):
     """斜めの中心線からの距離（升。符号つき）。u・v は数でも配列でもよい"""
     return {"ne": u - v - 0.5, "sw": v - u - 0.5, "nw": 0.5 - u - v, "se": u + v - 1.5}[key] / math.sqrt(2)
+
+
+def _corner_piece(key, snow):
+    """斜めの帯の舗装の先（つながる 2 辺の角の斜め向かいの升に乗る三角）の絵。縁の線は描かない（路肩の道が描く。#1865）"""
+    tile = CORNER_TILE[key]
+
+    def colour(u, v):
+        return ASPHALT if (math.floor(u), math.floor(v)) == tile and abs(_diagonal_signed(key, u, v)) <= 0.5 else None
+    return _piece(tile, colour, snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)))
+
+
+def _clear_north(piece):
+    """手前の絵の部品 piece から、北の隣の升に掛かる画素を消す。北の升は先に描かれるので、そこを通る飛行機の翼を手前の絵が切る（#1865）。
+    消した所は、北の升の image が同じ舗装で塗る。ただし、この升・北東・東の升の地面（way より 1px 上から始まる）は北の升の image より後に描かれるので、
+    その地面に掛かる画素（境の 1〜2px）は残す（消すと、路肩を敷かない誘導路の角に地面の点線が出た）。
+    範囲は本体が車両を切り取る線（grund.cc の add_poly_clip と simgraph16.cc の clip_line_t）と同じ画素"""
+    if piece is None:
+        return None
+    y, x = np.mgrid[:CELL, :CELL]
+    west = CELL // 2 + 2 * (y - (ROAD_CY - CELL // 8))    # 南西の辺。この列から升の中
+    east = CELL * 3 // 4 + 2 * (ROAD_CY - y)              # 南東の辺。この列から升の外
+    out = piece.copy()
+    ground = _ground_mask(None) > 0
+    ground = ground | np.roll(ground, CELL // 2, 1) | np.roll(ground, (CELL // 8, CELL // 4), (0, 1))    # この升・北東・東の升
+    out[(west <= x) & (x < east) & (y < ROAD_CY) & ~ground] = 0
+    return out
 
 
 def _segment_distance(u, v, a, b):
@@ -957,14 +990,15 @@ def _segment_distance(u, v, a, b):
     return np.hypot(u - a[0] - t * dx, v - a[1] - t * dy)
 
 
-def _piece(offset, colour, snow, wheel=None, paved=None, bank=None):
-    """升 offset の分の絵（RGBA。セルの大きさ）。colour(u, v)・wheel(u, v)・paved(u, v) の u・v は、この物の升を原点にした座標"""
+def _piece(offset, colour, snow, wheel=None, paved=None, runs=None):
+    """升 offset の分の絵（RGBA。セルの大きさ）。colour(u, v)・wheel(u, v)・paved(u, v) の u・v は、この物の升を原点にした座標。
+    runs(u, v) は滑走路の帯の並び（Face の runs）"""
     du, dv = offset
     u, v = U + du, V + dv
     mat = np.array([[colour(a + du, b + dv) or "" for a in _C] for b in _C])
     if not (mat != "").any():
         return None
-    face = Face(mat, wheel=None if wheel is None else wheel(u, v), paved=None if paved is None else paved(u, v), bank=bank)
+    face = Face(mat, () if runs is None else runs(u, v), wheel=None if wheel is None else wheel(u, v), paved=None if paved is None else paved(u, v))
     rgb = _grained(_face_rgb(face, snow, ROAD_CY), face, snow, ROAD_CY, ROAD_CY)
     a, b = _screen_uv(ROAD_CY)
     # 持ち分の縁の画素は、中心が菱形のわずかに外へ出る。升の中へ寄せて色を聞く（聞かないと、升の境に 1px おきの穴が並び、下の絵が点線に出た）
@@ -976,6 +1010,8 @@ def _piece(offset, colour, snow, wheel=None, paved=None, bank=None):
     out = np.zeros((CELL, CELL, 4), np.uint8)
     out[yy[keep], xx[keep], :3] = rgb[ys[keep], xs[keep]]
     out[yy[keep], xx[keep], 3] = 255
+    if (out[..., :3].max(2) == 0)[out[..., 3] > 0].any():
+        raise SystemExit(f"[airport] 面に色の無い画素を塗ろうとしている（升 {offset}）")
     return out
 
 
@@ -1008,34 +1044,38 @@ def _diagonal_cells(name, kind, key, snow):
             d = abs(_diagonal_signed(key, u, v))
             if d < LINE:
                 return YELLOW
-            if d <= 0.5:
-                return ASPHALT
             if apron:
-                return apron_colour(u, v) if tile == (0, 0) else None
-            return SHOULDER if d <= HALF_BAND else None
+                return ASPHALT if d <= 0.5 else apron_colour(u, v) if tile == (0, 0) else None
+            return ASPHALT if d <= 0.5 else None
         return colour
 
     def piece(tile):
-        return _piece(tile, band(tile), snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)),
-                      paved=lambda u, v: np.maximum(np.abs(_diagonal_signed(key, u, v)) - 0.5, 0), bank=DIAG_BANK_AT)
+        return _piece(tile, band(tile), snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)))
 
-    out = DIAGONAL_OUT[key]
+    out = DIAGONAL_OUT[key] if apron else ()   # 草地用は、隣の升へは角の三角だけ
     a, b = (EDGE_MID[c] for c in key)
     lamps = [("window_lit2", a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
-    back = _compose(name, [piece((0, 0))] + [piece(t) for t in out if sum(t) < 0], lamps)
-    front = _compose(name + "_front", [piece(t) for t in out if sum(t) > 0])
+    corner = [] if apron else [_corner_piece(key, snow)]
+    in_front = key in CORNER_IN_FRONT
+    back = _compose(name, [piece((0, 0))] + [piece(t) for t in out if sum(t) < 0] + ([] if in_front else corner), lamps)
+    front = _compose(name + "_front", [_clear_north(p) for p in [piece(t) for t in out if sum(t) > 0] + (corner if in_front else [])])
     return back, front
 
 
-def _switch_cells(name, kind, key, snow):
-    """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。手前の絵は持たない。隣の升は塗らない（斜めでない T 字にも同じ絵が出る。#1825）"""
-    ribi, num = key[:-1], int(key[-1])
-    b = next(c for c in "nesw" if c not in ribi)
-    b = {"n": "s", "s": "n", "e": "w", "w": "e"}[b]      # 本体の b（無い向きの反対）
+def _switch_ends(key):
+    """分岐の絵のキー（"nse1" など）→ (幹の辺 b, 斜めの足の辺 leg, もう一方の辺 branch)。weg.cc の select_switch_image と同じ決まり"""
+    back = {"n": "s", "s": "n", "e": "w", "w": "e"}
+    b = back[next(c for c in "nesw" if c not in key[:-1])]      # 本体の b（無い向きの反対）
     n1 = FIRST_LEG[b]
-    s1 = {"n": "s", "s": "n", "e": "w", "w": "e"}[n1]
-    leg, branch = (s1, n1) if num == 2 else (n1, s1)
-    a, c, p, q = EDGE_MID[n1], EDGE_MID[s1], EDGE_MID[b], EDGE_MID[leg]
+    return (b, back[n1], n1) if key[-1] == "2" else (b, n1, back[n1])
+
+
+def _switch_cells(name, kind, key, snow):
+    """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。升の外は、枝と斜めの足の角の三角（_corner_piece）だけ（エプロン版は塗らない。
+    斜めでない T 字にも同じ絵が出る。#1825・#1865）。三角の乗る升が後に描かれる向きだけ手前の絵を持つ"""
+    b, leg, branch = _switch_ends(key)
+    n1 = FIRST_LEG[b]
+    a, c, p, q = EDGE_MID[n1], EDGE_MID[leg if branch == n1 else branch], EDGE_MID[b], EDGE_MID[leg]
     corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
 
     def junction(u, v):
@@ -1050,14 +1090,22 @@ def _switch_cells(name, kind, key, snow):
     lamps.append(("window_lit2", (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2, 1))
     lamps.append(("window_lit2", abs(corner[0] - mid), abs(corner[1] - mid), 2, 1))
     base = [_piece((0, 0), junction, snow, wheel=lambda u, v: np.minimum(_segment_distance(u, v, a, c), _segment_distance(u, v, p, q)))]
-    return _compose(name, base, lamps), None
+    if kind == "taxiway_apron":
+        return _compose(name, base, lamps), None
+    turn = next(k for k in CORNER_TILE if set(k) == {b, leg})   # 斜めの帯の向き
+    piece = _corner_piece(turn, snow)
+    if turn in CORNER_IN_FRONT:
+        return _compose(name, base, lamps), _compose(name + "_front", [_clear_north(piece)])
+    return _compose(name, [*base, piece], lamps), None
 
 
 def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
     """大型の誘導路の斜めと分岐のセルを cells に足す"""
     mark = "snow_" if snow else ""
-    for table, fronts, make, prefix in ((TAXIWAY_DIAGONALS, TAXIWAY_DIAGONAL_FRONTS, _diagonal_cells, "diag_"),
-                                        (TAXIWAY_SWITCHES, {}, _switch_cells, "switch_")):
+    corner = kind == "taxiway"   # 角の三角の手前の絵を持つのは草地用だけ
+    diagonal_fronts = TAXIWAY_CORNER_DIAGONAL_FRONTS if corner else TAXIWAY_DIAGONAL_FRONTS
+    for table, fronts, make, prefix in ((TAXIWAY_DIAGONALS, diagonal_fronts, _diagonal_cells, "diag_"),
+                                        (TAXIWAY_SWITCHES, TAXIWAY_CORNER_SWITCH_FRONTS if corner else {}, _switch_cells, "switch_")):
         for key, (row, col) in table.items():
             if ONLY and prefix + key not in ONLY:
                 continue
@@ -1068,6 +1116,60 @@ def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
                     raise SystemExit(f"[airport] {sheet} {prefix}{key}: 手前の絵の置き場が無い")
                 r, c = fronts[key]
                 cells[(r + dr, c)] = front
+
+
+# ---------------------------------------------------------------- 滑走路の分岐（#1865）
+# 斜めの誘導路が滑走路から直に出る T 字の絵。黄色の線は、斜めの誘導路の線と同じ 45 度で枝の辺に入り、鈍い側はまっすぐ滑走路の中心線（枝の無い辺から 0.5 升の足の辺の真ん中）まで、
+# 鋭い側は、その線と滑走路の中心線の両方に接する円弧（半径 0.29 升）で折り返す。舗装・中心の破線・タイヤの跡・升の輪郭は T 字の絵と同じで、
+# 誘導路の車輪の帯だけ、鈍い側の線に沿わせる。隣の升は塗らない（斜めの口の路肩は、滑走路の路肩の端の物が描く）
+RUNWAY_ARC_END = math.sqrt(0.5)                          # 円弧が滑走路の中心線に接する点の、足の辺からの距離（升。まっすぐの線の長さと同じ）
+RUNWAY_ARC_R = RUNWAY_ARC_END * math.tan(math.pi / 8)    # 円弧の半径（升）
+
+
+def _runway_switch_lines(key):
+    """滑走路の分岐の絵の黄色の線までの距離の関数 (鈍い側の直線, 鋭い側の円弧)"""
+    b, leg, _ = _switch_ends(key)
+    p, q = np.array(EDGE_MID[b]), np.array(EDGE_MID[leg])
+    along, up = (0.5 - q) * 2, (p - 0.5) * 2             # 足の辺から滑走路に沿って中へ向く単位の向きと、中心線から枝へ向く単位の向き
+    end = q + along * RUNWAY_ARC_END
+    centre = end + up * RUNWAY_ARC_R
+
+    def straight(u, v):
+        return _segment_distance(u, v, p, q)
+
+    def arc(u, v):
+        x = (u - centre[0]) * along[0] + (v - centre[1]) * along[1]     # 円弧の中心から見た、滑走路に沿う向きと枝へ向く向き
+        y = (u - centre[0]) * up[0] + (v - centre[1]) * up[1]
+        turn = np.mod(-math.pi / 2 - np.arctan2(y, x), 2 * math.pi)      # 中心線の接点から、鋭い側を回る角度（135 度で枝の辺）
+        ends = np.minimum(np.hypot(u - p[0], v - p[1]), np.hypot(u - end[0], v - end[1]))
+        return np.where(turn <= 3 * math.pi / 4, np.abs(np.hypot(x, y) - RUNWAY_ARC_R), ends)
+    return straight, arc
+
+
+@functools.lru_cache(maxsize=None)
+def _runway_switch_face(key):
+    """滑走路の分岐の絵の面。T 字の升の面の、黄色の線と車輪の帯だけを替える"""
+    r = _mask_of(key[:-1])
+    tee = _way_face("runway", None, r)
+    straight, arc = _runway_switch_lines(key)
+    mat = np.where(tee.mat == YELLOW, ASPHALT, tee.mat)
+    mat[(np.minimum(straight(U, V), arc(U, V)) < LINE) & (mat != WHITE)] = YELLOW
+    wheel = np.where(np.isfinite(tee.wheel), straight(U, V), np.inf)
+    return Face(mat, tee.runs, wheel, tee.end, tee.paved)
+
+
+def _runway_switch_cells(sheet, snow, dr, cells):
+    """滑走路の分岐のセルを cells に足す。升の輪郭と持ち分は、先に描いた T 字のセルの物を使う"""
+    mark = "snow_" if snow else ""
+    for key, (row, col) in RUNWAY_SWITCHES.items():
+        tee = next((rc for rc, name in _jobs().items() if name == key[:-1]), None)
+        if tee is None or (ONLY and "switch_" + key not in ONLY):
+            continue
+        cname = f"{sheet}_{mark}switch_{key}"
+        cells[(row + dr, col)] = path = os.path.join(_s.WORK, cname + ".png")
+        save_rgba(path, load_rgba8(cells[(tee[0] + dr, tee[1])]))
+        _paint_cell(path, _runway_switch_face(key), snow, ROAD_CY)
+        _own(cname)
 
 
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
@@ -1100,12 +1202,218 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 _own(cname, more)
             if kind in ("taxiway", "taxiway_apron") and not LAYOUT:
                 _taxiway_extra_cells(sheet, kind, is_snow, dr, cells)
+            if kind == "runway" and not LAYOUT:
+                _runway_switch_cells(sheet, is_snow, dr, cells)
         clear_models()
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
-        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron") else 10
+        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron", "runway") else 10
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, columns, os.path.join(_s.SRC, sheet + ".png"))
+
+
+# ---------------------------------------------------------------- 斜めの誘導路の路肩の道（#1865）
+# 斜めの誘導路の路肩は、直線・曲がりの路肩と同じく別の道が描く。物は 10:
+# - diag（側 nw・ne・se・sw。誘導路のどちら側に敷くか。画面の上・右・下・左）: 斜めの誘導路に沿う階段。
+#   内の升（誘導路の 2 升に辺で接する）が帯、外の升（角だけで接する）が絵なし、外の升の端が、隣の直線の路肩の端の升に鈍い角の縁を描く。
+#   まっすぐつながる升（ns・ew）は 45 度の曲がりの外側で、直線の縁と斜めの縁が交わる所で止めた帯
+# - acute（back・front）: 口と T 字の鋭い角の側の、直線の路肩の端の 1 升
+# - rw_acute・rw_obtuse（back・front）: 滑走路から直に斜めへ出る口の、滑走路の路肩の端の 1 升。滑走路の縁の線は、口の幅（斜めの舗装の幅）だけ切る
+# 誘導路の升の中に残る、舗装の無い角も、隣の路肩の道が描く。1 つの角に 2 つの路肩の升が接する所は半分ずつ。北東・南西の側は、角の升より後に描かれる
+# 升が image で全部を描く（手前の絵を増やさない）。北西の側は、誘導路の升が後に描かれるので手前の絵になる。
+# 形は、1 つの向きの基準（直線の誘導路は南、斜めは北東へ）だけを式で書き、升の 8 つの対称で写す
+EDGE_KINDS = ("diag", "acute", "rw_acute", "rw_obtuse")
+_REACH = 0.5 * math.sqrt(2) - 0.5            # 斜めの舗装の帯が、升の角の先へ出る長さ（升。軸に沿って）
+_STEP = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
+_SYMS = [(swap, fu, fv) for swap in (0, 1) for fu in (0, 1) for fv in (0, 1)]
+_DRAWN_LATER = {(0, 1), (1, 0), (1, 1), (1, -1)}   # この升より後に描かれる隣の升
+_LAST_SIDE = {N | E: E, S | W: S}            # 誘導路の升の角（北東・南西）を 1 つで受け持つ、後に描かれる側
+
+
+def _to_base(s, u, v):
+    if s[0]:
+        u, v = v, u
+    return (1 - u if s[1] else u), (1 - v if s[2] else v)
+
+
+def _tile_from_base(s, tile):
+    """基準の升 → 実の升"""
+    u, v = tile[0] + 0.5, tile[1] + 0.5
+    u, v = (1 - u if s[1] else u), (1 - v if s[2] else v)
+    if s[0]:
+        u, v = v, u
+    return math.floor(u), math.floor(v)
+
+
+def _dirs_from_base(s, base):
+    """基準の向きの和 → 実の向きの和"""
+    out = 0
+    for b in arms(base):
+        t = _tile_from_base(s, _STEP[b])
+        out |= next(d for d in ARMS if _STEP[d] == t)
+    return out
+
+
+def _to_mid(u, v):
+    """北西の内の升から見た、斜めの舗装の縁までの距離（舗装の中が負）"""
+    return (2 - _REACH - u - v) / math.sqrt(2)
+
+
+def _to_acute(u, v):
+    return (u + v - _REACH) / math.sqrt(2)
+
+
+def _near_w(u, v):
+    return u <= v
+
+
+def _near_n(u, v):
+    return v < u
+
+
+def _near_s(u, v):
+    return v > u
+
+
+# 役目 → (直線の縁までの距離, 斜めの縁までの距離, 塗る升 [(升, 半分の条件, 誘導路の升か)])。直線の縁は、滑走路なら舗装の縁
+_EDGE_ROLES = {
+    "mid": (None, _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True), ((0, 1), _near_n, True)]),
+    "obtuse": ("tx", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
+    "acute": ("tx", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
+    "convex": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), _near_s, True)]),
+    "rw_acute": ("rw", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
+    "rw_obtuse": ("rw", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
+}
+
+
+def _max(a, b):
+    return np.maximum(a, b) if isinstance(a, np.ndarray) else max(a, b)
+
+
+def _edge_parts(role, s, at=(0, 0)):
+    """役目 role を対称 s で写した絵の部品: [(実の升, 色の関数, 舗装までの距離の関数, 滑走路の帯の関数)]。at は基準の原点を置く、物の升から見た実の升"""
+    straight, slant, tiles = _EDGE_ROLES[role]
+    edge = RW_IN if straight == "rw" else 0.0
+    width = RW_W - RW_IN if straight == "rw" else TX_W
+
+    def base(u, v):
+        return _to_base(s, u - at[0], v - at[1])
+
+    def paved(u, v):
+        x, y = base(u, v)
+        d = slant(x, y) if straight is None else np.minimum(1 - y - edge, slant(x, y))
+        return np.maximum(d, 0)
+
+    out = []
+    for tile, half, taxi in tiles:
+        t = _tile_from_base(s, tile)
+        trim = False
+        if taxi:
+            holder = next(d for d in ARMS if _STEP[d] == (-t[0], -t[1]))        # 誘導路の升から見た、受け持ちの路肩の升の向き
+            corner = _dirs_from_base(s, N | W if tile in ((1, 0), (0, 1)) else S | E)
+            if half is not None and corner in _LAST_SIDE:
+                if holder != _LAST_SIDE[corner]:
+                    if role != "rw_obtuse":
+                        continue
+                    trim = True      # 角を受け持つ diag の升は滑走路の縁を知らず、縁の内側まで路肩を塗る。そこだけを手前の絵で舗装と縁の線に戻す
+                half = None
+        real = (at[0] + t[0], at[1] + t[1])
+
+        def colour(u, v, real=real, tile=tile, half=half, trim=trim, outside_only=taxi or at != (0, 0)):
+            if (math.floor(u), math.floor(v)) != real:
+                return None
+            x, y = base(u, v)
+            b = slant(x, y)
+            a = math.inf if straight is None else 1 - y - edge
+            if (half is not None and not half(x - tile[0], y - tile[1])) or (outside_only and b < 1e-5):
+                return None          # 0 ちょうども除く（升の辺に寄せて聞いた画素だけが路肩になり、面に色が無く黒く出た）
+            if at != (0, 0) and b >= TX_W:
+                return None          # 隣の直線の路肩の升には、斜めの側だけを重ねる
+            if trim and a >= 0:
+                return None
+            if straight == "rw" and -0.045 <= a < -0.015 and b >= 0:
+                return WHITE         # 滑走路の縁の線（口の幅だけ切れる）
+            if min(a, b) < 0:
+                return ASPHALT
+            return SHOULDER if a < width or b < TX_W else None
+
+        def runs(u, v):
+            y = base(u, v)[1]
+            return [(0.5 + np.maximum(1 - y, 0), _rubber_wave("ns" if s[0] else "ew"))] if straight == "rw" else []
+        out.append((real, colour, paved, runs))
+    return out
+
+
+def _edge_role_table(kind, side):
+    """路肩の道の、つながる向き → [(役目, 対称, at)]。入っていない向きは表の外（_edge_fallback）、空の並びは絵なし"""
+    table = {}
+    for s in _SYMS:
+        n, e, so, w = (_dirs_from_base(s, d) for d in (N, E, S, W))
+        if kind == "diag":
+            o = _BIT[side[0]] | _BIT[side[1]]
+            if n | w == o:
+                for r in (o, n, w):
+                    table.setdefault(r, [("mid", s, (0, 0))])
+                table[15 & ~o] = []
+                table[e] = [("obtuse", s, _STEP[so])]      # 外の升の端。東だけにつながり、南の隣の升（直線の路肩の端）を描く
+            if so | e == o:
+                table[w | e] = [("convex", s, (0, 0))]
+        elif (n in (N, W)) == (side == "back"):
+            table[w if kind == "rw_obtuse" else e] = [(kind, s, (0, 0))]
+    return table
+
+
+def _edge_fallback(kind, side, r, snow):
+    """表に無いつながり方の絵: diag は内の升、ほかは、もとの直線の路肩"""
+    if kind == "diag":
+        return None
+    way, sd = ("shoulder", side) if kind == "acute" else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
+    fn, face = KINDS[way](sd), _way_face(way, sd, r)
+    if not (face.mat != "").any():
+        return None
+    return _piece((0, 0), lambda u, v: fn(r, u, v), snow, paved=lambda u, v: face.paved, runs=lambda u, v: face.runs)
+
+
+def airport_edge_shoulder_sheet(sheet, kind, side):
+    """斜めの誘導路の路肩の道のシート。行 0〜3 が奥の絵（セルは _CELLS）、行 WAY_FRONT_ROW 下が手前の絵、雪は行 WAY_FRONT_SNOW_ROWS 下。
+    手前の絵のあるつながり方は sheet_rows の EDGE_SHOULDER_FRONTS（dat を書く側も読む）と同じでなければ止まる。アイコンは空のセル（blender/icons.py が書く）"""
+    table = _edge_role_table(kind, side)
+    done, fronts, cells = {}, set(), {}
+    empty = save_empty_cell(_s.WORK, sheet)
+    for snow, dr in ((False, 0), (True, WAY_FRONT_SNOW_ROWS)):
+        for (row, col), name in _CELLS.items():
+            r = _mask_of(name)
+            roles = table.get(r)
+            if roles is None and kind == "diag":
+                roles = table[_BIT[side[0]] | _BIT[side[1]]]
+            key = (snow, "fallback", r) if roles is None else (snow, *roles)
+            if key not in done:
+                back, front, lamps = [], [], [[], []]
+                if roles is None:
+                    back = [_edge_fallback(kind, side, r, snow)]
+                for role, s, at in roles or ():
+                    for tile, colour, paved, runs in _edge_parts(role, s, at):
+                        later = tile in _DRAWN_LATER
+                        (front if later else back).append(_piece(tile, colour, snow, paved=paved, runs=runs))
+                        if role.startswith("rw"):       # 縁の線の灯り（_lamps と同じ位置）
+                            for t in (0.25, 0.75):
+                                for q in ((t, RW_IN - 0.03), (t, 1 - RW_IN + 0.03), (RW_IN - 0.03, t), (1 - RW_IN + 0.03, t)):
+                                    u, v = tile[0] + q[0], tile[1] + q[1]
+                                    if colour(u, v) == WHITE:
+                                        lamps[later].append(("light_white", u, v, 2, 2))
+                base = f"{sheet}_{'snow_' if snow else ''}{name}"
+                done[key] = _compose(base, back, lamps[0]), _compose(base + "_front", front, lamps[1])
+            back, front = done[key]
+            cells[(row + dr, col)] = back or empty
+            if front:
+                fronts.add(name.replace("curve_", "").replace("single", "-"))
+                cells[(row + WAY_FRONT_ROW + dr, col)] = front
+    want = set(EDGE_SHOULDER_FRONTS.get((kind, side), ()))
+    if fronts != want:
+        raise SystemExit(f"[airport] {sheet}: 手前の絵のあるつながり方が sheet_rows の EDGE_SHOULDER_FRONTS と違う: {sorted(fronts)} / {sorted(want)}")
+    cells[(0, 0)] = empty
+    cells[(0, 1)] = cells[(0, 2)] if kind != "diag" else cells[(0, 9)]
+    make_sheet(cells, 2 * WAY_FRONT_SNOW_ROWS, 10, os.path.join(_s.SRC, sheet + ".png"))
 
 
 # ---------------------------------------------------------------------------------------------------------------

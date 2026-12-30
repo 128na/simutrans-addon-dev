@@ -166,6 +166,14 @@ class CheckShTest(unittest.TestCase):
         self.assertIn("画面を出さない本体", skipped[1])
         self.assertTrue(all("pak を作る" in x for x in skipped), out)
 
+    def test_tools_check_failure_fails_pak_build(self):
+        # 成果物に入る dist/tool/ の照合が落ちたら、CI でも手元でも通ったことにならない（#1923）
+        for env in ({"GITHUB_ACTIONS": "true"}, {}):
+            rc, out = self.run_check(fail="release.py:--check-tools", CHECK_PART="pak", **env)
+            self.assertNotEqual(rc, 0, out)
+            self.assertNotIn(ALL_OK, out)
+            self.assertIn("pak を作る", out)
+
     def test_local_lists_pak_refs_failure(self):
         rc, out = self.run_check(fail="check_pak_refs.py", CHECK_PART="pak")
         self.assertNotEqual(rc, 0, out)

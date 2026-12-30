@@ -1,4 +1,4 @@
-"""動いているゲームを、狙いの月になるまで早送りする（季節の絵を撮る前。#1893）。game.sh・checkmap_shot の MONTH はこれを使う。
+"""動いているゲームを、狙いの月になるまで早送りする（季節の絵を撮る前。#1893）。game.sh・checkmap_shot・gallery_shots・valley_shots の MONTH はこれを使う。
 
 スクリプトから月を直に変える手段は無いので、debug.set_game_speed で速くして world.get_time() を見張り、狙いの月になったら等速に戻して、
 季節の絵が描き直されるのを待つ（docs/reference/script-api.md の 15 章）。月は暦の番号（1 = 1 月〜12 = 12 月）。すでにその月なら何もしない。

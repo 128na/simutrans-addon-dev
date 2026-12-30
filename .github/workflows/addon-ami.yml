@@ -88,6 +88,7 @@ jobs:
         env:
           CHECK_PART: ${{ matrix.part }}
 
+      # 渡すパスの共通の親（dist/）が成果物の根になる。dist/ の外の物を足すと pak の場所が変わる（#1923）
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.part == 'pak'
         with:
@@ -95,4 +96,5 @@ jobs:
           path: |
             addons/ami/dist/*.pak
             addons/ami/dist/compat.tab
+            addons/ami/dist/tool/
           retention-days: 14
