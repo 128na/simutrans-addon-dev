@@ -98,22 +98,8 @@ def upper(col, snow=False):
     m.parts = {k: v for k, v in m.parts.items() if not (k[0] == "b" and k[1] in BELOW)}
     slope = slope_of(col)
     if slope and rot >= 180:
-        sink_handrail(m, rot, slope)
+        G.sink_handrail(m, rot, slope, ramp_height)
     return m, rot
-
-
-def sink_handrail(m, rot, slope):
-    """手前へ上る坂（画面で床の奥行きが縮む）の、手前の側の手すりを案内軌条の高さへ下げる。床だけ縮んで高さは縮まないので、
-    そのままだと手すりと案内軌条の間の溝が通路と同じ幅の帯に見え、通路が二重になる。升の辺では元の高さに戻して、隣の升につなぐ"""
-    side = 1 if normal_front("w:0", rot) else -1
-    u, w, z = G.HANDRAIL
-    drop = (z - D.RUN_Z - 0.10) * slope / (2 * H / 10)
-    geos = m.parts["thin", G.RAILING]
-    geos[:] = [g for g in geos if g[0][0].x * side < 0]
-    rail = sweep(lambda c: [(c, y) for y in (-5.0, -4.0, 4.0, 5.0)], rect(side * u - w, side * u + w, z - 2 * w, z), LAP, LAP)
-    for v in rail[0]:
-        v.z += ramp_height(v.y, slope) - (drop if abs(v.y) < 4.5 else 0)
-    geos.append(rail)
 
 
 def miter(m, rot, slope):
