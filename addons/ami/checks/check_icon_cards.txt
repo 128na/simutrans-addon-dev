@@ -25,6 +25,8 @@ ami_airport_concourse_diagonal_joint_left air station 左 - - - 左
 ami_airport_concourse_end air station 突 - - - 突
 ami_airport_concourse_t air station 丁 - - - 丁
 ami_airport_lounge_stop air station 駅 - - - 駅
+ami_airport_lounge_stop_left air station 左 - - - 左
+ami_airport_lounge_stop_right air station 右 - - - 右
 ami_airport_terminal_annex air station 別 - - - 別
 ami_airport_terminal_annex_solar air station 陽 - - - 陽
 ami_airport_terminal_corner air station 角 - - - 角
