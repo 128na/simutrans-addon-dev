@@ -78,6 +78,7 @@
     airport_terminal 地方空港の建物（旅客ターミナルの部品・管制塔・搭乗待合）のシート（airport_terminal_sheet だけを出す）
     airport_concourse 大型空港の棟（両側が駐機場）と中央棟（airport_hall_sheet だけを出す。棟は airport_terminal_sheet が描く）
     airport_diagonal 大型空港の斜めの棟（airport_terminal_sheet が描く）
+    airport_diagonal_stand 斜めの棟の脇の、曲がりの升の駐機場と、固定橋つきの隅の半分（#1935）
 
 アドオンの入口と判定の道具からは `import sheetlib as R` で、下の `globals().update` で出している名前を `R.名前` で引ける
 （出していないモジュールの名前は、使うモジュールが直に import する）。
@@ -115,7 +116,7 @@ from . import grove
 from . import ravine
 from . import ditch
 from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
-from . import airport_terminal, airport_concourse, airport_diagonal
+from . import airport_terminal, airport_concourse, airport_diagonal, airport_diagonal_stand
 
 for _m in (core, track_parts, slab_parts, tram_parts, monorail_parts, maglev_parts, endstop_parts, wall_parts, catenary_parts, road_parts, assemble, cells, _sheets, sidewalk, crossing, depot, yard, roadsign):
     globals().update({_k: _v for _k, _v in vars(_m).items() if not _k.startswith("__")})
@@ -176,3 +177,4 @@ globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "
                   "station_building_large_sheet": station_building_large.station_building_large_sheet})
 # 地方空港の建物（#1692）も、シートを描く関数だけを出す
 globals().update({"airport_terminal_sheet": airport_terminal.airport_terminal_sheet, "airport_hall_sheet": airport_concourse.airport_hall_sheet})
+globals().update({_k: getattr(airport_diagonal_stand, _k) for _k in ("airport_diagonal_stand_sheet", "airport_diagonal_fill_bridge_sheet")})
