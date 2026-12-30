@@ -1,0 +1,21 @@
+# AMI: ami_power_scenic_66_lead（CC BY 4.0）。景観用の送電線の引き込み。シートは blender/render.py が描く（power_scenic.py）
+obj=roadsign
+name=ami_power_scenic_66_lead
+copyright=AMI (CC BY 4.0)
+waytype=monorail_track
+intro_year=1911
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=8000
+offset_left=0
+icon=> ami_power_scenic_66_lead.0.4
+cursor=ami_power_scenic_66_lead.0.5,-64,-64
+image[0]=-
+frontimage[0]=ami_power_scenic_66_lead.0.0,-64,-64
+image[1]=-
+frontimage[1]=ami_power_scenic_66_lead.0.1,-64,-64
+image[2]=-
+frontimage[2]=ami_power_scenic_66_lead.0.2,-64,-64
+image[3]=-
+frontimage[3]=ami_power_scenic_66_lead.0.3,-64,-64

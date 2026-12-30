@@ -47,7 +47,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, drop_missing, fmt, is_hidden_way, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import DECK_LAMP, MENU_HIDDEN_BUILDINGS, ONSEN_BRIDGES, PLAZA_ITEMS, SIGN_GATES, SIGN_TORII, POWER_LINE_LOWER, POWER_LINES, POWER_SCENIC, POWER_SCENIC_TOWERS, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, TEMPLE_WALLS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
+from catalog import DECK_LAMP, MENU_HIDDEN_BUILDINGS, ONSEN_BRIDGES, PLAZA_ITEMS, SIGN_GATES, SIGN_TORII, POWER_LINE_LOWER, POWER_LINES, POWER_SCENIC, POWER_SCENIC_ALL, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, TEMPLE_WALLS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -84,7 +84,7 @@ BG_BORROW = {
     "ami_quay_boat_stop": "water",
     **{f"ami_quay_{_b}_{_v}": "water" for _b in ("stop", "wall_stop") for _v in ("left", "right")},  # 出角の端の版（#1681）
     "ami_quay_light_stop": "water",  # 灯つきの岸壁（#1659）。理由は護岸の停留所と同じ
-    **{_n: "power" for _n in (*POWER_SCENIC, *POWER_SCENIC_TOWERS)},  # 景観用の送電線（#1767）は monorail_track だが、送電線の色
+    **{_n: "power" for _n in POWER_SCENIC_ALL},  # 景観用の送電線（#1767）は monorail_track だが、送電線の色
     "ami_quay_stop": "water",  # 船の停留所（type=harbour）は dat に waytype を書かないが、船のメニューに並ぶので水路の色（#1638）
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）

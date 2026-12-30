@@ -58,7 +58,9 @@ LOW_TOP = {f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_joi
 # 空港の地上の作業車（#1693）は、エプロンの升の絵をそのまま地面に敷くので、way のエプロンと同じく下の辺から 1px 出る（blender/apron_vehicles.py）
 # 停留所の版（#1795）は舗装は無いが、同じ縁に影が 1px 出る
 FLAT_PAVEMENT = {"ami_runway_overrun", "ami_ground_stairs", "ami_ground_carts", "ami_ground_fuel",
-                 "ami_airport_lounge_stop", "ami_ground_stairs_stop", "ami_ground_carts_stop", "ami_ground_fuel_stop"}
+                 "ami_airport_lounge_stop", "ami_ground_stairs_stop", "ami_ground_carts_stop", "ami_ground_fuel_stop",
+                 # ヘリポート（#1858）はエプロンの way と同じ画素を地面いっぱいに塗る（blender/heliport.py）
+                 "ami_heliport", "ami_heliport_roof", "ami_heliport_island"}
 # 車庫 7 種（名前で限る）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺は 128 で 32 個、256 で 64 個）を
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281・256 は #1436。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
@@ -88,12 +90,17 @@ OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagona
             "ami_wave_stop": 280,
             "ami_quay_boat_stop": 800,  # 漁船の着いた岸壁（#1691）: 船が水の側の升へ張り出す（pak128 の数。256 は 4 倍）
             "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
+            # 棟が横に来る向きの搭乗待合（#1934）: 通路の先が、隣の升の搭乗棟の壁まで箱の斜めの辺を越えて出る（ゲームの画面で、隣の棟との重なりに欠けは無かった）
+            "ami_airport_lounge_stop_right": 16, "ami_airport_lounge_stop_left": 25,
             # 大型空港の通路（#1768）: 棟が升の辺いっぱいまで続くので、屋根の縁が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
             **{f"ami_airport_concourse{k}": 53 for k in ("", "_end", "_t", "_corner")},
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
 OVERHANG_LAYOUTS = {n: (16, 32, 80) for n in CANOPIES}
+# 256 だけの、奥の向き（layout 2・3）の奥の絵の許し（名前で限る。名前 → 画素の数の上限。256 の数。#1921）: 車庫の奥の角が、箱の上の斜めの辺に沿って
+# 画素の階段で 1〜5 画素外へ出る（夏・雪とも）。128 は出ない。上に積む箱の裏の縁に重なるだけの数なので、絵は直さずに通す
+BACK_STAIR_256 = {"ami_road_depot": 5, "ami_canal_depot": 5, "ami_narrow_depot": 1}
 CLOSED_EDGE_LEFT = {96 * SCALE + x // 2: x for x in range(0, 64 * SCALE, 2)}          # 左下の辺（南）: 行 → 列（pak の大きさの座標）
 CLOSED_EDGE_RIGHT = {128 * SCALE - 1 - (x - 64 * SCALE - 1) // 2: x for x in range(64 * SCALE + 1, 128 * SCALE, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -127,6 +134,13 @@ def overhang(o, key):
     """箱の外へ出てよい画素の数の上限（pak128 の数）。key は backimage[<layout>]…"""
     lo, hi, n = OVERHANG_LAYOUTS.get(o["name"], (0, 0, 0))
     return n if lo <= int(key.split("[", 2)[1].rstrip("]")) < hi else OVERHANG.get(o["name"], 0)
+
+
+def back_stair(o, key):
+    """256 の奥の向きの車庫の許し（画素の数。pak の大きさの数）"""
+    if SCALE == 1 or not key.startswith(("backimage[2]", "backimage[3]")):
+        return 0
+    return BACK_STAIR_256.get(o["name"], 0)
 
 
 def inside(x, y, levels=0):
@@ -199,7 +213,7 @@ def main(src):
                 if key.startswith("backimage[") and top is not None and top < BACK_TOP[o["name"]] * SCALE:
                     errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{BACK_TOP[o['name']] * SCALE} より上）")
                 continue
-            if out > overhang(o, key) * SCALE * SCALE:
+            if out > overhang(o, key) * SCALE * SCALE + back_stair(o, key):
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
             box_top = SLOPE_TOP if levels else LOW_TOP.get(o["name"], BOX_TOP // SCALE) * SCALE
             if key.startswith("backimage[") and top is not None and top < box_top:

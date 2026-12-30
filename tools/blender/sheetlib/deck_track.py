@@ -22,15 +22,16 @@ def deck_top(rail):
     return rail[2] - 0.02 - SLEEPER[2] - DECK_UNDER
 
 
-def deck_track(s0, s1, top, rail):
+def deck_track(s0, s1, top, rail, sleeper_len=None):
     """s0〜s1 の範囲に置く、まくらぎとレールの直方体（中心 u, s, z と寸法 u, s, z）。top はまくらぎの下面の高さ。
     rail は線路の way のレール (内側, 外側, 上面)（左右に同じ形を置く）。
+    sleeper_len はまくらぎの長さ（None は SLEEPER。狭軌の跳ね橋 #1952）。
     戻り値: (まくらぎの list, レールの list)。レールの list は、左右（u の負・正）の順に (腹, 頭) の組"""
     sleepers = []
     n = max(1, round(abs(s1 - s0) / SLEEPER_STEP))
     for i in range(n):
         s = s0 + (s1 - s0) * (i + 0.5) / n
-        sleepers.append((0, s, top + SLEEPER[2] / 2, SLEEPER[0], SLEEPER[1], SLEEPER[2]))
+        sleepers.append((0, s, top + SLEEPER[2] / 2, sleeper_len or SLEEPER[0], SLEEPER[1], SLEEPER[2]))
     r_in, r_out, r_top = rail
     z_web0, z_head0 = top + SLEEPER[2], r_top - 0.02
     mid, ln = (s0 + s1) / 2, abs(s1 - s0)

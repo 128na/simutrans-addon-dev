@@ -14,12 +14,14 @@ from .core import (  # noqa: F401
     AVOID,
     _extent_centre,
     DEAD_END,
+    EdgeBendPath,
     CLIP_PAD,
     DIAG_OVERFILL,
     FLAT,
     PATH_EXT,
     TILE,
     WIDEN_PAD,
+    _miter_normal,
     apply_slope,
     redo_slope_dz,
     boolean,
@@ -449,6 +451,31 @@ def _beyond_prisms(walls, paths, k, wu=None, ww=None, zr=(-2, 2), ref_move=None,
                 out = max(0.0, -Vector(ref_move).to_2d().dot(d)) if ref_move is not None else 0.0
                 p0 = path[0] - d * (_reach_edge(path) - out)
             pts = [p0 + n * 30, p0 - n * 30, p0 - n * 30 - d * 30, p0 + n * 30 - d * 30]
+        elif isinstance(paths[w["pi"]], EdgeBendPath):  # カーブのセルの折れ線（#1882）
+            off = [q + Vector((n.x, n.y)) * s * uw for q, (n, _) in ((path[i], _miter_normal(paths[w["pi"]], i)) for i in range(4))]
+            d0, d1 = (path[1] - path[0]).normalized(), (path[3] - path[2]).normalized()
+            # 東西の直線の部分の壁を切った版（sheetlib の _trim_bend_leg）は、その部分に沿って削らず、斜めの線の延長で削る
+            free = [bool(w.get("bend_trim")) and abs(d.x) > abs(d.y) for d in (d0, d1)]
+            if (Vector((d0.y, -d0.x)) * s).dot(d1) > 0:  # 角の内側: 外側の範囲は 1 つの凸形
+                dm = (off[2] - off[1]).normalized()
+                if w.get("bend_base_out"):  # 斜めの線を、曲げる長さだけ外（曲げない斜めの線）へ戻し、全部をその 1 本の線で削る
+                    a, b = (q + (d1 if free[0] else -d0) * w["bend_base_out"] for q in (off[1] - dm * 40, off[2] + dm * 40))
+                    n = Vector((dm.y, -dm.x)) * s * 40
+                    cut.append(prism([(q.x, q.y) for q in (a, b, b + n, a + n)], *zr))
+                    continue
+                a, b = off[1] - (dm if free[0] else d0) * 40, off[2] + (dm if free[1] else d1) * 40
+                cut.append(prism([(q.x, q.y) for q in (a, off[1], off[2], b, a + b - (off[1] + off[2]) / 2)], *zr))
+            else:  # 角の外側: 3 本の線それぞれの外側の和
+                for p0, p1, skip in zip(off[:-1], off[1:], (free[0], False, free[1])):
+                    if skip:
+                        continue
+                    d = (p1 - p0).normalized()
+                    n = Vector((d.y, -d.x)) * s
+                    # 画面で縦向きの斜めは、壁と基盤の外の面が同じ列に来て、基盤の縁だけが壁の外へ 1px のぞく。0.5px 分だけ内で削る
+                    trim = n * (BEND_BASE_TRIM if d.x * d.y < -1e-6 else 0.0)
+                    a, b = p0 - d * 30 - trim, p1 + d * 30 - trim
+                    cut.append(prism([(q.x, q.y) for q in (a, b, b + n * 40, a + n * 40)], *zr))
+            continue
         elif len(path) == 3:  # L 字（MiterPath の経路。2 辺の中点 → 中心 → 辺の中点。#260）: 2 本の直線として、それぞれの外側を削る
             # （始点と終点を結ぶ斜めの直線で削ると、タイルの半分が消える）
             for i, (p0, p1) in enumerate(((path[0], path[1]), (path[1], path[2]))):
@@ -500,6 +527,9 @@ def _beyond_prisms(walls, paths, k, wu=None, ww=None, zr=(-2, 2), ref_move=None,
             verts = [Vector(v) + shift for v in verts]
         cut.append((verts, faces))
     return cut
+
+
+BEND_BASE_TRIM = 0.06  # カーブのセルの折れ線（EdgeBendPath）の、画面で縦向きの斜めの基盤を壁の外の面より内で削る幅（pak128 で約 0.5px）
 
 
 def _reach_edge(path):

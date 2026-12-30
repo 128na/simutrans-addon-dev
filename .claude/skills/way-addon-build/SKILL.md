@@ -97,6 +97,8 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 意図して空にしたセルの控え `checks/check_cells.allow.txt`（`check_cells.py` が「空のセルを指す」で落ちたら、描き忘れ・dat のセルのずれでないと確かめてから `python -X utf8 checks/check_cells.py --update` で書き直し、差分を読む） | `check_cells.py`（`check.sh`） |
 | アイコンの字: `blender/icon_font.bdf` に無い字（例: 「空」）は、`m+10r.bdf` から写して足す（手順は `docs/objects/icons.md` の「字を足す」） | `check_icon_cards.py`（`icons.py` も「字が無い」で止まる） |
 | 付属の建物（`type=extension`）の `ingame/beta_check.nut` の敷き方: extension は自分の駅（halt）の隣にしか建たない。空港の停留所を行き止まりに置く（無いと「No terminal station here!」）。見本の nut と `beta_check.nut` の両方に要る | `check_beta.py`（`check.sh` の後半で初めて落ちる。#831） |
+| 航空・水・道路などの停留所の建物: `addons/ami/tests/test_station_waytype.py` の `WAYTYPE_BY_HEAD`（名前の頭 → waytype） | `test_station_waytype.py`（`pick_tests.py` と CI） |
+| 升の地面いっぱいに舗装の画素を塗る建物（エプロンと同じく下の辺から 1px 出る）: `checks/check_depot.py` の `FLAT_PAVEMENT`（#1858） | `check_depot.py` |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 
 手で見るもの（忘れても止まらない）:
@@ -117,7 +119,7 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | `tools/blender/sheetlib` を直した（blender-poc） | 何もしない。[blender-poc](../../../addons/blender-poc/README.md) は凍結しているので、シートを描き直さない（#774） |
 | 描く対象の集まりの前後（AMI） | 名前の一覧は `render_parallel.py --list`（描かない。[tools の「使い方」](../../../tools/README.md#使い方)） |
 | `tools/blender/sheetlib` の共通の部分か `canal.py`・`canal_crossing.py`・`depot.py` を直した（運河） | AMI は運河（`ami_canal` と水路の踏切 7 個）を描くが、pak256 側の描き方は別なので、AMI の全対象が同じでも pak256 の運河の絵は変わりうる。[運河の絵の描き比べ](../../../tools/sheetlib-api.md#運河の絵の描き比べ)も流す |
-| ゲームでの前後（AMI） | 撮影の手順を自分で作らず、`ingame/before_after.sh` を使う（見本の全区画をまとめて撮るのは `ingame/sample_parallel.sh`。モノレールと 256 も同じ道具。[AMI の「導入と検証」](../../../addons/ami/README.md#導入と検証)）。前の pak は `git worktree add <一時の場所> <前のコミット>` で別の worktree を作ってビルドし（使い終えたら `git worktree remove`）、`before_after.sh` の `PAKDIR_BEFORE` か `sample_parallel.sh` の `PAK=` で渡す。拡大の切り抜きは座標で決める（差分から位置を探すと片方が外れる）。隠れて見えにくい差は、並べるときに出る違う画素の数（`OUT/pairs/diff.tsv`）で確かめる。車両を待つ場面は `WAIT_NUT`。`game.sh` の既定の地図（`flat_1024_left_3`）と `before_after.sh` のカタログ（`ami_catalog`）は敷いてある場所が違うので、流用するときは地図を確かめる |
+| ゲームでの前後（AMI） | 撮影の手順を自分で作らず、`ingame/before_after.sh` を使う（見本の全区画をまとめて撮るのは `ingame/sample_parallel.sh`。モノレールと 256 も同じ道具。[AMI の「導入と検証」](../../../addons/ami/README.md#導入と検証)）。前の pak は、`git archive <前のコミット> addons/ami tools | tar -x -C <一時の場所>`（一時の場所は先に作る。`origin/main` を指すと、後から入ったほかの変更が混ざる）の写しでビルドし（使い終えたら写しを消す。`git worktree add` はフックに断られることがある）、`before_after.sh` の `PAKDIR_BEFORE` か `sample_parallel.sh` の `PAK=` で渡す。拡大の切り抜きは座標で決める（差分から位置を探すと片方が外れる）。隠れて見えにくい差は、並べるときに出る違う画素の数（`OUT/pairs/diff.tsv`）で確かめる。車両を待つ場面は `WAIT_NUT`。`game.sh` の既定の地図（`flat_1024_left_3`）と `before_after.sh` のカタログ（`ami_catalog`）は敷いてある場所が違うので、流用するときは地図を確かめる |
 | AMI の全体 | README の「導入と検証」の順に `blender/ami_dat.py`・`build.py`・`ingame/sample_check.sh`・`ingame/sample_capture.sh`。全区画をまとめて撮るだけなら `ingame/sample_parallel.sh`（8 台） |
 | シート全体の欠陥の候補 | `tools/blender/sheet_audit.py`（参照先の空セル、端の切れ、小さな穴と点、つないだときのすき間）。同じ作りの軌道は `--compare` で塗りの範囲を比べる |
 | 画面の細い暗い縦の筋（前後の比べ） | `tools/blender/screen_lines.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
