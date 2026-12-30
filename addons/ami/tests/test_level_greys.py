@@ -145,11 +145,13 @@ class RenderHookTest(unittest.TestCase):
         sheet = np.concatenate([flat((207, 207, 220)), np.full((6, 6, 1), 255, np.uint8)], axis=2)
         for name in self.render.PORTAL_SHEETS:
             calls, saved = [], []
-            with mock.patch.object(R, "tunnel_sheet", lambda *a, **kw: calls.append(kw)), mock.patch.object(R, "sheet_path", lambda n: n), \
+            own = name == self.catalog.GUIDEWAY_TUNNEL  # 新交通の坑口（#1954）は tunnel_sheet を通らず、同じ材質（portal_look）で自分で描く
+            with mock.patch.object(self.render.guideway_ground, "tunnel_sheet", lambda n: calls.append({})), mock.patch.object(R, "tunnel_sheet", lambda *a, **kw: calls.append(kw)), mock.patch.object(R, "sheet_path", lambda n: n), \
                     mock.patch.object(R, "load_rgba8", lambda p: sheet.copy()), mock.patch.object(R, "save_rgb", lambda p, a: saved.append(a)):
                 self.render.SHEETS[name]()
             self.assertEqual(len(calls), 1, name)
-            self.assertIs(calls[0].get("dress"), self.render.PORTAL_DRESS, name)
+            if not own:
+                self.assertIs(calls[0].get("dress"), self.render.PORTAL_DRESS, name)
             np.testing.assert_array_equal(saved[0], sheet[..., :3], name)
 
 

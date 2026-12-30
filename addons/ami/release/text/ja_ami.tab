@@ -55,6 +55,22 @@ ami_apron_light
 駐機場の照明塔（AMI）
 ami_apron_line
 誘導線付きのエプロン（AMI）
+ami_crossing_narrow_wood_canal
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_canal_fast
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_ditch
+狭軌（30 km/h）と用水路の暗渠（AMI）
+ami_crossing_narrow_wood_water_sidewalk
+狭軌（30 km/h）と歩道（船のメニュー）の歩行者専用踏切（AMI）
+ami_crossing_narrow_ballast_canal
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_canal_fast
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_ditch
+狭軌（60 km/h）と用水路の暗渠（AMI）
+ami_crossing_narrow_ballast_water_sidewalk
+狭軌（60 km/h）と歩道（船のメニュー）の歩行者専用踏切（AMI）
 ami_crossing_narrow_ballast_rail_ballast
 狭軌（60 km/h）と在来線（バラスト軌道）の平面交差（AMI）
 ami_crossing_narrow_ballast_rail_concrete
@@ -425,6 +441,10 @@ ami_monorail_suspended_front
 懸垂式モノレール（柱が手前）（AMI）
 ami_monorail_suspended_power
 モノレールの電化（懸垂式）（AMI）
+ami_monorail_suspended_pillar
+懸垂式モノレールの柱（坂用）（AMI）
+ami_monorail_suspended_power_pillar
+モノレールの電化と柱（懸垂式の坂用）（AMI）
 ami_narrow_ballast
 狭軌（60 km/h・バラスト）（AMI）
 ami_narrow_ballast_tunnel
@@ -1515,6 +1535,12 @@ ami_guideway_way
 新交通の軌道（AMI）
 ami_guideway_nopillar
 新交通の軌道（柱なし）（AMI）
+ami_guideway_ground
+新交通の地上の軌道（AMI）
+ami_guideway_bridge
+新交通の橋（AMI）
+ami_guideway_tunnel
+新交通のトンネル（AMI）
 ami_guideway_car
 新交通の車両（AMI）
 ami_guideway_station
@@ -1583,6 +1609,12 @@ ami_ground_fuel
 給油車と電源車\n\n（AMI。駅の隣に置く付属の建物。向きは Ctrl を押しながら道具を選んで決める。足元はエプロンなので、先にエプロンを敷いたマスは撤去してから建てる。照明塔とは同じマスに置けない。翼の下に隠れにくい、大型の駐機場の周りの角のマスがおすすめ）
 ami_ground_fuel_stop
 給油車と電源車\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。大型の駐機場の周りの升に置く。車の置く側は「建物を回転」で変える。飛行機の予定の停車先には選ばない）
+ami_heliport
+ヘリポート（地上）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
+ami_heliport_roof
+ヘリポート（屋上風）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
+ami_heliport_island
+ヘリポート（島や山）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
 ami_civic_fire_station
 消防車庫\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back

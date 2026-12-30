@@ -107,6 +107,36 @@ class PowerScenicDatTest(unittest.TestCase):
                 power_scenic.lead_sheet("x", "275")
         self.assertEqual(save.call_args.args[1], {(0, 0): "n", (0, 1): "s", (0, 2): "w", (0, 3): "e"})
 
+    def test_the_lead_in_gantry_of_the_large_yard_matches_the_small_one(self):
+        # 引き込みの標識は 1 種類で両方の変電設備に届く（#1938）。向き 0 の形で、手前の鉄構がマスの中心から同じ位置と高さにある
+        names = ("bpy", "mathutils", "level_greys", "power", "power_portal", "sheetlib", "sheetlib.cells", "sheetlib.core", "sheetlib.depot",
+                 "sheetlib.station_building", "sheetlib.station_building_large", "sheetlib.station_canopy", "turf_grain")
+        fake = {name: mock.MagicMock() for name in names}
+        fake["power"].CELL = 256
+        fake["power"].CELLS = {}
+        fake["power_portal"].Model = object
+        fake["sheetlib.cells"].SPECIAL = collections.defaultdict(lambda: [(0, 0, 0)])
+        with mock.patch.dict(sys.modules, fake):
+            sys.modules.pop("power_yard", None)
+            sys.modules.pop("power_scenic", None)
+            import power_scenic
+            import power_yard
+            beam = (power_scenic.BEAM_X, power_scenic.BEAM_Y, power_scenic.BEAM_Z)
+            gantries = []
+            for build, centre in ((power_yard.small, (0, 0)), (power_yard.large, (-5, 5))):
+                m = mock.MagicMock()
+                build(m)
+                gantries.append([(round(x - centre[0], 2), round(ya - centre[1], 2), round(yb - centre[1], 2), z, w)
+                                 for x, ya, yb, z, w in (c.args for c in m.gantry.call_args_list)])
+            sys.modules.pop("power_yard", None)
+        small, large = gantries
+        self.assertEqual(large[0], small[0])
+        self.assertEqual({g[1:] for g in large}, {small[0][1:]})    # 奥の鉄構も柱・高さ・幅をそろえる
+        # 引き込みの電線の行き先（BEAM_X/Y/Z）は、small を北隣のマスに向き 1（90 度回す: (x, y) → (-y, x)）で建てた時の手前の梁の中心
+        x, ya, yb, z, _w = small[0]
+        for got, want in zip(beam, (-(ya + yb) / 2, 10 + x, z)):
+            self.assertAlmostEqual(got, want)
+
 
 if __name__ == "__main__":
     unittest.main()
