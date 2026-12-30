@@ -1,6 +1,6 @@
 // 旧描画位置の線路の坂の、道床の中にのぞく地面を数える見本（ingame/old_slope_check.sh が敷いて撮り、ingame/old_slope_judge.py が数える。#1961）。
 // 台を n 段上げ、四方を n 段の坂にして、十字に way を敷く（坂の 4 向きと、坂の下の端・上の端が 1 画面に入る）。
-//   列 i = NAMES の順（x は 10 おき）、行 = 段の数 1・2（y は 10 おき）。x+512 は降雪の台地（flat_1024_left_3.sve）
+//   列 i = NAMES の順（x は 30 おき。隣が画面に写らない間隔）、行 = 段の数 1・2（y は 30 おき）。温暖側だけ
 // PHASE = "ground" は地形だけ、"way" は way を敷く（先に ground を流す）。1 行の文字列だけを使う（行頭の空白と // の行は消して渡す）
 local PHASE = "ground";
 local NAMES = ["ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old", "ami_rail_ballast"];
@@ -28,10 +28,8 @@ function lay(label, w, cx, cy, n) {
 }
 
 foreach (i, name in NAMES) {
-  foreach (j, dx in [0]) {
-    out += lay(name + " " + dx + " 1", way_desc_x(name), OX + dx + 30 * i, OY, 1);
-    out += lay(name + " " + dx + " 2", way_desc_x(name), OX + dx + 30 * i, OY + 30, 2);
-  }
+  out += lay(name + " 1", way_desc_x(name), OX + 30 * i, OY, 1);
+  out += lay(name + " 2", way_desc_x(name), OX + 30 * i, OY + 30, 2);
 }
 gui.close_all_windows();
 return out == "" ? "ok" : out;

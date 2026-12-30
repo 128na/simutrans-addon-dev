@@ -466,7 +466,7 @@ TRACK_SETTINGS = {
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
 }
 
-# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
+# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする。坂のタイルだけは slope_spill で新と同じ 1 行。#1961）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
 for _t in catalog.OLD_TRACKS:
     TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0, slope_spill=1 * R.SCALE)
 

@@ -6,7 +6,8 @@
 PORT=${PORT:?PORT に MCP のポートを指定する}
 OUT=${OUT:-work/old_slope}
 NAMES=${NAMES:-ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old ami_rail_ballast}
-ZOOMS=${ZOOMS:-0 1 2 3}
+ZOOMS=${ZOOMS:-0 1 2 3 4}
+set -o pipefail  # judge の失敗を tee で消さない
 NUT=ingame/old_slope.nut
 source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"
@@ -43,4 +44,10 @@ run ground
 shoot ground
 run way
 shoot way
+# 撮り漏れがあれば失敗にする（種類 × 倍率 × 段 2）
+want=$(($(wc -w <<< "$NAMES") * $(wc -w <<< "$ZOOMS") * 2))
+for d in ground way; do
+  got=$(find "$OUT/$d" -name '*.png' | wc -l)
+  [ "$got" -eq "$want" ] || { echo "[old_slope] $d の画面が $got 枚（$want 枚のはず）"; exit 1; }
+done
 python -X utf8 ingame/old_slope_judge.py "$OUT/ground" "$OUT/way" "$OUT/judge" | tee "$OUT/judge.log"

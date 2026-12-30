@@ -249,6 +249,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `snow_groups`: 雪の絵だけで足す部品のまとまり（`Part` の `group` の名前。AMI の懸垂式の梁の雪の板 `susp_snow`。#1258）
   - `fill_open: true`: `bed_fills` の埋めの板を上の面だけにする（手前の側面が陰になって 1px の暗い線に見えるとき。AMI の狭軌。#1248）
   - `anchor`・`cy`: 絵の基準位置（タイルの中心をセルの何行目に映すか）と、持ち分の菱形の中心の行。無ければ線路と同じ `128 + BALLAST_DY`・`GROUND_CY`。道路の上に重ねる路面軌道（AMI の `ami_tram`。#23）は道路と同じ `ROAD_CY` にし、`spill` を 0 にする
+  - `slope_spill`: 坂のタイルだけの `spill`（無ければ `spill`）。`spill` 0 の線路は、拡大・縮小の表示で坂の下の端に地面の線が出るので 1 行にする（AMI の旧描画位置。#1961）
   - `floor_skirt`: トンネルの坑口（`tunnel_sheet`）だけが読む基準面（`Datum`）。指定すると、坑内の床の下に、この基準面まで下げた床をもう 1 枚足す。基準面を動かさない（`datums` が `FLAT` の）床は手前の辺の下の 1 行に届かず地面が見えるので、そこを埋める（AMI の旧描画位置の線路・モノレール・常電導リニア（`ami_maglev_beam`）の坑口。#649）
   - `fill_back_band`: 真なら、256 で平らなタイルのつながる奥の辺の上の帯も塗る（`track_own_exits` が持ち分に `exits` を空で渡す）。路面軌道は道路と同じタイルに重なり、道路がつながらない辺で塗った道路の端をレールで覆うために付ける（#365）
 - 路面軌道の部品（`tram_parts`。AMI の `ami_tram`）: `TRAM_TRACK_PARTS`（`track_parts` に渡す。縁の帯の板・コンクリートの床・溝・レールの頭。どれも路面の高さ 0 のすぐ上の薄い板。画面で横向きの斜めでは頭と溝を太くする）、`TRAM_CELL_FILLS`（`cell_fills` に渡す。T字・十字の床のすき間を埋める）、`TRAM_WEAR_REPLACE`（`replace` に渡す。線路の汚れ `rust0`・`rust1`・`oil` を床の上の帯に差し替え、まくらぎのさびを消す）、`TRAM_SNOW_SKIN`（`snow_skin` に渡す。雪の絵でも汚れを夏の材質のままにする）。床と縁の帯は基準面 `tram_bed`（`FLAT` にある。スラブ軌道の `slab_bed` と同じく、分岐の絵で作り直さない）に乗る。縁の帯は床の全幅の明るい板を床の下に敷いて作るので、T字・十字ではつないだ床の外周にだけ出る
