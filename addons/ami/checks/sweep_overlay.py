@@ -131,7 +131,7 @@ def render(tiles, season, bg=None):
         a = sheet(s)
         if a is None:
             return None
-        px, py = x + ox * K, y + oy * K
+        px, py = x + ox, y + oy  # dat のずらしは、その大きさの画素の値（src256/ の dat は 2 倍で書かれている）
         x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + cell, w), min(py + cell, h)
         if x1 <= x0 or y1 <= y0:
             continue
@@ -364,6 +364,7 @@ def self_test():
     assert not allowed(rule, "ami_y", "slope1_n", 1)
     read_allow()
     check_order()
+    check_offset()
     check_scenes()
     print("self-test ok")
 
@@ -385,6 +386,31 @@ def check_order():
         assert render([(0, 0, 0, [(obj, "front", "frontimage[ns]")]), (0, 1, 0, [(deck, "way", "image[ns]")])], 0)[0][100, 72, 0] == 10, "高架の way がタイルの番で描かれていない"
     finally:
         sheet = real
+
+
+def check_offset():
+    """dat のずらしのある物で、128 と 256（値もシートも 2 倍）の重なりが同じ形になる（#1930）"""
+    global sheet
+    real, size = sheet, SIZE
+
+    def marker(name):
+        a = np.zeros((256 * K, 256 * K, 4), np.uint8)
+        a[100 * K:140 * K, 100 * K:140 * K] = 255
+        return a
+
+    try:
+        sheet = marker
+        lays = []
+        for s in (128, 256):
+            set_size(s)
+            way = {"obj": "way", "image[ns]": "way.0.0,%d,%d" % (-64 * K, -32 * K)}
+            lays.append(render([(0, 0, 0, [(way, "way", "image[ns]")])], 0)[1])
+        small, big = lays
+        assert small[76, 44] == 1 and small[75, 44] == 0 and small[76, 43] == 0, "ずらした場所に絵が無い"
+        assert np.array_equal(big, small.repeat(2, 0).repeat(2, 1)), "256 の重なりが 128 の 2 倍でない"
+    finally:
+        sheet = real
+        set_size(size)
 
 
 def check_scenes():
