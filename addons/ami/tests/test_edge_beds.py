@@ -100,7 +100,9 @@ class NearBedTest(unittest.TestCase):
         R, c = self.render.R, self.catalog
         near = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)]
         near += [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE, c.FFU)]
-        far = [t.key for t in (c.RAIL_SLAB,) + c.OLD_TRACKS]
+        # 旧描画位置は道床を広げないが、手前ののり面の色は重ねる（#1951）。スラブは新旧とも重ねない
+        near += [t.key for t in c.OLD_TRACKS if t.key != c.RAIL_SLAB.key + c.OLD]
+        far = [c.RAIL_SLAB.key, c.RAIL_SLAB.key + c.OLD]
         for key, expected in [(k, True) for k in near] + [(k, False) for k in far]:
             with self.subTest(way=key):
                 prof = R.TRACK_PROFILES[key]
@@ -109,6 +111,21 @@ class NearBedTest(unittest.TestCase):
                 if expected:
                     for n in self.render._NEAR_LITS:
                         self.assertIs(prof["snow_skin"][n], self.render._snow_bed, "雪では明るくしない")
+
+    def test_old_position_colours_without_widening(self):
+        R, c = self.render.R, self.catalog
+        path = [mock.Mock(x=0.0, y=0.0), mock.Mock(x=0.0, y=1.0)]  # 南北の線。手前（東）の側に near_lit が出る
+
+        def outer(key):
+            seen = []
+            with mock.patch.object(R, "bed_to_edge", lambda section, *a: seen.append(section) or (lambda p, k: None)), \
+                    mock.patch.object(R, "merge", lambda geos: None):
+                next(p for p in R.track_sheet_parts(R.TRACK_PROFILES[key]) if p.name == "near_lit").shape(path, 1.0)
+            return max(abs(u) for section in seen for u, _ in section)
+
+        for t in (c.RAIL_BALLAST, c.RAIL_CONCRETE, c.RAIL_LADDER):
+            with self.subTest(way=t.key):
+                self.assertAlmostEqual(outer(t.key) - outer(t.key + c.OLD), self.render.NEAR_WIDEN)
 
     def test_diagonal_factor_per_track(self):
         R, c = self.render.R, self.catalog
