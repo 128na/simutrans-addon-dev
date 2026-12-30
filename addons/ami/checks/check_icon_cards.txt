@@ -59,6 +59,9 @@ ami_guideway_station monorail platform 駅 - - - 駅
 ami_guideway_way monorail way 60 - - - 60
 ami_hangar_3x3 air airport_hangar - - - - -
 ami_hangar_3x3_bay air airport_hangar 庫 - - - 庫
+ami_heliport air heliport 駅 - - 地 駅地
+ami_heliport_island air heliport 駅 - - 島 駅島
+ami_heliport_roof air heliport 駅 - - 屋 駅屋
 ami_maglev_beam maglev way 1200 - - - 1200
 ami_maglev_beam_elev_back maglev way 1200 - elev 後 1200後
 ami_maglev_beam_elev_center maglev way 1200 - elev 中 1200中
