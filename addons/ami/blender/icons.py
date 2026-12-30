@@ -189,8 +189,6 @@ def picture_keys(d, kind, for_cursor):
             [["backdiagonal[nw]", "frontdiagonal[nw]", "backdiagonal[se]", "frontdiagonal[se]"]]
     if d["obj"] == "bridge":  # 温泉街の橋（#1594）: 歩道の仲間（kind は sidewalk）で、絵のキーは橋の物
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
-    if d["name"] in catalog.POWER_SCENIC:  # 景観用の送電線（#1767）: 直線は電線だけなので、末端の受電設備の絵（南から電線が来る形）
-        return [["image[s][0]"]]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 斜めの途中の升、端の 1 升の物はアイコンと同じ升
         return [[f"{part}image[{edge_shoulder_scene(d['name'])[1]}][0]" for part in ("", "front")]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
@@ -673,8 +671,6 @@ def icon_picture(d, info, dats):
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
-    if info["name"] in catalog.POWER_SCENIC:  # 受電設備はタイル 1 枚の絵（つなげない）。敷地が入る 1/3 で見せる
-        return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
     if info["name"] == catalog.AIRPORT_TAXIWAY_APRON:  # 直線は大型の誘導路と同じ絵なので、外側がエプロンの曲がりの升を 1/4 で見せる（#1792）
         return down(center_crop(layers(d, [["image[nw][0]"]]), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
