@@ -363,7 +363,7 @@ CC BY 4.0。
 | `setup-cloud.sh` | クラウドの Claude Code で、`check.sh` が使う道具を前もって入れる（「クラウドの Claude Code での検査」） |
 | `setup-cloud-game.sh` | Linux（クラウドの Claude Code・CI）で、ゲームの画面を撮る物と、配る前の検査の物（`--check`）を用意する（「クラウドの Claude Code でゲームの画面を撮る」） |
 | `setup-cloud-render.sh` | クラウドの Claude Code で、案の見本を描く物を入れる（「クラウドの Claude Code での描画」） |
-| `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`・のっぺりした面の一覧 `check_flat.txt`（[物差し](../../docs/reference/pak-image-color.md#広い面の濃淡の物差し)）、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」） |
+| `checks/` | `check.sh` が回す検査の `check_*.py` と控え `check_cells.allow.txt`・のっぺりした面の一覧 `check_flat.txt`（[物差し](../../docs/reference/pak-image-color.md#広い面の濃淡の物差し)）、手で流す重ねの総当たり `sweep_overlay.py`（「重ねの総当たり」）と、多マスの建物を 1 棟に合成する `compose_building.py`（「多マスの建物の合成」） |
 | `pack/` | pak を組んで配る道具（`build.py`・`release.py`・`lineup.py`・一覧のページを作る `lineup_page.py`・`ex_graft.py`・`dat_diff.py`） |
 | `blender/` | 本番の描画と dat（`render.py`・`ami_dat.py`・`catalog.py`・`icons.py` と、dat の読み `check_lib.py`） |
 | `blender/refine/` | 試しの描画（精細化のラウンド `round.py`・`round_*.py`・観点 × 案の `leaves.py`・`combine.py` と、見比べの `calib.py`・`surface_calib.py`） |
@@ -517,7 +517,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 - `check.sh` の並べ方（#1078）: 読むだけの独立な検査（`tests/`・`check_cells.py`・`check_depot.py`・`check_embankment.py`・`check_tunnel.py`・`check_snow_edge.py`・`check_curve_join.py`・`check_slope_seam.py`・`check_wall_foot.py`・`check_wall_corner.py`・`check_deck_edge.py`・画面の道具の自己テスト・手で写した一覧と md のリンク）は数本ずつ裏で並べて流し（並べた検査の後ろの ruff・道具の用意・`dat_linter`・pak 作りは待たずに始まる。#1126）、出力は溜めて見出しごとに順に、1 本ごとの秒数を付けて出す。CI は `addons/ami/docs` の比べ画像を取らないので、md のリンクは CI では `md-links` の workflow が見る。`dat_linter`（128）は、dat を 1 本ずつ別のプロセスに渡して、同じ本数（`CHECK_JOBS`）だけ並べる（#1158。指摘があれば落ちるのは同じで、まとめの行は出ない）。`check_icons.py` は `--jobs auto` で、分けた流し（`--shard`）と全体の検査（`--cross`）を並べて、1 本で流したのと同じ出力にする（指摘の行は並べ替える）。本数は環境変数 `CHECK_JOBS`（CI は CPU の数、手元は CPU の半分で上限 6。1 なら今までどおり 1 本ずつ）。`check_icons.py --jobs 1` か引数なしは 1 本で流す
   - Windows では、`check.sh` を途中で止めても（Claude Code の背景の処理を止めたときなど）子の処理が残ることがある。残った処理の PID を確かめてから止める（2026-12-24）
 - 生活道路の絵が変わる変更（路面・白線・路肩などの色や部品、`sheetlib` の道路の作り）では、コミットしている `src256/ami_road_local.png` と `ami_road_local.icon_cells.txt` も描き直してコミットする（`$env:SHEET_PAK_SIZE="256"` で `render_parallel.py ami_road_local`）。古いままでも `check.sh` は落ちない（絵を今のコードの描画と比べる検査は無い。#1217）。
-- 256 のシートの検査（#261）: 256 の PNG は、dat と生活道路だけをコミットする（生活道路はシートと一緒に `icons.py` が書いたセルの控え `ami_road_local.icon_cells.txt` もコミットする。#330。全部を描くと約 3.5 倍の大きさで、描き直すたびにリポジトリが増える。ユーザーの決定、2026-11-25）。ほかの物の 256 のシートは、手元で描いて検査し、結果を PR に書く。`check_icons.py`・`check_cells.py`・`check_crossing.py`・`check_depot.py`・`check_embankment.py` は、環境変数 `SHEET_PAK_SIZE=256` を付けると、`src256/` を 256 のセル（512px）・座標で見る（引数にフォルダを渡せば、ほかの場所のシートも見る）。`check_cells.py` は、シートの大きさがセルの倍数でないとき（128 のシートを 256 で見たなど）も落ちる。`CHECK_SKIP_MISSING=1` を付けると、`check_icons.py`・`check_cells.py`・`check_snow_edge.py` は絵のシートが無い物を飛ばす（CI の 256 の検査はこれで生活道路だけを見る）。`check_icons.py` は Pillow が無いと 256 の全部で約 850 秒かかるので、分けて流せる（#591。`--shard i/n`・`--only 名前…`・全体にまたがる検査だけの `--cross`。口の説明は [`tools/sheetlib-api.md`](../../tools/sheetlib-api.md)）。全部のシートを描いた後は、`CHECK_256_FULL=1 bash check.sh` で、`check.sh` の「256 のシートの検査（全部…）」に並べた検査を全部の物に厳しく流す。検査の道具の確かめは、128 の `src/` を最近傍で 2 倍にして（dat の位置合わせも 2 倍に）256 で流し、128 と同じ結果になることで行った（車庫の六角形だけは、2 倍の縁の階段で外の画素が出るので半画素の許しを付けて確かめたが、本物の 256 のシートでは許し無しで 96 枚とも通った。#261 の D）。
+- 256 のシートの検査（#261）: 256 の PNG は、dat と生活道路だけをコミットする（生活道路はシートと一緒に `icons.py` が書いたセルの控え `ami_road_local.icon_cells.txt` もコミットする。#330。全部を描くと約 3.5 倍の大きさで、描き直すたびにリポジトリが増える。ユーザーの決定、2026-11-25）。ほかの物の 256 のシートは、手元で描いて検査し、結果を PR に書く。`check_icons.py`・`check_cells.py`・`check_crossing.py`・`check_depot.py`・`check_embankment.py` は、環境変数 `SHEET_PAK_SIZE=256` を付けると、`src256/` を 256 のセル（512px）・座標で見る（引数にフォルダを渡せば、ほかの場所のシートも見る）。`check_cells.py` は、シートの大きさがセルの倍数でないとき（128 のシートを 256 で見たなど）も落ちる。`CHECK_SKIP_MISSING=1` を付けると、`check_icons.py`・`check_cells.py`・`check_snow_edge.py` は絵のシートが無い物を飛ばす（CI の 256 の検査はこれで生活道路だけを見る）。`check_icons.py` は Pillow が無いと 256 の全部で約 850 秒かかるので、分けて流せる（#591。`--shard i/n`・`--only 名前…`・全体にまたがる検査だけの `--cross`。口の説明は [`tools/sheetlib-api.md`](../../tools/sheetlib-api.md)）。全部のシートを描いた後は、`CHECK_256_FULL=1 bash check.sh` で、`check.sh` の「256 のシートの検査（全部…）」に並べた検査を全部の物に厳しく流す。検査の道具の確かめは、128 の `src/` を最近傍で 2 倍にして（dat の位置合わせも 2 倍に）256 で流し、128 と同じ結果になることで行った（車庫の六角形だけは、2 倍の縁の階段で外の画素が出るので半画素の許しを付けて確かめたが、本物の 256 のシートでは許し無しで 96 枚とも通った。#261 の D）。その後に描き直した道路・運河・狭軌の車庫は、256 の奥の向きで画素の階段が 1〜5 画素出るので、`check_depot.py` の `BACK_STAIR_256` で数を限って通す（2026-12-30、#1921）。
 - 坑口の奥と手前の絵（#546）: `check_tunnel.py` が、坑口のシートの手前の絵の画素が奥の絵にもあることと、口が手前の向きで車両より奥の画素が手前の絵から抜けていることを見る（見る位置はファイルの `BEHIND`）。128 では、坑口の手前の辺の画素（`EDGE`）が塗ってあることも見る（#649）。口が奥を向く坑口の丘の側の隅の画素（`CORNER`）も同じ（#1215）。隣どうしに並べた坑口の絵（`l`・`r`・`m`。#1102）は、同じことに加えて、隣のある側の柱（`PILLAR`）が無く、無い側の柱が残っていることと、対象のトンネルに 4 組そろっていること、奥の絵で先に描かれる隣の列の地面（`NEIGHBOUR`）が透明なことを見る。道路では、`m` の手前の絵に中の柱の奥の側（`MIDDLE`）があることと、雪の `l`・`r` の隣のある側の路肩（`INNER`）に雪が無いことも見る。`check.sh` は 128 と `CHECK_256_FULL=1` の 256 で流す。
 - 雪の基盤の版の下の端（#366）: `check_snow_edge.py` が、道路の地上の基盤の版（`ami_road_<種類>_base_<版>`）の雪の行で、タイルの下の端の暗い列（路面の板の切り口が雪の下に出た点線。#360）を数え、同じ種類の通常の版（`ami_road_<種類>`）の同じセルより多いセルがあれば落ちる。数え方はファイルの先頭。`check.sh` は 128 と 256 で流す（CI の 256 は基盤の版の PNG が無いので何も見ない。`CHECK_256_FULL=1` か `SHEET_PAK_SIZE=256 python -X utf8 checks/check_snow_edge.py` で見る）。
 - 名前の導き方と dat の値（#628）: `tests/` の unittest が、`blender/catalog.py` の名前の導き方（軌道・道路の版、旧描画位置、架線の下の軌道、踏切、256 で描く対象）と、`blender/ami_dat.py` が書く dat の名前の重なり・キーの値の範囲・版どうしの値の関係（高架・橋は地上の 2 倍、トンネルは 4 倍など）を確かめる。`check.sh` が流す。手元では `addons/ami` で `python -X utf8 -m unittest discover -s tests`。決まりを変えるときや、軌道・道路・踏切の組などを足すときは、テストの期待値も直す。
@@ -699,6 +699,18 @@ python -X utf8 checks/sweep_overlay.py --self-test
 - 拾った物は崩れとは限らない（意図した白線・目地も掛かる）。一覧を見て、怪しい物は**等倍のゲーム画面で確かめる**
 - 前に見て「変えない」と決めた形は `checks/sweep_overlay.allow.tsv` に理由を付けて足し、直したら行を消す。行に当たった物と場面は丸ごと拾わないので、範囲は絞る
 - **拾えない物**: 同じ 1 枚の絵の中の色の崩れ・孤立した画素、長さ 14px 未満（か 8 画素未満）の欠け、細い線（架線・柱）の間、下の層との色の差が小さい所。車庫（口の向きと下の way の組を画面で見る）、車両、信号・標識、建物どうしの隣り合わせ、分岐の絵（`diagonal[close]`・分岐の追加画像）も見ない。地下表示の背景も再現しない。中央分離帯の 4 車線は 2 マスの組でなく同じマスに奥の壁を重ねる。斜め・坂のホームは見ない。踏切は夏だけ見る（dat の `[1]` は雪でなくアニメの 2 こま目）
+
+## 多マスの建物の合成（#1921）
+
+`checks/compose_building.py` は、建物の dat の `dims` と `backimage`・`frontimage` を読み、シートのセルをゲームと同じ位置と順で 1 棟に並べた PNG を作る（地面は単色。見本や、升の境の欠けの確かめ用）。要る物は Python と numpy・Pillow。
+
+```bash
+python -X utf8 checks/compose_building.py ami_hangar_3x3                    # 全部の向き → work/compose/ami_hangar_3x3.png
+python -X utf8 checks/compose_building.py ami_hangar_3x3 --layout 1 --snow  # 向き 1 の雪。--size 256・--out <パス> もある
+```
+
+- 高さが 2 段以上の絵と、アニメの 2 コマ目からは合成しない（AMI の建物に 2 段の絵は無い。あれば止まる）
+- 下の way や隣の建物は重ねない（重ねた見え方は「重ねの総当たり」かゲームの画面で見る）
 
 ## pak の欠けと参照先の検査（#1843）
 
