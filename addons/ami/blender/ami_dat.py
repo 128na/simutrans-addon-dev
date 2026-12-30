@@ -1953,6 +1953,17 @@ def lounge_stop_dat_text(name, words="搭乗待合と固定橋の停留所の版
                          _stop_cells(), enables=("enables_pax=1", "enables_post=1"))
 
 
+HELIPORT_WORDS = {"a": "地上のヘリポート", "b1": "病院の屋上風（緑の床に黄）", "c": "島や山の小さな発着場"}
+
+
+def heliport_dat_text(name):
+    """ヘリポートの見た目の駐機場（#1858）: 16 向き（どれも同じ絵。向き 4 の停留所は、誘導路につながらない升に建たない）。値は停留所版の作業車と同じ"""
+    cells = [("backimage", layout, 0, 0, season, (season, 0)) for season in (0, 1) for layout in range(STOP_LAYOUTS)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{HELIPORT_WORDS[catalog.HELIPORTS[name]]}の見た目の停留所。誘導路の上に建てる。シートは blender/render.py が描く（heliport.py）",
+                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, 1), (1, 1), cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)
+
+
 def fire_station_dat_text(name):
     """空港の消防車庫（#1693）: 駅と離れた所にも置ける名所の建物。費用は漁港の飾りと同じく盛土の建物の値"""
     n = catalog.GROUND_VEHICLE_LAYOUTS
@@ -2573,6 +2584,8 @@ def write_all():
         put(name, _without_tool(name, ground_vehicle_dat_text(name)))
     for name in catalog.GROUND_VEHICLE_STOPS:
         put(name, ground_vehicle_stop_dat_text(name))
+    for name in catalog.HELIPORTS:
+        put(name, heliport_dat_text(name))
     put(catalog.AIRPORT_LOUNGE_STOP, lounge_stop_dat_text(catalog.AIRPORT_LOUNGE_STOP))
     for name, kind in catalog.AIRPORT_SIDE_LOUNGES.items():     # #1934
         side = "右" if kind.endswith("right") else "左"

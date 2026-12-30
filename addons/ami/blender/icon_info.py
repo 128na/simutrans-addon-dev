@@ -92,6 +92,7 @@ def read_dat(path):
     return d
 
 
+HELIPORT_MARKS = {"a": "地", "b1": "屋", "c": "島"}
 DIAG_SIDE_MARKS = {"nw": "上", "ne": "右", "se": "下", "sw": "左"}   # 斜めの誘導路の路肩の側（#1865）: 画面で見た、誘導路のどちら側か
 
 
@@ -132,6 +133,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
+        elif kind.icon == "heliport":   # ヘリポート（#1858）: 右下に 地・屋（屋上風）・島
+            info["icon_mark"] = info["plate_mark"] = HELIPORT_MARKS[catalog.HELIPORTS[name]]
         elif catalog.WAVE_STOPS.get(name) in ("left", "right") or name in catalog.QUAY_END_STOPS or name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS:  # 出角の隣の端の版（#1650・#1681）の右下の 左・右 は陸から海を向いて。新交通の駅の橋の階段（#1766）は橋を出て降りる向き
             info["icon_mark"] = info["plate_mark"] = "左" if name.endswith("_left") else "右"
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:

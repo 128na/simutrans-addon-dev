@@ -28,7 +28,7 @@ for _t in sorted(_targets):
             _after(_t, _in)
 # 空港の作業車と消防車庫（#1693）: 地面はエプロンのシートのセルを写す。pak128 だけに描く
 if sheet_settings.SCALE == 1:
-    for _n in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
+    for _n in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION, *catalog.HELIPORTS):
         _after(_n, f"{catalog.PREFIX}apron")
 # 壁の front・back どうし: 奥の壁は手前の壁の絵、分離帯つきの手前の壁は今の奥の壁（ami_wall_road_back）をそのまま使う
 _after("ami_wall_road_back", "ami_wall_road_front")

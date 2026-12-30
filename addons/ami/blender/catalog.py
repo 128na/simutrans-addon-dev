@@ -670,6 +670,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
 # 岸壁の照明の舗装の版（#1659）: 歩道の way-object（水路）で、どのセルもマスの真ん中に同じ 1 本。描くのは blender/quay_lights.py
 QUAY_LIGHT = f"{SIDEWALK}_light_quay"
+# ヘリポートの見た目の駐機場（#1858。OTRP v65 の垂直離着陸で使う 1×1 の停留所）: 名前 → 見た目の案（描くのは blender/heliport.py。a = 地上、b1 = 屋上風、c = 島や山）
+HELIPORTS = {f"{PREFIX}heliport": "a", f"{PREFIX}heliport_roof": "b1", f"{PREFIX}heliport_island": "c"}
 # 駐機場の照明塔（#1694）: 空港の道（waytype=air）に重ねる way-object。どのつながり方でも同じ、升の奥の角の 1 本。描くのは blender/apron_light.py
 APRON_LIGHT = f"{PREFIX}apron_light"
 # 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
@@ -1075,6 +1077,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
+    ("heliport", NameKind("air", "ヘリポート", speed=False, icon="heliport", mark="駅")),  # #1858
     ("ground_[a-z]+_stop$", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle", mark="駅")),  # 停留所の版（#1795）
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
@@ -1207,6 +1210,7 @@ SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIR
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys((*GROUND_VEHICLES, *GROUND_VEHICLE_STOPS, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
+                   **dict.fromkeys(HELIPORTS, "pak256 には pak256 の版を作る（AMI は pak128 だけ。pak256#1197・#1858）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
                    **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 
