@@ -9,7 +9,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
   直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は、向かい合う辺をまっすぐ、隣り合う辺の組を曲がりの升と同じ弧でつなぐ（滑走路の T 字の脇へ出る線も弧。#1764）。
   行き止まりと単独は丸めず、升の辺で平らに切る（ユーザーの指示 2026-12-18。pak256 は丸める）。
 - 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
-  内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
+  内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、舗装と路肩の境・路肩と草の境の 2 つの弧でつなぐ（半径は PAVE_R・GRASS_R。滑走路の口は RW_PAVE_R・RW_GRASS_R。#1953）。
 
 - 大型の滑走路（runway。#830）: 3 升の幅の中央の升。舗装 45m。真っすぐは白の中心の破線、端の升（つながる辺が 1 つ）は横断帯・末端の線・番号
   （西の端 09・東の端 27・北の端 18・南の端 36。3×5 の字の表を升の中の色の関数に写した）。滑走路の路肩（rw_shoulder。4 種: 東西の北・南、南北の西・東）は、
@@ -1344,16 +1344,16 @@ def _edge_parts(role, s, at=(0, 0)):
     def base(u, v):
         return _to_base(s, u - at[0], v - at[1])
 
+    def _round_gap(x, y):
+        c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
+        return math.inf if c is None else max(pave_r - c, 0.0)
+
     def paved(u, v):
         x, y = base(u, v)
         d = slant(x, y) if straight is None else np.minimum(1 - y - edge, slant(x, y))
         if acute:   # 股の丸みで舗装が張り出した分
-            d = np.minimum(d, np.vectorize(lambda p, q: _round_gap(p, q), otypes=[float])(x, y))
+            d = np.minimum(d, np.vectorize(_round_gap, otypes=[float])(x, y))
         return np.maximum(d, 0)
-
-    def _round_gap(x, y):
-        c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
-        return math.inf if c is None else max(pave_r - c, 0.0)
 
     out = []
     for tile, half, taxi in tiles:

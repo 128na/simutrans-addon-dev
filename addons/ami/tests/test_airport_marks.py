@@ -468,5 +468,26 @@ class SheetPathTest(unittest.TestCase):
                     self.assertTrue((files[cell + ".png"][..., 3][own] == 255).all(), cell)
 
 
+class FilletTest(unittest.TestCase):
+    """路肩の内の角の弧と鋭い角の丸み（#1953）。期待は半径の決まりから手で計算した点（a・b は 2 つの辺からの距離。升）"""
+
+    def test_right_angle_corner(self):
+        for a, b, want in ((0.1, 0.1, A.ASPHALT), (0.2, 0.2, A.SHOULDER), (0.39, 0.39, A.SHOULDER), (0.42, 0.42, None)):
+            self.assertEqual(A.shoulder_colour("back", N | E, b, 1 - a), want, (a, b))
+
+    def test_runway_mouth(self):
+        rw_in = 9.3 / 26.4
+        for a, b, want in ((rw_in + 0.1, 0.1, A.ASPHALT), (rw_in + 0.2, 0.2, A.SHOULDER),
+                           (0.666, 0.363, A.SHOULDER), (0.736, 0.433, None)):
+            self.assertEqual(A.rw_shoulder_colour("ew", "back", N | E, b, 1 - a), want, (a, b))
+
+    def test_acute_corner(self):
+        for role, points in (("acute", ((-1, -0.562, 0.904, A.ASPHALT), (0, 0.289, 0.552, A.SHOULDER))),
+                             ("rw_acute", ((-1, -0.302, 0.591, A.ASPHALT), (0, 0.499, 0.288, A.SHOULDER)))):
+            parts = {real: colour for real, colour, _, _ in A._edge_parts(role, (0, 0, 0))}
+            for tile, u, v, want in points:
+                self.assertEqual(parts[(tile, 0)](u, v), want, (role, tile))
+
+
 if __name__ == "__main__":
     unittest.main()
