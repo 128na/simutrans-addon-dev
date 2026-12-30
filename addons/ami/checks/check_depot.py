@@ -82,7 +82,7 @@ FRONT_EDGE_PLATFORMS = {"ami_rail_platform", *CANOPIES}
 # 消波ブロックの停留所は、ブロックが水の側へ張り出し、端の版は出角の角の升まで覆う（#1650。wave_blocks.py。ゲームの画面で、貨物船と隣の升との重なりに欠けは無かった）
 OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagonal_fill": 26,
             # 固定橋は隣の斜めの駐機場の扉まではみ出す（機体の下に描かれる）。斜めの駐機場は、雪の線の端が升の辺で 2px 出る（#1935）
-            "ami_airport_concourse_diagonal_fill_bridge": 1103, "ami_air_stop_large_diagonal": 2,
+            "ami_airport_concourse_diagonal_fill_bridge": 1039, "ami_air_stop_large_diagonal": 2,
             "ami_airport_concourse_diagonal_end": 26,
             "ami_airport_concourse_diagonal_joint": 53, "ami_airport_concourse_diagonal_joint_left": 53, **{n: 4 for n in CANOPIES}, "ami_rail_station": 26, "ami_quay_wall_stop": 9,
             # 出角の隣の端の版（#1681。quay.py の end_sheet）: 手前の絵が、隣の出角の升まるごとを覆う（角の升は空ける。ゲームの画面で欠けは無かった）

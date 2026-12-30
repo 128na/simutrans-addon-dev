@@ -782,5 +782,30 @@ class SignToriiDatTest(unittest.TestCase):
             self.assertEqual([column(f"frontimage[{i}]") for i in range(4)], [6, 2, 5, 7])
 
 
+class DiagonalStandTest(unittest.TestCase):
+    """斜めの駐機場（#1935）の列と、地図を回したときの絵の向き"""
+
+    def test_columns(self):
+        columns = [ami_dat.diagonal_stand_column(layout) for layout in range(48)]
+        self.assertEqual(columns[:16], [8, 9] * 8)
+        self.assertEqual(columns[16:], [0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5, 4, 5, 4, 5, 6, 7, 6, 7, 6, 7, 6, 7])
+
+    def test_lead_turns_with_the_map(self):
+        def rotate(layout):  # 本体の obj/gebaeude.cc の rotate_layout（斜めの停留所の分岐）
+            vertical = (layout & 0x30) == 0x10
+            bits = 0x30 | (8 if vertical else 1)
+            if (layout & 6) in (2, 4) and vertical:
+                bits |= 6
+            return layout ^ bits
+
+        leads = ami_dat.sheet_rows.AIR_DIAGONAL_STAND_LEADS
+        for layout in ami_dat.sheet_rows.AIR_DIAGONAL_STAND_LAYOUTS:
+            with self.subTest(layout=layout):
+                (x, y), (dx, dy), _ = leads[layout]
+                (x2, y2), heading, _ = leads[rotate(layout)]
+                self.assertEqual(heading, (-dy, dx))  # 画面の下 → 左 → 上 → 右
+                self.assertEqual((x2, y2), (-2 * y, x // 2))  # 辺の中点も 90 度回る
+
+
 if __name__ == "__main__":
     unittest.main()

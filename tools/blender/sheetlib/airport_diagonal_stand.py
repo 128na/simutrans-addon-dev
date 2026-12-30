@@ -4,9 +4,9 @@
 測った機首と扉の位置に合わせる。機体が止まる所は本体が決め、機首が南・東へ出る向きは、北・西より半升先になる（だから 4 向きの値は、互いに回した値にならない）。
 
 測った値（737-800・777-300 の pak128 の絵。L1・L2 は左の 1 番目・2 番目の扉）:
-    39 機首 左: 737 機首 (-20,-19)・L1 x=-10・胴の下の縁 y=-16   777 機首 (-43,-17)・L1 x=-21・L2 x=3・下の縁 y=-12
+    47 機首 左: 737 機首 (-20,-19)・L1 x=-10・胴の下の縁 y=-16   777 機首 (-43,-17)・L1 x=-21・L2 x=3・下の縁 y=-12
     23 機首 下: 737 機首 (-32,25)・L1 y=19・胴の右の縁 x=-28     777 機首 (-32,41)・L1 y=29・L2 y=16・右の縁 x=-25
-    46 機首 右: 737 機首 (40,16)・L1 x=30・胴の上の縁 y=10        777 機首 (56,14)・L1 x=35・L2 x=11・上の縁 y=7
+    38 機首 右: 737 機首 (40,16)・L1 x=30・胴の上の縁 y=10        777 機首 (56,14)・L1 x=35・L2 x=11・上の縁 y=7
     30 機首 上: 737 機首 (32,-10)・L1 y=-4・胴の左の縁 x=28       777 機首 (32,-20)・L1 y=-8・L2 y=4・左の縁 x=26
 """
 import math
@@ -14,7 +14,7 @@ import os
 
 import numpy as np
 
-from sheet_rows import AIR_DIAGONAL_STAND_CURSOR_CELL, AIR_DIAGONAL_STAND_ICON_CELL, AIR_DIAGONAL_STAND_LAYOUTS
+from sheet_rows import AIR_DIAGONAL_STAND_CURSOR_CELL, AIR_DIAGONAL_STAND_ICON_CELL, AIR_DIAGONAL_STAND_LAYOUTS, AIR_DIAGONAL_STAND_LEADS
 
 from . import airport as A, airport_diagonal as D, airport_large as L, airport_terminal as T, sheetlib as _s, station_building as SB
 from .cells import ROAD_CY, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
@@ -26,13 +26,6 @@ UX, UY = SB.UX / SCALE, SB.UY / SCALE                       # 1 単位の px（p
 UZ = PX_PER_UNIT / SCALE * math.sqrt(3) / 2                 # 高さ 1 単位の px
 
 # ---------------------------------------------------------------- 停留所の地面
-# 本体の配置の番号 → (入る辺の中点, 機首の向き, 横棒の位置)。画面の px で、横棒の位置は機首の向きの座標（上下なら y・左右なら x）。
-# 横棒は 737-800 の前輪（機首から約 6px）の所。そのままだと升の角で切れる 22・23・46・47 は、棒が升に収まる所まで手前に寄せる。
-# 30・39 は、前輪の所に固定橋の丸い先が重なるので、その手前で止める
-STAND_LEADS = {
-    22: ((32, -16), (0, 1), 10), 23: ((-32, -16), (0, 1), 10), 30: ((32, 16), (0, -1), 3), 31: ((-32, 16), (0, -1), -4),
-    38: ((32, 16), (-1, 0), -14), 39: ((32, -16), (-1, 0), 2), 46: ((-32, 16), (1, 0), 21), 47: ((-32, -16), (1, 0), 21),
-}
 STAND_COLUMNS = (*AIR_DIAGONAL_STAND_LAYOUTS, "ns", "ew")          # シートの列。ns・ew は直線の升（南北・東西の誘導路）の中心線だけの絵
 STOP_HALF, STOP_THICK = 0.10, 0.022                        # 横棒の長さと太さの半分（升）
 LINE_COVER = 0.35                                           # 線が画素のこの割合より多くを覆えば描く（縁の画素は、下の舗装と混ざった色）
@@ -42,7 +35,7 @@ def stand_line(column):
     """列の絵の、黄色の線の上かを返す関数 (u, v) → bool"""
     if column in ("ns", "ew"):
         return lambda u, v: abs((u if column == "ns" else v) - 0.5) < A.LINE
-    (ex, ey), (dx, dy), stop = STAND_LEADS[column]
+    (ex, ey), (dx, dy), stop = AIR_DIAGONAL_STAND_LEADS[column]
     sx, sy = 64 * math.sqrt(2), 32 * math.sqrt(2)           # 画面の横・縦の、1 升の長さの px（対角の向き）
 
     def on(u, v):

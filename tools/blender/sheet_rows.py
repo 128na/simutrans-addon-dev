@@ -135,6 +135,14 @@ AIR_STAND_ICON_CELL = (0, AIR_STAND_LAYOUTS)
 AIR_STAND_CURSOR_CELL = (1, AIR_STAND_LAYOUTS)
 # 斜めの駐機場（#1935。airport_diagonal_stand.py）の列: 斜めの 8 配置（本体の配置の番号）と、直線の南北・東西。その右の列の行 0・1 がアイコン・カーソル
 AIR_DIAGONAL_STAND_LAYOUTS = (22, 23, 30, 31, 38, 39, 46, 47)
+# 配置の番号 → (入る辺の中点, 機首の向き, 横棒の位置)。画面の px（右・下が正）で、横棒の位置は機首の向きの座標（上下なら y・左右なら x）。
+# 地図を回すと本体が配置を 22→46→31→39、38→23→47→30 と置き換える（obj/gebaeude.cc の rotate_layout）。絵も同じ順に 90 度ずつ回る向きにする
+# （tests/test_catalog_dat.py が確かめる）。横棒は 737-800 の前輪（機首から約 6px）の所。そのままだと升の角で切れる 22・23・38・39 は
+# 升に収まる所まで手前に寄せ、30・47 は前輪の所に固定橋の丸い先が重なるので、その手前で止める
+AIR_DIAGONAL_STAND_LEADS = {
+    22: ((32, -16), (0, 1), 10), 23: ((-32, -16), (0, 1), 10), 30: ((32, 16), (0, -1), 3), 31: ((-32, 16), (0, -1), -4),
+    38: ((-32, 16), (1, 0), 21), 39: ((-32, -16), (1, 0), 21), 46: ((32, 16), (-1, 0), -14), 47: ((32, -16), (-1, 0), 2),
+}
 AIR_DIAGONAL_STAND_STRAIGHT = len(AIR_DIAGONAL_STAND_LAYOUTS)      # 南北の列（次が東西）
 AIR_DIAGONAL_STAND_ICON_CELL = (0, AIR_DIAGONAL_STAND_STRAIGHT + 2)
 AIR_DIAGONAL_STAND_CURSOR_CELL = (1, AIR_DIAGONAL_STAND_STRAIGHT + 2)
