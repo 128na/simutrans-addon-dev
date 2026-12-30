@@ -403,7 +403,7 @@ def stage_maprot(g, sc):
     base = {}
     for k in range(1, 4):
         for j, i in enumerate(pick):
-            ox, oy = 40 + 20 * j, 620 + 20 * (k - 1)
+            ox, oy = 160 + 20 * j, 620 + 20 * (k - 1)   # x は stage_cap の長い誘導路（x 99〜134）を避ける
             cells = rot_shape(sc[i][3], k)
             got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)   # 隣の場面を入れない
             base[i, k] = got
@@ -413,7 +413,7 @@ def stage_maprot(g, sc):
         seen = (0 if y == 0 else 3) if x == 0 else (1 if y == 0 else 2)
         g.check(f"maprot: 地図を回した（{r * 90} 度）", [] if seen == r else [seen])
         for j, i in enumerate(pick):
-            ox, oy = 40 + 20 * j, 720 + 20 * (r - 1)
+            ox, oy = 160 + 20 * j, 720 + 20 * (r - 1)
             cells = sc[i][3]
             got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)
             g.check(f"maprot {i:02d} {r * 90}", diff(base[i, r], rot_shape(got, r)))
