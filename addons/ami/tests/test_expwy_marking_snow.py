@@ -184,5 +184,19 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                     self.assertEqual(sum((kind, d) in p for p in K.EXPWY_RAMP_PARTS.values()), 1)
 
 
+    def test_lane_gore_fence(self):
+        # 枝が 1 車線の道路の導流帯の底の柵（#1932）: 横の柵 1 枚と腕 2 本が、本線の壁の位置から枝の内の壁の位置までつながる
+        M = self.M
+        for name, draw, s in (("diverge", M._expwy_lane_branch, 1), ("merge", M._mirror(M._expwy_lane_branch), -1)):
+            with self.subTest(draw=name):
+                self.assertEqual(self.plan(draw, False, False).fences, [])
+                p = self.plan(draw, False, True)
+                self.assertEqual((len(p.fences), len(p.fence_arms)), (1, 2))
+                vs = [v for _u, v in p.fences[0]]
+                self.assertAlmostEqual(min(vs), M.EXPWY_WALL_U)
+                self.assertAlmostEqual(max(vs), M.TILE - M.MARKING_EXPWY_WALL_GAP)
+                for arm in p.fence_arms:
+                    self.assertAlmostEqual(max(s * u for u, _v in arm), M.MARKING_HALF + M.MARKING_LANE_FENCE_LAP)
+
 if __name__ == "__main__":
     unittest.main()
