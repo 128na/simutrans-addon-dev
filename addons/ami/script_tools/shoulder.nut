@@ -371,14 +371,15 @@ function ami_shoulders(taxi, rw) {
   }
   // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
   foreach (q, v in beside) {
-    if (!(q in out) || q in rwg || out[q][0].find("SA") != null) continue;
+    if (!(q in out) || q in rwg) continue;
+    local short = out[q][0].find("SA") != null;   // 短い端の部品も、道の側の版を選び直す（部品の種類は変えない）
     local r = out[q][1];
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
       local p = q + ami_DK[ami_opp(side)];
       if (!(p in gen && side in gen[p] && gen[p][side] == q)) continue;
       local back = ami_back(side);
-      out[q][0] = ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF");
+      out[q][0] = short ? (back ? "SAB" : "SAF") : (ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
     }
   }
   // 滑走路の脇の残りの升（全長の両脇）
