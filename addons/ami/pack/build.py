@@ -12,7 +12,7 @@ src/ の dat から、全部入りのまとめ（dist/ami.pak）と、種類別�
     dist/ami_ropeway.pak ロープウェイ（ami_ropeway_*。索・支柱・駅・駅舎・ゴンドラ。#1513）。全部入りの ami.pak には入らない
     dist/ami_guideway.pak 新交通（ami_guideway_*。#1702）。全部入りの ami.pak には入らない
     dist/ami_extra.pak  付属（壁・橋脚・歩道・歩道の柵・踏切: ami_wall_*（歩道の柵 ami_wall_sidewalk_* と柵つきの電柱を含む）・ami_tunnel_*（トンネルの内壁）・ami_pier_*・ami_sidewalk*（電柱 ami_sidewalk_pole_* を含む）・ami_crossing_*・道路の電柱 ami_road_pole_*）
-    dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・空港のターミナル・待合・管制塔 ami_airport_*・ami_control_tower・高架下の建物 ami_viaduct_*・河原の建物 ami_riverbed_*・岩の建物 ami_rock_*・草花の植え込み ami_flowerbed_*・低木の寄せ植え ami_shrubbery_*・木立 ami_grove_*・杉林 ami_cedar_*・田んぼ ami_paddy*・畑と茶畑 ami_field_*・ami_tea_field・和風の旅館 ami_ryokan_*・社殿と手水舎 ami_shrine_*・ami_chozuya_*・寺の本堂と鐘楼 ami_temple_*・町家と門前の店 ami_machiya_*・ami_shop_*・土蔵 ami_dozo_*・漁港の荷さばき場 ami_market_*・港の小さな灯台 ami_lighthouse_*・足湯と温泉の物 ami_footbath_*・ami_onsen_*・歩行者デッキのエレベーター棟 ami_deck_elevator_*・送迎の駐車場とタクシー待機場 ami_parking_*。歩行者デッキの灯 ami_sign_deck_lamp も ami_sign_* に入る）
+    dist/ami_scenery.pak 景観（盛土の way・建物・道路標識・斜張橋に見せる way・空港の道・料金所: ami_embankment_*・ami_sign_*・ami_stayed_*・ami_taxiway_*・ami_apron*・ami_runway_*・ami_tollgate_*・大型の駐機場と格納庫 ami_air_stop_*・ami_hangar_*・空港のターミナル・待合・管制塔 ami_airport_*・ami_control_tower・ヘリポート ami_heliport*・高架下の建物 ami_viaduct_*・河原の建物 ami_riverbed_*・岩の建物 ami_rock_*・草花の植え込み ami_flowerbed_*・低木の寄せ植え ami_shrubbery_*・木立 ami_grove_*・杉林 ami_cedar_*・田んぼ ami_paddy*・畑と茶畑 ami_field_*・ami_tea_field・和風の旅館 ami_ryokan_*・社殿と手水舎 ami_shrine_*・ami_chozuya_*・寺の本堂と鐘楼 ami_temple_*・町家と門前の店 ami_machiya_*・ami_shop_*・土蔵 ami_dozo_*・漁港の荷さばき場 ami_market_*・港の小さな灯台 ami_lighthouse_*・足湯と温泉の物 ami_footbath_*・ami_onsen_*・歩行者デッキのエレベーター棟 ami_deck_elevator_*・送迎の駐車場とタクシー待機場 ami_parking_*。歩行者デッキの灯 ami_sign_deck_lamp も ami_sign_* に入る）
     dist/ami_rail_old.pak 旧描画位置（SIS に合う）の線路と、その壁・架線・橋脚（catalog.is_old。#26・ADR 0011）。全部入りの ami.pak と、上の種類別の pak には入らない
 dat が 1 つも無い種類の pak は作らない。makeobj は CPU の数まで並べて流し（#961）、全部を待ってから pak の順に結果を出す。
 ami.pak は makeobj で作らず、種類別の pak の物を dat の順に並べ直してまとめる（makeobj で作るのと同じバイト列になる。いちばん長い makeobj が要らない。#1278）。
@@ -20,6 +20,7 @@ ami.pak に入る dat がどれかの種類の pak から漏れるときだけ�
 makeobj の出力に WARNING か ERROR があれば、その pak の出力を見せて 1 で終わる（ACCEPTANCE 1-5）。
 作った後、分岐の追加画像（Y字分岐・三方分岐。絵の番号 26〜35）を継ぎ足す: src/ex_donors.dat（blender/ami_dat.py が書く提供用の物）を
 work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物（線路・路面軌道・道路の way と架線つきの壁）へ写す。提供用の物は dist/ に入らない。
+pak128 の dist/ には、compat.tab と、1 クリックで置くスクリプトツール dist/tool/<名前>/（script_tools/build_tools.py。#1923）も作る。
 dat は先に blender/ami_dat.py で書き出す。画像（シート）は blender/render.py で描く。
 dat が今の ami_dat.py の出力と違えば、組まずに止める（blender/dat_check.py。#952。SHEET_LAYOUT=1 は render.py が書く dat なので見ない）。
 環境変数 SHEET_PAK_SIZE=256 を付けると、256 の pak を src256/ の dat・シートから dist256/ に作る（#266。makeobj の大きさは pak512。
@@ -66,7 +67,7 @@ KINDS = {
     "ami_narrow.pak": ("ami_narrow_",),  # 狭軌（#370）。トンネルと車庫 ami_narrow_depot も入る
     "ami_extra.pak": ("ami_wall_", "ami_tunnel_", "ami_pier_", "ami_sidewalk", "ami_crossing_"),  # 踏切（#111）は線路・道路と組で使うので付属に入れる
     "ami_scenery.pak": ("ami_embankment_", "ami_sign_", "ami_stayed_", "ami_taxiway_", "ami_apron", "ami_runway_", "ami_tollgate_",
-                        "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_cedar_", "ami_paddy", "ami_field_", "ami_tea_field", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_temple_", "ami_machiya_", "ami_dozo_", "ami_farmhouse_", "ami_shop_", "ami_market_", "ami_footbath_", "ami_onsen_",
+                        "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_heliport", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_cedar_", "ami_paddy", "ami_field_", "ami_tea_field", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_temple_", "ami_machiya_", "ami_dozo_", "ami_farmhouse_", "ami_shop_", "ami_market_", "ami_footbath_", "ami_onsen_",
                         # 群の語を付けて新しく作る名所の建物（改名した物は、描く側の名前で上の頭に当たる。#1823）
                         "ami_farm_", "ami_nature_", "ami_port_", "ami_town_", "ami_flora_", "ami_plaza_", "ami_embank_", "ami_civic_"),  # 景観（ADR 0008。盛土 #123・道路標識 #122。盛土の建物 #372。斜張橋に見せる way #382。空港の道 #689・ADR 0025）
     "ami_ropeway.pak": ("ami_ropeway_",),  # 斜面を登るロープウェイ（#1513。ADR 0056）。全部入りの ami.pak に入れない（要らない人が外せる）
@@ -188,6 +189,8 @@ def main():
     os.makedirs(DIST, exist_ok=True)
     with open(os.path.join(DIST, "compat.tab"), "w", encoding="ascii", newline="") as f:
         f.write(landmark_names.compat_tab())  # CI の成果物 ami-pak に入れる（配る zip の分は release.py が作る。#1823）
+    if not LAYOUT and sheet_settings.SCALE == 1:  # スクリプトツールも成果物 ami-pak に入れる（中身は release.py --check-tools で照らす。#1923）
+        subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build_tools.py"), "--out", os.path.join(DIST, "tool")], check=True)
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
     if os.environ.get("BUILD_SKIP_MISSING"):
         # 256 の PNG は dat と生活道路だけをコミットする（#261）ので、CI は絵のある物だけを組む。全部のシートを描いた手元では付けない

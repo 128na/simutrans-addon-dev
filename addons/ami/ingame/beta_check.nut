@@ -190,9 +190,9 @@ function check_bridge(n, x, y) {
 function check_crossing(n, x, y) {
   local rest = n.slice("ami_crossing_".len());
   // 水路の踏切（#117・#1056）: ami_crossing_<線路・道路>_canal は、運河の代わりに CARRIER の water（景観の運河。waytype が water）を東西に、線路・道路を南北に横切らせる
-  // 運河の踏切の写し（_canal_fast）と用水路の暗渠（_ditch。#1802）も同じ並び。水の way だけが違う
+  // 運河の踏切の写し（_canal_fast）と用水路の暗渠（_ditch。#1802）、歩道の上の狭軌（_water_sidewalk。#1952）も同じ並び。水の way だけが違う
   local water = null, len = 0;
-  foreach (s in [["_canal_fast", CARRIER.water], ["_canal", CARRIER.water], ["_ditch", "ami_canal_ditch"]])
+  foreach (s in [["_water_sidewalk", "ami_sidewalk"], ["_canal_fast", CARRIER.water], ["_canal", CARRIER.water], ["_ditch", "ami_canal_ditch"]])
     if (water == null && rest.len() > s[0].len() && rest.slice(rest.len() - s[0].len()) == s[0]) { water = s[1]; len = s[0].len(); }
   local cut = water != null ? rest.len() - len : rest.find("_road_");
   if (cut == null) cut = rest.find("_rail_");  // 軽便の線路 × 在来の線路

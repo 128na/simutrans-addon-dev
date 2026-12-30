@@ -1,11 +1,14 @@
 # 新交通の作り（#1702）
 
-日暮里・舎人ライナーのような、1 マス複線の軽い高架の新交通。軌道は monorail の高架の way で、1 マスが上下 2 本の走行路になる（車両オフセット量）。範囲と pak の分け方は [ADR 0061](../../../../docs/adr/0061-ami-add-guideway-transit.md)、案と寸法の経緯は[下見の記録](../../../../docs/records/2026-12-28_ami-guideway-survey.md)と[仮の試しの記録](../../../../docs/records/2026-12-28_ami-guideway-trial.md)。pak は `ami_guideway.pak` で、全部入りの `ami.pak` には入らない（`pack/build.py` の `KINDS`・`belongs`）。v1.20 から配る。
+日暮里・舎人ライナーのような、1 マス複線の軽い高架の新交通。軌道は monorail の高架の way で、1 マスが上下 2 本の走行路になる（車両オフセット量）。範囲と pak の分け方は [ADR 0061](../../../../docs/adr/0061-ami-add-guideway-transit.md)、案と寸法の経緯は[下見の記録](../../../../docs/records/2026-12-28_ami-guideway-survey.md)と[仮の試しの記録](../../../../docs/records/2026-12-28_ami-guideway-trial.md)。pak は `ami_guideway.pak` で、全部入りの `ami.pak` には入らない（`pack/build.py` の `KINDS`・`belongs`）。v1.20 から配る。地上の軌道・橋・トンネル（v1.22 から）の範囲は [ADR 0068](../../../../docs/adr/0068-ami-guideway-ground-bridge-tunnel.md)。
 
 | 名前 | 中身 |
 |---|---|
 | `ami_guideway_way` | 高架の軌道（中央の 1 本柱つき）。最高 60 km/h |
 | `ami_guideway_nopillar` | 柱なしの軌道。交差点の上など、柱が立てられないマスに敷き分ける |
+| `ami_guideway_ground` | 地上の軌道（`system_type=0`）。高架の床を地面に置いた形で、坂にも敷ける |
+| `ami_guideway_bridge` | 橋。2 升ごとに柱 |
+| `ami_guideway_tunnel` | トンネル（中の way は地上の軌道） |
 | `ami_guideway_car` | 車両（長さ 8・60 人・60 km/h）。白い車体に帯 1 本。自由に連結できる |
 | `ami_guideway_station` | 高架駅（相対式の 2 ホーム。乗客と郵便。#1703） |
 | `ami_guideway_signal` | 信号機。中央の通路に立つ小さな柱（#1734） |
@@ -13,6 +16,8 @@
 | `ami_guideway_footbridge_stairs_right`・`_left` | 橋の端から道路と平行に歩道へ降りる階段（橋を出て右へ・左へ）。歩道の升に置く船の停留所（#1766） |
 
 車庫は monorail の車庫（`ami_monorail_depot` など）を使う。値は `blender/ami_dat.py` の `GUIDEWAY_*`。桁が細いので床の下の物は切らない（`clip_below=0`）。高架の下の段数は pak128 の既定の 2 段。
+
+![地上の軌道の案と、橋・坑口（昼、等倍）](../1954_guideway/scene.png)
 
 ## 敷き方
 
@@ -24,6 +29,10 @@
 4. 車庫で車両を買う。車庫は monorail の車庫を使う
 
 - スクリプトでは `build_road` の `vehicle_offset` が量の 2 倍（-32・32）。`build_way` はオフセットを捨てる
+- 橋とトンネルは、Ctrl で開く道具の窓の値が、架けたときに全部の升（橋の坂と始まり、両側の坑口を含む）に入る（本体の `bridge_builder_t`・`tunnel_builder_t`。OTRP v64 で表示の値を確かめた、2026-12-31）。スクリプトの `command_x.build_bridge` と `tool_build_tunnel` は値を渡せず、架けた後に `build_road` でなぞっても坂・坑口には入らない。敷いた後に値を変える道具（`tool_change_way_offset_t`）は pak128 の道具の一覧に無い
+- スクリプトで窓を押すときは `gui.click(x, y, false, true)`（Ctrl）。`gui.click` で窓の矢印を押すと、1 回の呼び出しで値が 2 動いた
+- 駅（高架駅を地上にも使う。地上専用の駅は無い）は、地上の平らな直線と橋の中ほどの平らな升に置ける。坂・橋の始まりの坂・坑口は断られる。信号機は坂・橋の始まり・橋の中ほど・坑口にも置ける（OTRP v64 で置いて確かめた、2026-12-31）。道路をまたぐ橋と階段は、高さが高架の駅に合わせてある
+- 地上から高架へは、2 段の台地の地上の軌道を高架の端の升へつなぐ
 - 6 車線道路の中央に通すときは、交差点の中と両側の 2 マス（右折車線と導流帯の区間）を「新交通の軌道（柱なし）」にする。分離帯のある直線は柱つきで収まる
 - 曲がりは少なめに。角で車体の端が少し出る（手前の角で、車体の高さの半分ほど）
 - 分岐は勧めない（T 字の絵は直線が交わる形で、描くだけ）

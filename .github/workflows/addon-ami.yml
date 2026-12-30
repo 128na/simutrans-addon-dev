@@ -30,14 +30,16 @@ permissions:
   contents: read
 
 jobs:
-  # 検査を 2 つのジョブに分けて並べる（#1278）。どの検査がどちら側かは check.sh の CHECK_PART の区切り。
-  # checks: 単体テストと画素・表の検査（makeobj・dat_linter・本体を使わないので、道具のキャッシュも使わない）
-  # pak: ruff・dat の書き忘れ・dat_linter・pak 作り・画面を出さない本体での読み込み
+  # 検査を 4 つのジョブに分けて並べる（#1278・#1878）。どの検査がどれかは check.sh の CHECK_PART の区切り。
+  # checks: 画素・表の検査（makeobj・dat_linter・本体を使わないので、道具のキャッシュも使わない）
+  # tests: 単体テスト（tests/）
+  # pak: ruff・dat の書き忘れ・pak 作り・画面を出さない本体での読み込み
+  # lint: dat_linter（配布物を毎回取る。数秒なのでキャッシュに載せない）
   ami:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, pak]
+        part: [checks, tests, pak, lint]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -63,7 +65,7 @@ jobs:
 
       # actions/cache は「..」を含むパスを保存できないので、置き場はホームの下の絶対パスにする（#743）
       # ImageOS（ubuntu24 などの runner のイメージ）はキーに使う。env の文脈で読めるように書き出す
-      # キャッシュは pak の側だけが使う。checks の側が保存すると、本体（headless-sim）の無い中身がキーに残る
+      # キャッシュは pak の側だけが使う。ほかの側が保存すると、本体（headless-sim）の無い中身がキーに残る
       - name: 道具の置き場を決める
         if: matrix.part == 'pak'
         run: |
@@ -86,6 +88,7 @@ jobs:
         env:
           CHECK_PART: ${{ matrix.part }}
 
+      # 渡すパスの共通の親（dist/）が成果物の根になる。dist/ の外の物を足すと pak の場所が変わる（#1923）
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.part == 'pak'
         with:
@@ -93,4 +96,5 @@ jobs:
           path: |
             addons/ami/dist/*.pak
             addons/ami/dist/compat.tab
+            addons/ami/dist/tool/
           retention-days: 14

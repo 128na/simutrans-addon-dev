@@ -1,9 +1,10 @@
-"""景観用の送電線（#1767。ADR 0055）のシートを描く: モノレールの高架の way（電線・角の鉄塔・末端の受電設備）と、直線に立てる鉄塔の標識。
+"""景観用の送電線（#1767。ADR 0055）のシートを描く: モノレールの高架の way（電線・角の鉄塔・末端の引留鉄塔）と、直線に立てる鉄塔の標識、末端に重ねる引き込みの電線。
 
 鉄塔と電線は power.py の線（今の送電線と同じ形・色・太さ）。違いは 3 つ:
   直線の way は電線だけ（鉄塔は標識で立てる）。たるみは付けない（どの直線にも標識の鉄塔を立てられるので、がいしの下と電線の高さをそろえる）
   曲がり・T 字・十字・坂は、今の送電線と同じく way の絵に鉄塔を描く（斜めの列の北東・北西だけは電線だけ。#1857）
-  行き止まりは、小さな受電設備（門形の鉄構・変圧器・遮断器・低い柵。変電設備 power_yard.py と同じ部品と色）
+  行き止まりは、線の側だけに電線を張った引留鉄塔と、足元の砕石（#1933）。隣に何も無くても、鉄塔で終わる線に見える
+引き込みの電線（lead_sheet）は、引留鉄塔から、隣のマスに建てた 1x1 の変電設備（power_yard.small）の鉄構の梁までのゆるい電線。way の末端の絵の上に重ねる。
 電気はつながない飾り。高架の way なので、dat の位置合わせは地上の送電線の 32px 下（-64,-64）。
 """
 from dataclasses import replace
@@ -13,16 +14,18 @@ import power as K
 import power_yard as PY
 
 CELL = K.CELL
-FENCE_H = 0.65                                    # 変電設備の柵（0.95）より低くして、隣に並べても二重の柵に見えにくくする
-# 敷地の南北（y0, y1。東西は END の pad）。タイルの半分は 5。電線は南（y = -5）から入る形で書く。北（線と反対の側）は升の辺まで伸ばして柵を開け、
-# ケーブルの溝を通す（隣に置いた変電所へ続いて見える）。5 ちょうどにすると地面が升の外へ延びる（power_yard の ground）ので少し内側
-PAD_Y = (-2.2, 4.98)
-DUCT = (-0.4, 0.3, 1.0)                           # ケーブルの溝のふた（x0, x1, 機器の側の端の y）
-# 電圧ごとの末端の寸法: half 門形の柱の x、reach 梁の上の段ごと（上から）の留め位置、pad 敷地の x の半分、
-# width 鉄構の幅、tr・bx 変圧器の倍率と x・遮断器の x
-END = {"66": dict(half=2.35, reach=(1.75, 1.2, 0.65), pad=3.1, width=0.5, tr=0.55, tx=1.3, bx=-1.55),
-       "275": dict(half=3.7, reach=(3.1, 2.2, 1.3), pad=4.3, width=0.7, tr=0.75, tx=1.9, bx=-2.4)}
+SLAB = (-2.0, 2.0, -1.9, 1.9)                     # 275kV の引留鉄塔の足元の砕石（x0, x1, y0, y1。電線が南から来る向き）。脚の細い 66kV は脚の根元の幅の比で縮める
 END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
+LEAD_SIDES = "nswe"                               # 引き込みの電線のシートの列 = 電線の来る辺（本体の標識の image[0..3] の順）
+
+# 隣の変電設備の鉄構の梁。power_yard.small の gantry(-3.2, -2.6, 4.0, 6.6, 0.6) を、北隣のマスに向き 1 で建てたときの、末端のマスの座標に直した物
+# （柱は x = -4.0 と 2.6）。高さは地面から
+BEAM_X, BEAM_Y, BEAM_Z = -0.7, 6.8, 6.6
+# 引き込みの電線の形（上の段から順）: off 梁の中心からの留め位置（上の段ほど外）、sag まっすぐな線からのたるみ、ins 梁の側のがいしの長さ。
+# 66kV は梁の方が高いので、鉄塔の所でほぼ水平に出て、梁へ向かって上がる。高架越え用は高い所から急に下るので、鉄塔の際が真下へ落ちないように、たるみを落差のわりに小さくする
+LEAD = {"66": dict(off=(2.1, 1.4, 0.7), sag=(0.3, 0.5, 0.7), ins=0.5),
+        "275": dict(off=(2.75, 1.85, 0.95), sag=(0.45, 0.5, 0.55), ins=0.8),
+        "275high": dict(off=(2.75, 1.85, 0.95), sag=(0.5, 0.5, 0.5), ins=0.8)}
 
 # (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
 CELLS = {k: ("mast", *v[1:]) for k, v in K.CELLS.items() if v[0] in ("mast", "bend") and (v[2] or len(v[1]) >= 2 and v[1] not in ("ns", "ew"))}
@@ -50,68 +53,36 @@ def lifted(key):
     return replace(s, height=s.height + up, arms=tuple(a + up for a in s.arms), panels=s.panels + 2, base=s.base * 1.25), -up
 
 
+def _anchor(cv, s, at, lines, snow):
+    """引留鉄塔と、線の側の電線・耐張がいし。電線が南から来る形で書き、at で回す。z は地面から。lines が False なら電線の無い鉄塔"""
+    ax, ay, _ = at((1, 0, 0))
+    K.tower(cv, s, axes=(0 if abs(ax) > abs(ay) else 90,), drop=s.ins * 0.75, snow=snow)
+    for i, k in K.lines(s) if lines else ():
+        x, y = K.edge_point(s, "s", k, i)
+        pts = [at((x, y * u, K.z_mast(s, i))) for u in np.linspace(0, 1, 25)]
+        K.wire(cv, s, pts, 0.05, ground=i is None)
+        if i is not None:
+            K.strain(cv, s, pts, s.ins * 0.9)
+
+
 def _end(s, lines):
-    """末端の受電設備を組む関数（power_yard.Yard に部品を置く）。lines が False なら電線の無い物（どこにもつながらないマス）"""
+    """末端のマスを組む関数（power_yard.Yard に部品を置く）。lines が False なら電線の無い物（どこにもつながらないマス）"""
     def build(m):
-        dim = END[s.name]
-        x0, x1, (y0, y1) = -dim["pad"], dim["pad"], PAD_Y
-        m.ground(x0, x1, y0, y1, 0.02, PY.GRAVEL, 0.10, 6.0)
-        for a in ((x0, x1, y0, y0 + 0.22), (x0, x0 + 0.22, y0, y1), (x1 - 0.22, x1, y0, y1)):
-            m.ground(*a, 0.05, PY.KERB, 0.05)
-        dx0, dx1, dy0 = DUCT
-        for i, y in enumerate(np.arange(dy0, y1 - 0.05, 0.8)):       # ふたは 0.8 ごとに濃淡を変えて、並べた板に見せる
-            m.ground(dx0, dx1, y, min(y + 0.72, y1), 0.09, PY.KERB if i % 2 else PY.FOOTING, 0.04)
-
-        gy, half, beam = -0.6, dim["half"], s.zw(0) - 0.15     # 門形の鉄構: 南北の位置・柱の x・梁の高さ
-        for x in (-half, half):
-            m.lattice((x, gy, 0), (x, gy, beam + 0.8), dim["width"], (1, 0, 0))
-            m.solid(x - 0.4, x + 0.4, gy - 0.4, gy + 0.4, 0, 0.22, PY.FOOTING)
-        m.lattice((-half, gy, beam), (half, gy, beam), dim["width"], (0, 0, 1))
-
-        reach = dim["reach"]                                   # 梁の上の、段ごとの留め位置（上の段ほど外）
-        if lines:
-            for i, k in K.lines(s):
-                e = (*K.edge_point(s, "s", k, i), K.z_mast(s, i))
-                if i is None:
-                    m.line(e, (-half, gy, beam + 0.8), (K.THIN,))
-                    continue
-                a = np.array([k * reach[i], gy, beam])
-                d = np.array(e, float) - a
-                joint = a + d * ((s.ins + 0.13) / np.linalg.norm(d))
-                m.string(tuple(a), tuple(joint))
-                m.line(e, tuple(joint), s.wire)
-
-        # 機器: 東に小さな変圧器、西に遮断器。梁から引き下げ線
-        tops = m.transformer(dim["tx"], 1.45, dim["tr"])
-        bx = dim["bx"]
-        south, north = m.breaker(bx, 1.3)
-        for dy in (-0.95, 0.95):
-            m.solid(bx - 0.45, bx + 0.45, 1.3 + dy * 0.6 - 0.3, 1.3 + dy * 0.6 + 0.3, 0, 0.12, PY.FOOTING)
-        for i, top in enumerate(tops):
-            m.string((reach[2 - i], gy, beam), (reach[2 - i], gy, beam - 0.55))
-            m.sag((reach[2 - i], gy, beam - 0.55), top, 0.3)
-        for i in range(3):
-            m.string((-reach[i], gy, beam), (-reach[i], gy, beam - 0.55))
-        m.sag((-reach[1], gy, beam - 0.55), south, 0.3)
-        m.sag(north, tops[0], 0.25)
-        _fence(m, dim["pad"])
+        x0, x1, y0, y1 = (v * min(1.0, s.base / K.K275.base) for v in SLAB)
+        z = -0.045 if m.snow else 0.02                          # 雪は板の厚みを無くす（側面が、白い地面との境に点線で出る）
+        m.ground(x0, x1, y0, y1, z, PY.GRAVEL, 0.10, 6.0)
+        for a in ((x0, x1, y0, y0 + 0.2), (x0, x1, y1 - 0.2, y1), (x0, x0 + 0.2, y0, y1), (x1 - 0.2, x1, y0, y1)):
+            m.ground(*a, z + (0.005 if m.snow else 0.03), PY.KERB, 0.05)
+        m.jobs.append(lambda: _anchor(m.cv, s, m.at, lines, m.snow))
+        m.ghost((0, 0, 0), (0, 0, s.height), 0.6)               # 砕石に落とす影
+        for i, z in enumerate(s.arms):
+            m.ghost((-s.off(i), 0, z - s.ins * 0.75), (s.off(i), 0, z - s.ins * 0.75), 0.25)
     return build
 
 
-def _fence(m, pad):
-    """敷地の低い柵。南の辺（電線の来る側）の中ほどは門の扉（明るい色）。北の辺は開ける（変電所の柵と二重にしない）"""
-    x0, x1, y0, y1 = (v - 0.12 * np.sign(v) for v in (-pad, pad, *PAD_Y))
-    post, rail = K.STEEL[2], K.STEEL[1]
-    door_rail = K.STEEL[1] if m.snow else K.STEEL[0]
-    for (ax, ay), (bx, by) in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):
-        n = max(1, int(round(np.hypot(bx - ax, by - ay) / 1.3)))
-        for i in range(n):
-            p, q = (np.array([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]) for j in (i, i + 1))
-            door = ay == by == y0 and abs((p[0] + q[0]) / 2) <= 0.9
-            m.line((*p, 0.08), (*p, FENCE_H), (post,))
-            m.line((*p, FENCE_H), (*q, FENCE_H), (door_rail if door else rail,))
-            m.line((*p, 0.33), (*q, 0.33), (door_rail if door else post,))
-        m.ghost((ax, ay, FENCE_H), (bx, by, FENCE_H), 0.1)
+def _down(z0):
+    """地面を下げる分だけ、絵を下へずらす px（高架越え用）"""
+    return int(round(-z0 * K.SZ))
 
 
 def end_image(name, s, side, snow, z0=0.0):
@@ -120,10 +91,38 @@ def end_image(name, s, side, snow, z0=0.0):
     (back, _light), = PY.draw(name, name, END_SIDES.get(side, 0), snow, fit=False)
     out = np.zeros((CELL, CELL, 3), np.uint8)
     out[:] = K.CLEAR
-    down = int(round(-z0 * K.SZ))                            # 地面を下げる分だけ、絵を下へずらす
     ys, xs = np.nonzero(back[..., 3] > 0)
-    out[ys + down, xs] = back[ys, xs, :3]
+    out[ys + _down(z0), xs] = back[ys, xs, :3]
     return out
+
+
+def lead_image(key, side):
+    """引き込みの電線の絵（side は線の電線の来る辺。建物はその反対の隣）。鉄塔と線の側の電線の奥行きだけを先に入れ、その後ろに回る画素を抜く"""
+    s, z0 = lifted(key)
+    turn, dim = END_SIDES[side], LEAD[key]
+
+    def at(p):
+        x, y, z = p
+        for _ in range(turn):
+            x, y = -y, x
+        return np.array([x, y, z], float)
+    way, cv = (K.Canvas(dy=_down(z0)) for _ in range(2))
+    _anchor(way, s, at, True, False)
+    cv.z = way.z
+    t = np.linspace(0, 1, 49)[:, None]
+    L = s.ins * 0.9
+    for i in range(3):
+        for k in (-1, 1):
+            a = np.array([k * s.off(i), 0, s.zw(i)])
+            b = np.array([BEAM_X + k * dim["off"][i], BEAM_Y, BEAM_Z])
+            p = a + (b - a) * t - np.array([0, 0, 4 * dim["sag"][i]]) * t * (1 - t)
+            pts = [at(q) for q in p]
+            cv.poly(pts, s.wire if len(s.wire) == 1 else (K.WIRE,), 0.05)      # ゆるい短い線なので、太い線の電圧でも 1px
+            K.strain(cv, s, pts, L)
+            K.strain(cv, s, pts[::-1], dim["ins"])
+            joint = p[np.searchsorted(np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)), L) + 1]      # がいしの先
+            K.jumper(cv, s, at((a[0], -L, a[2])), at(joint), s.ins * 0.75)
+    return cv.rgb
 
 
 def cell_image(name, key, kind, exits, slope, snow, lower=0):
@@ -158,3 +157,9 @@ def tower_sheet(name, key):
         K.hang(cv, s, np.array([0, 0, z0]), ang)
         cells[0, c] = cv.rgb
     K.save_cells(name, cells, 1, 4)
+
+
+def lead_sheet(name, key):
+    """引き込みの電線のシート: (0, 0)〜(0, 3) 線の電線が n・s・w・e から来る末端に重ねる絵・(0, 4) アイコン・(0, 5) カーソル（icons.py が書く）。
+    標識は雪の絵を持てないので、夏の絵だけ"""
+    K.save_cells(name, {(0, c): lead_image(key, side) for c, side in enumerate(LEAD_SIDES)}, 1, 6)
