@@ -162,14 +162,14 @@ class SheetDimsDefaultsTest(unittest.TestCase):
 
     def check_bridges(self, got, rail, road, dressed):
         """AMI の橋の描き分けの、柱の (横切る長さ, 沿う長さ) と、鋼の桁（bridge_dress）の有無"""
-        for kind, count, want in (("rail", 9, rail), ("road", 4, road)):
+        for kind, count, want in (("rail", 10, rail), ("road", 4, road)):
             self.assertEqual([[round(a, 6), round(b, 6), d] for a, b, d in got["BRIDGES"][kind]], [[*want, dressed]] * count, kind)
 
     def test_default_bridges_have_girders_and_fixed_piers(self):
         self.check_bridges(self.base, (3.84, 1.2), (9.1, 1.6), True)
 
     def test_dressed_bridge_materials(self):
-        self.assertEqual(self.base["BRIDGE_PILLAR"], [True] * 13)
+        self.assertEqual(self.base["BRIDGE_PILLAR"], [True] * 14)
         self.assertEqual(self.base["ROAD_BRIDGE_BASE"], ["base"] * 4)  # 青（girder）だと、端の坂の床の縁まで青くなる
 
     def test_girder_depth_clears_the_wire_and_follows_the_elevated_deck(self):

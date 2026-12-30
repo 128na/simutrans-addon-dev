@@ -60,7 +60,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | way（通常の版）: 路面軌道 | `ami_tram`・`ami_tram_stone` |
 | way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`ami_rail_wood` |
 | 1 マス複線の線路 | `ami_rail_ballast_double`（地上だけ。OTRP 専用。#1103。[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
-| 旧描画位置の線路 | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old`（基盤・高架・橋・トンネルは下の行の名前の型）。壁は `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`、橋脚は `ami_pier_rail_old`・`ami_pier_rail_old_elev`・`ami_pier_rail_old_gate`。`ami_rail_old.pak` に入る（ADR 0011。[「旧描画位置の線路」](docs/objects/rail.md#旧描画位置の線路sis-に合う26)） |
+| 旧描画位置の線路 | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old`・`ami_rail_wood_old`（基盤・高架・橋・トンネルは下の行の名前の型）。壁は `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`、橋脚は `ami_pier_rail_old`・`ami_pier_rail_old_elev`・`ami_pier_rail_old_gate`。`ami_rail_old.pak` に入る（ADR 0011。[「旧描画位置の線路」](docs/objects/rail.md#旧描画位置の線路sis-に合う26)） |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`。細い田舎道は `ami_road_narrow_paved`・`ami_road_narrow_dirt`（地上だけ。[「細い田舎道の作り」](docs/objects/road.md#細い田舎道の作り里道と土の道1331)） |
 | 見た目だけ 1 車線の高速道路 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back`、その壁 `ami_wall_road_lane_front`・`ami_wall_road_lane_back`（#802。壁は #1089） |
 | 基盤・高架の版 | `<way の名前>_base_<版>`・`<way の名前>_elev_<版>`（版は `single`・`back`・`center`・`front`。一般道路・生活道路は `single` だけ。#260） |

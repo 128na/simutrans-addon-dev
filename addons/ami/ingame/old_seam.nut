@@ -1,6 +1,6 @@
 // 旧描画位置の線路（#26）と SIS の新幹線の線路（SIS_ST_TGbl_E01-999B）の継ぎ目の見本。blender-poc の seam.nut と同じ並びで、
 // 比べる線路 → AMI の線路 → 比べる線路 の順に 1 本につなぐ。flat_512_left_v64.sve の降雪でない側（x=130〜152）で使う。
-// y0=100 から 20 ずつ、在来線・直結・ラダー・スラブの順に、新（ami_rail_*）を 4 行、旧（ami_rail_*_old）を 4 行（y0=200〜）。
+// y0=100 から 20 ずつ、在来線・直結・ラダー・スラブ・木まくらぎの順に、新（ami_rail_*）を 5 行、旧（ami_rail_*_old）を 5 行（y0=200〜）。
 // 直線（東西・南北）、斜め、坂を 1 組ずつ。SIS は way.SIS_ShinkansenTrack_Ballast_E01_ds.pak を addons/pak128 に入れておく。
 local pl = player_x(0);
 local out = "";
@@ -33,8 +33,8 @@ function set(label, ref_name, mine_name, y0) {
   return s;
 }
 
-local kinds = ["ballast", "concrete", "ladder", "slab"];
-for (local i = 0; i < 4; i++) {
+local kinds = ["ballast", "concrete", "ladder", "slab", "wood"];
+for (local i = 0; i < 5; i++) {
   out += set("new_" + kinds[i], "SIS_ST_TGbl_E01-999B", "ami_rail_" + kinds[i], 100 + 20 * i);
   out += set("old_" + kinds[i], "SIS_ST_TGbl_E01-999B", "ami_rail_" + kinds[i] + "_old", 200 + 20 * i);
 }

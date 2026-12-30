@@ -65,13 +65,13 @@ class CatalogNameTest(unittest.TestCase):
         self.assertEqual(catalog.profile("ami_rail_slab"), "rail_slab")
 
     def test_old_tracks(self):
-        # 木まくらぎには旧描画位置の版を作らない（#476）
+        # 木まくらぎの旧描画位置の版は #1957 で足した
         self.assertEqual({t.way for t in catalog.OLD_TRACKS},
-                         {"ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old"})
+                         {"ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old", "ami_rail_wood_old"})
         self.assertEqual(catalog.WALL_TRACK_OLD.way, "ami_rail_ballast_old")
 
     def test_is_old(self):
-        for name in ("ami_rail_ballast_old", "ami_rail_ballast_old_base_single", "ami_rail_slab_old_tunnel",
+        for name in ("ami_rail_ballast_old", "ami_rail_ballast_old_base_single", "ami_rail_slab_old_tunnel", "ami_rail_wood_old_base_front",
                      "ami_wall_rail_old_back", "ami_wall_rail_old_twin_catenary", "ami_pier_rail_old", "ami_pier_rail_old_gate",
                      "ami_tunnel_box_rail_old", "ami_tunnel_shield_rail_old_catenary"):
             self.assertTrue(catalog.is_old(name), name)

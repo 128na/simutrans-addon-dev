@@ -5,7 +5,7 @@
 # NAMES="way の名前 …" で線路の種類を替える（基盤の版なども）。出力は OUT（既定 work/old_slope）の ground/・way/・judge/ と judge.log
 PORT=${PORT:?PORT に MCP のポートを指定する}
 OUT=${OUT:-work/old_slope}
-NAMES=${NAMES:-ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old ami_rail_ballast}
+NAMES=${NAMES:-ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old ami_rail_wood_old ami_rail_ballast}
 ZOOMS=${ZOOMS:-0 1 2 3 4}
 set -o pipefail  # judge の失敗を tee で消さない
 NUT=ingame/old_slope.nut

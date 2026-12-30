@@ -18,7 +18,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-KINDS = {"ballast": "在来線", "concrete": "弾性まくらぎ直結軌道", "ladder": "フローティング・ラダー軌道", "slab": "高速線（スラブ軌道）"}
+KINDS = {"ballast": "在来線", "concrete": "弾性まくらぎ直結軌道", "ladder": "フローティング・ラダー軌道", "slab": "高速線（スラブ軌道）", "wood": "木まくらぎ軌道"}
 # (画面の名前, 切り出す枠 x0,y0,x1,y1, 見出し)。継ぎ目は SIS → AMI → SIS の順で、見本の座標は ingame/old_seam.nut
 JOINTS = [
     ("ew", (100, 270, 220, 340), "東西の直線（西の継ぎ目）"),
