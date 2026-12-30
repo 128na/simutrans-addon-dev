@@ -146,6 +146,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[%d][0][0][0][0][0]" % (38 if d["name"].endswith("_curve") else 6)]]
     if d["name"] in (*catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # ロープウェイの駅（#1513）は屋根が手前の絵なので、奥と手前を重ねる
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
+    if d["name"] == f"{catalog.AIRPORT_LOUNGE_STOP}_right":  # 右の版（#1934）は、長い通路が見える向き（固定橋が北の列）
+        return [["backimage[1][0][0][0][0][0]"]]
     if kind == "station":  # 駅舎（#1330）・都市の駅の建物（#1455・#1467）: 正面が南の向き（layout 0）の、全部のマス（station_whole が組む）
         return [[k for k, _, _ in station_tiles(d)]]
     if kind == "footbridge":  # 跨線橋（#1330）: 南北の線路の手前の、北の端の形（layout 12）。階段の口と橋の窓が見える。1 マスだけの形（14）は橋だけ（#1374）
@@ -273,7 +275,7 @@ def cell_rgba(sheet, r, c):
     clear = np.all(np.abs(x[..., :3] * 255 - TRANSPARENT) < 1.5, axis=2)
     if sheet in catalog.NIGHT_LIGHT_SHEETS:  # 夜の灯りは昼の絵に要らない
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) > 0)  # 半透明の画素のうち、黒（木の影）でない物
-    if sheet == catalog.AIRPORT_LOUNGE_STOP or sheet in catalog.GROUND_VEHICLE_STOPS:  # エプロンに建てる停留所の版（#1795）の影も同じ
+    if sheet == catalog.AIRPORT_LOUNGE_STOP or sheet in catalog.AIRPORT_SIDE_LOUNGES or sheet in catalog.GROUND_VEHICLE_STOPS:  # エプロンに建てる停留所の版（#1795）の影も同じ
         clear |= x[..., 3] < 1
     if sheet in catalog.RAIL_FOOTBRIDGES:  # 橋が線路に落とす影（半透明の黒）は、不透明にすると黒い塊になるので外す（#1330）
         clear |= x[..., 3] < 1

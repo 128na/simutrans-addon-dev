@@ -685,6 +685,7 @@ GROUND_VEHICLE_LAYOUTS = 4
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
+AIRPORT_SIDE_LOUNGES = {f"{AIRPORT_LOUNGE_STOP}_{s}": f"lounge_stop_{s}" for s in ("right", "left")}   # #1934
 # 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す
 MENU_HIDDEN_BUILDINGS = (*GROUND_VEHICLES, f"{PREFIX}airport_lounge")
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
@@ -1118,6 +1119,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
     ("airport_lounge_stop$", NameKind("air", "空港の建物", speed=False, icon="station", mark="駅")),  # #1795
+    ("airport_lounge_stop_right$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),  # #1934
+    ("airport_lounge_stop_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
@@ -1203,7 +1206,7 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP), _AIRPORT_BUILDING_256),
+                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),

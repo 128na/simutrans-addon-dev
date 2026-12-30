@@ -344,7 +344,7 @@ class DatTest(unittest.TestCase):
                 if name in catalog.AIRPORT_LARGE_BUILDINGS or name in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
-                if name == catalog.AIRPORT_LOUNGE_STOP:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
+                if name == catalog.AIRPORT_LOUNGE_STOP or name in catalog.AIRPORT_SIDE_LOUNGES:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
                     self.assertNotIn("maintenance", dat)
                     required = tuple(k for k in required if k != "maintenance")
                 self.assertEqual([k for k in required if k not in dat], [], "要るキーが無い")
