@@ -549,6 +549,50 @@ def stage_short(g):
     g.check("short 斜めを敷き替えた後", diff({}, left))
 
 
+def two_ways(ox, oy, x0, y0, x1, y1):
+    """同じ升に道が 2 本ある升（路肩の敷き方の失敗。曲がりへ後から向きを足すとできる）"""
+    r = v.mcp(f"""local s = ""; for (local y = {oy + y0}; y <= {oy + y1}; y++) for (local x = {ox + x0}; x <= {ox + x1}; x++)
+if (square_x(x, y).get_ground_tile().has_two_ways()) s += (x - {ox}) + "," + (y - {oy}) + " "; return s;""")
+    return r.split()
+
+
+def stage_rot_user(g):
+    """短い斜めの C の形を 4 向きに敷く（向きが違うと、端の部品の相手の升は画面の左右が埋まっていて上下になる。#1928）。
+    斜めの口が 3 つと直角の曲がりのある並びは、三差路の升に道が 2 本できない"""
+    def turn(p, k):
+        x, y = p
+        for _ in range(k):
+            x, y = -y, x
+        return x, y
+    runs = [(LARGE, [(-6, 4), (10, 4)]), (LARGE, short_path(-1, 0, 4, 1)), ("ami_runway_large", [(-6, 0), (10, 0)])]
+    for k in range(4):
+        pts = [[turn(q, k) for q in r] for _, r in runs]
+        mx, my = min(x for r in pts for x, _ in r), min(y for r in pts for _, y in r)
+        pts = [[(x - mx + 2, y - my + 2) for x, y in r] for r in pts]
+        ox, oy = 800, 100 + 40 * k
+        code = "".join(lay(n, ox, oy, r) for (n, _), r in zip(runs, pts))
+        got = g.run(code + click([(pts[0][0][0] + (pts[0][1][0] - pts[0][0][0]) // 16, pts[0][0][1] + (pts[0][1][1] - pts[0][0][1]) // 16)], ox, oy), ox, oy, 24, 3)
+        ends = sorted(p for p, v_ in got.items() if "shoulder_end_" in v_[0])
+        bad = two_ways(ox, oy, 0, 0, 22, 22)
+        g.check(f"rot C {k}", [] if len(ends) == 4 and not bad else [("端の部品の升", ends), ("2 本の升", bad)])
+    # 斜め 3 本・十字 3 つ・エプロンへ続く枝・右端の直角の曲がり
+    ox, oy = 850, 400
+    ds = [("ami_apron", (-2, y), (10, y)) for y in range(4, 8)] + [(LARGE, (-6, 0), (12, 0)), (LARGE, (12, 0), (12, -4)), (LARGE, (-6, 0), (-6, -4))]
+    for x in (0, 5, 9):
+        ds += [(LARGE, (x, 0), (x, 3)), (LARGE + "_apron", (x, 3), (x, 4)), (LARGE + "_apron", (x, 4), (x, 7))]
+    ds += [(LARGE + "_apron", (0, 4), (9, 4)), (LARGE + "_apron", (0, 6), (9, 6))]
+    code = "".join(lay(n, ox, oy, [a_, b_]) for n, a_, b_ in ds)
+    for pts in ([(0, 0), (0, -1), (0, -2), (1, -2), (1, -3), (2, -3), (2, -4)],
+                [(5, 0), (5, -1), (5, -2), (4, -2), (4, -3), (3, -3), (3, -4)],
+                [(9, 0), (9, -1), (9, -2), (8, -2), (8, -3), (7, -3), (7, -4)]):
+        code += lay(LARGE, ox, oy, pts)
+    code += lay("ami_runway_large", ox, oy, [(-8, -4), (14, -4)])
+    got = g.run(code + click([(-3, 0)] * 4, ox, oy), ox, oy, 18, 8)
+    bad = two_ways(ox, oy, -8, -6, 14, 3)
+    g.check("user の並び: 道が 2 本の升が無い", bad)
+    g.check("user の並び: 三差路の路肩", diff({(11, -2): ("ami_taxiway_shoulder_back", 13)}, {(11, -2): got.get((11, -2))}))
+
+
 def stage_size(g):
     """まっすぐと 45 度を含む長い 1 本の誘導路（直線の列を 20 升おきに折り返す）"""
     for k, n in enumerate((50, 200, 500)):
@@ -599,6 +643,7 @@ def main():
             stage_maprot(g, sc)
         if "short" in stages:
             stage_short(g)
+            stage_rot_user(g)
         if "size" in stages:
             stage_size(g)
     finally:

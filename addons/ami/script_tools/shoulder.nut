@@ -46,6 +46,7 @@ ami_rot <- 0;
 function ami_screen(d) { return ((d | (d << 4)) << ami_rot >> 4) & 15; }
 function ami_back(d) { local s = ami_screen(d); return s == 1 || s == 8; }
 function ami_bend(r) { return r == 3 || r == 6 || r == 12 || r == 9; }
+function ami_axis(d) { return (d & 5) == 5 ? 5 : ((d & 10) == 10 ? 10 : 0); }   // 通り抜けるまっすぐ（北南か東西）
 
 // 升の道。{n = 道の名前（無ければ null）, r = 向き, z = 高さ}。地図の外は null
 ami_c <- {};
@@ -445,24 +446,33 @@ function ami_shoulders(taxi, rw) {
     }
   }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
-  // 部品は画面の左右の外側の升（相手の升）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
+  // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
   local ends = [], cand = {};
   foreach (q, v in out) if (v[0] in AMI_DIAGNAME && v[1] == 0) cand[q] <- [v[0], 0];
   foreach (q, v in gone) cand[q] <- [v[0], v[1]];
   foreach (q, v in cand) ends.append(q);
   ends.sort();
-  local toward = function(side) {
-    local want = (side == "ne" || side == "se") ? 2 : 8;
-    foreach (x in ami_D) if (ami_screen(x) == want) return x;
-    return 0;
+  // 相手の升の向き: 部品の絵がある、側の 2 方向。画面の左右を先に、上下を後に試す（地図に対して敷く向きが違うと、左右は直線の路肩で埋まる。#1928）
+  local towards = function(side) {
+    local out2 = [];
+    foreach (want in [(side == "ne" || side == "se") ? 2 : 8, (side == "nw" || side == "ne") ? 1 : 4])
+      foreach (x in ami_D) if (ami_screen(x) == want) out2.append(x);
+    return out2;
   };
   local done = {};
   foreach (q in ends) {
     if (q in done) continue;
-    local side = cand[q][0], e = cand[q][1], d = toward(side), p = q + ami_DK[d];
-    local pair = p in cand && !(p in done) && toward(cand[p][0]) == ami_opp(d);
-    if (!ami_free(q) || !ami_free(p) || (!pair && (p in out || p in cand))) continue;
+    local side = cand[q][0], e = cand[q][1], d = 0, p = 0, pair = false;
+    if (!ami_free(q)) continue;
+    foreach (x in towards(side)) {
+      local k = q + ami_DK[x];
+      local both = k in cand && !(k in done) && towards(cand[k][0]).find(ami_opp(x)) != null;
+      if (x == e || !ami_free(k) || (!both && (k in out || k in cand))) continue;
+      d = x; p = k; pair = both;
+      break;
+    }
+    if (d == 0) continue;
     local links = [[q, side, e, d]];
     if (pair) links.append([p, cand[p][0], cand[p][1], ami_opp(d)]);
     local ok = true;
@@ -618,18 +628,28 @@ function work(pl, pos, keys) {
   foreach (q, v in out) {
     if (q in skip) continue;
     local c = ami_cell(q);
-    if (c.n == null || v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
+    if (c.n == null) continue;
+    // 曲がりの升へ後から 3 つ目の向きを足すと、同じ升に 2 本目の道ができて三差路にならない（docs/reference/script-api.md）ので、敷き直す
+    if (c.t.has_two_ways() || (ami_bend(c.r) && ami_axis(v[1]) != 0)) {
+      removed += ami_drop(pl, q, c, out);
+      if (c.t.find_object(mo_way) != null) { ami_remove(pl, c.t); removed++; }   // 2 本目
+      continue;
+    }
+    if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
     if ((c.r & ~v[1]) != 0) removed += ami_drop(pl, q, c, out);
   }
   if (removed > 0) ami_c = {};
   // 2. 足りないつながりを敷く（Ctrl と同じまっすぐの敷き方）
   local fail = 0;
-  foreach (q, v in out) {
+  // 三差路・十字の升は、通る向き（北南か東西）を先に敷き、枝を後に敷く。曲がりを先に作ると、2 本目の道ができる
+  foreach (branch in [false, true]) foreach (q, v in out) {
     if (q in skip) continue;
     foreach (d in ami_D) {
       if ((v[1] & d) == 0 || (d != 2 && d != 4)) continue;   // 東と南だけ（1 組を 1 回）
       local b = q + ami_DK[d];
       if (!(b in out) || b in skip) continue;
+      local x = ami_axis(v[1]), y = ami_axis(out[b][1]);
+      if (((x != 0 && (x & d) == 0) || (y != 0 && (y & ami_opp(d)) == 0)) != branch) continue;
       local a = ami_cell(q), c = ami_cell(b);
       if ((a.r & d) != 0 && (c.r & ami_opp(d)) != 0) continue;
       local e = command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), desc[v[0]], true);
