@@ -159,6 +159,60 @@ LIFT = {SUMMER: rgb(-0.14792516, 3.41863040, 2.92112575), AUTUMN: rgb(-3.3929687
     SUMMER: rgb(-0.15221445, 3.41277777, 2.91724907), AUTUMN: rgb(-3.39252865, -4.69509149, -0.08267659)}
 
 
+# 稲の葉の粒（#1955）: 画面の向きに立つ短い葉の株を、模様にして地面に写す
+Q = 4                          # 模様の、画面の 1px あたりの点の数
+BLADE = {SUMMER: 26.0, AUTUMN: 30.0}       # 葉の明るさの差
+_BLADES = {}
+
+
+def blade_texture(seed):
+    """株ごとに葉 3 枚と根元の陰を描いた模様（明るさ -1〜1）。横 128px・縦 64px で 1 周期で、(64, 32) ずらしても同じ（升の並びで切れない）"""
+    if seed in _BLADES:
+        return _BLADES[seed]
+    w, h = 128 * Q, 64 * Q
+    tex = np.zeros((h, w))
+    rng = np.random.default_rng(seed)
+
+    def put(x0, y0, x1, y1, inside, tone):
+        """画面の点 (x, y) の範囲のうち inside の所を tone にする。2 つ目の写しは (64, 32) ずれた所"""
+        iy, ix = np.mgrid[int(np.floor(y0 * Q)):int(np.ceil(y1 * Q)) + 1, int(np.floor(x0 * Q)):int(np.ceil(x1 * Q)) + 1]
+        hit = inside((ix + 0.5) / Q, (iy + 0.5) / Q)
+        for dx, dy in ((0, 0), (64 * Q, 32 * Q)):
+            tex[(iy[hit] + dy) % h, (ix[hit] + dx) % w] = tone
+
+    hills = []
+    for j in range(16):                       # 升あたりの列
+        for i in range(22):                   # 列の中の株
+            v = (j + 0.5) / 16 + rng.uniform(-0.1, 0.1) / 16
+            u = (i + 0.5 * (j % 2) + rng.uniform(-0.45, 0.45)) / 22
+            hills.append(((u - v) * 64, (u + v) * 32))
+    for x, y in sorted(hills, key=lambda p: p[1]):
+        blades = []
+        for b in range(3):
+            a = (b - 1) / 2 * 1.5 + rng.uniform(-0.3, 0.3)       # 葉の開き
+            ln = 3.0 * rng.uniform(0.75, 1.2)
+            blades.append((x + a * 1.2, x + a * ln * 0.9, y - ln * (1 - 0.25 * abs(a)), rng.uniform(0.39, 1.0)))
+        put(x - 1.3, y - 0.2, x + 1.8, y + 1.5, lambda px, py: ((px - x - 0.25) / 1.55) ** 2 + ((py - y - 0.65) / 0.85) ** 2 < 1, -0.68)
+        for bx, tx, ty, tone in blades:
+            def near(px, py, bx=bx, tx=tx, ty=ty):
+                k = np.clip(((px - bx) * (tx - bx) + (py - y) * (ty - y)) / ((tx - bx) ** 2 + (ty - y) ** 2), 0, 1)
+                return np.hypot(px - bx - k * (tx - bx), py - y - k * (ty - y)) < 0.375
+            put(min(bx, tx) - 1, ty - 1, max(bx, tx) + 1, y + 1, near, tone)
+    _BLADES[seed] = tex
+    return tex
+
+
+def blades(season):
+    """点ごとに足す色。升の中の平均は 0（面の色を変えない）"""
+    tex = blade_texture(900 + season)
+
+    def colored(a):
+        return BLADE[season] * a[..., None] * np.where(a[..., None] > 0, rgb(1.0, 1.0, 0.55), rgb(0.75, 0.9, 0.8))
+    x, y = (U - V) * 64, (U + V) * 32
+    at = tex[np.floor(y * Q).astype(int) % tex.shape[0], np.floor(x * Q).astype(int) % tex.shape[1]]
+    return colored(at) - colored(tex).mean((0, 1))
+
+
 def rice(season, s, t):
     """夏と秋の稲の面。株の列は淡く残し、風になびく帯が田をまたぐ。
     列をはっきり描くと、等倍で布の目に見える。帯は明るさだけを変える（色を足すと、暗い帯が茶色に寄る）。秋の帯は強めると木目に見える"""
@@ -170,7 +224,7 @@ def rice(season, s, t):
     if season == AUTUMN:                                 # 畦ぎわは青みが少し残る
         edge = np.minimum(t, 1 - t) * SIDE + 1.6 * line_noise(s, 833, 2, 7)
         out = mix(out, out * rgb(0.93, 0.97, 0.84), 0.4 * (1 - step(edge, 6, 14)))
-    return out + LIFT[season]
+    return out + blades(season) + LIFT[season]
 
 
 def surface(season, cut, s, t, along_u):
