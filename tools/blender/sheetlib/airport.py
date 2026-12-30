@@ -109,6 +109,8 @@ TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路�
 # （ICAO の 90 度の単純な丸み 14.8m ≒ 0.56 升を舗装の側に使う）。滑走路の口は小さい
 PAVE_R, GRASS_R = 0.56, 0.25
 RW_PAVE_R, RW_GRASS_R = 0.50, 0.21
+MOUTH_PAVE_R = 0.50          # 両脇の路肩の口の端（間が 1 升の列。#1953）の舗装の弧。2 つが升の中央で接する
+MOUTH_GRASS_R = 0.5 - TX_W  # 同じ端の草の弧（舗装の無い幅の半分）
 THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
 THRESH_N = 6           # 中心線の片側の本数
 LINE = 0.026        # 黄色の線の幅の半分（升。#934 で 0.014 から。画面の縦で約 3.2px）
@@ -219,6 +221,40 @@ def shoulder_colour(side, r, u, v):
     else:
         axis_ns = bool(r & (N | S))
     return SHOULDER if dist_from(_inner_side(side, axis_ns), u, v) < TX_W else None
+
+
+def _sides_of(r):
+    """両脇の路肩の升の、舗装がある 2 辺。通る向き（北南か東西）の左右。単独は None"""
+    a_ = arms(r)
+    if not a_:
+        return None
+    ns = (r & (N | S)) == (N | S) if len(a_) >= 3 else bool(r & (N | S))
+    return (W, E) if ns else (N, S)
+
+
+def sides_colour(r, u, v):
+    """両脇が誘導路の 1 升の路肩（間が 1 升の列。#1953）の色。通る向きの左右に路肩の帯を敷く。曲がりは、ふつうの路肩の内の隅と同じ"""
+    if is_corner(r):
+        return shoulder_colour("back", r, u, v)
+    s = _sides_of(r)
+    if s is None:
+        return None
+    return SHOULDER if min(dist_from(b, u, v) for b in s) < TX_W else None
+
+
+def sides_mouth_colour(r, u, v):
+    """両脇の路肩の、誘導路の口に当たる端の升の色（#1953）。つながる向きの反対の辺（口）にも路肩を敷き、両脇の 2 つの内の角を弧にする。
+    つながる向きが 1 つでない升は、sides_colour と同じ。舗装の弧の半径は升の半分（2 つの弧が中央で接する）、草の弧は舗装の無い幅の半分（先が半円になる）"""
+    a_ = arms(r)
+    if len(a_) != 1:
+        return sides_colour(r, u, v)
+    a = a_[0]
+    open_side = OPP[a]
+    d = dist_from(open_side, u, v)
+    bands = [dist_from(b, u, v) for b in ((W, E) if a in (N, S) else (N, S))]
+    if any(_round_in(x, d, MOUTH_PAVE_R) for x in bands):
+        return ASPHALT
+    return SHOULDER if any(_inner_corner(x, d, TX_W, TX_W, MOUTH_GRASS_R) for x in bands) else None
 
 
 def outer_colour(side, r, u, v):
@@ -371,7 +407,15 @@ EDGE_W = 0.022       # 路肩の、舗装に接する所の暗い縁線の幅（
 def _tile_edge_dist(kind, side, r, u, v):
     """路肩の升で、隣の升の舗装（誘導路・滑走路）に接する升の辺までの距離（升）。接しなければ 1"""
     a_ = arms(r)
-    if kind in ("shoulder", "outer"):
+    if kind in ("sides", "sides_mouth") and not is_corner(r):
+        s = _sides_of(r)
+        if s is None:
+            return 1.0
+        d = min(dist_from(b, u, v) for b in s)
+        if kind == "sides_mouth" and len(a_) == 1:
+            d = min(d, dist_from(OPP[a_[0]], u, v))
+        return d
+    if kind in ("shoulder", "outer", "sides", "sides_mouth"):
         if is_corner(r):
             return min(dist_from(OPP[a_[0]], u, v), dist_from(OPP[a_[1]], u, v))
         if not a_:
@@ -405,6 +449,8 @@ KINDS = {
     "taxiway_apron": lambda side: (lambda r, u, v: taxiway_apron_colour(r, u, v)),
     "bend": lambda side: (lambda r, u, v: taxiway_colour(r, u, v, TX_W)),   # 外側の路肩を幅いっぱいに描いた曲がりの升。シートには出さず、_bend_fill が切り出す
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
+    "sides": lambda side: sides_colour,
+    "sides_mouth": lambda side: sides_mouth_colour,
 }
 
 
@@ -612,7 +658,7 @@ def _way_face(kind, side, r):
     runs, wheel = _bands(kind, side, r)
     end = dist_from(OPP[arms(r)[0]], U, V) if len(arms(r)) == 1 else None
     paved = _dist(np.isin(mat, (ASPHALT, WHITE, YELLOW)), 0.45)
-    if kind in ("shoulder", "outer", "rw_shoulder"):
+    if kind in ("shoulder", "outer", "rw_shoulder", "sides", "sides_mouth"):
         for j, i in zip(*np.nonzero(mat == SHOULDER)):
             paved[j, i] = min(paved[j, i], _tile_edge_dist(kind, side, r, _C[i], _C[j]))
     if kind == "outer" and len(arms(r)) == 1:   # 曲がりの弧は升の辺に接するので、縁線の一部と雪の縁はこの升に続く
@@ -1187,7 +1233,7 @@ def _runway_switch_cells(sheet, snow, dr, cells):
 
 def airport_sheet(sheet, kind, side=None, label="A", style="road"):
     """空港の way のシート。夏の絵は行 0〜3、雪の絵は行 SIDEWALK_SNOW_ROWS 下。奥の路肩の端は、行 AIRPORT_FRONT_ROW に手前の絵を持つ（_bend_fill）。アイコン（0,0）・カーソル（0,1。南北の直線）は仮の絵。
-    kind は "runway"（大型の滑走路）・"rw_shoulder"（滑走路の路肩。side は (axis, side) = ("ew", "back") など）・"taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
+    kind は "runway"（大型の滑走路）・"rw_shoulder"（滑走路の路肩。side は (axis, side) = ("ew", "back") など）・"taxiway"（大型の誘導路）・"shoulder"（誘導路の路肩。side は "back"・"front"）・"sides"・"sides_mouth"（両脇の路肩）・"outer"・"apron"（エプロン）・"apron_line"（誘導線付きのエプロン）"""
     fn = KINDS[kind](side)
     with named_materials(None):
         set_anchor(ROAD_CY)  # 道路・歩道と同じ（dat のオフセット -64,-32）
