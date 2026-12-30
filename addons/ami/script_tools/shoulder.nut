@@ -13,6 +13,8 @@ AMI_SH <- {
   RAB = "ami_runway_shoulder_acute_back", RAF = "ami_runway_shoulder_acute_front",
   SAB = "ami_taxiway_shoulder_short_back", SAF = "ami_taxiway_shoulder_short_front",
   RSAB = "ami_runway_shoulder_short_back", RSAF = "ami_runway_shoulder_short_front",
+  Enw = "ami_taxiway_shoulder_end_nw", Ene = "ami_taxiway_shoulder_end_ne",
+  Ese = "ami_taxiway_shoulder_end_se", Esw = "ami_taxiway_shoulder_end_sw",
   ROB = "ami_runway_shoulder_obtuse_back", ROF = "ami_runway_shoulder_obtuse_front",
   RN = "ami_runway_shoulder_ew_n", RS = "ami_runway_shoulder_ew_s", RW = "ami_runway_shoulder_ns_w", RE = "ami_runway_shoulder_ns_e",
 };
@@ -422,6 +424,7 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  local gone = {};   // 下で置かないと決めた斜めの端の升 {升: [側, 直線の路肩へ向く向き]}（#1928）
   // 直線が 1 升の所: 路肩の升の 1 つ斜め側の斜めの升は、滑走路の脇なら路肩につなぎ（端の白い縞を増やさない）、
   // 誘導路の脇なら路肩だけにつながる端（灰色の塊になる）を置かない
   foreach (sh in shorts) {
@@ -434,13 +437,40 @@ function ami_shoulders(taxi, rw) {
         out[y][1] = out[y][1] | ami_opp(e);
         out[z][1] = out[z][1] | e;
       } else if (out[z][1] == e) {
+        gone[z] <- [out[z][0], e];
         delete out[z];
         out[y][1] = out[y][1] & ~ami_opp(e);
       }
     }
   }
+  // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
+  // 部品は画面の左右の外側の空いた升（相手の升。絵なし）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
+  // 相手の升が空いていなければ置かない
+  local ends = [];
+  foreach (q, v in out) if (v[0] in AMI_DIAGNAME && v[1] == 0) ends.append([q, v[0], 0]);
+  foreach (q, v in gone) ends.append([q, v[0], v[1]]);
+  ends.sort(@(a, b) a[0] <=> b[0]);
+  foreach (it in ends) {
+    local q = it[0], side = it[1], e = it[2], d = 0;
+    local want = (side == "ne" || side == "se") ? 2 : 8;
+    foreach (x in ami_D) if (ami_screen(x) == want) d = x;
+    local p = q + ami_DK[d];
+    if (p in out || !ami_free(p) || !ami_free(q)) continue;
+    local y = q + (e == 0 ? 0 : ami_DK[e]);
+    if (e != 0 && !(y in out)) continue;
+    out[q] <- ["E" + side, d | e];
+    out[p] <- ["E" + side, ami_opp(d)];
+    if (e != 0) out[y][1] = out[y][1] | ami_opp(e);
+  }
   ami_rwside = rwg;
   return out;
+}
+// 端の部品を置ける升（道も建物も無い平らな地面か、路肩だけの升）
+function ami_free(k) {
+  local c = ami_cell(k);
+  if (c == null) return false;
+  if (c.n != null) return ami_isshoulder(c.n);
+  return !c.t.has_ways() && !c.t.is_water() && c.t.get_slope() == 0 && c.t.find_object(mo_building) == null;
 }
 AMI_DIAGNAME <- { nw = true, ne = true, se = true, sw = true };
 

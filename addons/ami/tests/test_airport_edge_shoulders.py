@@ -77,7 +77,9 @@ class RoleTest(unittest.TestCase):
             "ami_runway_shoulder_acute_back": ("rw_acute", "back"), "ami_runway_shoulder_acute_front": ("rw_acute", "front"),
             "ami_runway_shoulder_obtuse_back": ("rw_obtuse", "back"), "ami_runway_shoulder_obtuse_front": ("rw_obtuse", "front"),
             "ami_taxiway_shoulder_short_back": ("short_acute", "back"), "ami_taxiway_shoulder_short_front": ("short_acute", "front"),
-            "ami_runway_shoulder_short_back": ("rw_short_acute", "back"), "ami_runway_shoulder_short_front": ("rw_short_acute", "front")})
+            "ami_runway_shoulder_short_back": ("rw_short_acute", "back"), "ami_runway_shoulder_short_front": ("rw_short_acute", "front"),
+            "ami_taxiway_shoulder_end_nw": ("end", "nw"), "ami_taxiway_shoulder_end_ne": ("end", "ne"),
+            "ami_taxiway_shoulder_end_se": ("end", "se"), "ami_taxiway_shoulder_end_sw": ("end", "sw")})
 
     def test_diagonal_sides(self):
         for side, far in OPPOSITE.items():
@@ -86,6 +88,13 @@ class RoleTest(unittest.TestCase):
                 want.update({mask(c): ["mid"] for c in side})
                 want.update({mask(c): ["obtuse"] for c in far})
                 self.assertEqual(roles("diag", side), want)
+
+    def test_diagonal_end_draws_toward_the_partner_tile_only(self):
+        # 端の部品は、外の向き 1 つと、そこへ内の向きを足したつながり方だけに絵がある。内の向き 1 つ（相手の升）は絵なし
+        for side, far in OPPOSITE.items():
+            with self.subTest(side=side):
+                drawn = {k for k, v in roles("end", side).items() if v}
+                self.assertEqual(drawn, {mask(c) for c in side} | {mask(c + i) for c in side for i in far})
 
     def test_one_tile_ends_use_every_single_direction(self):
         for kind in ("acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute"):
@@ -96,7 +105,7 @@ class RoleTest(unittest.TestCase):
 
 class DatTest(unittest.TestCase):
     def test_values(self):
-        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9, "short_acute": 9, "rw_short_acute": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
+        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9, "short_acute": 9, "rw_short_acute": 9, "end": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
         for name, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items():
             with self.subTest(name=name):
                 d = dat(name)
@@ -131,7 +140,7 @@ class PictureTest(unittest.TestCase):
                 self.assertTrue(all(abs(w - want) <= 3 for w in widths), (widths, want))
 
     def test_one_tile_end_pictures_are_not_empty(self):
-        ends = [n for n, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items() if kind != "diag"]
+        ends = [n for n, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items() if kind not in ("diag", "end")]
         self.assertEqual(len(ends), 10)
         for name in ends:
             for key in "nesw":
@@ -173,6 +182,8 @@ class FrontOverhangTest(unittest.TestCase):
         # 路肩の帯（鈍い角・鋭い角）の上の縁の余り。まだ削っていない
         ("ami_taxiway_shoulder_diag_ne", "frontimage[w]"): {(-1, 1): 60},
         ("ami_taxiway_shoulder_diag_sw", "frontimage[n]"): {(0, -1): 60},
+        # 斜めの端（#1928）は斜めの帯の上の縁と同じ余り
+        **{("ami_taxiway_shoulder_end_nw", f"frontimage[{k}]"): {(-1, 1): 60} for k in ("ns", "ew", "w", "n", "sw", "ne")},
         **{(f"ami_{way}_shoulder_acute_front", key): tiles for way in ("taxiway", "runway") for key, tiles in (
             ("frontimage[w]", {(0, -1): 4}), ("frontimage[n]", {(-1, 0): 4, (-1, 1): 101}))},
     }

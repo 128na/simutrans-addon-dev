@@ -171,6 +171,9 @@ def describe(d):
             shape, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
             if shape == "diag":
                 info["icon_mark"] = info["plate_mark"] = DIAG_SIDE_MARKS[side]
+            elif shape == "end":
+                info["icon_mark"] = info["plate_mark"] = DIAG_SIDE_MARKS[side]
+                info["tag"] = "端"
             else:
                 info["tag"] = "鈍" if shape.endswith("obtuse") else "短" if "short" in shape else "鋭"
                 info["plate_mark"] = ("滑" if shape.startswith("rw_") else "") + info["tag"]

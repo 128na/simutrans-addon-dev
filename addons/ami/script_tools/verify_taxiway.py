@@ -489,11 +489,11 @@ SHORT = {
         ((1, 1, 6, 2), {(2, 1): ("runway_shoulder_ew_s", 12), (2, 2): ("taxiway_shoulder_diag_sw", 5), (4, 1): ("runway_shoulder_short_front", 2)}),
         ((-1, 1, 6, 2), {(5, 1): ("runway_shoulder_short_front", 8), (7, 1): ("runway_shoulder_ew_s", 6), (7, 2): ("taxiway_shoulder_diag_se", 5)})],
     "滑走路から直に斜め（平行側 1 升）": [
-        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_short_back", 8), (6, 2): None, (6, 3): ("taxiway_shoulder_back", 2)}),
-        ((-1, 0, 4, 1), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 8), (5, 3): ("taxiway_shoulder_short_back", 2)})],
+        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_short_back", 8), (6, 2): ("taxiway_shoulder_end_ne", 6), (6, 3): ("taxiway_shoulder_back", 3)}),
+        ((-1, 0, 4, 1), {(3, 2): ("taxiway_shoulder_end_nw", 12), (3, 3): ("taxiway_shoulder_back", 9), (5, 3): ("taxiway_shoulder_short_back", 2)})],
     "滑走路から直に斜め（平行側 2 升）": [
-        ((1, 0, 4, 2), {(6, 2): None, (6, 3): ("taxiway_shoulder_front", 4)}),
-        ((-1, 0, 4, 2), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 4)})],
+        ((1, 0, 4, 2), {(6, 2): ("taxiway_shoulder_end_ne", 6), (6, 3): ("taxiway_shoulder_front", 5)}),
+        ((-1, 0, 4, 2), {(3, 2): ("taxiway_shoulder_end_nw", 12), (3, 3): ("taxiway_shoulder_back", 5)})],
     "滑走路から直に斜め 6 升（変えない）": [
         ((1, 0, 6, 2), {(6, 2): ("taxiway_shoulder_diag_ne", 2)}),
         ((-1, 0, 6, 2), {(3, 2): ("taxiway_shoulder_diag_nw", 8)})],
@@ -523,6 +523,13 @@ def stage_short(g):
             got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
             expect = {p: None if v is None else ("ami_" + v[0], v[1]) for p, v in want.items()}
             g.check(f"short {title} {'右' if spec[0] > 0 else '左'}", diff(expect, {p: got.get(p) for p in expect}))
+    # 2 つの斜めの端が同じ相手の升（(7, 2)）を取り合う: 先の升（西）だけに端の部品を置き、後の升は今の形のまま（#1928）
+    a, b = short_path(1, 0, 4, 1), [(x + 5, y) for x, y in short_path(-1, 0, 4, 1)]
+    ox, oy, py = 100, 270, a[-1][1]
+    code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
+    got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_ne", 8), (8, 2): None}
+    g.check("short 相手の升の取り合い", diff(expect, {p: got.get(p) for p in expect}))
 
 
 def stage_size(g):

@@ -43,6 +43,8 @@ EDGE_SHOULDER_FRONTS = {
     ("diag", "ne"): ("w",), ("diag", "sw"): ("n",),
     **{(_k, _s): ("n", "w") for _k in ("acute", "rw_acute", "rw_obtuse") for _s in ("back", "front")},
     **{(_k, "front"): ("n", "w") for _k in ("short_acute", "rw_short_acute")},   # back は手前の升へ塗らない（#1928）
+    ("end", "nw"): ("ns", "ew", "w", "n", "sw", "ne"), ("end", "ne"): ("ns", "ew", "n", "e", "nw", "se"),
+    ("end", "sw"): ("ns", "ew", "w", "s", "nw", "se"),   # se は手前の升へ塗らない（#1928）
 }
 
 

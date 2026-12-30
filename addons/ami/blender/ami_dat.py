@@ -1505,6 +1505,7 @@ AIRPORT_NAME_VALUES = {
     "acute": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "rw_acute": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "rw_obtuse": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
+    "end": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "short_acute": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "rw_short_acute": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "runway": dict(AIRPORT_VALUES, cost=175000, maintenance=3000, topspeed=100),
@@ -1574,7 +1575,8 @@ def airport_edge_shoulder_dat_text(name):
     v = AIRPORT_NAME_VALUES[kind]
     what = {"diag": "斜めの大型の誘導路の路肩", "acute": "誘導路の路肩の端（斜めの口の鋭い角）",
             "rw_acute": "滑走路の路肩の端（斜めの口の鋭い角）", "rw_obtuse": "滑走路の路肩の端（斜めの口の鈍い角）",
-            "short_acute": "誘導路の路肩の端（直線が 1 升の鋭い角）", "rw_short_acute": "滑走路の路肩の端（直線が 1 升の鋭い角）"}[kind]
+            "short_acute": "誘導路の路肩の端（直線が 1 升の鋭い角）", "rw_short_acute": "滑走路の路肩の端（直線が 1 升の鋭い角）",
+            "end": "滑走路から直に斜めの誘導路の路肩の端"}[kind]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{what}（絵のための別の道）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],

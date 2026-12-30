@@ -973,6 +973,14 @@ ami_taxiway_shoulder_acute_front
 Taxiway shoulder end at diagonal junction, sharp corner (south or east side) (AMI)
 ami_taxiway_shoulder_short_front
 Taxiway shoulder end, 1-tile straight, sharp corner (south side / east side) (AMI)
+ami_taxiway_shoulder_end_nw
+Taxiway shoulder end, diagonal straight off the runway (top side on screen) (AMI)
+ami_taxiway_shoulder_end_ne
+Taxiway shoulder end, diagonal straight off the runway (right side on screen) (AMI)
+ami_taxiway_shoulder_end_se
+Taxiway shoulder end, diagonal straight off the runway (bottom side on screen) (AMI)
+ami_taxiway_shoulder_end_sw
+Taxiway shoulder end, diagonal straight off the runway (left side on screen) (AMI)
 ami_taxiway_shoulder_outer_back
 Taxiway shoulder end at bend, outside (north or west side) (AMI)
 ami_taxiway_shoulder_outer_front
