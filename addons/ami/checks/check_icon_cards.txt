@@ -185,12 +185,12 @@ ami_power_66 power way 66 - - - 66
 ami_power_66p power way 66 - - 柱 66柱
 ami_power_scenic_275 power way 275 - - 景 275景
 ami_power_scenic_275_high power way 275 - - 高 275高
-ami_power_scenic_275_high_lead power sign 275 - - 高 275高
+ami_power_scenic_275_high_lead power sign 275 引 - 高 275高
 ami_power_scenic_275_high_tower power sign 275 - - 高 275高
-ami_power_scenic_275_lead power sign 275 - - 景 275景
+ami_power_scenic_275_lead power sign 275 引 - 景 275景
 ami_power_scenic_275_tower power sign 275 - - 景 275景
 ami_power_scenic_66 power way 66 - - 景 66景
-ami_power_scenic_66_lead power sign 66 - - 景 66景
+ami_power_scenic_66_lead power sign 66 引 - 景 66景
 ami_power_scenic_66_tower power sign 66 - - 景 66景
 ami_quay_boat_stop canal quay_stop 船 - - - 船
 ami_quay_cargo_stop canal quay_stop 荷 - - - 荷

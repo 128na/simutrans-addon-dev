@@ -48,6 +48,7 @@ MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
 CASCADE_MARK = "段"  # 段の滝の谷川（ami_ravine_cascade。#1512）の右下の字。滝の谷川と平らな所の絵が同じなので字で見分ける（カーソルの札にも足す）
 SIGN_TAG = "標"  # 鳥居の標識（#1595）の右上の字
+LEAD_TAG = "引"  # 景観用の送電線の引き込み（#1950）の右上の字。左上と右下の字は鉄塔の標識と同じなので、ここで見分ける
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -150,6 +151,8 @@ def describe(d):
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
         if name in catalog.POWER_SCENIC_TOWERS or name in catalog.POWER_SCENIC_LEADS:  # 景観用の送電線の鉄塔・引き込み（#1767・#1933）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
+        if name in catalog.POWER_SCENIC_LEADS:
+            info["tag"] = LEAD_TAG
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
             info["tag"] = SIGN_TAG  # 道の版の鳥居（#1822 で消した）と見分けていた頃からの字
