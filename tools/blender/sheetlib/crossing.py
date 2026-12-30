@@ -201,6 +201,18 @@ def _snow_edge_material(d, s0, s1, off=0.0, steps=6, rubber=_M_PANEL, snow=_M_PA
     return m
 
 
+def _rail_line(sg, rail, inner, snow, look):
+    """歩道・細い道の踏切のレール脇の暗い線の (横の範囲, 材質の組)。sg は +1 が手前のレール。夏は内側の溝。
+    look に snow_side（材質の組）があれば、雪の絵では線路の雪の絵に合わせて、どちらのレールも手前の側にその色で引く（#1963。
+    way は手前に見えるレールの側面を線に描くので、手前のレールでは溝の反対側になり、隣の線路のタイルとの継ぎ目で 2px の段に見えた）"""
+    side = look.get("snow_side") if snow else None
+    if side is None:
+        return sorted((sg * inner, sg * rail[0])), _M_FLANGE
+    if sg < 0:
+        return sorted((sg * inner, sg * rail[0])), side
+    return (rail[1], rail[1] + rail[0] - inner), side
+
+
 def _taper_strip(d, pts, z, th, mat, name):
     """線路の向き d に沿う、厚み th・上面 z の帯。pts は (s, u0, u1) の並び（s の順）で、横の範囲を s ごとに変えられる（間は直線でつなぐ）"""
     n = Vector((d.y, -d.x, 0.0))  # sweep と同じ横の向き
@@ -307,7 +319,7 @@ def _board_deck(track_path, snow, datums, rail, flange_w, look):
     """細い道の踏切の木の踏板（#1331）。板はレールと平行に並べ、道の幅だけに置く（外は線路の way の道床とレールが見える）。
     look は辞書: half（板を敷く長さの半分。線路に沿う）・gap（板のあいだの透き間の幅）・inner / outer（レールのあいだ・レールの外側 1 本あたりの板の枚数）・
     wide（踏板の半幅）・tones（板の色の組。板ごとに 1 つ選ぶ）・dark（透き間と木口の色）・
-    snow（雪の絵で板に載る雪の (色, 車輪の通る |s|, その半幅, 車輪の所の雪の割合, ほかの所の割合)）"""
+    snow（雪の絵で板に載る雪の (色, 車輪の通る |s|, その半幅, 車輪の所の雪の割合, ほかの所の割合)）・snow_side（無くてよい。雪の絵のレール脇の線の材質の組。_rail_line）"""
     d = (track_path[1] - track_path[0]).normalized()
     half, gap, wide = look["half"], look["gap"], look["wide"]
     flange_w = FLANGE_W if flange_w is None else flange_w
@@ -344,9 +356,9 @@ def _board_deck(track_path, snow, datums, rail, flange_w, look):
                     put([(sa, a, b), (sb, a, b)], top, 0.03, (f"{name}_snow{int(t * 16)}", mixed, rough), "crossing_board")
     for sgn in (-1, 1):
         head = sorted((sgn * rail[0], sgn * rail[1]))
-        flange = sorted((sgn * inner, sgn * rail[0]))
+        flange, m_flange = _rail_line(sgn, rail, inner, snow, look)
         put([(-half, *head), (half, *head)], top + 0.002, 0.01, _M_RAIL_HEAD, "rail_head")
-        put([(-half, *flange), (half, *flange)], top + 0.002, 0.01, _M_FLANGE, "crossing_flange")
+        put([(-half, *flange), (half, *flange)], top + 0.002, 0.01, m_flange, "crossing_flange")
     move = datum_move(datums["rail"])
     if move is not None:
         for ob in obs:
@@ -468,7 +480,7 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
       tactile（点字ブロック: near・far（帯の (始まり, 終わり)。線路の中心から）・half（長さの半分）・pitch（粒の間隔の半分。128 で 2px = 0.3125）・
       rgb（(明るい色, 暗い色)））・kerb（(縁石の線の外の端, 色)。half からそこまでを縁石の色にし、歩道の縁石の線を線路の上でつなぐ）・
       snow（(人の通る帯の半幅, 帯の雪の割合, 外の雪の割合)）・snow_bands（範囲の名前（bands と tactile・dark）→ 雪の割合に掛ける数）・
-      snow_mat（(雪の色, 発光の強さ)。歩道の雪の材質と同じ値）
+      snow_mat（(雪の色, 発光の強さ)。歩道の雪の材質と同じ値）・snow_side（無くてよい。雪の絵のレール脇の線の材質の組。_rail_line）
     タイルの外の分は切らない（_walk_mask が画素で切る。形を切ると、基準面の動きの分だけ片端が短くなる）"""
     d = (track_path[1] - track_path[0]).normalized()
     d3, n3 = Vector((d.x, d.y, 0)), Vector((d.y, -d.x, 0))  # n3 は手前が正
@@ -542,7 +554,7 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
         for i in range(first, first + n):
             piece(tac["pitch"] * i, tac["pitch"] * (i + 1), a, b, 0.006, 0.02, f"tactile{i % 2}", tac["rgb"][i % 2], 700 + i, skew, thin.get("tactile", 1.0))
     for sg in (-1, 1):
-        for (u0, u1), spec, part in ((sorted((sg * inner, sg * rail[0])), _M_FLANGE, "crossing_flange"),
+        for (u0, u1), spec, part in ((*_rail_line(sg, rail, inner, snow, look), "crossing_flange"),
                                      (sorted((sg * rail[0], sg * rail[1])), _M_RAIL_HEAD, "rail_head")):
             ob = _taper_strip(d, [(-edge, u0, u1), (edge, u0, u1)], top + 0.004, 0.01, make_material(spec, part), part)
             for v in ob.data.vertices:

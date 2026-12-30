@@ -2200,6 +2200,9 @@ CROSSING_SIGN = (1.7, 0.20, 0.32, 0.55, 40)
 _GRADE3 = dict(grade=3, sign=CROSSING_SIGN)
 _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
 
+# 雪の絵の歩道・細い道の踏切のレール脇の線は、線路の雪の絵のレール脇の線（手前に見える側面）の色と位置に合わせる（#1963。sheetlib の _rail_line）
+CROSSING_SNOW_SIDE = ("crossing_rail_side", tuple(x * 0.4 for x in RAIL_SIDE_RGB), 0.9)
+
 # 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 _STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
 _STREET_LOOK = dict(
@@ -2207,7 +2210,7 @@ _STREET_LOOK = dict(
     boards=dict(half=2.7, wide=1.25, gap=0.10, inner=2, outer=2,
                 tones=[(f"crossing_board_{i}", rgb, 0.9) for i, rgb in enumerate(_STREET_BOARDS)],
                 dark=("crossing_board_gap", (0.100, 0.064, 0.038), 0.9),
-                snow=((0.62, 0.64, 0.70), 1.45, 0.75, 0.12, 0.75)))
+                snow=((0.62, 0.64, 0.70), 1.45, 0.75, 0.12, 0.75), snow_side=CROSSING_SNOW_SIDE))
 _STREET_RAMP = dict(foot=2.2, gain={"s": 1.10, "w": 1.05, "n": 0.89, "e": 0.84}, snow_grain=0.02, snow_gain={"s": 1.0, "w": 1.0, "n": 0.93, "e": 0.90})
 _STREET_LOOKS = {
     catalog.STREET_ROAD: dict(_STREET_LOOK, **_GRADE3, ramp=dict(_STREET_RAMP, rgb=(150, 147, 140), mix=(0.0, 0.35), snow_mix=0.15, grain=0.02)),
@@ -2219,7 +2222,7 @@ _STREET_LOOKS = {
 # 縁石の色の線で、歩道の縁石とつなぐ（縁石の色は 4 物で同じ）。遮断かんは左右から 2 本で全幅をふさぐ（警報機の側 4.3、反対の側 4.45。中央で合う）
 WALK_CROSSING = dict(
     arm=CROSSING_ARM, lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, sign=CROSSING_SIGN, post_side=4.8, arm_len=4.3, gate2=(4.6, 4.45),
-    walk=dict(half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
+    walk=dict(snow_side=CROSSING_SNOW_SIDE, half=4.75, kerb=(4.987, (0.60, 0.60, 0.595)), wide=1.25, foot=(1.95, 2.6), apron=(3.0, 3.45), gap=0.09, dark=(0.10, 0.10, 0.096),
               # 雪は、中央の人の通る帯を踏まれて下の板が半分出るくらいにする（#1806。薄いと板が雪の地面に沈み、柵が浮いて見えた）。外は歩道の雪とほぼ同じ。レールの間・点字ブロック・目地は下の色が残る
               snow=(3.6, 0.50, 0.97), snow_mat=(ROAD_SNOW_RGB, 0.15), snow_bands=dict(inner=0.75, tactile=0.62, dark=0.75),
               bands=dict(inner=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]), outer=(1.1, [(0.34, 0.336, 0.325), (0.38, 0.375, 0.363)]),

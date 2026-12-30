@@ -87,6 +87,17 @@ for closed in (True, False):
 crossing._closed_arm = real_closed_arm
 
 
+# 雪の絵のレール脇の線（#1963）: snow_side があれば雪は 2 本とも手前の側、無ければ・夏は内側の溝
+rail = (0.41, 0.55, 0.30)
+lines = {}
+for key, sg, snow, look in (("far", -1, True, {"snow_side": "S"}), ("near", 1, True, {"snow_side": "S"}),
+                            ("summer", 1, False, {"snow_side": "S"}), ("default", 1, True, {})):
+    (u0, u1), mat = crossing._rail_line(sg, rail, 0.26, snow, look)
+    lines[key] = [round(u0, 4), round(u1, 4), mat if mat == "S" else "flange"]
+sides = [render._crossing_look(render.catalog.SIDEWALK_CROSSING_ROAD, "x")["walk"].get("snow_side") is not None] + [
+    render._crossing_look(r, "x")["boards"].get("snow_side") is not None for r in render.catalog.STREET_ROADS]
+
+
 class Vec(tuple):  # mathutils の代わり（足し引きと定数倍だけ）
     def __new__(cls, v):
         return super().__new__(cls, v)
@@ -111,7 +122,8 @@ crossing.mesh_object = lambda name, verts, faces, mat: mat
 stripes = crossing._closed_arm((0, 0, 1), (1, 0, 0), 1.25, render.CROSSING_ARM)
 closed_arm = {"mats": stripes, "lengths": [round(v, 4) for v in boxes], "centers": [round(v, 4) for v in centers]}
 print("@@" + json.dumps({"grades": grades, "parts": parts, "sheets": sheets, "walk_look": walk_look,
-                        "arm_looks": arm_looks, "passed": passed, "closed_arm": closed_arm, "branches": branches}))
+                        "arm_looks": arm_looks, "passed": passed, "closed_arm": closed_arm, "branches": branches,
+                        "lines": lines, "sides": sides}))
 """
 
 
@@ -144,6 +156,11 @@ class CrossingGradeTest(unittest.TestCase):
 
     def test_sidewalk_look(self):
         self.assertEqual(self.got["walk_look"], ["gate2", "stops", "walk"])  # 歩道の踏切は歩道の見た目で描く（#1373）
+
+    def test_snow_rail_line(self):
+        self.assertEqual(self.got["lines"], {"far": [-0.41, -0.26, "S"], "near": [0.55, 0.7, "S"],
+                                             "summer": [0.26, 0.41, "flange"], "default": [0.26, 0.41, "flange"]})
+        self.assertEqual(self.got["sides"], [True, True, True])  # 歩道と細い道 2 種
 
     def test_closed_arm(self):
         self.assertEqual(self.got["arm_looks"], [True, True])
