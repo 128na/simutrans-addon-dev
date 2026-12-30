@@ -1215,6 +1215,8 @@ ami_hangar_3x3
 3x3 hangar (building; build next to a station) (AMI)
 ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
+ami_air_stop_large_diagonal
+Large aircraft stand beside a diagonal concourse (build on a taxiway bend; if the line does not point to the concourse, rotate the building 1 time) (AMI)
 ami_air_stop_large_bridge
 Large aircraft stand with fixed bridge (without a boarding lounge next to it, the terminal does not join the station) (AMI)
 ami_air_stop_large_bridge_right
@@ -1245,6 +1247,8 @@ ami_airport_concourse_diagonal
 Airport concourse: diagonal (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_fill
 Airport concourse: diagonal corner half (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_fill_bridge
+Airport concourse: diagonal corner half with fixed bridge (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_joint
 Airport concourse: straight-to-diagonal joint, right turn (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_joint_left

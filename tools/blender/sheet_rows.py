@@ -133,6 +133,11 @@ AIR_STAND_LAYOUTS = 4
 AIR_STAND_SNOW_ROW = 1
 AIR_STAND_ICON_CELL = (0, AIR_STAND_LAYOUTS)
 AIR_STAND_CURSOR_CELL = (1, AIR_STAND_LAYOUTS)
+# 斜めの駐機場（#1935。airport_diagonal_stand.py）の列: 斜めの 8 配置（本体の配置の番号）と、直線の南北・東西。その右の列の行 0・1 がアイコン・カーソル
+AIR_DIAGONAL_STAND_LAYOUTS = (22, 23, 30, 31, 38, 39, 46, 47)
+AIR_DIAGONAL_STAND_STRAIGHT = len(AIR_DIAGONAL_STAND_LAYOUTS)      # 南北の列（次が東西）
+AIR_DIAGONAL_STAND_ICON_CELL = (0, AIR_DIAGONAL_STAND_STRAIGHT + 2)
+AIR_DIAGONAL_STAND_CURSOR_CELL = (1, AIR_DIAGONAL_STAND_STRAIGHT + 2)
 
 # 地方空港の付属の建物（#1692。ターミナル・管制塔・搭乗待合）: 列 = 向き（layout 0〜3。駐機場の側が南・東・北・西）、行 0 = 夏・行 1 = 雪（奥の絵だけ）。
 # 列 4 の行 0・1 がアイコン・カーソル
@@ -142,7 +147,7 @@ AIR_BUILDING_ICON_CELL = (0, AIR_BUILDING_LAYOUTS)
 AIR_BUILDING_CURSOR_CELL = (1, AIR_BUILDING_LAYOUTS)
 # 足元がエプロンの舗装だけの種類（道の側の歩道を敷かない。待合と、両側が駐機場の棟 #1768）。描く側と render_after.py が同じ定義を読む
 AIR_BUILDING_APRON_KINDS = ("lounge", "lounge_stop", "concourse", "concourse_end", "concourse_t", "concourse_corner",
-                            "concourse_diagonal", "concourse_diagonal_fill", "concourse_diagonal_joint", "concourse_diagonal_joint_left", "concourse_diagonal_end")
+                            "concourse_diagonal", "concourse_diagonal_fill", "concourse_diagonal_fill_bridge", "concourse_diagonal_joint", "concourse_diagonal_joint_left", "concourse_diagonal_end")
 # 大型空港の中央棟（#1768。type=extension。AMI の ami_airport_terminal_hall）: AIR_HALL_SIZE = 向き 0 の (東西, 南北) の升。向き 1・3 は入れ替わる（air_hall_size）。
 # 列 = 向き * 4 + x、行 = y（夏）・AIR_HALL_SNOW_ROWS + y（雪）。x は東、y は南が正（本体の地図の向き）。奥の絵だけで、どの升にも絵がある。
 # 向き 0・2 の行 3（と雪の行 7）、向き 1・3 の x = 3 の列は、升が無いので空。列 16 の行 0・1 がアイコン・カーソル

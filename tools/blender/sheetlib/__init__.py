@@ -176,5 +176,5 @@ globals().update({"station_canopy_sheet": station_canopy.station_canopy_sheet, "
                   "station_building_sheet": station_building.station_building_sheet,
                   "station_building_large_sheet": station_building_large.station_building_large_sheet})
 # 地方空港の建物（#1692）も、シートを描く関数だけを出す
-globals().update({"airport_terminal_sheet": airport_terminal.airport_terminal_sheet, "airport_hall_sheet": airport_concourse.airport_hall_sheet})
-globals().update({_k: getattr(airport_diagonal_stand, _k) for _k in ("airport_diagonal_stand_sheet", "airport_diagonal_fill_bridge_sheet")})
+globals().update({"airport_hall_sheet": airport_concourse.airport_hall_sheet})
+globals().update({_k: getattr(airport_diagonal_stand, _k) for _k in ("airport_diagonal_stand_sheet", "airport_terminal_sheet")})
