@@ -545,7 +545,7 @@ POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
 POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
-# 末端の鉄塔から隣の変電設備（1×1）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
+# 末端の鉄塔から隣の変電設備（1×1・2×2）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
 POWER_SCENIC_LEADS = {f"{_n}_lead": _k for _n, _k in POWER_SCENIC.items()}
 POWER_SCENIC_ALL = {**POWER_SCENIC, **POWER_SCENIC_TOWERS, **POWER_SCENIC_LEADS}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",

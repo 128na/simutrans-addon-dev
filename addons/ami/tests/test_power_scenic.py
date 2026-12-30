@@ -113,21 +113,29 @@ class PowerScenicDatTest(unittest.TestCase):
                  "sheetlib.station_building", "sheetlib.station_building_large", "sheetlib.station_canopy", "turf_grain")
         fake = {name: mock.MagicMock() for name in names}
         fake["power"].CELL = 256
+        fake["power"].CELLS = {}
         fake["power_portal"].Model = object
         fake["sheetlib.cells"].SPECIAL = collections.defaultdict(lambda: [(0, 0, 0)])
         with mock.patch.dict(sys.modules, fake):
             sys.modules.pop("power_yard", None)
+            sys.modules.pop("power_scenic", None)
+            import power_scenic
             import power_yard
+            beam = (power_scenic.BEAM_X, power_scenic.BEAM_Y, power_scenic.BEAM_Z)
             gantries = []
             for build, centre in ((power_yard.small, (0, 0)), (power_yard.large, (-5, 5))):
                 m = mock.MagicMock()
                 build(m)
-                gantries.append([(round(x - centre[0], 2), round((ya + yb) / 2 - centre[1], 2), z)
+                gantries.append([(round(x - centre[0], 2), round(ya - centre[1], 2), round(yb - centre[1], 2), z)
                                  for x, ya, yb, z, _w in (c.args for c in m.gantry.call_args_list)])
             sys.modules.pop("power_yard", None)
         small, large = gantries
         self.assertEqual(large[0], small[0])
-        self.assertEqual({g[2] for g in large}, {small[0][2]})
+        self.assertEqual({g[3] for g in large}, {small[0][3]})
+        # 引き込みの電線の行き先（BEAM_X/Y/Z）は、small を北隣のマスに向き 1（90 度回す: (x, y) → (-y, x)）で建てた時の手前の梁の中心
+        x, ya, yb, z = small[0]
+        for got, want in zip(beam, (-(ya + yb) / 2, 10 + x, z)):
+            self.assertAlmostEqual(got, want)
 
 
 if __name__ == "__main__":
