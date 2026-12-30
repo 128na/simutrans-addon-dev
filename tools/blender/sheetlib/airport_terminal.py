@@ -459,7 +459,7 @@ def build_tower(k, shaft=20):
 LOUNGE_X1, LOUNGE_Y0, LOUNGE_H = -E + 14 * M, E - 12 * M, 7 * M
 
 
-def build_lounge(k):
+def build_lounge(k, side_to=None):
     """待合: 1 階は荷さばき、2 階は駐機場を向いた大きなガラス。固定橋の側（-x）とターミナルの側（+y）の辺に寄せる。橋は _draw が足す"""
     x0, x1, y0, y1, h = -E + 0.1, LOUNGE_X1 - 0.12, LOUNGE_Y0 + 0.12, E - 0.1, LOUNGE_H
     zf = 3.0 * M
@@ -478,12 +478,42 @@ def build_lounge(k):
     wall_lamps(k, "s", -y0, (-0.75,), zf - 0.13)
     roof(k, x0 - 0.08, x1 + 0.08, y0 - 0.08, y1 + 0.08, h - 0.14, h, sides="snew", ribs=6)
     units(k, ((-3.3, 3.3, 1.5, 1.1, 0.42), (-1.2, 3.3, 1.5, 1.1, 0.42)), h - 0.14)
+    if side_to:
+        side_walkway(k, side_to, x0, x1, zf, h)
+
+
+WALKWAY_Y = (0.85, 2.35)           # 横の通路の奥行きの範囲（モデルの y）。中心へ寄せて、先端の棟の丸い壁にも当たるようにする（外へ寄せると壁の手前で 2〜3px すく）
+WALKWAY_END = E + 3.2 * M + 0.05   # 通路の先（升の中心から）: 隣の搭乗棟の壁（幅 20m）まで届く
+
+
+def side_walkway(k, side_to, x0, x1, zf, h):
+    """右・左の版（#1934）: 待合の体から隣の搭乗棟の壁まで、2 階の高さの通路。side_to は固定橋の先（-y）を向いて右か左か"""
+    final = -1 if side_to == "right" else 1             # 向き -y の右手は -x
+    s = -final if k.mirror else final                  # Kit が裏返す分を戻す
+    wall = x1 if s > 0 else x0
+    u0, u1 = sorted((wall - s * 0.05, s * WALKWAY_END))
+    y0, y1 = WALKWAY_Y
+    z0, z1 = zf - 0.1, h - 0.3
+    k.box("at_wall", u0, u1, y0, y1, z0, z1)
+    for side, plane in (("s", -y0), ("n", y1)):
+        k.face("st_white", side, plane, u0, u1, z0, z0 + 0.22, 0.09)
+        n = max(1, round((u1 - u0) / 0.95))
+        curtain(k, side, plane, u0 + 0.1, u1 - 0.1, zf + 0.22, z1 - 0.18, n, sky=z1 - 0.42, rooms="wdwow")
+    k.box("at_roof", u0, u1, y0 - 0.08, y1 + 0.08, z1, z1 + 0.1)
+    for a, b in ((y0 - 0.08, y0 + 0.14), (y1 - 0.14, y1 + 0.08)):
+        k.box("st_white", u0, u1, a, b, z1 - 0.12, z1 + 0.16)
+    if k.snow:
+        k.box("roof_snow", u0, u1, y0 + 0.14, y1 - 0.14, z1, z1 + 0.18)
+    if u1 - u0 > 3.0:                                  # 長い方（左の版の裏返しでない側）は脚で支える
+        cx = s * (E - 1.2)
+        k.box("at_metal", cx - 0.18, cx + 0.18, (y0 + y1) / 2 - 0.18, (y0 + y1) / 2 + 0.18, 0, z0)
 
 
 STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 64, 48          # 停留所の版（lounge_stop）の地面の影の濃さ
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
-    "tower": build_tower, "lounge": build_lounge, "lounge_stop": build_lounge,   # _stop は舗装を持たない（下のエプロンの way を見せる）
+    "tower": build_tower, "lounge": build_lounge, "lounge_stop": build_lounge,
+    "lounge_stop_right": lambda k: build_lounge(k, "right"), "lounge_stop_left": lambda k: build_lounge(k, "left"),   # _stop は舗装を持たない（下のエプロンの way を見せる）
 }                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
 DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）
 # ---------------------------------------------------------------- 描く
@@ -545,8 +575,8 @@ def close_upper(im):
 def _draw(name, kind, layout, snow):
     """1 つの向き・季節の絵を描き、パスを返す（特殊色の番号の絵は render_cell が _mask.png に書く）"""
     clear_models()
-    lounge = kind in ("lounge", "lounge_stop")
-    stop = kind == "lounge_stop"
+    lounge = kind.startswith("lounge")
+    stop = kind.startswith("lounge_stop")
     mirror = lounge and layout in (1, 2)
     k = Kit(layout, snow, mirror=mirror)
     BUILDERS[kind](k)
@@ -602,7 +632,7 @@ def airport_terminal_sheet(sheet, kind):
     cells = {(int(snow), layout): DRAWERS.get(kind, _draw)(f"{base}_l{layout}_{'snow' if snow else 'summer'}", kind, layout, snow) for snow in seasons for layout in layouts}
     cells[AIR_BUILDING_ICON_CELL] = cells[AIR_BUILDING_CURSOR_CELL] = save_empty_cell(_s.WORK, base)
     make_sheet(cells, AIR_BUILDING_ROWS, AIR_BUILDING_LAYOUTS + 1, sheet)
-    if kind == "lounge_stop":                                # シートは不透明の RGB なので、影（黒）の半透明を付けて書き直す（行 0 は夏・行 1 は雪）
+    if kind.startswith("lounge_stop"):                       # シートは不透明の RGB なので、影（黒）の半透明を付けて書き直す（行 0 は夏・行 1 は雪）
         im = load_rgba8(sheet).copy()
         dark = (im[..., :3] == 0).all(-1)
         for snow, alpha in enumerate((STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW)):

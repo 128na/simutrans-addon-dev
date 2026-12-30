@@ -1932,10 +1932,10 @@ def ground_vehicle_stop_dat_text(name):
                          name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n), _stop_cells(), offset=OFFSET)
 
 
-def lounge_stop_dat_text(name):
+def lounge_stop_dat_text(name, words="搭乗待合と固定橋の停留所の版"):
     # cost を書く: 書かないと、空港の停留所は付属の建物より高い倍率（pak128 の cost_multiply_airterminal 1000・cost_multiply_post 500）になる。付属の建物の版と同じ額
     v = dict(cost=100000, level=AIRPORT_TERMINAL_LEVELS["lounge"])
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。搭乗待合と固定橋の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{words}。エプロンの way の上に建てる。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", v, f"1,1,{STOP_LAYOUTS}", sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL,
                          _stop_cells(), enables=("enables_pax=1", "enables_post=1"))
 
@@ -2561,6 +2561,9 @@ def write_all():
     for name in catalog.GROUND_VEHICLE_STOPS:
         put(name, ground_vehicle_stop_dat_text(name))
     put(catalog.AIRPORT_LOUNGE_STOP, lounge_stop_dat_text(catalog.AIRPORT_LOUNGE_STOP))
+    for name, kind in catalog.AIRPORT_SIDE_LOUNGES.items():     # #1934
+        side = "右" if kind.endswith("right") else "左"
+        put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
