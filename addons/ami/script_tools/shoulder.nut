@@ -1,6 +1,7 @@
-// 大型の誘導路の脇の路肩を敷くツール ami_place_taxiway_shoulder（#1899）。
+// 大型の誘導路と大型の滑走路の脇の路肩を敷くツール ami_place_taxiway_shoulder（#1899・#1925）。
 // クリックした大型の誘導路（ami_taxiway_large）とつながる大型の誘導路を集め、その形から路肩（まっすぐ・曲がりの外側・斜め・端・滑走路の口）を決めて敷く。
-// Ctrl を押しながらクリックすると、同じ誘導路の路肩を外す（keys の Ctrl は 2）。
+// 大型の滑走路（ami_runway_large）をクリックしたときは、滑走路の全長の両脇と、口でつながる大型の誘導路を同じ形で敷く（#1925）。
+// Ctrl を押しながらクリックすると、同じ範囲の路肩を外す（keys の Ctrl は 2）。
 // 路肩は誘導路の形だけから決める（置いてある路肩は判定に使わない）ので、何回・どこからクリックしても同じ形になる。
 // 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角。
 AMI_SH <- {
@@ -76,7 +77,7 @@ function ami_isdiag(p) {
   return (r1 == back || r2 == back) && r1 != ami_rot4(ami_rot4(ami_rot4(r))) && r2 != ami_rot4(r);
 }
 
-// クリックした升とつながる大型の誘導路の升を集める（待ち行列。滑走路・エプロン用の誘導路・駐機場の先は見ない）。
+// starts（クリックした誘導路の升。滑走路のクリックでは口の升）とつながる大型の誘導路の升を集める（待ち行列。滑走路・エプロン用の誘導路・駐機場の先は見ない）。
 // 近い順に AMI_CAP 升までを敷く対象にし、形の判定のために、その先 AMI_MARGIN 升（歩く数）も読む。
 // ami_far は、上限で対象でない誘導路の升（それに接する路肩の升は、次のクリックに残す）。ami_mouth は、同じ滑走路のほかの口の周りの升
 AMI_CAP <- 150;
@@ -84,9 +85,9 @@ AMI_MARGIN <- 8;
 ami_far <- {};
 ami_mouth <- {};
 ami_rwside <- {};
-function ami_collect(p0) {
-  local seen = {}, list = [p0], i = 0;
-  seen[p0] <- 0;   // 上限を超えてから歩いた数
+function ami_collect(starts) {
+  local seen = {}, list = [], i = 0;
+  foreach (p in starts) { seen[p] <- 0; list.append(p); }   // 値は上限を超えてから歩いた数
   ami_far = {};
   while (i < list.len()) {
     local p = list[i];
@@ -107,10 +108,30 @@ function ami_collect(p0) {
   return list;
 }
 
-// 口（大型の誘導路の向きが入る升）のある大型の滑走路の升を、全長ぶん集める（上限とは別。途中で切ると、路肩の端の白い縞が残る）。
+// rw の滑走路の升からつながる滑走路の升を rw に足し（seen は rw に入れた升）、口（滑走路へ向く大型の誘導路）の升のうち have に無い物を返す（have にも足す）
+function ami_walk(rw, seen, have) {
+  local mouths = [];
+  for (local i = 0; i < rw.len(); i++) {
+    local q = rw[i], r = ami_cell(q).r;
+    foreach (e in ami_D) {
+      local n = q + ami_DK[e], c = ami_cell(n);
+      if (c == null) continue;
+      if (c.n == AMI_RUNWAY) {
+        if ((r & e) != 0 && !(n in seen)) { seen[n] <- true; rw.append(n); }
+      } else if (c.n == AMI_TAXI && (c.r & ami_opp(e)) != 0 && !(n in have)) {
+        have[n] <- true;
+        mouths.append(n);
+      }
+    }
+  }
+  return mouths;
+}
+
+// 口（大型の誘導路の向きが入る升）のある大型の滑走路の升と、clicked（クリックした滑走路の升。口が無くても敷く）を、全長ぶん集める（上限とは別。途中で切ると、路肩の端の白い縞が残る）。
 // 同じ滑走路のほかの口（つながっていない誘導路の物も）は、口の絵を同じに決めるために、その周りの AMI_MARGIN 升を taxi に足す（対象外 = ami_far）
-function ami_runway(taxi) {
+function ami_runway(taxi, clicked) {
   local rw = [], seen = {}, have = {};
+  foreach (q in clicked) { seen[q] <- true; rw.append(q); }
   foreach (p in taxi) have[p] <- true;
   foreach (p in taxi) {
     local r = ami_cell(p).r;
@@ -122,19 +143,7 @@ function ami_runway(taxi) {
   }
   local mouths = [];
   ami_mouth = {};
-  for (local i = 0; i < rw.len(); i++) {
-    local q = rw[i], r = ami_cell(q).r;
-    foreach (e in ami_D) {
-      local n = q + ami_DK[e], c = ami_cell(n);
-      if (c == null) continue;
-      if (c.n == AMI_RUNWAY) {
-        if ((r & e) != 0 && !(n in seen)) { seen[n] <- true; rw.append(n); }
-      } else if (c.n == AMI_TAXI && (c.r & ami_opp(e)) != 0 && !(n in have)) {
-        have[n] <- true;
-        mouths.append([n, 0]);
-      }
-    }
-  }
+  foreach (n in ami_walk(rw, seen, have)) mouths.append([n, 0]);
   for (local i = 0; i < mouths.len(); i++) {
     local p = mouths[i][0], depth = mouths[i][1], r = ami_cell(p).r;
     taxi.append(p);
@@ -151,11 +160,11 @@ function ami_runway(taxi) {
   return rw;
 }
 
-// 上限で残った所を探す: クリックした升からつながる大型の誘導路を近い順に見て、まっすぐが 2 升続く所の脇が空いた升（removed なら、路肩が残っている升）を返す（無ければ null）。
+// 上限で残った所を探す: starts（ami_collect と同じ）からつながる大型の誘導路を近い順に見て、まっすぐが 2 升続く所の脇が空いた升（removed なら、路肩が残っている升）を返す（無ければ null）。
 // 敷けない升（道・建物・坂・水）と、つながらない 1 升だけの路肩は数えない（同じ升を指し続けないため）。斜めだけが残る所は見ない
-function ami_rest(p0, removed) {
-  local seen = {}, list = [p0], i = 0;
-  seen[p0] <- true;
+function ami_rest(starts, removed) {
+  local seen = {}, list = [], i = 0;
+  foreach (p in starts) { seen[p] <- true; list.append(p); }
   while (i < list.len()) {
     local p = list[i];
     i++;
@@ -374,15 +383,24 @@ function ami_reread(k) {
   return ami_cell(k);
 }
 
-// クリックした誘導路の路肩を敷く（clear なら外す）。置けなかったときは理由の文
+// クリックした誘導路か滑走路の路肩を敷く（Ctrl なら外す）。置けなかったときは理由の文
 function work(pl, pos, keys) {
   ami_c = {};
   ami_rot = ami_rotation();
   ami_sz = world.get_size();
   local p0 = ami_k(pos.x, pos.y);
   local c0 = ami_cell(p0);
-  if (c0 == null || c0.n != AMI_TAXI) return "大型の誘導路（" + AMI_TAXI + "）の上をクリックする";
-  local taxi = ami_collect(p0);
+  if (c0 == null || (c0.n != AMI_TAXI && c0.n != AMI_RUNWAY)) return "大型の誘導路か滑走路（" + AMI_TAXI + "・" + AMI_RUNWAY + "）の上をクリックする";
+  // 滑走路のクリックは、口の誘導路を始まりにする。どの升をクリックしても同じになるように、鍵の順に並べる
+  local starts = [p0], clicked = [];
+  if (c0.n == AMI_RUNWAY) {
+    local seen = {};
+    seen[p0] <- true;
+    clicked = [p0];
+    starts = ami_walk(clicked, seen, {});
+    starts.sort();
+  }
+  local taxi = ami_collect(starts);
   // 路肩の上に誘導路を足すと、路肩のつながりが誘導路の升に残る（本体の敷き方）。誘導路から路肩へ向くつながりは使わないので、
   // 先にその路肩の升を撤去して切る（撤去すると、隣の升のその向きのつながりも消える）。要る路肩は後で敷き直す
   local cut = 0;
@@ -395,8 +413,8 @@ function work(pl, pos, keys) {
       if (c != null && ami_isshoulder(c.n)) { ami_remove(pl, c.t); ami_reread(q); cut++; }
     }
   }
-  if (cut > 0) { ami_c = {}; taxi = ami_collect(p0); }
-  local rw = ami_runway(taxi);
+  if (cut > 0) { ami_c = {}; taxi = ami_collect(starts); }
+  local rw = ami_runway(taxi, clicked);
   local out = ami_shoulders(taxi, rw);
   // 次のクリックに残す升は敷かない: 上限の外の誘導路に接する升と、ほかの口の周りにだけ接する升（滑走路の脇は全長敷く）
   local dropped = [];
@@ -422,6 +440,8 @@ function work(pl, pos, keys) {
     if (!d.is_valid()) return "AMI の pak に入っていない物がある: " + name;
     desc[role] <- d;
   }
+  // 滑走路のクリックは口が何本もある。知らせの誘導路のクリックはつながる先だけを見るので、ほかの口の先の残りは、滑走路をもう一度クリックして知る
+  local again = c0.n == AMI_RUNWAY ? "。終わったら" + ((keys & 2) ? "、Ctrl を押して" : "") + "滑走路をもう一度クリックする（ほかの口の先の残りを知らせる）" : "";
   if (keys & 2) {
     local n = 0;
     foreach (q, v in out) {
@@ -429,8 +449,8 @@ function work(pl, pos, keys) {
       if (ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
     }
     ami_c = {};
-    local next = ami_far.len() > 0 ? ami_rest(p0, true) : null;
-    if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする";
+    local next = ami_far.len() > 0 ? ami_rest(starts, true) : null;
+    if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする" + again;
     return n == 0 ? "外す路肩が無い" : null;
   }
   local skip = {}, nskip = 0, why = "", rwskip = 0;
@@ -501,8 +521,8 @@ function work(pl, pos, keys) {
   local rest = null;
   if (ami_far.len() > 0) {
     ami_c = {};
-    local next = ami_rest(p0, false);
-    if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする";
+    local next = ami_rest(starts, false);
+    if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする" + again;
   }
   if (nskip == 0 && fail == 0) return rest;
   return (rest == null ? "" : rest + "\n") + "敷けなかった所がある（飛ばした升 " + nskip + " 個・失敗 " + fail + " 回。敷けた所は残っている）:" + why + (rwskip > 0 ? "\n滑走路の脇で飛ばした所は、路肩が切れて端の白い縞が出る" : "");
