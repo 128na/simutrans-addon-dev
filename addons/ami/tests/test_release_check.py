@@ -132,6 +132,8 @@ class Main(unittest.TestCase):
             self.write_zip(f"ami-v9.8{suffix}.zip", [*paks, "gone"] if not suffix else paks, old)
             os.makedirs(os.path.join(old, f"ami-v9.8{suffix}", "pak128"))
             open(os.path.join(old, f"ami-v9.8{suffix}", "pak128", "x.pak"), "w").close()
+        with zipfile.ZipFile(os.path.join(self.given, "ami-v9.9.zip"), "a") as z:
+            z.writestr("pak128/compat.tab", "ami_a\nami_b\n")  # 旧描画位置の zip には無い
         code, out = self.main(*self.game_args(), "beta", "beta-old", "save", "checkmap")
         self.assertEqual(code, 2, out)
         self.assertIn("無くなった 1。", out)
@@ -143,6 +145,9 @@ class Main(unittest.TestCase):
         self.assertEqual([envs[0]["PAKS"], envs[1]["PAKS"], envs[2]["NEW_PAKS"], envs[3]["PAKS"]],
                          [" ".join(x) for x in (main, old, main, main + old)])
         self.assertTrue(all(os.path.isfile(os.path.join(self.here, p)) for p in main + old))
+        # save の段は、渡した zip の compat.tab と、消える物の一覧を save_compare.sh に渡す（#1778）
+        self.assertEqual((envs[2]["COMPAT"], envs[2]["REMOVED"]),
+                         ("work/release/given/ami-v9.9/pak128/compat.tab", "checks/released_names.tsv"))
 
     def test_compare_files(self):
         """段の結果を、比べやすい決まった順のテキストで出す。落ちた回に前の回の物を残さない（#1369）"""

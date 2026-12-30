@@ -28,6 +28,7 @@ source "$(dirname "$0")/nut_lib.sh"
 source "$(dirname "$0")/game_lib.sh"
 source "$(dirname "$0")/count_lib.sh"
 for p in $OLD_PAKS $NEW_PAKS; do [ -f "$p" ] || { echo "[save_compare] pak が無い: $p"; exit 1; }; done
+[ -z "${COMPAT:-}" ] || [ -f "$COMPAT" ] || { echo "[save_compare] compat.tab が無い: $COMPAT"; exit 1; }
 
 OUT="work/save_compare/$PORT"
 WORK="$OUT/game"
@@ -75,7 +76,6 @@ SAVE=save_compare
 SAVE_FILE="$PWD/$OUT/map.sve"
 GAME_TAG=save_compare
 GAME_ARGS="${GAME_ARGS:-} -log 1 -debug 3"
-[ -z "${COMPAT:-}" ] || [ -f "$COMPAT" ] || { echo "[save_compare] compat.tab が無い: $COMPAT"; exit 1; }
 game_start $NEW_PAKS ${COMPAT:+"$COMPAT=compat.tab"} || exit 1
 sleep 3
 count_objects "$PORT" "$OUT/after.txt" || exit 1

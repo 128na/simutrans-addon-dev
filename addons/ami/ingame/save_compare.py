@@ -87,9 +87,11 @@ def check_paks(old, new, compat=(), removed=()):
     if not a or not b:
         return True, ["pak の中身の一覧が読めない（makeobj list の出力に物の行が無い）"]
     compat, removed = dict(compat), set(removed)
-    lines = [f"新しい版の pak に無い: {obj} {name}" for obj, name in sorted(a - b)
-             if (obj, compat.get(name, name)) not in b and (obj, name) not in removed]
-    return bool(lines), lines
+    missing = sorted((obj, name) for obj, name in a - b if (obj, compat.get(name, name)) not in b)
+    lines = [f"新しい版の pak に無い: {obj} {name}" for obj, name in missing if (obj, name) not in removed]
+    failed = bool(lines)
+    lines += [f"作り替えで消える物（pak）: {obj} {name}" for obj, name in missing if (obj, name) in removed]
+    return failed, lines
 
 
 def check_items(items, before):
@@ -136,7 +138,7 @@ def main(argv):
         options[argv[-2]] = argv[-1]
         argv = argv[:-2]
     if len(argv) != 6:
-        sys.exit("使い方: save_compare.py <前の数> <後の数> <敷いた物> <前の pak の中身> <新の pak の中身> <ログ>")
+        sys.exit("使い方: save_compare.py <前の数> <後の数> <敷いた物> <前の pak の中身> <新の pak の中身> <ログ> [--compat <tab>] [--removed <tsv>]")
     texts = []
     for path in argv:
         with open(path, encoding="utf-8", errors="replace") as f:
@@ -149,6 +151,7 @@ def main(argv):
                 compat = read_compat(f.read())
             else:
                 removed = read_removed(f.read())
+    removed -= pak_objects(new)  # 同じ名前を後の版でまた使ったら、消える物として扱わない
     failed = False
     for bad, lines in (compare(before, after, compat, removed), check_paks(old, new, compat, removed),
                        check_items(items, before), check_log(log, compat, removed)):

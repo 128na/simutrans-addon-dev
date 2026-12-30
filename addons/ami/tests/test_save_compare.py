@@ -136,19 +136,31 @@ class CompatTest(unittest.TestCase):
         self.assertTrue(save_compare.check_paks(self.LIST_OLD, self.LIST_NEW)[0])
         self.assertFalse(save_compare.check_paks(self.LIST_OLD, self.LIST_NEW, self.compat, self.removed)[0])
 
+    def test_paks_keep_failing_and_name_the_removed(self):
+        failed, lines = save_compare.check_paks(self.LIST_OLD, self.LIST_NEW, self.compat, self.removed)
+        self.assertEqual((False, ["作り替えで消える物（pak）: building ami_hall"]), (failed, lines))
+        # 読み替え先が新しい pak に無ければ失敗
+        other = self.LIST_NEW.replace("ami_town_shop", "ami_other")
+        self.assertTrue(save_compare.check_paks(self.LIST_OLD, other, self.compat, self.removed)[0])
+        # 一覧に無い物の消失は失敗
+        more = self.LIST_OLD + "building          ami_x      1      10\n"
+        self.assertTrue(save_compare.check_paks(more, self.LIST_NEW, self.compat, self.removed)[0])
+
     def test_log(self):
         ok = (self.LOG + "Warning: kanal_t::rdwr():\tUnknown canal 'ami_sidewalk_gate' replaced by 'ami_sidewalk' (old_max_speed 2)\n"
               "Warning: gebaeude_t::rwdr:\tdescription ami_hall for building at -1,-1 not found (will be removed)!\n")
         self.assertTrue(save_compare.check_log(ok)[0])
         self.assertFalse(save_compare.check_log(ok, self.compat, self.removed)[0])
         for bad in ("Unknown canal 'ami_x' replaced by 'ami_sidewalk'",
+                    "Unknown canal 'ami_sidewalk_gate' replaced by 'ami_other'",
                     "description ami_x for building at -1,-1 not found (will be removed)!"):
             with self.subTest(bad=bad):
                 self.assertTrue(save_compare.check_log(self.LOG + "Warning: " + bad + "\n", self.compat, self.removed)[0])
 
     def test_main_takes_the_options(self):
-        texts = ["7:ami_old_shop=1;", "7:ami_town_shop=1;", "building ami_old_shop\n", self.LIST_OLD, self.LIST_NEW,
-                 self.LOG, self.COMPAT, self.REMOVED]
+        log = self.LOG + "Warning: gebaeude_t::rwdr:\tdescription ami_hall for building at -1,-1 not found (will be removed)!\n"
+        texts = ["7:ami_old_shop=1;7:ami_hall=4;", "7:ami_town_shop=1;", "building ami_old_shop\n", self.LIST_OLD,
+                 self.LIST_NEW, log, self.COMPAT, self.REMOVED]
         with tempfile.TemporaryDirectory() as d:
             paths = []
             for i, text in enumerate(texts):
