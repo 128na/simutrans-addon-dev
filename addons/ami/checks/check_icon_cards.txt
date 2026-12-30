@@ -55,11 +55,11 @@ ami_guideway_footbridge road guideway_footbridge 橋 - - - 橋
 ami_guideway_footbridge_stairs_left canal guideway_footbridge 段 - - 左 段左
 ami_guideway_footbridge_stairs_right canal guideway_footbridge 段 - - 右 段右
 ami_guideway_ground monorail way 60 - - - 60
-ami_guideway_nopillar monorail way 60 - - 無 60無
+ami_guideway_nopillar monorail way 60 - elev 無 60無
 ami_guideway_signal monorail sign 信 - - - 信
 ami_guideway_station monorail platform 駅 - - - 駅
 ami_guideway_tunnel monorail tunnel 60 - tunnel - 60
-ami_guideway_way monorail way 60 - - - 60
+ami_guideway_way monorail way 60 - elev - 60
 ami_hangar_3x3 air airport_hangar - - - - -
 ami_hangar_3x3_bay air airport_hangar 庫 - - - 庫
 ami_heliport air heliport 駅 - - 地 駅地
