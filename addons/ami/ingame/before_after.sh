@@ -24,7 +24,7 @@
 #     左上が原点、画面は 704×560）。切り抜きは差分から自動で探さず、座標で決める。切り抜きは最近傍で CROP_SCALE（既定 6）倍にする。
 #     座標は ami_catalog.sve（1024 四方）のもの。game.sh の既定の地図（flat_1024_left_3）で敷いた見本の座標とは違うので流用しない（README の「カタログ」）。
 # 環境変数: PAKDIR（必須。ami.pak と ami_rail_old.pak がある場所。PAKS で名前を替える）、OUT（必須）、PORT（必須。STOP=1 で閉じるときも、起動したときと同じ値）、GAME_DIR（既定
-#   検証用のフォルダ。必須）、EXE（既定 sim-WinGDI64-OTRPv64_3.exe）、SAVE（既定 ami_catalog）、ZOOM（既定 3）、SPOTS_FILE（1 行 1 か所:
+#   検証用のフォルダ。必須）、EXE（既定 sim-WinGDI64-OTRPv64_3_1.exe）、SAVE（既定 ami_catalog）、ZOOM（既定 3）、SPOTS_FILE（1 行 1 か所:
 #   名前 x y。# で始まる行は飛ばす）。
 # ゲームは work/ba_game/<PORT>/ の写し（GAME_DIR の exe・dll・設定 settings.xml.v64 と pak128 などに、PAKDIR の pak だけを足す）で起動し、
 # 撮り終えたら閉じて写しを消す（このスクリプトが起動したゲームだけ）。GAME_DIR には書き込まない。

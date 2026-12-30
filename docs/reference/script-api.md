@@ -153,6 +153,7 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 |---|---|---|
 | `command_x(tool_build_way).work(pl, 始点, 終点, "<名前>,1,0,0,0,1,0,1")` | 引数の最後の `1` が高さ固定。高さは始点の高さ + 高架の段（+ 4 番目の値の段の指定）で、地面の坂に沿わない。終点は平面の位置だけが使われる。経路の地面がその高さに届くか隙間が足りないと、空文字で断られる（低い所を始点にすると起きやすい）。高い台を始点にする | 本体の `simtool.cc` の `tool_build_way_t::is_fixed_height_mode`・`calc_fixed_height` と `bauer/wegbauer.cc` の経路の探索（OTRP-KUTAv6 の c0e87f65a、コードの読み）。ゲームで確認（OTRPv64、2026-12-26、#1493。懸垂式モノレールを 22 マス渡し、車両が往復した） |
 | `command_x.build_road` などの表の引数の `height_offset` | 既定の高架の高さ（pak128 は 2 段）に足す段数。2 にすると地面から +4。道具の窓の「height offset」と同じ値 | 本体の `script/api/api_command.cc` の `height_offset` と `simtool.cc` の `calc_fixed_height`（OTRP-KUTAv6 の c0e87f65a、コードの読み）。ゲームで確認（OTRPv64、2026-12-28、#1767。[記録](../records/2026-12-28_ami-scenic-power-line-high.md)） |
+| 高架の way に、架線などの way-object を敷く | 座標の z は、地面の高さでなく way のある段にする（#1918 の地図では z=2）。z=0 を渡すと何も出ず、エラーも出ない | #1918 の作業者のゲームでの確認（OTRP v64_3、2026-12-30） |
 | 高架の way の上に置く標識を、画面で手で押す | 地面でなく way の高さを押す。地面を押すと「ここには信号機を設置できません」になる | ゲームで `gui.click` で確認（OTRPv64、2026-12-28、pak128 の等倍。地面の 32px 上。#1767。[記録](../records/2026-12-28_ami-scenic-power-line.md)） |
 
 ## 17. 歩行者を道に出す
