@@ -336,7 +336,7 @@ class _Plan:
         self.walls_ext = []  # 隣のタイルの壁の端を写した分（#795）
         self.fences = []   # 壁の端をつなぐ、道を横切る向きの柵（枝が 1 車線の道路の導流帯の底。#1932）。端の面も作る
         self.fence_arms = []   # 柵から次のマスの壁へ伸ばす腕（#1932）。端の面と、下の床の側面は作らない
-        self.fence_overs = []   # 奥の絵の柵の角へ、手前の絵で重ねる部品（#1932。_fence_overs。先頭が横の柵、残りが腕）。柵を途中で切った面（v が fence_cut）は作らない
+        self.fence_overs = []   # 奥の絵の柵の角へ、手前の絵で重ねる部品（#1932。_fence_overs。順に、横の柵の半分・腕・壁の端を覆う部品）。柵を途中で切った面（v が fence_cut）は作らない
         self.fence_cut = None
         self.fence_foot = None   # 柵の内の角の足元に見える路面を隠す、柵の面の裾の (u, v の下, v の上)（#1932）
         self.over_front = False   # タイルの外へはみ出す路面を手前の絵にも写すか（テーパー・平行。#999）
