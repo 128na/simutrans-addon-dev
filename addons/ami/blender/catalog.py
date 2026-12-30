@@ -419,6 +419,8 @@ AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 AIRPORT_STAND_BRIDGE = f"{PREFIX}air_stop_large_bridge"
 # 横から固定橋を出す大型の駐機場（#1783）: 名前 → 橋の出る側（機首の向きから見て右・左）。待合が機体の横にある腕の側で使う
 AIRPORT_STAND_SIDE_BRIDGES = {f"{AIRPORT_STAND_BRIDGE}_right": "right", f"{AIRPORT_STAND_BRIDGE}_left": "left"}
+# 斜めの搭乗棟の脇の、曲がりの升に建つ大型の駐機場（停留所。OTRP の 48 配置。#1935。sheetlib の airport_diagonal_stand.py）
+AIRPORT_STAND_DIAGONAL = f"{PREFIX}air_stop_large_diagonal"
 AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport_terminal_annex": "annex",
                      f"{PREFIX}airport_terminal_annex_solar": "annex_solar", f"{PREFIX}airport_terminal_deck": "deck",
                      f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
@@ -428,6 +430,8 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
                      # 斜めの棟（sheetlib の airport_diagonal.py）
                      f"{PREFIX}airport_concourse_diagonal": "concourse_diagonal", f"{PREFIX}airport_concourse_diagonal_fill": "concourse_diagonal_fill",
+                     # 隅の半分に、隣の斜めの駐機場の扉までの固定橋を足した版（#1935）
+                     f"{PREFIX}airport_concourse_diagonal_fill_bridge": "concourse_diagonal_fill_bridge",
                      f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint",
                      f"{PREFIX}airport_concourse_diagonal_joint_left": "concourse_diagonal_joint_left", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
 AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（4×3 升。#1768）
@@ -548,7 +552,7 @@ POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
 POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
-# 末端の鉄塔から隣の変電設備（1×1）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
+# 末端の鉄塔から隣の変電設備（1×1・2×2）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
 POWER_SCENIC_LEADS = {f"{_n}_lead": _k for _n, _k in POWER_SCENIC.items()}
 POWER_SCENIC_ALL = {**POWER_SCENIC, **POWER_SCENIC_TOWERS, **POWER_SCENIC_LEADS}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
@@ -1113,6 +1117,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
+    ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
     ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692
     ("air_stop_large_bridge_right$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="右")),  # #1783
     ("air_stop_large_bridge_left$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="左")),
@@ -1129,6 +1134,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
     ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
     ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
+    ("airport_concourse_diagonal_fill_bridge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="橋")),  # #1935
     ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),
     ("airport_concourse_diagonal_joint_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
@@ -1223,6 +1229,7 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
+                   AIRPORT_STAND_DIAGONAL: _AIRPORT_BUILDING_256,
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_GROUND, GUIDEWAY_BRIDGE, GUIDEWAY_TUNNEL), "AMI は pak128 専用（ADR 0067。#1954）"),

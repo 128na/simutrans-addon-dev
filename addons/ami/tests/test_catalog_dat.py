@@ -361,7 +361,7 @@ class DatTest(unittest.TestCase):
                 required = REQUIRED[dat["obj"]]
                 if dat.get("type") in ("depot", "stop", "harbour"):  # 車庫・操車場・船の停留所は維持費も省かない（盛土の建物は持たない）
                     required += ("maintenance",)
-                if name in catalog.AIRPORT_LARGE_BUILDINGS or name in (catalog.AIRPORT_STAND_BRIDGE, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
+                if name in catalog.AIRPORT_LARGE_BUILDINGS or name in (catalog.AIRPORT_STAND_BRIDGE, catalog.AIRPORT_STAND_DIAGONAL, *catalog.AIRPORT_STAND_SIDE_BRIDGES, *catalog.AIRPORT_TERMINALS, catalog.AIRPORT_HALL, *catalog.ROTARY_STOPS, *catalog.SHELTER_STOPS, catalog.QUAY_CARGO_STOP, catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS):  # 大型の駐機場と 3×3 の格納庫（#1046）、地方空港の建物（#1692）、ロータリーの停留所（#1181）、屋根つきの停留所（#1454）、荷役の岸壁（#1691）、新交通の駅の橋と階段（#1766）は、費用・維持費を書かず本体が level から決める
                     self.assertEqual([k for k in ("cost", "maintenance") if k in dat], [], "費用・維持費を書いている")
                     required = tuple(k for k in required if k not in ("cost", "maintenance"))
                 if name == catalog.AIRPORT_LOUNGE_STOP or name in catalog.AIRPORT_SIDE_LOUNGES:  # 値段は拡張の版にそろえて書き、維持費は本体が level から決める（#1795）
@@ -832,6 +832,31 @@ class SignToriiDatTest(unittest.TestCase):
             column = lambda key: int(keys[key].split(",")[0].rsplit(".", 1)[1])
             self.assertEqual([column(f"image[{i}]") for i in range(4)], [2, 3, 4, 5])
             self.assertEqual([column(f"frontimage[{i}]") for i in range(4)], [6, 2, 5, 7])
+
+
+class DiagonalStandTest(unittest.TestCase):
+    """斜めの駐機場（#1935）の列と、地図を回したときの絵の向き"""
+
+    def test_columns(self):
+        columns = [ami_dat.diagonal_stand_column(layout) for layout in range(48)]
+        self.assertEqual(columns[:16], [8, 9] * 8)
+        self.assertEqual(columns[16:], [0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 4, 5, 4, 5, 4, 5, 4, 5, 6, 7, 6, 7, 6, 7, 6, 7])
+
+    def test_lead_turns_with_the_map(self):
+        def rotate(layout):  # 本体の obj/gebaeude.cc の rotate_layout（斜めの停留所の分岐）
+            vertical = (layout & 0x30) == 0x10
+            bits = 0x30 | (8 if vertical else 1)
+            if (layout & 6) in (2, 4) and vertical:
+                bits |= 6
+            return layout ^ bits
+
+        leads = ami_dat.sheet_rows.AIR_DIAGONAL_STAND_LEADS
+        for layout in ami_dat.sheet_rows.AIR_DIAGONAL_STAND_LAYOUTS:
+            with self.subTest(layout=layout):
+                (x, y), (dx, dy), _ = leads[layout]
+                (x2, y2), heading, _ = leads[rotate(layout)]
+                self.assertEqual(heading, (-dy, dx))  # 画面の下 → 左 → 上 → 右
+                self.assertEqual((x2, y2), (-2 * y, x // 2))  # 辺の中点も 90 度回る
 
 
 if __name__ == "__main__":
