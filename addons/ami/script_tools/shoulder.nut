@@ -3,7 +3,7 @@
 // 大型の滑走路（ami_runway_large）をクリックしたときは、滑走路の全長の両脇と、口でつながる大型の誘導路を同じ形で敷く（#1925）。
 // Ctrl を押しながらクリックすると、同じ範囲の路肩を外す（keys の Ctrl は 2）。
 // 路肩は誘導路の形だけから決める（置いてある路肩は判定に使わない）ので、何回・どこからクリックしても同じ形になる。
-// 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角。
+// 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角、SA・RSA は直線が 1 升の鋭い角、E は斜めの端（#1928）。
 AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
   OB = "ami_taxiway_shoulder_outer_back", OF = "ami_taxiway_shoulder_outer_front",
@@ -11,6 +11,10 @@ AMI_SH <- {
   se = "ami_taxiway_shoulder_diag_se", sw = "ami_taxiway_shoulder_diag_sw",
   AB = "ami_taxiway_shoulder_acute_back", AF = "ami_taxiway_shoulder_acute_front",
   RAB = "ami_runway_shoulder_acute_back", RAF = "ami_runway_shoulder_acute_front",
+  SAB = "ami_taxiway_shoulder_short_back", SAF = "ami_taxiway_shoulder_short_front",
+  RSAB = "ami_runway_shoulder_short_back", RSAF = "ami_runway_shoulder_short_front",
+  Enw = "ami_taxiway_shoulder_end_nw", Ene = "ami_taxiway_shoulder_end_ne",
+  Ese = "ami_taxiway_shoulder_end_se", Esw = "ami_taxiway_shoulder_end_sw",
   ROB = "ami_runway_shoulder_obtuse_back", ROF = "ami_runway_shoulder_obtuse_front",
   RN = "ami_runway_shoulder_ew_n", RS = "ami_runway_shoulder_ew_s", RW = "ami_runway_shoulder_ns_w", RE = "ami_runway_shoulder_ns_e",
 };
@@ -42,6 +46,7 @@ ami_rot <- 0;
 function ami_screen(d) { return ((d | (d << 4)) << ami_rot >> 4) & 15; }
 function ami_back(d) { local s = ami_screen(d); return s == 1 || s == 8; }
 function ami_bend(r) { return r == 3 || r == 6 || r == 12 || r == 9; }
+function ami_axis(d) { return (d & 5) == 5 ? 5 : ((d & 10) == 10 ? 10 : 0); }   // 通り抜けるまっすぐ（北南か東西）
 
 // 升の道。{n = 道の名前（無ければ null）, r = 向き, z = 高さ}。地図の外は null
 ami_c <- {};
@@ -334,19 +339,19 @@ function ami_shoulders(taxi, rw) {
   foreach (sh in shorts) foreach (s in ami_D) if (s != sh[1] && s != ami_opp(sh[1])) beside[sh[0] + ami_DK[s]] <- true;
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
-    if (role == "acute" && q in beside) continue;   // 下のまっすぐの路肩にする
+    local short = role == "acute" && q in beside;   // 直線が 1 升の所。端の部品が無ければ、下のまっすぐの路肩にする（#1928）
     local rwo = q in rwg ? rwg[q] : null;
     local single = rwo != null && (rwo[1] == 1 || rwo[1] == 2 || rwo[1] == 4 || rwo[1] == 8);
     if (role == "acute" || role == "obtuse") {
       if (single) {
         local back = rwo[0] == "RN" || rwo[0] == "RW";
-        local name = (role == "acute" ? "RA" : "RO") + (back ? "B" : "F");
+        local name = (short ? "RSA" : (role == "acute" ? "RA" : "RO")) + (back ? "B" : "F");
         out[q] <- [name, rwo[1]];
       } else if (role == "acute" && q in gn) {
         local ribi = gr[q];
         if (ribi == 1 || ribi == 2 || ribi == 4 || ribi == 8) {
           local back = "SB" in gn[q] || "OB" in gn[q];
-          out[q] <- [back ? "AB" : "AF", ribi];
+          out[q] <- [(short ? "SA" : "A") + (back ? "B" : "F"), ribi];
         }
       }
     } else {
@@ -368,13 +373,14 @@ function ami_shoulders(taxi, rw) {
   // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
   foreach (q, v in beside) {
     if (!(q in out) || q in rwg) continue;
+    local short = out[q][0].find("SA") != null;   // 短い端の部品も、道の側の版を選び直す（部品の種類は変えない）
     local r = out[q][1];
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
       local p = q + ami_DK[ami_opp(side)];
       if (!(p in gen && side in gen[p] && gen[p][side] == q)) continue;
       local back = ami_back(side);
-      out[q][0] = ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF");
+      out[q][0] = short ? (back ? "SAB" : "SAF") : (ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
     }
   }
   // 滑走路の脇の残りの升（全長の両脇）
@@ -420,6 +426,7 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  local gone = {};   // 下で置かないと決めた斜めの端の升 {升: [側, 直線の路肩へ向く向き]}（#1928）
   // 直線が 1 升の所: 路肩の升の 1 つ斜め側の斜めの升は、滑走路の脇なら路肩につなぎ（端の白い縞を増やさない）、
   // 誘導路の脇なら路肩だけにつながる端（灰色の塊になる）を置かない
   foreach (sh in shorts) {
@@ -432,20 +439,91 @@ function ami_shoulders(taxi, rw) {
         out[y][1] = out[y][1] | ami_opp(e);
         out[z][1] = out[z][1] | e;
       } else if (out[z][1] == e) {
+        gone[z] <- [out[z][0], e];
         delete out[z];
         out[y][1] = out[y][1] & ~ami_opp(e);
       }
     }
   }
+  // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
+  // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
+  // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
+  local ends = [], cand = {};
+  foreach (q, v in out) if (v[0] in AMI_DIAGNAME && v[1] == 0) cand[q] <- [v[0], 0];
+  foreach (q, v in gone) cand[q] <- [v[0], v[1]];
+  foreach (q, v in cand) ends.append(q);
+  ends.sort();
+  // 相手の升の向き: 部品の絵がある、側の 2 方向。画面の左右を先に、上下を後に試す（地図に対して敷く向きが違うと、左右は直線の路肩で埋まる。#1928）
+  local towards = function(side) {
+    local out2 = [];
+    foreach (want in [(side == "ne" || side == "se") ? 2 : 8, (side == "nw" || side == "ne") ? 1 : 4])
+      foreach (x in ami_D) if (ami_screen(x) == want) out2.append(x);
+    return out2;
+  };
+  local done = {};
+  foreach (q in ends) {
+    if (q in done) continue;
+    local side = cand[q][0], e = cand[q][1], d = 0, p = 0, pair = false;
+    if (!ami_free(q)) continue;
+    foreach (x in towards(side)) {
+      local k = q + ami_DK[x];
+      local both = k in cand && !(k in done) && towards(cand[k][0]).find(ami_opp(x)) != null;
+      if (x == e || !ami_free(k) || (!both && (k in out || k in cand))) continue;
+      d = x; p = k; pair = both;
+      break;
+    }
+    if (d == 0) continue;
+    local links = [[q, side, e, d]];
+    if (pair) links.append([p, cand[p][0], cand[p][1], ami_opp(d)]);
+    local ok = true;
+    foreach (l in links) if (l[2] != 0 && !((l[0] + ami_DK[l[2]]) in out)) ok = false;
+    if (!ok) continue;
+    foreach (l in links) {
+      out[l[0]] <- ["E" + l[1], l[3] | l[2]];
+      done[l[0]] <- true;
+      if (l[2] != 0) out[l[0] + ami_DK[l[2]]][1] = out[l[0] + ami_DK[l[2]]][1] | ami_opp(l[2]);
+    }
+    if (!pair) out[p] <- ["E" + side, ami_opp(d)];
+  }
+  // 斜めの帯が、側の向き 1 つと直線の路肩へ向く向き（反対側）1 つの曲がりになる升は、帯の絵では角を過ぎて突き出るので、端の部品（角で折れる絵）にする（#1928）
+  foreach (q, v in out) {
+    if (!(v[0] in AMI_DIAGNAME) || !ami_bend(v[1])) continue;
+    local m = ami_screen(v[1]), side = (v[0] == "nw" || v[0] == "ne" ? 1 : 4) | (v[0] == "ne" || v[0] == "se" ? 2 : 8);
+    if ((m & side) != 0 && (m & ~side) != 0) v[0] = "E" + v[0];
+  }
   ami_rwside = rwg;
   return out;
+}
+// 端の部品を置ける升（道も建物も無い平らな地面か、路肩だけの升）
+function ami_free(k) {
+  local c = ami_cell(k);
+  if (c == null) return false;
+  if (c.n != null) return ami_isshoulder(c.n);
+  return !c.t.has_ways() && !c.t.is_water() && c.t.get_slope() == 0 && c.t.find_object(mo_building) == null;
 }
 AMI_DIAGNAME <- { nw = true, ne = true, se = true, sw = true };
 
 // 升の道を撤去する（1 升）
 function ami_remove(pl, t) {
   local pos = coord3d(t.x, t.y, t.z);
-  return command_x(tool_remove_way).work(pl, pos, pos, "" + wt_air);
+  local r = command_x(tool_remove_way).work(pl, pos, pos, "" + wt_air);
+  if (t.has_two_ways()) r = command_x(tool_remove_way).work(pl, pos, pos, "" + wt_air);   // 路肩が 2 本の升は 2 本とも
+  return r;
+}
+// 形に合わない路肩の升を撤去する。端の部品（#1928）なら、つないでいた相手の升の端の部品も一緒に外す
+// （相手の升は誘導路から離れていて、後のクリックでは見つからず、絵の無い道が残る）
+function ami_drop(pl, q, c, out) {
+  local n = 0;
+  if (c.n.find("_shoulder_end_") != null) {
+    foreach (d in ami_D) {
+      local k = q + ami_DK[d];
+      if ((c.r & d) == 0 || k in out) continue;
+      local m = ami_cell(k);
+      if (m != null && m.n != null && m.n.find("_shoulder_end_") != null) { ami_remove(pl, m.t); n++; }
+    }
+  }
+  ami_remove(pl, c.t);
+  return n + 1;
 }
 // 升 k の控えを読み直す
 function ami_reread(k) {
@@ -539,44 +617,61 @@ function work(pl, pos, keys) {
       if (nskip <= 3) why += "\n" + ami_at(q) + ": " + bad;
     }
   }
-  // 1. 形に合わない路肩を外す: 目標に無い升の誘導路の路肩（対象の誘導路の周り 8 升。対象でない誘導路にも接する升は残す）と、要らないつながりのある升
-  local intaxi = {}, around = {};
-  foreach (p in taxi) if (!(p in ami_far) && !(p in ami_mouth)) intaxi[p] <- true;
-  foreach (p, v in intaxi) foreach (o in ami_N8) around[p + o] <- true;
-  local removed = 0;
-  foreach (q, v in around) {
-    if (q in out) continue;
-    local c = ami_cell(q);
-    if (c == null || c.n == null || c.n.find("ami_taxiway_shoulder_") != 0) continue;
-    local other = false;
-    foreach (o in ami_N8) {
-      local m = ami_cell(q + o);
-      if (m != null && m.n == AMI_TAXI && !(q + o in intaxi)) { other = true; break; }
-    }
-    if (!other) { ami_remove(pl, c.t); removed++; }
-  }
-  foreach (q, v in out) {
-    if (q in skip) continue;
-    local c = ami_cell(q);
-    if (c.n == null || v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
-    if ((c.r & ~v[1]) != 0) { ami_remove(pl, c.t); removed++; }
-  }
-  if (removed > 0) ami_c = {};
-  // 2. 足りないつながりを敷く（Ctrl と同じまっすぐの敷き方）
+  // 撤去で隣の升が曲がりになる所と、三差路が隣り合う所は、1 回では 2 本の道が残ることがある。残ったら 1・2 をやり直す（#1928）
   local fail = 0;
-  foreach (q, v in out) {
-    if (q in skip) continue;
-    foreach (d in ami_D) {
-      if ((v[1] & d) == 0 || (d != 2 && d != 4)) continue;   // 東と南だけ（1 組を 1 回）
-      local b = q + ami_DK[d];
-      if (!(b in out) || b in skip) continue;
-      local a = ami_cell(q), c = ami_cell(b);
-      if ((a.r & d) != 0 && (c.r & ami_opp(d)) != 0) continue;
-      local e = command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), desc[v[0]], true);
-      if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
-      delete ami_c[q];
-      delete ami_c[b];
+  for (local pass = 0; pass < 3; pass++) {
+    // 1. 形に合わない路肩を外す: 目標に無い升の誘導路の路肩（対象の誘導路の周り 8 升。対象でない誘導路にも接する升は残す）と、要らないつながりのある升
+    local intaxi = {}, around = {};
+    foreach (p in taxi) if (!(p in ami_far) && !(p in ami_mouth)) intaxi[p] <- true;
+    foreach (p, v in intaxi) foreach (o in ami_N8) around[p + o] <- true;
+    local removed = 0;
+    foreach (q, v in around) {
+      if (q in out) continue;
+      local c = ami_cell(q);
+      if (c == null || c.n == null || c.n.find("ami_taxiway_shoulder_") != 0) continue;
+      local other = false;
+      foreach (o in ami_N8) {
+        local m = ami_cell(q + o);
+        if (m != null && m.n == AMI_TAXI && !(q + o in intaxi)) { other = true; break; }
+      }
+      if (!other) removed += ami_drop(pl, q, c, out);
     }
+    foreach (q, v in out) {
+      if (q in skip) continue;
+      local c = ami_cell(q);
+      if (c.n == null) continue;
+      // 曲がりの升へ後から 3 つ目の向きを足すと、同じ升に 2 本目の道ができて三差路にならない（docs/reference/script-api.md）ので、敷き直す
+      if (c.t.has_two_ways() || (ami_bend(c.r) && ami_axis(v[1]) != 0)) {
+        removed += ami_drop(pl, q, c, out);
+        continue;
+      }
+      if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
+      if ((c.r & ~v[1]) != 0) removed += ami_drop(pl, q, c, out);
+    }
+    if (removed > 0) ami_c = {};
+    // 2. 足りないつながりを敷く（Ctrl と同じまっすぐの敷き方）
+    fail = 0;
+    // 三差路・十字の升は、通る向き（北南か東西）を先に敷き、枝を後に敷く。曲がりを先に作ると、2 本目の道ができる
+    foreach (branch in [false, true]) foreach (q, v in out) {
+      if (q in skip) continue;
+      foreach (d in ami_D) {
+        if ((v[1] & d) == 0 || (d != 2 && d != 4)) continue;   // 東と南だけ（1 組を 1 回）
+        local b = q + ami_DK[d];
+        if (!(b in out) || b in skip) continue;
+        local x = ami_axis(v[1]), y = ami_axis(out[b][1]);
+        if (((x != 0 && (x & d) == 0) || (y != 0 && (y & ami_opp(d)) == 0)) != branch) continue;
+        local a = ami_cell(q), c = ami_cell(b);
+        if ((a.r & d) != 0 && (c.r & ami_opp(d)) != 0) continue;
+        local e = command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), desc[v[0]], true);
+        if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
+        delete ami_c[q];
+        delete ami_c[b];
+      }
+    }
+    ami_c = {};
+    local two = false;
+    foreach (q, v in out) if (!(q in skip)) { local c = ami_cell(q); if (c.n != null && c.t.has_two_ways()) { two = true; break; } }
+    if (!two) break;
   }
   // 3. 升ごとの道の名前をそろえる（1 升の敷き直し。build_road の allow_closed_diagonal=false なら、曲がりの升もつながる向きを残して名前だけ替わる。
   //    build_way の 1 升は、向きが 北と東 などの升の向きを消す）
