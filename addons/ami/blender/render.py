@@ -2243,6 +2243,14 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True,
     under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
 
+# 狭軌の跳ね橋（#1952）: 線路の版と同じ作りで、レール・床の半幅・まくらぎの長さを狭軌に合わせる（床は道床の幅の倍率、まくらぎは軌間の倍率）
+SHEETS[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
+    catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS,
+    rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), cut_edges=True, under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB,
+    deck_half=R.CANAL_CROSSING_RAIL_DECK_HALF * NARROW_BED_K, sleeper_len=R.CANAL_CROSSING_SLEEPER_LEN * NARROW_GAUGE_K)
+for _name, _narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）: 狭軌の直線のセルを写す
+    SHEETS[_name] = (lambda n, w: lambda: R.ditch_crossing_sheet(n, w + ".png"))(_name, _narrow)
+
 # 細い用水路と、道・線路の下をくぐる暗渠の踏切（#1802。sheetlib の ditch.py）。踏切は道・線路の直線のセルを写すので、そのシートの後に描く
 SHEETS[catalog.DITCH] = lambda: R.ditch_sheet(catalog.DITCH)
 for _name, _way in catalog.DITCH_CROSSINGS.items():

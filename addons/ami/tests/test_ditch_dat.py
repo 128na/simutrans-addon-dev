@@ -87,6 +87,21 @@ class DitchCrossingTest(unittest.TestCase):
             # 同じ速さの道は 1 つの暗渠に決まる（名前の順）ので、速さと水の側が自分と同じ暗渠であることを見る
             self.assertEqual((got[2], got[3], got[6].endswith("_ditch")), (own[2], own[3], True), name)
 
+    def test_narrow_water_selection(self):
+        """狭軌 × 水路（#1952）は、水の速さごとに自分の絵と狭軌の速さの踏切が選ばれる（waytype[0] が水路）"""
+        narrow = []
+        for path in glob.glob(os.path.join(HERE, "src", "ami_crossing_narrow_*.dat")):
+            with open(path, encoding="utf-8") as f:
+                d = dict(line.split("=", 1) for line in f.read().splitlines() if "=" in line and not line.startswith("#"))
+            if d["waytype[0]"] == "water":
+                narrow.append((d["name"], "water", int(d["speed[0]"]), int(d["speed[1]"]), 1900, 2999))
+        ordered = sorted(narrow, key=functools.cmp_to_key(compare))
+        for water, suffix in ((1, "_canal"), (20, "_canal"), (30, "_canal"), (60, "_canal"), (catalog.DITCH_SPEED, "_ditch"),
+                              (62, "_canal_fast"), (200, "_canal_fast")):
+            for speed, way in ((30, "wood"), (60, "ballast")):
+                with self.subTest(water=water, narrow=speed):
+                    self.assertEqual(select(ordered, water, speed)[0], f"ami_crossing_narrow_{way}{suffix}")
+
     def test_existing_crossings_unchanged(self):
         self.assertEqual(changed(water_crossings())[:5], [])
 

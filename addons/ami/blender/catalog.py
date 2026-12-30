@@ -782,6 +782,13 @@ def narrow_crossing_sheet(road):
 NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
+# 狭軌 × 水路（#1952）。水（waytype の番号 3）は狭軌（8）より小さいので、水路の側が waytype[0]（crossing_logic.cc の get_crossing の前提）。
+# 運河の跳ね橋は、運河の速さと、用水路より速い水路の速さ（CANAL_CROSSING_FAST_SPEED）の 2 通り。暗渠と合わせて、狭軌 1 種につき 3 個
+NARROW_CANAL_CROSSINGS = {f"{narrow_crossing_base}_canal{_suffix}": (_n, _speed)  # 名前 → (狭軌, 水の速さ。None は運河の値)
+                          for _n in NARROWS for narrow_crossing_base in (f"{PREFIX}crossing_{_n[len(PREFIX):]}",)
+                          for _suffix, _speed in (("", None), ("_fast", CANAL_CROSSING_FAST_SPEED))}
+NARROW_DITCH_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_ditch": _n for _n in NARROWS}  # 名前（シートも同じ）→ 狭軌
+CANAL_CROSSING_NARROW_RAIL_SHEET = f"{PREFIX}crossing_canal_narrow_rail"  # 狭軌の跳ね橋は、狭軌の 2 種で共通の 1 枚
 
 
 class Depot:
@@ -1228,6 +1235,6 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                          + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                           + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

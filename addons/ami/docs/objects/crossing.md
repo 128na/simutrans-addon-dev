@@ -74,6 +74,17 @@
 - 見本は `ingame/narrow_crossing_sample.nut`（`ingame/catalog.py` も流す）。16 組を狭軌が東西・南北の向き、温暖側と降雪側に敷く。2026-12-15 に `flat_512_left_v64.sve` で 64 タイルすべてが踏切になり速さが下がらないこと、狭軌・道路・在来線の試しの車両が通ることを見た。狭軌の車両は、pak128 の気動車の写しの waytype を変えた試しの物（リポジトリには入れていない）
   - 確認画像: `docs/narrow_crossing_before_after.png`（直す前後）、`docs/narrow_crossing_vehicles.png`（車両が通る所）
 
+## 狭軌の水路の踏切の作り（#1952）
+
+狭軌 2 種 × 運河（`_canal`。水の速さ 60）・速い水路（`_canal_fast`。62）・用水路（`_ditch`。61）の 6 個（`catalog.NARROW_CANAL_CROSSINGS`・`NARROW_DITCH_CROSSINGS`）。
+
+- **`waytype[0]` は水路、`waytype[1]` は狭軌。** 本体は、番号の小さい waytype が `waytype[0]` という前提で速さを合わせる（`dataobj/crossing_logic.cc` の `get_crossing`。水 3 < 狭軌 8。`origin/OTRP-KUTAv6`、2026-12-31）。逆に書くと速さの違う踏切が選ばれる。
+- そのため、線路の版（線路が `waytype[0]`）と dat の指し方が逆になる。
+  - `[ns]`・`[ew]` は水路の向き（`boden/grund.cc` が踏切を作るときに `waytype[1]` の way が南北かを持ち、南北なら `[ew]` の絵を出す）。
+  - 本体は `waytype[1]`（狭軌）が来ると閉じる。閉の絵に下ろした桁、開の絵に上げた桁を割り当てる。列車が居ないときは桁が上がっていて、船は上がった桁の間を通る。pak256 の狭軌の水路は上げ下げをしない（開閉とも同じ絵）。
+- 跳ね橋の絵は線路の版と同じ作りで、レール・床の半幅（在来線の 0.75 倍）・まくらぎの長さ（0.7 倍）を狭軌に合わせた 1 枚（`src/ami_crossing_canal_narrow_rail.png`。2 種で共通）。暗渠は、狭軌の直線のセルを写す 2 枚。
+- 水と狭軌の組は前は無かったので、歩道（`water`、速さ 1）・川などほかの水の道を狭軌が横切る所にも、この跳ね橋が出る。ほかの waytype の組の選ばれ方は変わらない（本体は組ごとに別の一覧から選ぶ）。
+
 ## 細い田舎道の踏切の作り（#1331・#1348）
 
 - 線路 4 種（木まくらぎ軌道は専用の踏切を持たない）× 舗装の里道・土の道の 8 個（`catalog.STREET_CROSSINGS`）と、狭軌 2 種 × 2 つの道の 4 個（`catalog.NARROW_ROAD_CROSSINGS`）。本体は踏切を waytype と速さだけで選び、way の名前は見ないので、舗装（30 km/h）と土（20 km/h）は速さで分ける（`dataobj/crossing_logic.cc` の `get_crossing` は、way の速さ以上で最も近い最高速度を選ぶ）。pak128 などの 20 km/h 以下の道路は土の道の踏切、30 km/h の道路は里道の踏切になる。

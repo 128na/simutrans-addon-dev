@@ -55,6 +55,18 @@ ami_apron_light
 駐機場の照明塔（AMI）
 ami_apron_line
 誘導線付きのエプロン（AMI）
+ami_crossing_narrow_wood_canal
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_canal_fast
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_ditch
+狭軌（30 km/h）と用水路の暗渠（AMI）
+ami_crossing_narrow_ballast_canal
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_canal_fast
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_ditch
+狭軌（60 km/h）と用水路の暗渠（AMI）
 ami_crossing_narrow_ballast_rail_ballast
 狭軌（60 km/h）と在来線（バラスト軌道）の平面交差（AMI）
 ami_crossing_narrow_ballast_rail_concrete

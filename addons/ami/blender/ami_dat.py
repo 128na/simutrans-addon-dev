@@ -1680,6 +1680,32 @@ def canal_crossing_dat_text(name, way, art=None, water_speed=None):
     return NL.join(out + _crossing_images(sheet)) + NL
 
 
+def _narrow_water_images(sheet):
+    """狭軌 × 水路の踏切の絵の行（#1952）。waytype[0] が水路なので、線路の版（waytype[0] が線路）とは向きも開閉も逆に指す:
+    dat の [ns] は水路が南北（= 狭軌は東西 = シートの [ew] の列）。本体は狭軌（waytype[1]）の列車が来ると「閉」にするので、
+    閉の絵に下ろした桁（シートの開の列）、開の絵に上げた桁（シートの閉の列）を割り当てる。暗渠は開閉で同じ絵"""
+    out = []
+    for season in (0, 1):
+        row = season * CROSSING_SNOW_ROW
+        for d, sheet_dir in (("ns", "ew"), ("ew", "ns")):
+            for closed, key in ((False, "openimage"), (True, "closedimage")):
+                col = CROSSING_COLS[(sheet_dir, not closed)]
+                out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
+                out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
+    return out
+
+
+def narrow_water_crossing_dat_text(name, narrow, water, sheet, water_speed=None):
+    """狭軌 × 運河の跳ね橋（water は catalog.CANAL）か暗渠（catalog.DITCH）。水の番号が狭軌より小さいので水路が waytype[0]（#1952）"""
+    n, c = VALUES[narrow], VALUES[water]
+    kind = "暗渠" if water == catalog.DITCH else "跳ね橋"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {water} の踏切（{kind}）。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], c["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={water_speed or c['speed']}",
+                       f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _narrow_water_images(sheet)) + NL
+
+
 def ditch_crossing_dat_text(name, way):
     w, c = _values_of(way), VALUES[catalog.DITCH]
     year = max(w["intro_year"], c["intro_year"])
@@ -2666,6 +2692,10 @@ def write_all():
         put(name, canal_crossing_dat_text(name, way))
     for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
         put(name, canal_crossing_dat_text(name, way, art, water_speed))
+    for name, (narrow, water_speed) in catalog.NARROW_CANAL_CROSSINGS.items():  # 狭軌 × 運河（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.CANAL, catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, water_speed))
+    for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.DITCH, name))
     for name, way in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）
         put(name, ditch_crossing_dat_text(name, way))
     put(catalog.DITCH, ditch_dat_text(catalog.DITCH))
