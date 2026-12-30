@@ -548,8 +548,11 @@ POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
 POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
+# 末端の鉄塔から隣の変電設備（1×1）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
+POWER_SCENIC_LEADS = {f"{_n}_lead": _k for _n, _k in POWER_SCENIC.items()}
+POWER_SCENIC_ALL = {**POWER_SCENIC, **POWER_SCENIC_TOWERS, **POWER_SCENIC_LEADS}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
-            **{_n: _k.removesuffix("high") for _n, _k in {**POWER_SCENIC, **POWER_SCENIC_TOWERS}.items()}}  # 名前 → 電圧（アイコンの数字）
+            **{_n: _k.removesuffix("high") for _n, _k in POWER_SCENIC_ALL.items()}}  # 名前 → 電圧（アイコンの数字）
 # 斜張橋に見せる補助の way（#382。ADR 0019）: 高架の線路・道路の脇の列に敷く maglev_track の高架の way。名前 → (本線, 側)。
 # front は南・東の列、back は北・西の列に敷く（2 つで 1 本の橋）。名前の頭 ami_stayed_ で build.py が ami_scenery.pak に入れる
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
@@ -670,6 +673,8 @@ SIDEWALK_TREES = {f"{SIDEWALK}_tree_{_k}_{_v}": (_v, _k) for _k in SIDEWALK_TREE
 SIDEWALK_LIGHTS = {f"{SIDEWALK}_light_{_v}": _v for _v in ("back", "front", "center")}
 # 岸壁の照明の舗装の版（#1659）: 歩道の way-object（水路）で、どのセルもマスの真ん中に同じ 1 本。描くのは blender/quay_lights.py
 QUAY_LIGHT = f"{SIDEWALK}_light_quay"
+# ヘリポートの見た目の駐機場（#1858。OTRP v65 の垂直離着陸で使う 1×1 の停留所）: 名前 → 見た目の案（描くのは blender/heliport.py。a = 地上、b1 = 屋上風、c = 島や山）
+HELIPORTS = {f"{PREFIX}heliport": "a", f"{PREFIX}heliport_roof": "b1", f"{PREFIX}heliport_island": "c"}
 # 駐機場の照明塔（#1694）: 空港の道（waytype=air）に重ねる way-object。どのつながり方でも同じ、升の奥の角の 1 本。描くのは blender/apron_light.py
 APRON_LIGHT = f"{PREFIX}apron_light"
 # 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
@@ -680,6 +685,7 @@ GROUND_VEHICLE_LAYOUTS = 4
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
+AIRPORT_SIDE_LOUNGES = {f"{AIRPORT_LOUNGE_STOP}_{s}": f"lounge_stop_{s}" for s in ("right", "left")}   # #1934
 # 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す
 MENU_HIDDEN_BUILDINGS = (*GROUND_VEHICLES, f"{PREFIX}airport_lounge")
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯。低い街灯と同じ辺に立てる。名前 → (形, 版)。描くのは blender/wa_lamps.py
@@ -779,6 +785,15 @@ def narrow_crossing_sheet(road):
 NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
+# 狭軌 × 水路（#1952）。水（waytype の番号 3）は狭軌（8）より小さいので、水路の側が waytype[0]（crossing_logic.cc の get_crossing の前提）。
+# 運河の跳ね橋は、運河の速さと、用水路より速い水路の速さ（CANAL_CROSSING_FAST_SPEED）の 2 通り。暗渠と合わせて、狭軌 1 種につき 3 個
+NARROW_CANAL_CROSSINGS = {f"{narrow_crossing_base}_canal{_suffix}": (_n, _speed)  # 名前 → (狭軌, 水の速さ。None は運河の値)
+                          for _n in NARROWS for narrow_crossing_base in (f"{PREFIX}crossing_{_n[len(PREFIX):]}",)
+                          for _suffix, _speed in (("", None), ("_fast", CANAL_CROSSING_FAST_SPEED))}
+NARROW_DITCH_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_ditch": _n for _n in NARROWS}  # 名前（シートも同じ）→ 狭軌
+# 歩道（水の速さ 1）の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を使う（#1952。跳ね橋は列車が居ない間、舗装の代わりに水の色が出る）
+NARROW_SIDEWALK_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_water_sidewalk": _n for _n in NARROWS}  # 名前 → 狭軌
+CANAL_CROSSING_NARROW_RAIL_SHEET = f"{PREFIX}crossing_canal_narrow_rail"  # 狭軌の跳ね橋は、狭軌の 2 種で共通の 1 枚
 
 
 class Depot:
@@ -809,6 +824,9 @@ GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に�
 GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
 # 駅の橋の階段。歩道の升の停留所で、橋を出て右へ降りる物と左へ降りる物（#1766）
 GUIDEWAY_FOOTBRIDGE_STAIRS = (f"{PREFIX}guideway_footbridge_stairs_right", f"{PREFIX}guideway_footbridge_stairs_left")
+GUIDEWAY_GROUND = f"{PREFIX}guideway_ground"  # 地上の軌道（低い側壁つき。#1954）
+GUIDEWAY_BRIDGE = f"{PREFIX}guideway_bridge"  # 橋（#1954）
+GUIDEWAY_TUNNEL = f"{PREFIX}guideway_tunnel"  # トンネル。中の軌道は地上の版（#1954）
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
@@ -1022,6 +1040,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("power_scenic_66_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="66")),  # #1767
     ("power_scenic_275_tower$", NameKind("power", "送電線の鉄塔（景観用）", speed=False, mark="275")),
     ("power_scenic_275_high_tower$", NameKind("power", "送電線の鉄塔（景観用・高架越え用）", speed=False, mark="275")),
+    ("power_scenic_66_lead$", NameKind("power", "送電線の引き込み（景観用）", speed=False, mark="66")),  # #1933
+    ("power_scenic_275_lead$", NameKind("power", "送電線の引き込み（景観用）", speed=False, mark="275")),
+    ("power_scenic_275_high_lead$", NameKind("power", "送電線の引き込み（景観用・高架越え用）", speed=False, mark="275")),
     ("power_scenic_275_high$", NameKind("power", "送電線（景観用・高架越え用）")),
     ("power_scenic_", NameKind("power", "送電線（景観用）")),
     ("power_", NameKind("power", "送電線")),
@@ -1041,6 +1062,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("guideway_way$", NameKind("monorail", "新交通の軌道")),
     ("guideway_nopillar$", NameKind("monorail", "新交通の軌道（柱なし）")),
+    ("guideway_ground$", NameKind("monorail", "新交通の地上の軌道")),  # #1954
+    ("guideway_bridge$", NameKind("monorail", "新交通の橋")),
+    ("guideway_tunnel$", NameKind("monorail", "新交通のトンネル")),
     ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
@@ -1073,6 +1097,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("pier_road", NameKind("road", "道路の橋脚", speed=False, icon="pier", mark="脚", elev=True)),
     # 空港の way（ADR 0025・#689・#829）: 大型の誘導路・路肩・曲がりの外側の路肩の端・エプロン。waytype は air。アイコンの地はマゼンタ。一覧の速度の欄は空ける
     ("taxiway_", NameKind("air", "空港の道", speed=False, mark="空")),
+    ("heliport", NameKind("air", "ヘリポート", speed=False, icon="heliport", mark="駅")),  # #1858
     ("ground_[a-z]+_stop$", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle", mark="駅")),  # 停留所の版（#1795）
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
@@ -1112,6 +1137,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
     ("airport_lounge_stop$", NameKind("air", "空港の建物", speed=False, icon="station", mark="駅")),  # #1795
+    ("airport_lounge_stop_right$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),  # #1934
+    ("airport_lounge_stop_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("hangar_3x3_bay$", NameKind("air", "空港の車庫", speed=False, icon="airport_hangar", mark="庫")),  # アイコンは建物と同じ 3×3 の全体（icons.py）
     ("hangar_3x3$", NameKind("air", "空港の建物", speed=False, icon="airport_hangar")),
     # 料金所（ADR 0026・#690）: 道路の停留所の作りの建物。アイコンは道路の色で、左上は「料」。一覧の速度の欄は空ける
@@ -1197,12 +1224,14 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP), _AIRPORT_BUILDING_256),
+                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
+                   **dict.fromkeys((GUIDEWAY_GROUND, GUIDEWAY_BRIDGE, GUIDEWAY_TUNNEL), "AMI は pak128 専用（ADR 0067。#1954）"),
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
                    **dict.fromkeys((*GROUND_VEHICLES, *GROUND_VEHICLE_STOPS, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
+                   **dict.fromkeys(HELIPORTS, "pak256 には pak256 の版を作る（AMI は pak128 だけ。pak256#1197・#1858）"),
                    **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
                    **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
 
@@ -1220,6 +1249,6 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                          + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                           + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

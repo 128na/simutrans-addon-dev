@@ -3,11 +3,12 @@
 使い方（アドオンのディレクトリで）:
     python -X utf8 script_tools/build_tools.py [--out <フォルダ>] [--trim <腕の外の端を削るマス数>] [--all]
 
-lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて、<out>/<名前>/tool.nut と description.tab を書く（既定の out は work/script_tools/）。
+lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて、<out>/<名前>/tool.nut と description.tab を書く（既定の out は work/script_tools/）。窓を開くだけの ami_open_windows（windows.nut。#1851）も同じ所に書く。
 配る zip には release.py が <out> を pak128/tool/ として入れる。--trim は 4 車線・6 車線の腕の外の直線を削るマス数（既定 3。
 0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
 配るのは ami_place_auto（道路に合わせて置く）と SHIPPED の物だけ。景観ごとの単体のツール（TOOLS の残り。#918 で配布から外した）は、ami_place_auto が同じ物を置けるので配らない。
 --all を付けると、単体のツールも作る（verify.py・verify_auto.py が、自動設置の結果と突き合わせる基準に使う）。
+大型の誘導路と滑走路の路肩を敷く ami_place_taxiway_shoulder（#1899・#1925。shoulder.nut だけで動き、lib.nut を使わない）も作る。
 元の絵・dat は変えない。個人の絶対パスは入れない。
 """
 import argparse
@@ -109,6 +110,17 @@ def signal_text(trim):
     return head + lib + "ami_opt <- {direct = true};\n" + "".join(body)
 
 
+# 大型の誘導路と滑走路の路肩を敷くツール（#1899・#1925）。景観の共通部（lib.nut）は使わない
+SHOULDER = dict(name="ami_place_taxiway_shoulder", title="AMI 空港の路肩を敷く（Ctrl で外す）",
+                tip="大型の誘導路か滑走路をクリックすると、つながる誘導路と、滑走路の両脇に路肩を敷く。長い誘導路は 1 回で約 150 マスまで。続きは、知らせの座標か、敷き終わりの近くの誘導路をもう一度クリックする。Ctrl を押してクリックすると外す")
+
+
+def shoulder_text():
+    head = f"// {SHOULDER['title']}（AMI。#1899）。{SHOULDER['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/shoulder.nut を直す\n"
+    with open(os.path.join(HERE, "shoulder.nut"), encoding="utf-8") as f:
+        return head + f.read()
+
+
 def auto_text(trim):
     lib = open(os.path.join(HERE, "lib.nut"), encoding="utf-8").read().replace("ami_T <- 3;", f"ami_T <- {trim};")
     by_name = {t["name"][len("ami_place_"):]: t for t in TOOLS}
@@ -142,6 +154,21 @@ def auto_text(trim):
     return "".join(out)
 
 
+# 絞り込める窓（架線など・停留所・標識）を開くツール（#1851）。何も置かず、地図も押さない
+WINDOWS = dict(name="ami_open_windows", title="AMI 架線・停留所・標識の窓を開く（名前で絞り込める）",
+               tip="選ぶと、架線など・停留所と駅の建物・標識と信号の 3 つの窓が開く。地図は押さない。重なった下の窓は、上の窓の題の帯をドラッグしてずらすと出る")
+
+
+def windows_desc():
+    return f"title={WINDOWS['title']}\ntooltip={WINDOWS['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n"
+
+
+def windows_text():
+    head = f"// {WINDOWS['title']}（AMI。#1851）。{WINDOWS['tip']}\n// 生成物（script_tools/build_tools.py）。直すときは script_tools/windows.nut を直す\n"
+    with open(os.path.join(HERE, "windows.nut"), encoding="utf-8") as f:
+        return head + f.read()
+
+
 def area_of(t, trim):
     """カーソルの枠（面積 area と、クリックしたタイルの枠の中の位置 offset）"""
     x0, x1, y0, y1 = t["bbox"](trim)
@@ -172,7 +199,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="配らない単体のツールも作る（verify.py の基準用）")
     args = ap.parse_args()
     if os.path.isdir(args.out):
-        if any(not n.startswith("ami_place_") for n in os.listdir(args.out)):
+        if any(not n.startswith(("ami_place_", "ami_open_")) for n in os.listdir(args.out)):
             sys.exit(f"[script_tools] {args.out} に、このツールが作ったもの以外が入っているので消さない")
         shutil.rmtree(args.out)
     tools = shipped_tools(args.all)
@@ -196,7 +223,19 @@ def main():
         f.write(signal_text(args.trim))
     with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"title={SIGNAL['title']}\ntooltip={SIGNAL['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
-    print(f"[script_tools] {len(tools) + 2} 個を {args.out} に書いた（trim={args.trim}）")
+    d = os.path.join(args.out, WINDOWS["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(windows_text())
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(windows_desc())
+    d = os.path.join(args.out, SHOULDER["name"])
+    os.makedirs(d)
+    with open(os.path.join(d, "tool.nut"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(shoulder_text())
+    with open(os.path.join(d, "description.tab"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"title={SHOULDER['title']}\ntooltip={SHOULDER['tip']}\ntype=one_click\ncursor_area=1,1\ncursor_offset=0,0\n")
+    print(f"[script_tools] {len(tools) + 4} 個を {args.out} に書いた（trim={args.trim}）")
 
 
 if __name__ == "__main__":

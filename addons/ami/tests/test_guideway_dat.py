@@ -12,7 +12,7 @@ import build  # noqa: E402
 import release  # noqa: E402
 import release_check  # noqa: E402
 
-NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car", "ami_guideway_station",
+NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_ground", "ami_guideway_bridge", "ami_guideway_tunnel", "ami_guideway_car", "ami_guideway_station",
          "ami_guideway_signal", "ami_guideway_footbridge", "ami_guideway_footbridge_stairs_right", "ami_guideway_footbridge_stairs_left")
 
 
@@ -34,7 +34,7 @@ class GuidewayDatTest(unittest.TestCase):
         self.assertIn("配らない pak", str(e.exception.code))
 
     def test_straight_and_end_have_no_front(self):
-        for name in NAMES[:2]:  # 軌道の 2 物
+        for name in (*NAMES[:2], "ami_guideway_ground"):  # 軌道の 3 物
             with open(os.path.join(ROOT, "src", name + ".dat"), encoding="utf8") as f:
                 keys = [line.split("=")[0] for line in f if line.startswith("front")]
             self.assertTrue(keys, name)
@@ -42,8 +42,8 @@ class GuidewayDatTest(unittest.TestCase):
                 self.assertFalse([k for k in keys if k.startswith("frontimage" + key)], (name, key))
 
     def test_snow_keys_match_summer(self):
-        for folder in ("src", "src256"):
-            for name in NAMES[:2]:
+        for folder, names in (("src", (*NAMES[:2], "ami_guideway_ground")), ("src256", NAMES[:2])):
+            for name in names:
                 with open(os.path.join(ROOT, folder, name + ".dat"), encoding="utf8") as f:
                     pairs = dict(line.strip().split("=", 1) for line in f if "][" in line and "=" in line)
                 summer = {k[:-3]: v for k, v in pairs.items() if k.endswith("[0]")}

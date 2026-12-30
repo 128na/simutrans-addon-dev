@@ -1,0 +1,2 @@
+# 物 icon|cursor 絵のシート 行 列 sha256（blender/icons.py が書き、check_icons.py が今のシートと比べる。#141）
+ami_power_scenic_275_high_lead icon ami_power_scenic_275_high 1 2 fd2476d6d7fc3c7e977c8cb6b4f3cdfb97927bab8d273825ded63f895ff62803

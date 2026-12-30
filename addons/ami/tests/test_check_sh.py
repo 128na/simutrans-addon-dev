@@ -32,6 +32,7 @@ exit 0
 """
 OK = "#!/usr/bin/env bash\nexit 0\n"
 STUB_LINTER = '#!/usr/bin/env bash\ncase " ${FAIL:-} " in *" dat_linter "*) exit 1 ;; esac\nexit 0\n'
+PARTS = ("checks", "tests", "pak", "lint")
 ALL_OK = "AMI の検査はすべて通った"
 
 
@@ -116,6 +117,26 @@ class CheckShTest(unittest.TestCase):
         self.assertNotIn("== 失敗した検査", out)
         self.assertNotIn("飛ばした（理由", out)
 
+    def headings(self, part):
+        """流した検査の見出し（「== 」の行）。道具の用意は側ごとに要るので除く"""
+        rc, out = self.run_check(CHECK_PART=part)
+        self.assertEqual(rc, 0, out)
+        return [
+            line for line in out.splitlines()
+            if line.startswith("== ") and not line.startswith(("== 道具を用意する", "== AMI の検査は"))
+        ]
+
+    def test_parts_cover_every_check_once(self):
+        # CI は側ごとに流すので、側を足し合わせると指定なしと同じで、重なりも無い（#1878）
+        split = [h for part in PARTS for h in self.headings(part)]
+        self.assertEqual(sorted(split), sorted(self.headings("")))
+        self.assertEqual(len(split), len(set(split)))
+
+    def test_workflow_runs_every_part(self):
+        workflow = AMI.parents[1] / ".github" / "workflows" / "addon-ami.yml"
+        line = next(x for x in workflow.read_text(encoding="utf-8").splitlines() if x.strip().startswith("part: ["))
+        self.assertEqual(sorted(x.strip() for x in line.split("[")[1].split("]")[0].split(",")), sorted(PARTS))
+
     def test_local_lists_every_failure(self):
         # 裏で並べる検査（check_depot.py）、直列の検査（check_scaled.py）、2 行の段の 1 行目だけ（lineup.py の --self-test。2 行目は通る）
         rc, out = self.run_check(fail="check_depot.py check_scaled.py lineup.py:--self-test", CHECK_PART="checks")
@@ -128,7 +149,7 @@ class CheckShTest(unittest.TestCase):
 
     def test_local_lists_dat_linter_failure(self):
         # 裏の dat_linter だけが落ちても、通ったことにならない
-        rc, out = self.run_check(fail="dat_linter", CHECK_PART="pak")
+        rc, out = self.run_check(fail="dat_linter", CHECK_PART="lint")
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(ALL_OK, out)
         failed = self.summary(out, "失敗した検査")
@@ -144,6 +165,14 @@ class CheckShTest(unittest.TestCase):
         self.assertIn("欠けと参照先", skipped[0])
         self.assertIn("画面を出さない本体", skipped[1])
         self.assertTrue(all("pak を作る" in x for x in skipped), out)
+
+    def test_tools_check_failure_fails_pak_build(self):
+        # 成果物に入る dist/tool/ の照合が落ちたら、CI でも手元でも通ったことにならない（#1923）
+        for env in ({"GITHUB_ACTIONS": "true"}, {}):
+            rc, out = self.run_check(fail="release.py:--check-tools", CHECK_PART="pak", **env)
+            self.assertNotEqual(rc, 0, out)
+            self.assertNotIn(ALL_OK, out)
+            self.assertIn("pak を作る", out)
 
     def test_local_lists_pak_refs_failure(self):
         rc, out = self.run_check(fail="check_pak_refs.py", CHECK_PART="pak")

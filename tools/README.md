@@ -249,6 +249,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `snow_groups`: 雪の絵だけで足す部品のまとまり（`Part` の `group` の名前。AMI の懸垂式の梁の雪の板 `susp_snow`。#1258）
   - `fill_open: true`: `bed_fills` の埋めの板を上の面だけにする（手前の側面が陰になって 1px の暗い線に見えるとき。AMI の狭軌。#1248）
   - `anchor`・`cy`: 絵の基準位置（タイルの中心をセルの何行目に映すか）と、持ち分の菱形の中心の行。無ければ線路と同じ `128 + BALLAST_DY`・`GROUND_CY`。道路の上に重ねる路面軌道（AMI の `ami_tram`。#23）は道路と同じ `ROAD_CY` にし、`spill` を 0 にする
+  - `slope_spill`: 坂のタイルだけの `spill`（無ければ `spill`）。`spill` 0 の線路は、拡大・縮小の表示で坂の下の端に地面の線が出るので 1 行にする（AMI の旧描画位置。#1961）
   - `floor_skirt`: トンネルの坑口（`tunnel_sheet`）だけが読む基準面（`Datum`）。指定すると、坑内の床の下に、この基準面まで下げた床をもう 1 枚足す。基準面を動かさない（`datums` が `FLAT` の）床は手前の辺の下の 1 行に届かず地面が見えるので、そこを埋める（AMI の旧描画位置の線路・モノレール・常電導リニア（`ami_maglev_beam`）の坑口。#649）
   - `fill_back_band`: 真なら、256 で平らなタイルのつながる奥の辺の上の帯も塗る（`track_own_exits` が持ち分に `exits` を空で渡す）。路面軌道は道路と同じタイルに重なり、道路がつながらない辺で塗った道路の端をレールで覆うために付ける（#365）
 - 路面軌道の部品（`tram_parts`。AMI の `ami_tram`）: `TRAM_TRACK_PARTS`（`track_parts` に渡す。縁の帯の板・コンクリートの床・溝・レールの頭。どれも路面の高さ 0 のすぐ上の薄い板。画面で横向きの斜めでは頭と溝を太くする）、`TRAM_CELL_FILLS`（`cell_fills` に渡す。T字・十字の床のすき間を埋める）、`TRAM_WEAR_REPLACE`（`replace` に渡す。線路の汚れ `rust0`・`rust1`・`oil` を床の上の帯に差し替え、まくらぎのさびを消す）、`TRAM_SNOW_SKIN`（`snow_skin` に渡す。雪の絵でも汚れを夏の材質のままにする）。床と縁の帯は基準面 `tram_bed`（`FLAT` にある。スラブ軌道の `slab_bed` と同じく、分岐の絵で作り直さない）に乗る。縁の帯は床の全幅の明るい板を床の下に敷いて作るので、T字・十字ではつないだ床の外周にだけ出る
@@ -510,7 +511,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
 SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
-CHECK_PART=checks bash addons/ami/check.sh   # AMI の半分（checks か pak。CI は 2 つのジョブで並べる。#1278）
+CHECK_PART=checks bash addons/ami/check.sh   # AMI の一部だけ（checks・tests・pak・lint。CI は 4 つのジョブで並べる。#1278・#1878）
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
@@ -522,12 +523,12 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
-- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
+- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、makeobj と画面を出さない本体を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）。`dat_linter` は lint の側のジョブが毎回取る（数秒。#1878）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を 1 つずつ本体に引く（引けなければ失敗。crossing は比べない）。引けるのに道具の一覧に出ない物は `--hidden <一覧>`（種類・名前・理由のタブ区切り）に無ければ失敗、一覧が古くなっても失敗（`--hidden-complete` は、pak に無くなった行も失敗にする）。pak に無いのに道具の一覧に出る名前も失敗（#245・#1843）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
 - `ci/check_pak_refs.py --external <一覧> <pak>...`: ゲームも本体も使わずに pak のノードの木を読み、末尾の欠け・余りと、参照（XREF）の相手が一緒に置く pak にも `--external` の一覧（種類・名前・理由のタブ区切り。pakset にある物）にも無いときに失敗する。`--external-complete` は、一覧の行がどこからも参照されなければ失敗する。`--self-test <pak>` は壊した pak で失敗することの確かめ（#1843）
 - `ci/bpy_blender.py`: PyPI の bpy を `blender` の実行ファイルのふりをして動かす（クラウドの Claude Code 用。[#1243](https://github.com/128na/simutrans-addon-dev/issues/1243)）。呼び口の `/usr/local/bin/blender` は `addons/ami/setup-cloud-render.sh` が作る。描画の道具の Blender の引数を足したら、ここにも足す（知らない引数は止まる）
-- `ci/setup-dat-linter.sh <版> <置き場所>`: dat_linter（Linux 版か Windows 版）を、リリースの配布物の URL から curl で用意する（gh は使わない）。`fmt`（整形）は使わない（dat は生成するので、整形しても次の生成で戻る）
+- `ci/setup-dat-linter.sh <版> <置き場所>`: dat_linter（Linux 版か Windows 版）を、リリースの配布物の URL から curl で用意する（gh は使わない）。`fmt`（整形）は使わない（dat は生成するので、整形しても次の生成で戻る）。無い画像の指摘（`missing-image-file`）は、キーと obj の種類で抜けがある。v0.3.1 の way は `image[-][0]` が無いときの `image[-]` しか見ず、vehicle は絵を見ない（画像の無いフォルダに AMI の dat を 1 本ずつ写して検査し、way だけの dat 287 本と vehicle 3 本は終了コード 0。2026-12-30、#1904）。AMI で無い画像を落とすのは、`addons/ami/checks/check_cells.py`（icon・cursor 以外）、`addons/ami/checks/check_icons.py`（icon・cursor）と makeobj
 - `dat_lint_extra/dat_lint_extra.py <dat かフォルダ>`: `dat_linter` と makeobj が見ない dat の静かな誤り（行末の `# 注記`・数値でない値・行頭の空白・知らないキー・知らない obj・way の絵の綴りと坂の欠け。一覧は `dat_lint_extra.py` の先頭の説明）を見る。`check.sh` から呼ぶ（`--self-test` で検査自身も確かめる）。キー表 `dat_schema.json` は kit の `core/dat_schema.json`（コミット `0bc64b7`）の写しで、直すときは kit の写し直しにする。キー表は simutrans-blender-kit（MIT）から借りたもの（`LICENSE.simutrans-blender-kit`）。差の表は `docs/records/2026-11-24_dat-linter-vs-kit-lint.md`
 - `blender/check_ground_mask.py`: 256 の持ち分マスク（`sheetlib/cells.py` の `_ground_mask`）が、pak256 の地面の形（`objects/ground` の `draw_ground.py` の `column_span` と同じ決まりを書き写した物）と、平らと坂の 65 形で画素で一致するか、格子に並べて隙間・重なりが無いか、`side` の分け方、広げたマスクの列に途中の穴が無いか、1 段の台の上の十字と四方の坂の道路を並べて台の地面に穴が無いか、平らな道路がつながる奥の辺の上を空け、つながらない辺の上を塗るか、線路の版の `fill_back_band` が持ち分に届くか（`track_own_exits`）を見る（Blender なし。bpy を差し替えて読む。#321・#333・#354・#365）。AMI の `check.sh` から呼ぶ。numpy の版は AMI の `ci.env`
 - ruff は、動かすと止まる誤りだけを見る（各アドオンと `tools/` の `ruff.toml`）
