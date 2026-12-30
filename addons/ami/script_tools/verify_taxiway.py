@@ -587,9 +587,10 @@ def stage_rot_user(g):
                 [(9, 0), (9, -1), (9, -2), (8, -2), (8, -3), (7, -3), (7, -4)]):
         code += lay(LARGE, ox, oy, pts)
     code += lay("ami_runway_large", ox, oy, [(-8, -4), (14, -4)])
-    got = g.run(code + click([(-3, 0)] * 4, ox, oy), ox, oy, 18, 8)
-    bad = two_ways(ox, oy, -8, -6, 14, 3)
-    g.check("user の並び: 道が 2 本の升が無い", bad)
+    first = g.run(code + click([(-3, 0)], ox, oy), ox, oy, 18, 8)
+    g.check("user の並び: 1 回目で道が 2 本の升が無い", two_ways(ox, oy, -8, -6, 14, 3))
+    got = g.run(click([(-3, 0)] * 3, ox, oy), ox, oy, 18, 8)
+    g.check("user の並び: 1 回目と 4 回目が同じ", diff(first, got))
     g.check("user の並び: 三差路の路肩", diff({(11, -2): ("ami_taxiway_shoulder_back", 13)}, {(11, -2): got.get((11, -2))}))
 
 
