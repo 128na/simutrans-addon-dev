@@ -533,7 +533,7 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
-    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる
+    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる（lead_picture）
         way = dats[d["name"].removesuffix("_lead")]
         return [(way, [["image[s][0]"]]), own]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 薄く敷く誘導路・滑走路・路肩と自分（edge_shoulder_picture が並べる）
@@ -658,6 +658,8 @@ def icon_picture(d, info, dats):
         return torii_picture(layers(d, keys))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
+    if not CFG and info["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1950）: 鉄塔の絵（標識の切り取り）と見分けるため、電線を主役にする
+        return lead_picture(layers(d, keys), layers(*above[0]))
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
         if catalog.ROADSIGN_MAST_LIGHTS.get(info["name"]):
             return mast_picture(layers(d, keys), catalog.ROADSIGN_MAST_LIGHTS[info["name"]])
@@ -784,6 +786,24 @@ def mast_picture(c, side):
     out = np.zeros((size, size, 4), np.float32)
     over(out, c, size // 2 - (xs.min() + xs.max()) // 2, -ys.min() - MAST_PICTURE_TOP[side] * SCALE)
     return down(out.repeat(2, 0).repeat(2, 1), n)
+
+
+LEAD_ICON_OFFSET = (22, 18)  # 引き込みの電線の範囲の中心から、切り取りの左上まで（左に末端の鉄塔が少し入る。128 の画素）
+
+
+def lead_picture(tower, lead):
+    """送電線の引き込み（#1950）のアイコンの絵: 末端の鉄塔（tower）の上に引き込みの電線（lead）を黄で重ね、電線のまわりを等倍で切る。
+    電線は 1px の暗い線で、そのままでは地の色に沈み、縮めると消える"""
+    ys, xs = np.nonzero(lead[..., 3] > 0.3)
+    x, y = (xs.min() + xs.max()) // 2 - LEAD_ICON_OFFSET[0] * SCALE, (ys.min() + ys.max()) // 2 - LEAD_ICON_OFFSET[1] * SCALE
+    wires = lead.copy()
+    on = wires[..., 3] > 0.3
+    wires[on, :3] = np.array(YELLOW, np.float32) / 255
+    wires[..., 3] = on
+    out = np.zeros((ICON * SCALE, ICON * SCALE, 4), np.float32)
+    over(out, tower, -x, -y)
+    over(out, wires, -x, -y)
+    return down(out, SCALE)
 
 
 def put(sheet, r, c, rgba):
