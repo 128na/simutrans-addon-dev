@@ -126,6 +126,7 @@ import guideway  # noqa: E402  新交通（#1702）
 import guideway_station  # noqa: E402  新交通の高架駅（#1703）
 import guideway_signal  # noqa: E402  新交通の信号機（#1734）
 import guideway_footbridge  # noqa: E402  新交通の駅の橋（#1766）
+import guideway_ground  # noqa: E402  新交通の地上の軌道・橋・坑口（#1954）
 import fishing  # noqa: E402  漁港の飾り（#1643）
 import fishing_sheds  # noqa: E402,F401  漁港の番屋と漁具倉庫（#1658。fishing.KINDS に足す）
 import market  # noqa: E402  漁港の荷さばき場（#1645）
@@ -2408,6 +2409,9 @@ SHEETS[catalog.GUIDEWAY_SIGNAL] = lambda: guideway_signal.sheet(catalog.GUIDEWAY
 SHEETS[catalog.GUIDEWAY_FOOTBRIDGE] = lambda: guideway_footbridge.deck_sheet(catalog.GUIDEWAY_FOOTBRIDGE)
 for _n, _hand in zip(catalog.GUIDEWAY_FOOTBRIDGE_STAIRS, (1, -1)):
     SHEETS[_n] = lambda n=_n, hand=_hand: guideway_footbridge.stairs_sheet(n, hand)
+SHEETS[catalog.GUIDEWAY_GROUND] = lambda: guideway_ground.ground_sheet(catalog.GUIDEWAY_GROUND)
+SHEETS[catalog.GUIDEWAY_BRIDGE] = lambda: guideway_ground.bridge_sheet(catalog.GUIDEWAY_BRIDGE)
+SHEETS[catalog.GUIDEWAY_TUNNEL] = lambda: guideway_ground.tunnel_sheet(catalog.GUIDEWAY_TUNNEL)
 
 # 描いた後に灰色の段をそろえるシート（tools/blender/level_greys.py。掛けて良くなる絵の見分けは docs/reference/pak-image-color.md）。
 # 自分の絵に掛けるときは、シートの名前をここに足す
@@ -2415,7 +2419,7 @@ for _n, _hand in zip(catalog.GUIDEWAY_FOOTBRIDGE_STAIRS, (1, -1)):
 # 掛けると坑口の升だけ色が変わって見える（上面の雪が青い斑になった）
 # 送電線の坑口（#1523）は入れない: 作りも色も別で、掛けるとコンクリートの色が決めた色から外れる
 PORTAL_SHEETS = (*(_t.tunnel for _t in catalog.ALL_TRACKS), *(_r.tunnel for _r in catalog.ROADS), *catalog.UNDERGROUND_WAYS.values(),
-                 *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL)
+                 *catalog.MAGLEV_TUNNELS, catalog.MONORAIL_TUNNEL, catalog.NARROW_TUNNEL, catalog.GUIDEWAY_TUNNEL)
 DEPOT_SHEETS = tuple(_d.name for _d in catalog.DEPOTS if _d.name in SHEETS)  # 車庫（#1231）
 LEVEL_GREYS = (
     *(catalog.tunnel_wall_rail("box", old, cat) for old in (False, True) for cat in (False, True)),  # 箱形トンネルの内壁（#1218）

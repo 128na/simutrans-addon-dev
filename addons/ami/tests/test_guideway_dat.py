@@ -12,7 +12,7 @@ import build  # noqa: E402
 import release  # noqa: E402
 import release_check  # noqa: E402
 
-NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_car", "ami_guideway_station",
+NAMES = ("ami_guideway_way", "ami_guideway_nopillar", "ami_guideway_ground", "ami_guideway_bridge", "ami_guideway_tunnel", "ami_guideway_car", "ami_guideway_station",
          "ami_guideway_signal", "ami_guideway_footbridge", "ami_guideway_footbridge_stairs_right", "ami_guideway_footbridge_stairs_left")
 
 

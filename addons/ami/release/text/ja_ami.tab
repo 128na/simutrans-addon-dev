@@ -1515,6 +1515,12 @@ ami_guideway_way
 新交通の軌道（AMI）
 ami_guideway_nopillar
 新交通の軌道（柱なし）（AMI）
+ami_guideway_ground
+新交通の地上の軌道（AMI）
+ami_guideway_bridge
+新交通の橋（AMI）
+ami_guideway_tunnel
+新交通のトンネル（AMI）
 ami_guideway_car
 新交通の車両（AMI）
 ami_guideway_station

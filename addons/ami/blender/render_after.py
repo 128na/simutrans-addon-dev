@@ -87,6 +87,9 @@ if sheet_settings.SCALE == 1:
 for _n, (_kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items():
     _after(_n, catalog.AIRPORT_TAXIWAY, *(() if _kind == "diag" else catalog.AIRPORT_SHOULDERS if _kind == "acute" else
                                           (catalog.AIRPORT_RUNWAY, *(_s for _s, (_a, _) in catalog.AIRPORT_RW_SHOULDERS.items() if _a == "ew"))))
+# 新交通の坑口（#1954）のアイコンは、中の地上の軌道のシートから作る。これも pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    _after(catalog.GUIDEWAY_TUNNEL, catalog.GUIDEWAY_GROUND)
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に塗る（アイコンも読む）。これも pak128 だけに描く
 if sheet_settings.SCALE == 1:
     for _n in catalog.ROAD_WEARS:

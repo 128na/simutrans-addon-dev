@@ -491,9 +491,10 @@ class DatTest(unittest.TestCase):
     def test_bridge_and_tunnel_values(self):
         # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
         # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
-        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
+        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center",
+                 catalog.GUIDEWAY_TUNNEL: catalog.GUIDEWAY_GROUND}
         # トラスの鉄橋（#1329）は、名前に形が入るので、下の way を名前から導けない
-        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
+        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way, catalog.GUIDEWAY_BRIDGE: catalog.GUIDEWAY_GROUND}
         seen = collections.Counter()
         for name, dat in self.dats.items():
             if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
