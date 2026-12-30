@@ -126,12 +126,12 @@ class PowerScenicDatTest(unittest.TestCase):
             for build, centre in ((power_yard.small, (0, 0)), (power_yard.large, (-5, 5))):
                 m = mock.MagicMock()
                 build(m)
-                gantries.append([(round(x - centre[0], 2), round(ya - centre[1], 2), round(yb - centre[1], 2), z)
-                                 for x, ya, yb, z, _w in (c.args for c in m.gantry.call_args_list)])
+                gantries.append([(round(x - centre[0], 2), round(ya - centre[1], 2), round(yb - centre[1], 2), z, w)
+                                 for x, ya, yb, z, w in (c.args for c in m.gantry.call_args_list)])
             sys.modules.pop("power_yard", None)
         small, large = gantries
         self.assertEqual(large[0], small[0])
-        self.assertEqual({g[3] for g in large}, {small[0][3]})
+        self.assertEqual({g[1:] for g in large}, {small[0][1:]})    # 奥の鉄構も柱・高さ・幅をそろえる
         # 引き込みの電線の行き先（BEAM_X/Y/Z）は、small を北隣のマスに向き 1（90 度回す: (x, y) → (-y, x)）で建てた時の手前の梁の中心
         x, ya, yb, z = small[0]
         for got, want in zip(beam, (-(ya + yb) / 2, 10 + x, z)):
