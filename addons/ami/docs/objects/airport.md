@@ -26,6 +26,7 @@
 | `ami_runway_shoulder_ns_w` | `air`・0 | 同（南北の滑走路の西側） | 20 |
 | `ami_runway_shoulder_ns_e` | `air`・0 | 同（南北の滑走路の東側） | 20 |
 | `ami_runway_shoulder_acute_back`・`_front` | `air`・0 | 滑走路の路肩の端の 1 升。斜めの誘導路が滑走路から直に出る所の、鋭い角の側（#1865） | 9 |
+| `ami_taxiway_shoulder_short_back`・`_front`、`ami_runway_shoulder_short_back`・`_front` | `air`・0 | 直線が 1 升の所の鋭い角の端の 1 升。鋭い角の版から、直線の舗装になる隣の 1 升を塗らないもの（#1928） | 9 |
 | `ami_runway_shoulder_obtuse_back`・`_front` | `air`・0 | 同（鈍い角の側） | 9 |
 | `ami_runway_overrun` | `building`・`type=extension`・`waytype=air` | 滑走路の端の飾り（3×4 升）。過走帯の舗装・路肩・黄色の山形・赤い末端の灯・進入灯の列の始め。置く向き 4 通り（#831） | — |
 | `ami_runway_approach_lights` | 同 | 進入灯（1×4 升）。過走帯の先へ続けて置く。柱・横木・灯の立体（#831） | — |

@@ -1222,7 +1222,7 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
 # 誘導路の升の中に残る、舗装の無い角も、隣の路肩の道が描く。1 つの角に 2 つの路肩の升が接する所は半分ずつ。北東・南西の側は、角の升より後に描かれる
 # 升が image で全部を描く（手前の絵を増やさない）。北西の側は、誘導路の升が後に描かれるので手前の絵になる。
 # 形は、1 つの向きの基準（直線の誘導路は南、斜めは北東へ）だけを式で書き、升の 8 つの対称で写す
-EDGE_KINDS = ("diag", "acute", "rw_acute", "rw_obtuse")
+EDGE_KINDS = ("diag", "acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute")
 _REACH = 0.5 * math.sqrt(2) - 0.5            # 斜めの舗装の帯が、升の角の先へ出る長さ（升。軸に沿って）
 _STEP = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
 _SYMS = [(swap, fu, fv) for swap in (0, 1) for fu in (0, 1) for fv in (0, 1)]
@@ -1283,6 +1283,9 @@ _EDGE_ROLES = {
     "convex": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), _near_s, True)]),
     "rw_acute": ("rw", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
     "rw_obtuse": ("rw", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
+    # 直線が 1 升の所の版（#1928）: 鋭い角の隣の 1 升は舗装なので塗らない
+    "short_acute": ("tx", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
+    "rw_short_acute": ("rw", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
 }
 
 
@@ -1367,7 +1370,7 @@ def _edge_fallback(kind, side, r, snow):
     """表に無いつながり方の絵: diag は内の升、ほかは、もとの直線の路肩"""
     if kind == "diag":
         return None
-    way, sd = ("shoulder", side) if kind == "acute" else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
+    way, sd = ("shoulder", side) if kind in ("acute", "short_acute") else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
     fn, face = KINDS[way](sd), _way_face(way, sd, r)
     if not (face.mat != "").any():
         return None

@@ -403,6 +403,9 @@ AIRPORT_EDGE_SHOULDERS = {
     **{f"{PREFIX}taxiway_shoulder_diag_{_s}": ("diag", _s) for _s in ("nw", "ne", "se", "sw")},
     **{f"{PREFIX}taxiway_shoulder_acute_{_s}": ("acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     **{f"{PREFIX}runway_shoulder_{_k}_{_s}": (f"rw_{_k}", _s) for _k in ("acute", "obtuse") for _s in AIRPORT_SHOULDER_SIDES},
+    # 直線が 1 升の所の鋭い角（#1928）
+    **{f"{PREFIX}taxiway_shoulder_short_{_s}": ("short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
+    **{f"{PREFIX}runway_shoulder_short_{_s}": ("rw_short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
 }
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032。形の元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay）:
 # 停留所（type=stop・1 升。周りの 8 升にエプロンを敷いて 3×3 にする）、格納庫の建物（type=extension・3×3。口の升は空き）、

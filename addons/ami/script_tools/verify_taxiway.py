@@ -483,14 +483,14 @@ def stage_maprot(g, sc):
 # 場面 (左右, 滑走路側の直線, 斜めの升数, 平行側の直線) と、見る升 → (道の名前の ami_ より後, 向き)。null は路肩を置かない升
 SHORT = {
     "平行側の直線 1 升": [
-        ((1, 2, 6, 1), {(5, 6): ("taxiway_shoulder_back", 8)}),
-        ((-1, 2, 6, 1), {(4, 6): ("taxiway_shoulder_back", 2)})],
+        ((1, 2, 6, 1), {(5, 6): ("taxiway_shoulder_short_back", 8)}),
+        ((-1, 2, 6, 1), {(4, 6): ("taxiway_shoulder_short_back", 2)})],
     "滑走路側の直線 1 升": [
-        ((1, 1, 6, 2), {(2, 1): ("runway_shoulder_ew_s", 12), (2, 2): ("taxiway_shoulder_diag_sw", 5), (4, 1): ("runway_shoulder_ew_s", 2)}),
-        ((-1, 1, 6, 2), {(5, 1): ("runway_shoulder_ew_s", 8), (7, 1): ("runway_shoulder_ew_s", 6), (7, 2): ("taxiway_shoulder_diag_se", 5)})],
+        ((1, 1, 6, 2), {(2, 1): ("runway_shoulder_ew_s", 12), (2, 2): ("taxiway_shoulder_diag_sw", 5), (4, 1): ("runway_shoulder_short_front", 2)}),
+        ((-1, 1, 6, 2), {(5, 1): ("runway_shoulder_short_front", 8), (7, 1): ("runway_shoulder_ew_s", 6), (7, 2): ("taxiway_shoulder_diag_se", 5)})],
     "滑走路から直に斜め（平行側 1 升）": [
-        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_back", 8), (6, 2): None, (6, 3): ("taxiway_shoulder_back", 2)}),
-        ((-1, 0, 4, 1), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 8), (5, 3): ("taxiway_shoulder_back", 2)})],
+        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_short_back", 8), (6, 2): None, (6, 3): ("taxiway_shoulder_back", 2)}),
+        ((-1, 0, 4, 1), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 8), (5, 3): ("taxiway_shoulder_short_back", 2)})],
     "滑走路から直に斜め（平行側 2 升）": [
         ((1, 0, 4, 2), {(6, 2): None, (6, 3): ("taxiway_shoulder_front", 4)}),
         ((-1, 0, 4, 2), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 4)})],

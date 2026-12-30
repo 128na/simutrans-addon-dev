@@ -75,7 +75,9 @@ class RoleTest(unittest.TestCase):
             "ami_taxiway_shoulder_diag_se": ("diag", "se"), "ami_taxiway_shoulder_diag_sw": ("diag", "sw"),
             "ami_taxiway_shoulder_acute_back": ("acute", "back"), "ami_taxiway_shoulder_acute_front": ("acute", "front"),
             "ami_runway_shoulder_acute_back": ("rw_acute", "back"), "ami_runway_shoulder_acute_front": ("rw_acute", "front"),
-            "ami_runway_shoulder_obtuse_back": ("rw_obtuse", "back"), "ami_runway_shoulder_obtuse_front": ("rw_obtuse", "front")})
+            "ami_runway_shoulder_obtuse_back": ("rw_obtuse", "back"), "ami_runway_shoulder_obtuse_front": ("rw_obtuse", "front"),
+            "ami_taxiway_shoulder_short_back": ("short_acute", "back"), "ami_taxiway_shoulder_short_front": ("short_acute", "front"),
+            "ami_runway_shoulder_short_back": ("rw_short_acute", "back"), "ami_runway_shoulder_short_front": ("rw_short_acute", "front")})
 
     def test_diagonal_sides(self):
         for side, far in OPPOSITE.items():
@@ -86,7 +88,7 @@ class RoleTest(unittest.TestCase):
                 self.assertEqual(roles("diag", side), want)
 
     def test_one_tile_ends_use_every_single_direction(self):
-        for kind in ("acute", "rw_acute", "rw_obtuse"):
+        for kind in ("acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute"):
             for side in ("back", "front"):
                 with self.subTest(kind=kind, side=side):
                     self.assertEqual(roles(kind, side), {mask(c): [kind] for c in "nesw"})
@@ -94,7 +96,7 @@ class RoleTest(unittest.TestCase):
 
 class DatTest(unittest.TestCase):
     def test_values(self):
-        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
+        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9, "short_acute": 9, "rw_short_acute": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
         for name, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items():
             with self.subTest(name=name):
                 d = dat(name)
@@ -130,7 +132,7 @@ class PictureTest(unittest.TestCase):
 
     def test_one_tile_end_pictures_are_not_empty(self):
         ends = [n for n, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items() if kind != "diag"]
-        self.assertEqual(len(ends), 6)
+        self.assertEqual(len(ends), 10)
         for name in ends:
             for key in "nesw":
                 for season in (0, 1):

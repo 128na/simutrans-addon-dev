@@ -172,7 +172,7 @@ def describe(d):
             if shape == "diag":
                 info["icon_mark"] = info["plate_mark"] = DIAG_SIDE_MARKS[side]
             else:
-                info["tag"] = "鈍" if shape.endswith("obtuse") else "鋭"
+                info["tag"] = "鈍" if shape.endswith("obtuse") else "短" if "short" in shape else "鋭"
                 info["plate_mark"] = ("滑" if shape.startswith("rw_") else "") + info["tag"]
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK

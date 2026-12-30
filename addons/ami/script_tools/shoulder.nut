@@ -11,6 +11,8 @@ AMI_SH <- {
   se = "ami_taxiway_shoulder_diag_se", sw = "ami_taxiway_shoulder_diag_sw",
   AB = "ami_taxiway_shoulder_acute_back", AF = "ami_taxiway_shoulder_acute_front",
   RAB = "ami_runway_shoulder_acute_back", RAF = "ami_runway_shoulder_acute_front",
+  SAB = "ami_taxiway_shoulder_short_back", SAF = "ami_taxiway_shoulder_short_front",
+  RSAB = "ami_runway_shoulder_short_back", RSAF = "ami_runway_shoulder_short_front",
   ROB = "ami_runway_shoulder_obtuse_back", ROF = "ami_runway_shoulder_obtuse_front",
   RN = "ami_runway_shoulder_ew_n", RS = "ami_runway_shoulder_ew_s", RW = "ami_runway_shoulder_ns_w", RE = "ami_runway_shoulder_ns_e",
 };
@@ -334,19 +336,19 @@ function ami_shoulders(taxi, rw) {
   foreach (sh in shorts) foreach (s in ami_D) if (s != sh[1] && s != ami_opp(sh[1])) beside[sh[0] + ami_DK[s]] <- true;
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
-    if (role == "acute" && q in beside) continue;   // 下のまっすぐの路肩にする
+    local short = role == "acute" && q in beside;   // 直線が 1 升の所。端の部品が無ければ、下のまっすぐの路肩にする（#1928）
     local rwo = q in rwg ? rwg[q] : null;
     local single = rwo != null && (rwo[1] == 1 || rwo[1] == 2 || rwo[1] == 4 || rwo[1] == 8);
     if (role == "acute" || role == "obtuse") {
       if (single) {
         local back = rwo[0] == "RN" || rwo[0] == "RW";
-        local name = (role == "acute" ? "RA" : "RO") + (back ? "B" : "F");
+        local name = (short ? "RSA" : (role == "acute" ? "RA" : "RO")) + (back ? "B" : "F");
         out[q] <- [name, rwo[1]];
       } else if (role == "acute" && q in gn) {
         local ribi = gr[q];
         if (ribi == 1 || ribi == 2 || ribi == 4 || ribi == 8) {
           local back = "SB" in gn[q] || "OB" in gn[q];
-          out[q] <- [back ? "AB" : "AF", ribi];
+          out[q] <- [(short ? "SA" : "A") + (back ? "B" : "F"), ribi];
         }
       }
     } else {
@@ -367,7 +369,7 @@ function ami_shoulders(taxi, rw) {
   }
   // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
   foreach (q, v in beside) {
-    if (!(q in out) || q in rwg) continue;
+    if (!(q in out) || q in rwg || out[q][0].find("SA") != null) continue;
     local r = out[q][1];
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
