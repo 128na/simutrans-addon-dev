@@ -328,7 +328,8 @@ lint256() {
   if [ "${CHECK_256_FULL:-}" = "1" ]; then
     cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
   else
-    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（絵の無い dat は missing-image-file で落ちる）
+    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（建物などの絵の無い dat は missing-image-file で落ちる）。
+    # v0.3.1 は way の絵を image[-][0] が無いときの image[-] しか見ず、vehicle の絵は見ない。128 の無い絵は check_cells.py（icon・cursor 以外）・check_icons.py（icon・cursor）と pak 作り（makeobj）も落とす（#1904）
     rm -rf "$AMI/work256/lint" &&
     cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
       cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
@@ -488,6 +489,11 @@ game_stops 'game.sh の引数は' OX=40 NUT="$nutdir/gz.nut"
 game_stops '環境変数 MONTH' MONTH=13 NUT="$nutdir/gz.nut"
 out=$(env MONTH=13 MCP_CLIENT="$AMI/check.sh" PORT=1 bash "${igncr[@]}" "$AMI/ingame/game.sh" STOP 2>&1) && grep -qF '[game] stopped' <<< "$out" ||
   { echo "game.sh の STOP が MONTH で止まる: $out" >&2; exit 1; }
+# 風景集と谷の撮影（#1901）も、範囲外の MONTH は何も作る前に止める
+for s in gallery_shots.sh valley_shots.sh; do
+  if out=$(env MONTH=13 GAME_DIR="$nutdir" PORT=1 bash "${igncr[@]}" "$AMI/ingame/$s" village 2>&1); then rc=0; else rc=$?; fi
+  [ "$rc" != 0 ] && grep -qF '環境変数 MONTH' <<< "$out" || { echo "$s が MONTH=13 を断らない（終了コード $rc）: $out" >&2; exit 1; }
+done
 if out=$(env MONTH=4 PORT=1 bash "${igncr[@]}" "$AMI/ingame/checkmap_shot.sh" --closed local 2>&1); then rc=0; else rc=$?; fi
 [ "$rc" != 0 ] && grep -qF -- '--closed は MONTH を使えない' <<< "$out" || { echo "checkmap_shot.sh --closed が MONTH を断らない: $out" >&2; exit 1; }
 rm -rf "$nutdir"
@@ -608,7 +614,8 @@ else
   step "pak を作る"
   build128() {
     { makeobj || true; } | head -1
-    (cd "$AMI" && "$PY" -X utf8 pack/build.py)
+    (cd "$AMI" && "$PY" -X utf8 pack/build.py) &&
+    "$PY" -X utf8 "$AMI/pack/release.py" --check-tools  # CI の成果物 ami-pak に入る dist/tool/（#1923）
   }
   # build.py は古い dat では組まずに止まる
   if [ "$dat128_rc" != 0 ]; then

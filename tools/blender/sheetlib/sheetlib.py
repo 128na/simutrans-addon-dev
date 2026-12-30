@@ -1908,9 +1908,12 @@ def _track_sheet(profile="new"):
             # 手前の壁の下に三角が出た（AMI の橋。2026-11-18、ユーザーの確認用の保存データ）。坂の躯体・Start の躯体は solid・grounds で地面まで描く
             lower = 0 if prof.get("solid") and (slope or name in grounds) else prof.get("lower", 0)
             own_exits = track_own_exits(prof, name)
+            # prof["slope_spill"]（無くてよい。既定は spill）: 坂のタイルだけ spill を替える。spill 0 の線路は、拡大・縮小の表示で
+            # 坂の下の端に地面の色の線が出た（AMI の旧描画位置。#1961）。平らなタイルの絵は変えない
+            spill = prof.get("slope_spill", prof["spill"]) if slope else prof["spill"]
             if wall_sheet and any(ob.get("tall") for ob in obs):
                 # 壁を way-object に分ける版: 本体（壁なし）は way のシート、壁は way-object のシート（夏の絵だけ）へ
-                body, wback, wfront = render_layers(cname, obs, True, own_exits, mask_slope, cy, prof["spill"], prof.get("rise", WALL_RISE),
+                body, wback, wfront = render_layers(cname, obs, True, own_exits, mask_slope, cy, spill, prof.get("rise", WALL_RISE),
                                                     prof.get("solid", False), lower, separate=True,
                                                     tall_layers=row0 == 0 and write_walls,
                                                     frame=near_frame(name, paths, origin),
@@ -1924,14 +1927,14 @@ def _track_sheet(profile="new"):
             elif any(ob.get("tall") for ob in obs):
                 # 手前の絵を持たない物（front_row が無い）は、高さのある部品を手前と奥に分けず、奥の絵に重ねる（跨座式の桁。#375）
                 cells[(pos[0] + row0, pos[1])], front = render_layers(cname, obs, "front_row" in prof, own_exits, mask_slope, cy,
-                                                                      prof["spill"], prof.get("rise", WALL_RISE), prof.get("solid", False),
+                                                                      spill, prof.get("rise", WALL_RISE), prof.get("solid", False),
                                                                       lower, frame=near_frame(name, paths, origin),
                                                                       cull_diag_wall_ends=prof.get("cull_diag_wall_ends", False),
                                                                       wall_foot=prof.get("wall_foot", 0))
                 if front:
                     cells[(pos[0] + row0 + prof["front_row"], pos[1])] = front
             else:
-                cells[(pos[0] + row0, pos[1])] = render_cell(cname, own_exits, slope=mask_slope, cy=cy, spill=prof["spill"],
+                cells[(pos[0] + row0, pos[1])] = render_cell(cname, own_exits, slope=mask_slope, cy=cy, spill=spill,
                                                              solid=prof.get("solid", False), lower=lower)
 
     if prof.get("piers"):

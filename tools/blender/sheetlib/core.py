@@ -84,6 +84,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     snow_groups
     snow_skin
     solid
+    slope_spill
     spill
     starts
     switches

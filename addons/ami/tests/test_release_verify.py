@@ -78,6 +78,26 @@ class VerifyZip(unittest.TestCase):
                 self.assertTrue(data.startswith(b"\xef\xbb\xbf"), name)
                 self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), name)
 
+    def test_check_tools(self):
+        """成果物に入る dist/tool/ の欠け・余分・中身の違いで止まる（#1923）"""
+        dist = os.path.join(self.tmp, "d")
+        tools = [("pak128/tool/a/tool.nut", b"a"), ("pak128/tool/b/tool.nut", b"b")]
+        for arc, data in tools:
+            path = os.path.join(dist, arc[len("pak128/"):])
+            os.makedirs(os.path.dirname(path))
+            with open(path, "wb") as f:
+                f.write(data)
+        with mock.patch.object(release, "script_tools", return_value=tools), contextlib.redirect_stdout(io.StringIO()):
+            release.check_tools(dist)
+        for want, word in (
+            (tools + [("pak128/tool/c/tool.nut", b"c")], "足りない: tool/c/tool.nut"),
+            (tools[:1], "余分: tool/b/tool.nut"),
+            ([tools[0], (tools[1][0], b"x")], "中身が違う: tool/b/tool.nut"),
+        ):
+            with mock.patch.object(release, "script_tools", return_value=want), self.assertRaises(SystemExit) as cm:
+                release.check_tools(dist)
+            self.assertIn(word, str(cm.exception.code))
+
     def test_duplicate_name(self):
         bad = os.path.join(self.tmp, "dup.zip")
         with zipfile.ZipFile(bad, "w") as z, warnings.catch_warnings():

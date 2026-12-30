@@ -174,18 +174,13 @@ def reuse_code(nut, ox, oy, snow, repl):
 
 
 def reuse_ok(out):
-    """ok で始まるか、情報の行（[check]・[v]・[d]・start=）だけなら成功。name=[…] の行や missing・error があれば失敗"""
+    """ok で始まるか、情報の行（[check]・[v]・[d]・start=）だけなら成功。ほかの行（name=[…]・no ship などの理由の行）や missing・error があれば失敗"""
     if '"error"' in out:
         return False
     body = out.split('"result":"', 1)[-1].rstrip('"}')
     if body.startswith("ok"):
         return True
-    for l in body.split("\\n"):
-        if "missing" in l or l.startswith("check"):
-            return False
-        if re.match(r"^[^\[\s].*=\[.*\]$", l) and not l.startswith("start="):
-            return False
-    return True
+    return all(not l or l.startswith(("[", "start=")) and "missing" not in l for l in body.split("\\n"))
 
 
 def selected(name, only):

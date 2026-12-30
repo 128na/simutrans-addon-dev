@@ -1,22 +1,28 @@
 #!/bin/bash
-# 山あいの谷の場面（valley_scene.nut）と組み合わせ（valley_combos.nut）の撮り直し（#1589）。ゲームを起動して敷き、夏まで進めて撮り、閉じる。
+# 山あいの谷の場面（valley_scene.nut）と組み合わせ（valley_combos.nut）の撮り直し（#1589）。ゲームを起動して敷き、撮る月まで進めて撮り、閉じる。
+# MONTH=<1〜12> で撮る月を替えられる（既定 6 = 夏。待つのは ingame/month_wait.py。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。
+# MONTH を指定すると、画像の名前の末尾に _m01 の形の札が付く（名前の summer は雪の無い温暖側、snow は降雪側で、月のことではない）。
 # 昼と夜の 2 回起動し、それぞれ温暖側と降雪側（SNOW=1）の両方に敷いて撮る。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py の後）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47500 bash -o igncr ingame/valley_shots.sh [scene|combos|all]（既定 all）
-# 画像は OUT（既定 work/1589/shots）の <台本>_<昼夜>_<季節>_<場所>_z<倍率>.png。倍率は 3 が等倍、0 が 2 倍、4 が縮小。
+# 画像は OUT（既定 work/1589/shots）の <台本>_<昼夜>_<温暖側は summer・降雪側は snow>_<場所>_z<倍率>.png。倍率は 3 が等倍、0 が 2 倍、4 が縮小。
 # 環境変数 ZOOMS（既定 "3 0"）・TIMES（既定 "day night"）で絞れる。
 PORT=${PORT:?PORT を指定する}
 GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 WHAT=${1:-all}
+source "$INGAME/nut_lib.sh"
+month_env_check || exit 1
+# MONTH は game.sh に渡さない（渡すと RUN のたびに早送りし、月が過ぎていれば翌年まで進む）
+SHOT_MONTH=${MONTH:-6}; tag=""
+[ -z "${MONTH:-}" ] || tag=$(printf '_m%02d' "$((10#$MONTH))")
+unset MONTH
 OUT=${OUT:-work/1589/shots}; mkdir -p "$OUT" work/1589
 export PORT GAME_DIR EXTRA_PAKS="dist/ami_ropeway.pak=ami_ropeway.pak" GAME_ARGS="-screensize 3456x1944"
-printf 'debug.set_game_speed(30); return 1;\n' > work/1589/fast.nut
-printf 'debug.set_game_speed(1); return 1;\n' > work/1589/slow.nut
-printf 'return world.get_time().month;\n' > work/1589/month.nut
 case "$WHAT" in scene|combos|all) ;; *) echo "[shots] 引数は scene・combos・all" >&2; exit 1 ;; esac
 g() { bash -o igncr ingame/game.sh "$@"; }
+wait_month() { python -X utf8 ingame/month_wait.py --port "$PORT" --month "$SHOT_MONTH" --timeout "${MONTH_TIMEOUT:-900}" "$@"; }
 running=0
 trap '[ "$running" = 1 ] && g STOP' EXIT
 
@@ -35,15 +41,7 @@ run() {
   # game.sh は敷けなくても終了コード 0 なので、返り値で確かめる（温暖と降雪の 2 回分）
   local ok='"result":"ok'; [ "$what" = combos ] && ok='置けなかった=0'
   [ "$(grep -c "$ok" "$OUT/$what-$daytag.log")" = 2 ] || { echo "[shots] 敷けなかった物がある: $OUT/$what-$daytag.log" >&2; return 1; }
-  NUT=work/1589/fast.nut g RUN > /dev/null
-  local m=""
-  for _ in $(seq 1 60); do
-    m=$(NUT=work/1589/month.nut g RUN | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
-    [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
-    sleep 3
-  done
-  [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || echo "[shots] 夏にならないまま撮る（month=$m）" >&2
-  NUT=work/1589/slow.nut g RUN > /dev/null
+  wait_month || return 1
   sleep 90
   local s zoom season dx spot x y
   for season in summer snow; do
@@ -51,10 +49,11 @@ run() {
     for zoom in ${ZOOMS:-3 0}; do
       for s in "${!spots[@]}"; do
         IFS=: read x y <<< "${spots[$s]}"
-        OUT=$OUT SPOTS="${what}_${daytag}_${season}_${s}_z$zoom:$((ox + x + dx)):$((oy + y))" ZOOM=$zoom g CAPTURE
+        OUT=$OUT SPOTS="${what}_${daytag}_${season}_${s}_z$zoom$tag:$((ox + x + dx)):$((oy + y))" ZOOM=$zoom g CAPTURE
       done
     done
   done
+  wait_month --check || return 1
   g STOP
   running=0
 }
