@@ -2,6 +2,9 @@
 # 前の版の pak で敷いた保存データを新しい版の pak で開き、物の数が変わらないかを確かめる（#1107。版を配る前）。
 # 使い方（アドオンのディレクトリで。pak は配る zip を展開した物）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 OLD_PAKS="<前の版の pak>..." NEW_PAKS="<新しい版の pak>..." bash ingame/save_compare.sh
+# pak の一覧は空白か改行で区切る。例（前の版と新しい版の配る zip を展開して、中の pak128/ の pak を全部渡す）:
+#   unzip -o ami-<前の版>.zip "pak128/*.pak" -d work/old_zip && unzip -o ami-<新しい版>.zip "pak128/*.pak" -d work/new_zip
+#   GAME_DIR=<検証用のフォルダ> PORT=47200 OLD_PAKS="$(ls work/old_zip/pak128/*.pak)" NEW_PAKS="$(ls work/new_zip/pak128/*.pak)" bash ingame/save_compare.sh
 # 1. ingame/beta_check.sh に OLD_PAKS を渡して全部の物を敷き、物を数えて保存する
 # 2. 同じポートで NEW_PAKS だけを入れた写しを起動して保存データを開き、もう一度数える
 # 3. ingame/save_compare.py で比べる。全部通れば 0、どれかが外れたら理由を出して 1
