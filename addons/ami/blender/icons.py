@@ -179,6 +179,8 @@ def picture_keys(d, kind, for_cursor):
         if for_cursor:
             return [["image[7]", "image[6]"]]
         return [["image[1]" if side == "nw" else "image[2]"]]
+    if kind == "sign" and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: image[] は空。南から電線が来る末端の手前の絵
+        return [["frontimage[1]"]]
     if kind == "sign" and d["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: アイコンは 1 本。カーソルは画面の左右の角に立つ斜めの 2 本（直線の 2 本は、奥の 1 本が札に隠れる）
         return [["diagonal[0]", "diagonal[1]"] if for_cursor else ["image[0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
@@ -527,6 +529,9 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
+    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる
+        way = dats[d["name"].removesuffix("_lead")]
+        return [(way, [["image[s][0]"]]), own]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 薄く敷く誘導路・滑走路・路肩と自分（edge_shoulder_picture が並べる）
         under = edge_shoulder_scene(d["name"])[0]
         return [(dats[n], [[p + k for _x, _y, m, k in under if m == n for p in ("", "front")]]) for n in dict.fromkeys(t[2] for t in under)] + [own]

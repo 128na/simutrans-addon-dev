@@ -89,5 +89,14 @@ class PowerScenicDatTest(unittest.TestCase):
             self.assertEqual([d[f"image[{i}]"].split(",")[0].split(".", 1)[1] for i in (0, 2)], ["0.0", "0.1"])
 
 
+    def test_lead_sign_draws_only_at_a_dead_end(self):
+        for name in catalog.POWER_SCENIC_LEADS:
+            d = dat(ami_dat.power_scenic_lead_dat_text(name))
+            self.assertEqual(d["waytype"], "monorail_track")
+            # image[] が空で frontimage[] だけ: 本体は frontimage を向きが 1 つの標識でしか使わないので、直線のマスには何も出ない
+            self.assertEqual([d[f"image[{i}]"] for i in range(4)], ["-"] * 4)
+            self.assertEqual([d[f"frontimage[{i}]"].split(",")[0].split(".", 1)[1] for i in range(4)], ["0.0", "0.1", "0.2", "0.3"])
+
+
 if __name__ == "__main__":
     unittest.main()

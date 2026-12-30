@@ -1,9 +1,10 @@
-"""景観用の送電線（#1767。ADR 0055）のシートを描く: モノレールの高架の way（電線・角の鉄塔・末端の引留鉄塔）と、直線に立てる鉄塔の標識。
+"""景観用の送電線（#1767。ADR 0055）のシートを描く: モノレールの高架の way（電線・角の鉄塔・末端の引留鉄塔）と、直線に立てる鉄塔の標識、末端に重ねる引き込みの電線。
 
 鉄塔と電線は power.py の線（今の送電線と同じ形・色・太さ）。違いは 3 つ:
   直線の way は電線だけ（鉄塔は標識で立てる）。たるみは付けない（どの直線にも標識の鉄塔を立てられるので、がいしの下と電線の高さをそろえる）
   曲がり・T 字・十字・坂は、今の送電線と同じく way の絵に鉄塔を描く（斜めの列の北東・北西だけは電線だけ。#1857）
   行き止まりは、線の側だけに電線を張った引留鉄塔と、足元の砕石（#1933）。隣に何も無くても、鉄塔で終わる線に見える
+引き込みの電線（lead_sheet）は、引留鉄塔から、隣のマスに建てた 1x1 の変電設備（power_yard.small）の鉄構の梁までのゆるい電線。way の末端の絵の上に重ねる。
 電気はつながない飾り。高架の way なので、dat の位置合わせは地上の送電線の 32px 下（-64,-64）。
 """
 from dataclasses import replace
@@ -15,6 +16,16 @@ import power_yard as PY
 CELL = K.CELL
 SLAB = (-2.0, 2.0, -1.9, 1.9)                     # 275kV の引留鉄塔の足元の砕石（x0, x1, y0, y1。電線が南から来る向き）。脚の細い 66kV は脚の根元の幅の比で縮める
 END_SIDES = {"s": 0, "e": 1, "n": 2, "w": 3}      # 電線の来る辺 → 向き（90 度ずつ反時計回り）
+LEAD_SIDES = "nswe"                               # 引き込みの電線のシートの列 = 電線の来る辺（本体の標識の image[0..3] の順）
+
+# 隣の変電設備の鉄構の梁。power_yard.small の gantry(-3.2, -2.6, 4.0, 6.6, 0.6) を、北隣のマスに向き 1 で建てたときの、末端のマスの座標に直した物
+# （柱は x = -4.0 と 2.6）。高さは地面から
+BEAM_X, BEAM_Y, BEAM_Z = -0.7, 6.8, 6.6
+# 引き込みの電線の形（上の段から順）: off 梁の中心からの留め位置（上の段ほど外）、sag まっすぐな線からのたるみ、ins 梁の側のがいしの長さ。
+# 66kV は梁の方が高いので、鉄塔の所でほぼ水平に出て、梁へ向かって上がる。高架越え用は高い所から急に下るので、鉄塔の際が真下へ落ちないように、たるみを落差のわりに小さくする
+LEAD = {"66": dict(off=(2.1, 1.4, 0.7), sag=(0.3, 0.5, 0.7), ins=0.5),
+        "275": dict(off=(2.75, 1.85, 0.95), sag=(0.45, 0.5, 0.55), ins=0.8),
+        "275high": dict(off=(2.75, 1.85, 0.95), sag=(0.5, 0.5, 0.5), ins=0.8)}
 
 # (行, 列): (種類, つながる辺, 坂)。位置は power.CELLS と同じ（夏が上の 4 行、雪が下の 4 行。(0, 7) はアイコン、(2, 6) はカーソル）
 CELLS = {k: ("mast", *v[1:]) for k, v in K.CELLS.items() if v[0] in ("mast", "bend") and (v[2] or len(v[1]) >= 2 and v[1] not in ("ns", "ew"))}
@@ -85,6 +96,35 @@ def end_image(name, s, side, snow, z0=0.0):
     return out
 
 
+def lead_image(key, side):
+    """引き込みの電線の絵（side は線の電線の来る辺。建物はその反対の隣）。鉄塔と線の側の電線の奥行きだけを先に入れ、その後ろに回る画素を抜く"""
+    s, z0 = lifted(key)
+    turn, dim = END_SIDES[side], LEAD[key]
+
+    def at(p):
+        x, y, z = p
+        for _ in range(turn):
+            x, y = -y, x
+        return np.array([x, y, z], float)
+    way, cv = (K.Canvas(dy=_down(z0)) for _ in range(2))
+    _anchor(way, s, at, True, False)
+    cv.z = way.z
+    t = np.linspace(0, 1, 49)[:, None]
+    L = s.ins * 0.9
+    for i in range(3):
+        for k in (-1, 1):
+            a = np.array([k * s.off(i), 0, s.zw(i)])
+            b = np.array([BEAM_X + k * dim["off"][i], BEAM_Y, BEAM_Z])
+            p = a + (b - a) * t - np.array([0, 0, 4 * dim["sag"][i]]) * t * (1 - t)
+            pts = [at(q) for q in p]
+            cv.poly(pts, s.wire if len(s.wire) == 1 else (K.WIRE,), 0.05)      # ゆるい短い線なので、太い線の電圧でも 1px
+            K.strain(cv, s, pts, L)
+            K.strain(cv, s, pts[::-1], dim["ins"])
+            joint = p[np.searchsorted(np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)), L) + 1]      # がいしの先
+            K.jumper(cv, s, at((a[0], -L, a[2])), at(joint), s.ins * 0.75)
+    return cv.rgb
+
+
 def cell_image(name, key, kind, exits, slope, snow, lower=0):
     s, z0 = lifted(key)
     if kind == "end":
@@ -117,3 +157,9 @@ def tower_sheet(name, key):
         K.hang(cv, s, np.array([0, 0, z0]), ang)
         cells[0, c] = cv.rgb
     K.save_cells(name, cells, 1, 4)
+
+
+def lead_sheet(name, key):
+    """引き込みの電線のシート: (0, 0)〜(0, 3) 線の電線が n・s・w・e から来る末端に重ねる絵・(0, 4) アイコン・(0, 5) カーソル（icons.py が書く）。
+    標識は雪の絵を持てないので、夏の絵だけ"""
+    K.save_cells(name, {(0, c): lead_image(key, side) for c, side in enumerate(LEAD_SIDES)}, 1, 6)

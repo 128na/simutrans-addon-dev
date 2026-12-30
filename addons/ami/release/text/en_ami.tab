@@ -1441,14 +1441,20 @@ ami_power_scenic_66
 Scenery power line 66 kV (AMI)
 ami_power_scenic_66_tower
 Scenery power line tower 66 kV (AMI)
+ami_power_scenic_66_lead
+Scenery power line lead-in 66 kV (AMI)
 ami_power_scenic_275
 Scenery power line 275 kV (AMI)
 ami_power_scenic_275_tower
 Scenery power line tower 275 kV (AMI)
+ami_power_scenic_275_lead
+Scenery power line lead-in 275 kV (AMI)
 ami_power_scenic_275_high
 Scenery power line 275 kV, over elevated ways (AMI)
 ami_power_scenic_275_high_tower
 Scenery power line tower 275 kV, over elevated ways (AMI)
+ami_power_scenic_275_high_lead
+Scenery power line lead-in 275 kV, over elevated ways (AMI)
 ami_power_66p
 Power line 66 kV (steel pole) (AMI)
 ami_power_275
