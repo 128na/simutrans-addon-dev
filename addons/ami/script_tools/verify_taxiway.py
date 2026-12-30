@@ -1,7 +1,7 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,size]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,size]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
@@ -18,7 +18,7 @@
   口の無い滑走路は両脇の全長に路肩があり、Ctrl のクリックで全部外れる。口が 2 本で上限を超える誘導路は、滑走路のクリックと知らせの座標をたどった結果が、上限を外した 1 回と同じ。
 - maprot: 地図を 90・180・270 度回した状態で敷いてクリックした結果が、回した向きの場面を回していない地図に敷いた結果と、名前まで同じ（滑走路のある場面は滑走路のクリックも）。
 - short: 直線が足りない斜め（#1926。平行側の直線 1 升・滑走路側の直線 1 升・滑走路から直に斜め。左右）で、舗装に重ならないように変えた升が SHORT の表のとおり。
-  直線 1 升の先が行き止まりの所は、直線の続きとして変えない。
+  直に斜めが 5 升以上の所は変えない。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -494,6 +494,9 @@ SHORT = {
     "滑走路から直に斜め（平行側 2 升）": [
         ((1, 0, 4, 2), {(6, 2): None, (6, 3): ("taxiway_shoulder_front", 4)}),
         ((-1, 0, 4, 2), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 4)})],
+    "滑走路から直に斜め 6 升（変えない）": [
+        ((1, 0, 6, 2), {(6, 2): ("taxiway_shoulder_diag_ne", 2)}),
+        ((-1, 0, 6, 2), {(3, 2): ("taxiway_shoulder_diag_nw", 8)})],
 }
 
 
@@ -515,7 +518,7 @@ def stage_short(g):
         for j, (spec, want) in enumerate(cases):
             pts = short_path(*spec)
             py = pts[-1][1]
-            ox, oy = 100 + 60 * j, 60 + 40 * i
+            ox, oy = 100 + 60 * j + 120 * (i // 4), 330 + 30 * (i % 4)   # ほかの段が使っていない所（y 450 からは turn の段）
             code = lay(LARGE, ox, oy, [(-6, py), (14, py)]) + lay(LARGE, ox, oy, pts) + lay("ami_runway_large", ox, oy, [(-6, 0), (14, 0)])
             got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
             expect = {p: None if v is None else ("ami_" + v[0], v[1]) for p, v in want.items()}

@@ -205,7 +205,7 @@ function ami_shortdirect(d, diag) {
         if (seen.len() == 4) return false;
         seen[p] <- true;
         todo.append(p);
-      } else if (m != null && m.n != AMI_TAXI && ami_bend(c.r)) {
+      } else if (m != null && m.n == AMI_RUNWAY) {
         direct = true;
       }
     }
@@ -224,7 +224,7 @@ function ami_shortstraights(taxi, diag) {
     foreach (e in ami_D) {
       if ((c.r & e) == 0 || n + ami_DK[e] in diag || !(n + ami_DK[ami_opp(e)] in diag)) continue;
       local m = ami_cell(n + ami_DK[e]);
-      if (m == null || m.n != AMI_TAXI || (m.r & ~c.r) != 0 || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
+      if (m == null || m.n != AMI_TAXI || m.r != c.r || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
     }
   }
   return list;
