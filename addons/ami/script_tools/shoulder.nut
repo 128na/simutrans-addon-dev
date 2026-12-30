@@ -441,7 +441,7 @@ function work(pl, pos, keys) {
     desc[role] <- d;
   }
   // 滑走路のクリックは口が何本もある。知らせの誘導路のクリックはつながる先だけを見るので、ほかの口の先の残りは、滑走路をもう一度クリックして知る
-  local again = c0.n == AMI_RUNWAY ? "。終わったら滑走路をもう一度クリックする（ほかの口の先の残りを知らせる）" : "";
+  local again = c0.n == AMI_RUNWAY ? "。終わったら" + ((keys & 2) ? "、Ctrl を押して" : "") + "滑走路をもう一度クリックする（ほかの口の先の残りを知らせる）" : "";
   if (keys & 2) {
     local n = 0;
     foreach (q, v in out) {

@@ -12,7 +12,7 @@
 - turn: 場面を 90・180・270 度回して敷き、クリックした結果の形（升の位置とつながる向き）が、回した表と同じ（奥・手前は向きで入れ替わるので役の種類だけ比べる）。
 - remove: Ctrl を押したクリックで、路肩が全部外れ、誘導路は残る。
 - cap: 上限（150 升）を超える長い誘導路（まっすぐと 45 度の階段）を、離れた升を何回かクリックして敷いた結果が、上限を外した道具の 1 回と同じ。建物の脇は続きの座標にしない。
-- runway: 口が両側にある・滑走路の端に口がある・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
+- runway: 口が両側にある・滑走路の端の近くに口がある（端の升からは誘導路を敷けないことも見る）・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
   2 本を押す順を入れ替えても同じで、Ctrl のクリックで路肩が全部外れる。
 - rwclick: 滑走路をクリックした結果が、口のある誘導路のまとまりを全部クリックした結果と名前まで同じ（滑走路のある場面を 4 向きに回して。滑走路のどの升でも、2 回目も）。
   口の無い滑走路は両脇の全長に路肩があり、Ctrl のクリックで全部外れる。口が 2 本で上限を超える誘導路は、滑走路のクリックと知らせの座標をたどった結果が、上限を外した 1 回と同じ。
@@ -328,7 +328,8 @@ def stage_runway(g):
         want = g.run(code + click(tclicks, ox, oy), ox, oy, 40, 9)
         g.check(f"runway 滑走路のクリック {name}: 誘導路が敷けている", [c for c in tclicks if want.get(c, ("",))[0] != LARGE])
         for c in rclicks:
-            g.run(click(tclicks, ox, oy, 2), ox, oy, 40, 9)
+            left = g.run(click(tclicks, ox, oy, 2), ox, oy, 40, 9)
+            g.check(f"runway 滑走路のクリック {name}: 先に外れる", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
             g.check(f"runway 滑走路のクリック {name} {c}", diff(want, g.run(click([c], ox, oy), ox, oy, 40, 9)))
     # 口の無い交わる滑走路: 4 本の枝の両脇。交点から押しても同じ
     ox, oy = 640, 740
@@ -337,8 +338,14 @@ def stage_runway(g):
     missing = [(x, y) for x, y in [(t, s) for t in range(21) for s in (-1, 1) if t not in (9, 10, 11)]
                + [(10 + s, t) for t in range(-8, 9) for s in (-1, 1) if t not in (-1, 0, 1)] if (x, y) not in got]
     g.check("runway 口なしの交わる滑走路: 脇の抜け", missing)
-    g.run(click([(10, 8)], ox, oy, 2), ox, oy, 24, 9)
+    left = g.run(click([(10, 8)], ox, oy, 2), ox, oy, 24, 9)
+    g.check("runway 口なしの交わる滑走路: 先に外れる", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
     g.check("runway 口なしの交わる滑走路: 交点から", diff(got, g.run(click([(10, 0)], ox, oy), ox, oy, 24, 9)))
+    # 滑走路の端の升からは、誘導路を直角にもまっすぐにも敷けない（docs/objects/airport.md の決まりの確かめ）
+    ox, oy = 640, 780
+    got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(20, 0), (20, 6)])
+                + lay(LARGE, ox, oy, [(0, 0), (-6, 0)]), ox, oy, 24)
+    g.check("runway: 端の升からは誘導路を敷けない", [(p, q) for p, q in got.items() if q[0] == LARGE])
     # つながらない 2 本の誘導路が 1 升あけて並ぶ所は、片方を押せば間の升にも路肩がある
     ox, oy = 420, 800
     code = lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(8, 0), (8, -6)]) + lay(LARGE, ox, oy, [(10, 0), (10, -6)])
@@ -395,6 +402,9 @@ def stage_rwclick(g, sc):
         for n in range(1, 30):
             msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({at[0]}, {at[1]}, square_x({at[0]}, {at[1]}).get_ground_tile().z), {keys}); return r == null ? \"\" : r;", 600)
             m = re.search(r"\((\d+),(\d+)\)", msg) if "続きがあります" in msg else None
+            if m and at == runway:
+                again = ("、Ctrl を押して" if keys else "") + "滑走路をもう一度"
+                g.check(f"rwclick 上限: 知らせの押し直し（keys {keys}）", [] if "終わったら" + again in msg else [msg])
             if m:
                 at = (int(m[1]), int(m[2]))
             elif at == runway:
@@ -410,24 +420,28 @@ def stage_rwclick(g, sc):
         code = (lay("ami_runway_large", ox, oy, [(-3, -2), (-3, 6)]) + code + lay(LARGE, ox, oy, [(-3, 0), (0, 0)])
                 + lay(LARGE, ox, oy, [(-3, 2), (-83, 2)]))
         keep = g.tool
+        assert "AMI_CAP <- 150;" in keep
+        # 分ける方の 1 回目は上限を奇数にする（口の並べ方が押した升で変われば、対象の升が変わる）
+        g.tool = keep.replace("AMI_CAP <- 150;", "AMI_CAP <- 100000;" if mode == "whole" else "AMI_CAP <- 149;")
         if mode == "whole":
-            g.tool = keep.replace("AMI_CAP <- 150;", "AMI_CAP <- 100000;")
             res.append(g.run(code + click([(-3, 4)], ox, oy), ox, oy, 40))
+            wests = [g.run("", ox - 80, oy, 76)]
         else:
             first.append(g.run(code + click([(-3, 4 if mode == "split" else -2)], ox, oy), ox, oy, 40))
-        g.tool = keep
+            g.tool = keep
         if mode == "split":
             n = follow(ox, oy, 0)
             g.check("rwclick 上限: 知らせをたどると終わる", [] if n else ["終わらない"])
             print(f"[verify-taxiway] rwclick 上限: クリック {n} 回", flush=True)
             # 西へ伸びる 2 本目は dump の外なので、西側は別に読む
             res.append(g.run("", ox, oy, 40))
-            west = g.run("", ox - 80, oy, 76)
-            g.check("rwclick 上限: 2 本目の誘導路の両脇", [x for x in range(2, 76) if (x, 1) not in west or (x, 3) not in west])
+            wests.append(g.run("", ox - 80, oy, 76))
             g.check("rwclick 上限: Ctrl も知らせをたどると終わる", [] if follow(ox, oy, 2) else ["終わらない"])
             left = list(g.run("", ox, oy, 40).items()) + list(g.run("", ox - 80, oy, 76).items())
             g.check("rwclick 上限: Ctrl で全部外れる", [(p, q) for p, q in left if is_shoulder(q[0])])
+        g.tool = keep
     g.check("rwclick 上限（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
+    g.check("rwclick 上限（2 本目の誘導路。分けて敷いた結果と 1 回）", diff(wests[0], wests[1]))
     g.check("rwclick 上限: 押す升を変えても 1 回目が同じ", diff(first[0], first[1]))
 
 
