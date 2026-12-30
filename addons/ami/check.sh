@@ -614,7 +614,8 @@ else
   step "pak を作る"
   build128() {
     { makeobj || true; } | head -1
-    (cd "$AMI" && "$PY" -X utf8 pack/build.py)
+    (cd "$AMI" && "$PY" -X utf8 pack/build.py) &&
+    "$PY" -X utf8 "$AMI/pack/release.py" --check-tools  # CI の成果物 ami-pak に入る dist/tool/（#1923）
   }
   # build.py は古い dat では組まずに止まる
   if [ "$dat128_rc" != 0 ]; then

@@ -20,6 +20,7 @@ ami.pak に入る dat がどれかの種類の pak から漏れるときだけ�
 makeobj の出力に WARNING か ERROR があれば、その pak の出力を見せて 1 で終わる（ACCEPTANCE 1-5）。
 作った後、分岐の追加画像（Y字分岐・三方分岐。絵の番号 26〜35）を継ぎ足す: src/ex_donors.dat（blender/ami_dat.py が書く提供用の物）を
 work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物（線路・路面軌道・道路の way と架線つきの壁）へ写す。提供用の物は dist/ に入らない。
+pak128 の dist/ には、compat.tab と、1 クリックで置くスクリプトツール dist/tool/<名前>/（script_tools/build_tools.py。#1923）も作る。
 dat は先に blender/ami_dat.py で書き出す。画像（シート）は blender/render.py で描く。
 dat が今の ami_dat.py の出力と違えば、組まずに止める（blender/dat_check.py。#952。SHEET_LAYOUT=1 は render.py が書く dat なので見ない）。
 環境変数 SHEET_PAK_SIZE=256 を付けると、256 の pak を src256/ の dat・シートから dist256/ に作る（#266。makeobj の大きさは pak512。
@@ -188,6 +189,8 @@ def main():
     os.makedirs(DIST, exist_ok=True)
     with open(os.path.join(DIST, "compat.tab"), "w", encoding="ascii", newline="") as f:
         f.write(landmark_names.compat_tab())  # CI の成果物 ami-pak に入れる（配る zip の分は release.py が作る。#1823）
+    if not LAYOUT and sheet_settings.SCALE == 1:  # スクリプトツールも成果物 ami-pak に入れる（中身は release.py --check-tools で照らす。#1923）
+        subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build_tools.py"), "--out", os.path.join(DIST, "tool")], check=True)
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
     if os.environ.get("BUILD_SKIP_MISSING"):
         # 256 の PNG は dat と生活道路だけをコミットする（#261）ので、CI は絵のある物だけを組む。全部のシートを描いた手元では付けない
