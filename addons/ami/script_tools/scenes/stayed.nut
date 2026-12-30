@@ -86,6 +86,12 @@ function ami_stayed_strip(pl, gz0, x, y, ns) {
   local r = command_x(tool_remove_way).work(pl, a, b, "" + wt_maglev);
   return [(ns ? b.y - a.y : b.x - a.x) + 1, r == null ? "" : " 撤去(" + x + "," + y + "): " + r];
 }
+// (x,y) から直角の向き (ux,uy) の先に並ぶ本線の列が、その向こう側にも飾りを持つか（脇の列の飾りが、隣の橋の物かもしれないか）
+function ami_stayed_claimed(gz0, x, y, ux, uy, z) {
+  local n = 0;
+  while (n < 32 && ami_host_at(x + ux * n, y + uy * n, z) != null) n++;
+  return n != 0 && ami_deco_over(x + ux * n, y + uy * n, gz0) != null;
+}
 // 地図を回した数（0〜3）。スクリプトの座標は回しても変わらないが、coord_to_string は画面の側の座標を返すので、原点の行き先で分かる
 function ami_stayed_rotation() {
   local s = coord_to_string(coord(0, 0)), i = s.find(",");
@@ -135,14 +141,25 @@ function ami_scene(pos, keys) {
   }
   local sides = [lo - 1, hi + 1];
   if (remove) {
-    local n = 0, e = "";
+    // 両脇に、手前と奥の飾りが対で付いている橋だけを外す（片側だけ外すと、隣の橋の飾りを壊す）
+    local names = {}, kinds = {};
+    foreach (k, l in sides) {
+      local q = ami_deco_over(P(3, l)[0], P(3, l)[1], gz0);
+      if (q == null) continue;
+      local nm = q[1].get_desc().get_name(), beyond = P(3, l + (k == 0 ? -1 : 1));
+      if (ami_stayed_claimed(gz0, beyond[0], beyond[1], ns ? (k == 0 ? -1 : 1) : 0, ns ? 0 : (k == 0 ? -1 : 1), hz))
+        return "脇の列の飾りは隣の橋の物かもしれないので外さない（" + P(3, l)[0] + "," + P(3, l)[1] + "）。隣の橋の本線を Ctrl で押すか、道路・線路の撤去の道具で外す";
+      names[nm] <- true;
+      kinds[nm.slice(0, nm.find(nm.find("_front") != null ? "_front" : "_back"))] <- true;
+    }
+    if (names.len() == 0) return "外す斜張橋の飾りが無い";
+    if (names.len() != 2 || kinds.len() != 1) return "この本線の両脇に、手前と奥の飾りがそろっていない。隣の橋の物でなければ、道路・線路の撤去の道具で外す";
+    local e = "";
     foreach (l in sides) {
       local r = ami_stayed_strip(ami_pl, gz0, P(3, l)[0], P(3, l)[1], ns);
-      n += r[0];
       e += r[1];
     }
-    if (e != "") return "飾りを外せなかった所がある:" + e;
-    return n == 0 ? "外す斜張橋の飾りが無い" : null;
+    return e != "" ? "飾りを外せなかった所がある:" + e : null;
   }
   // 地図を回しているときは、画面の手前（南・東）になる側に front を置く
   local d = ns ? 2 : 4, screen = ((d | (d << 4)) << ami_stayed_rotation() >> 4) & 15;
@@ -158,7 +175,7 @@ function ami_scene(pos, keys) {
     if (q[1].get_desc().get_name() == (k == front ? fr : bk).get_name()) same++;
   }
   if (same == 14) return "斜張橋の飾りはもう付いている";
-  if (have != 0) return "脇の列に斜張橋の飾りがある。同じ橋の物は Ctrl を押して本線をクリックすると外せる（隣の橋の物なら、橋の間を 2 マス以上空ける）";
+  if (have != 0) return "脇の列に斜張橋の飾りがある。この橋の物なら Ctrl を押して本線をクリックすると外せる（隣の橋の物なら、橋の間を 2 マス以上空ける）";
   // 地面の検査: 前後の 1 タイルを含めて、本線の列の両脇 2 列ずつまで（地形を動かすので、外側の列も）が、同じ高さの平らな地面。
   // 本線を敷く場合は、本線の列（前後の 1 タイルを含む）も、道や線路の無い、平らな地面
   for (local i = -1; i <= 7; i++) for (local l = lo - 2; l <= hi + 2; l++) {
@@ -173,6 +190,9 @@ function ami_scene(pos, keys) {
     if (side && i >= 0 && i <= 6) {
       if (t.find_object(mo_tree) != null) return "木がある（" + p[0] + "," + p[1] + "）";
       if (ami_ground_way(t) != null) return "道や線路がある（" + p[0] + "," + p[1] + "）";
+      // ラベル・送電線・ほかの人の物などは、傾斜の道具が断る。上げられるかを先に聞く（途中で止まらないように）
+      local why = command_x.can_set_slope(ami_pl, coord3d(p[0], p[1], gz0), slope.all_up_slope);
+      if (why != null) return "地形を動かせない（" + p[0] + "," + p[1] + "）: " + why;
       if ((l == lo - 1 || l == hi + 1) && ami_way_over(p[0], p[1], gz0)) return "脇の列に高架の線路か道路がある（" + p[0] + "," + p[1] + "）";
     }
     if (fresh && l == 0 && ami_ground_way(t) != null) return "道や線路がある（" + p[0] + "," + p[1] + "）。何も無い地面か、高架の本線の上をクリックする";

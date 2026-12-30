@@ -288,6 +288,7 @@ REFUSE = {
     "r_side": dict(lanes={0: MD, 1: MD}, extra=[(MD, (-2, 2), (2, 2), True)], press=(0, 0, 0), why="道や線路がある"),
     "r_side_up": dict(lanes={0: MR}, extra=[(MR, (1, 1), (6, 1), False)], press=(-2, 0, 0), why="脇の列に高架"),
     "r_fresh": dict(lanes={0: MR}, press=(0, 1, 0), why="脇の列に高架"),
+    "r_label": dict(lanes={0: MR}, label=(1, 1), press=(0, 0, 0), why="地形を動かせない"),
     "r_none": dict(lanes={0: MR}, press=(0, 0, 2), why="外す斜張橋の飾りが無い"),
 }
 # 間に空きがある並び: 空きが 2 マスなら両方の組に付き、1 マスなら隣の組の飾りと脇の列が重なるので後の組は置かない
@@ -308,6 +309,9 @@ def stayed_lanes(c, bx, by, extra=()):
         if ground:
             name = '"ami_road_general"'
         code += f"command_x.build_way(pl, coord3d({p[0]}, {p[1]}, 0), coord3d({q[0]}, {q[1]}, 0), way_desc_x({name}), true);\n"
+    if "label" in c:
+        p = pos(*c["label"])
+        code += f'label_x.create(coord({p[0]}, {p[1]}), pl, "x");\n'
     mcp(code + 'return "ok";')
     return pos
 
@@ -388,11 +392,34 @@ def run_gap(name, gap, k):
         ok = head == "ok" and items == want
     else:
         ok = "脇の列に斜張橋の飾り" in head and items == expected(prof, 0, 0, 1)
+    # 後の組の本線を Ctrl で押しても、手前の組の飾りは残る（空き 1 マスは何も外れず、空き 2 マスは後の組だけが外れる）
+    head, bad2, items = press(tool, pos(0, 1 + gap), 2, bx, by, False)
+    cleared = items == expected(prof, 0, 0, 1) and (head == "ok" if gap >= 3 else "外さない" in head)
+    ok, bad = ok and cleared, bad or bad2
     print(f"[verify] {name}: {'同じ' if ok and not bad else '違う'}（空き {gap - 1} マス。後の組の返り値: {head}。飾り {len(items)} 個）")
     if not ok or bad:
         fail(name, f"坂や段の残り {bad}")
 
 
+def run_between(name, k):
+    """1 マスの空きで両隣に飾った橋がある、間の本線を Ctrl で押しても、何も外れない"""
+    bx, by = TOOL_BASE[0] + 40 * (k % 10), TOOL_BASE[1] + 40 * (k // 10)
+    tool = strip(open(os.path.join(ADDON, "work", "script_tools_v", "ami_place_stayed", "tool.nut"), encoding="utf-8").read())
+    pos = stayed_lanes(dict(lanes={0: MR, 2: MR, 4: MR}), bx, by)
+    prof = single_profile(False)
+    for l in (0, 4):
+        head, bad, items = press(tool, pos(0, l), 0, bx, by, False)
+        if head != "ok" or bad:
+            return fail(name, f"違う（{l} の橋。返り値: {head}）")
+    want = sorted(expected(prof, 0, 0, 0) + expected(prof, 0, 4, 4))
+    head, bad, items = press(tool, pos(0, 2), 2, bx, by, False)
+    ok = "外さない" in head and not bad and items == want
+    print(f"[verify] {name}: {'同じ' if ok else '違う'}（間の本線を Ctrl。返り値: {head}。飾り {len(items)} 個）")
+    if not ok:
+        fail(name, "両隣の飾りが変わった")
+
+
+CASES["between"] = dict(nut="stayed.nut", tool="ami_place_stayed", between=True)
 for _n, _c in {**MULTI, **REFUSE}.items():
     CASES[_n] = dict(_c, nut="stayed.nut", tool="ami_place_stayed", multi=True)
 for _n, _g in GAP.items():
@@ -409,6 +436,9 @@ def run_group(nut, names):
             c = CASES[name]
             if "multi" in c:
                 run_multi(name, c, k)
+                continue
+            if "between" in c:
+                run_between(name, k)
                 continue
             if "gap" in c:
                 run_gap(name, c["gap"], k)
