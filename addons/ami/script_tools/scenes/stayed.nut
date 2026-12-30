@@ -86,11 +86,13 @@ function ami_stayed_strip(pl, gz0, x, y, ns) {
   local r = command_x(tool_remove_way).work(pl, a, b, "" + wt_maglev);
   return [(ns ? b.y - a.y : b.x - a.x) + 1, r == null ? "" : " 撤去(" + x + "," + y + "): " + r];
 }
-// (x,y) から直角の向き (ux,uy) の先に並ぶ本線の列が、その向こう側にも飾りを持つか（脇の列の飾りが、隣の橋の物かもしれないか）
+// 脇の列の飾りが、直角の向き (ux,uy) の先の橋の物か。(x,y) はその飾りの列の 1 つ先。
+// 先に並ぶ本線が向こう側にも飾りを持ち、その飾りがさらに先の橋の物でなければ、そう読む（橋が 1 マス空きで 3 つ以上並んでも、両端の橋は外せる）
 function ami_stayed_claimed(gz0, x, y, ux, uy, z) {
   local n = 0;
   while (n < 32 && ami_host_at(x + ux * n, y + uy * n, z) != null) n++;
-  return n != 0 && ami_deco_over(x + ux * n, y + uy * n, gz0) != null;
+  local fx = x + ux * n, fy = y + uy * n;
+  return n != 0 && ami_deco_over(fx, fy, gz0) != null && !ami_stayed_claimed(gz0, fx + ux, fy + uy, ux, uy, z);
 }
 // 地図を回した数（0〜3）。スクリプトの座標は回しても変わらないが、coord_to_string は画面の側の座標を返すので、原点の行き先で分かる
 function ami_stayed_rotation() {
@@ -148,12 +150,12 @@ function ami_scene(pos, keys) {
       if (q == null) continue;
       local nm = q[1].get_desc().get_name(), beyond = P(3, l + (k == 0 ? -1 : 1));
       if (ami_stayed_claimed(gz0, beyond[0], beyond[1], ns ? (k == 0 ? -1 : 1) : 0, ns ? 0 : (k == 0 ? -1 : 1), hz))
-        return "脇の列の飾りは隣の橋の物かもしれないので外さない（" + P(3, l)[0] + "," + P(3, l)[1] + "）。隣の橋の本線を Ctrl で押すか、道路・線路の撤去の道具で外す";
+        return "脇の列の飾りは隣の橋の物かもしれないので外さない（" + P(3, l)[0] + "," + P(3, l)[1] + "）。隣の橋の本線を Ctrl で押すか、リニアの撤去の道具で外す";
       names[nm] <- true;
       kinds[nm.slice(0, nm.find(nm.find("_front") != null ? "_front" : "_back"))] <- true;
     }
     if (names.len() == 0) return "外す斜張橋の飾りが無い";
-    if (names.len() != 2 || kinds.len() != 1) return "この本線の両脇に、手前と奥の飾りがそろっていない。隣の橋の物でなければ、道路・線路の撤去の道具で外す";
+    if (names.len() != 2 || kinds.len() != 1) return "この本線の両脇に、手前と奥の飾りがそろっていない。隣の橋の物でなければ、リニアの撤去の道具で外す";
     local e = "";
     foreach (l in sides) {
       local r = ami_stayed_strip(ami_pl, gz0, P(3, l)[0], P(3, l)[1], ns);
@@ -190,8 +192,8 @@ function ami_scene(pos, keys) {
     if (side && i >= 0 && i <= 6) {
       if (t.find_object(mo_tree) != null) return "木がある（" + p[0] + "," + p[1] + "）";
       if (ami_ground_way(t) != null) return "道や線路がある（" + p[0] + "," + p[1] + "）";
-      // ラベル・送電線・ほかの人の物などは、傾斜の道具が断る。上げられるかを先に聞く（途中で止まらないように）
-      local why = command_x.can_set_slope(ami_pl, coord3d(p[0], p[1], gz0), slope.all_up_slope);
+      // 地形を上げる列は、ラベル・送電線・ほかの人の物などがあると傾斜の道具が断るので、先に聞く（途中で止まらないように）
+      local why = l == lo - 1 || l == hi + 1 ? command_x.can_set_slope(ami_pl, coord3d(p[0], p[1], gz0), slope.all_up_slope) : null;
       if (why != null) return "地形を動かせない（" + p[0] + "," + p[1] + "）: " + why;
       if ((l == lo - 1 || l == hi + 1) && ami_way_over(p[0], p[1], gz0)) return "脇の列に高架の線路か道路がある（" + p[0] + "," + p[1] + "）";
     }
