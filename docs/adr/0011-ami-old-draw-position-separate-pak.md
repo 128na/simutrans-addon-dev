@@ -25,6 +25,7 @@ ADR 0002 と ADR 0008 は、線路の描画位置を「新描画位置（今の 
 
 - 名前: 軌道の種類を足す形で、`rail_ballast_old`・`rail_concrete_old`・`rail_ladder_old`・`rail_slab_old`（`catalog.OLD_TRACKS`）。way は `ami_rail_<種類>_old`、版は今の付け方のまま `_old` の後に付く（`ami_rail_ballast_old_base_<版>`・`_elev_<版>`・`_bridge`・`_tunnel`）。旧用の壁・架線・橋脚は `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`・`ami_wall_rail_old_twin`・`ami_wall_rail_old_twin_catenary`・`ami_pier_rail_old`・`ami_pier_rail_old_gate`。既存の名前は変えない
 - 範囲: 線路 4 種の通常・基盤 4 版・高架 4 版・橋・トンネルと、旧用の壁・架線・橋脚。速さ・費用・維持費・登場年は新と同じ。路面軌道（もともと基準面を動かさない）・モノレール・道路・踏切は旧を作らない。旧の線路には踏切を作らない（踏切のレールは新の基準面）
+- 2026-12-31、#1957 で木まくらぎ軌道の旧の版（`ami_rail_wood_old…`）を足した（作る範囲はほかの 4 種と同じ）
 - pak: 旧の物は、全部入りの `ami.pak` と種類別の pak に入れず、`dist/ami_rail_old.pak` 1 本にまとめる（`build.py` の `belongs`。名前の頭でなく `catalog.is_old` で決める）。SIS と並べて使う人だけが読み込む。旧の way・壁・橋脚が 1 つの pak で完結する
 - 作る順: 通常・基盤・壁・架線（1 本目の PR）、高架・橋脚・橋・トンネル（2 本目の PR）
 - 受け入れ条件は [ACCEPTANCE.md](../../addons/ami/ACCEPTANCE.md) の 10 章

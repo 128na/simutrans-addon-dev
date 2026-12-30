@@ -329,6 +329,17 @@ ami_rail_wood_elev_back rail way 120 - elev 後 120後
 ami_rail_wood_elev_center rail way 120 - elev 中 120中
 ami_rail_wood_elev_front rail way 120 - elev 前 120前
 ami_rail_wood_elev_single rail way 120 - elev 単 120単
+ami_rail_wood_old rail way 120 旧 - - 120
+ami_rail_wood_old_base_back rail way 120 旧 - 後 120後
+ami_rail_wood_old_base_center rail way 120 旧 - 中 120中
+ami_rail_wood_old_base_front rail way 120 旧 - 前 120前
+ami_rail_wood_old_base_single rail way 120 旧 - 単 120単
+ami_rail_wood_old_bridge rail bridge 120 旧 bridge - 120
+ami_rail_wood_old_elev_back rail way 120 旧 elev 後 120後
+ami_rail_wood_old_elev_center rail way 120 旧 elev 中 120中
+ami_rail_wood_old_elev_front rail way 120 旧 elev 前 120前
+ami_rail_wood_old_elev_single rail way 120 旧 elev 単 120単
+ami_rail_wood_old_tunnel rail tunnel 120 旧 tunnel - 120
 ami_rail_wood_tunnel rail tunnel 120 - tunnel - 120
 ami_rail_yard rail yard 操 - - - 操
 ami_ravine_cascade canal way 20 - - 段 20段

@@ -4,11 +4,11 @@
 
 ## 旧描画位置の線路（SIS に合う。#26）
 
-木まくらぎを除く線路の 4 種を、旧描画位置でも作る（名前・pak・範囲は [ADR 0011](../../../../docs/adr/0011-ami-old-draw-position-separate-pak.md)）。新描画位置はレールが地面より約 4px 下にあり、SIS の新幹線の線路（旧描画位置）とつなぐとレールがずれて見える。旧はレールを地面の位置に描く。
+線路の 5 種を、旧描画位置でも作る（名前・pak・範囲は [ADR 0011](../../../../docs/adr/0011-ami-old-draw-position-separate-pak.md)）。新描画位置はレールが地面より約 4px 下にあり、SIS の新幹線の線路（旧描画位置）とつなぐとレールがずれて見える。旧はレールを地面の位置に描く。
 
 | 種類 | way | 版 |
 |---|---|---|
-| 在来線・直結・ラダー・スラブ | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old` | 通常・基盤 4 版（`_base_<版>`）・高架 4 版（`_elev_<版>`）・橋（`_bridge`）・トンネル（`_tunnel`） |
+| 在来線・直結・ラダー・スラブ・木まくらぎ | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old`・`ami_rail_wood_old` | 通常・基盤 4 版（`_base_<版>`）・高架 4 版（`_elev_<版>`）・橋（`_bridge`）・トンネル（`_tunnel`） |
 | 橋脚（旧用） | `ami_pier_rail_old`・`ami_pier_rail_old_gate` | 単柱と門型 |
 | 壁・架線つきの壁（旧用） | `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`・`ami_wall_rail_old_twin`・`ami_wall_rail_old_twin_catenary` | 新と同じ 4 版と twin |
 
@@ -17,6 +17,7 @@
 - 壁・架線は新と別のシート（壁の足元を旧の基準面に合わせるため。新の壁は基準面 `bed` が 2px 下）。旧の基盤は旧の壁で止まる
 - pak: 旧の物は `ami.pak` と種類別の pak に入れず、`dist/ami_rail_old.pak` にまとめる（`build.py` の `belongs`）。SIS と並べて使う人だけが読み込む。道具のメニューでは、アイコンの右上に「旧」が付く。一覧（`lineup.py`）の種類の欄には「（旧位置）」が付く
 - 速さ・費用・維持費・登場年は新と同じ。新の線路・踏切とつなぐと数 px ずれる。旧の線路への踏切は作らない
+- 木まくらぎの旧の版（`ami_rail_wood_old`。#1957、2026-12-31）は、テストプレイで「120km/hの旧描画位置の軌道がない」と挙がって足した。SIS に木まくらぎの線路は無いので、SIS とのつなぎは他の旧の線路（在来線の旧）と同じ位置に描くことで合わせる。雪の絵・手前の道床の色（#1951）・坂の下の端（#1961）は在来線の旧と同じ作りが自動で掛かる
 - 確かめ方: `ingame/seam_slope_check.sh` に `TRACKS_LIST`・`REF` を渡すと、SIS の線路との継ぎ目を `seam_judge.py` で測る（ACCEPTANCE の 10-1）。新と並べた画像は `bash ingame/old_seam.sh`（`ingame/old_seam.nut`）で撮り、`docs/old_seam/<種類>.png` に書く
 - 測った結果と、確かめていないこと: [記録](../../../../docs/records/2026-11-22_ami-old-draw-position-seam.md)。新と旧を並べた画像は `docs/old_seam/<種類>.png`（SIS の線路との継ぎ目）と `docs/old_base.png`（基盤・壁・架線つきの壁。`bash ingame/old_base.sh`）
 
@@ -183,7 +184,7 @@ AMI として変えた点（2026-11-17。後半はユーザーの見た目の指
 
 在来線と同じ版（通常・基盤 4 版・高架 4 版・橋・トンネル）を、在来線の部品と砕石の道床のまま、まくらぎの色だけを替えて作った（速度 120）。手本は iss の `iss_wtg_0120_*`・`iss_wte_0120_*`（`../refs/iss/src/way/rail/track_wood.dat`）。
 
-- 作らない物（2026-12-03、#476 の決定）: 旧描画位置の版（SIS に木まくらぎの線路は無い）、踏切・水路の踏切。`blender/catalog.py` の `Track` の `old`・`crossing` が偽
+- 作らない物（2026-12-03、#476 の決定）: 踏切・水路の踏切。`blender/catalog.py` の `Track` の `crossing` が偽。旧描画位置の版（`ami_rail_wood_old`）は、初めは作らないと決めたが #1957 で足した（[旧描画位置の線路](#旧描画位置の線路sis-に合う26)）
 - 踏切: 本体は踏切を waytype の組と速さだけで選ぶ（`dataobj/crossing_logic.cc` の `get_crossing`）ので、木まくらぎの線路と道路の組には、速さの足りる別の線路の踏切が出る。絵は道路ごとで線路に依らず、速度は下がらない（`ingame/crossing_sample.sh` の `[check]` の行で、AMI の道路 4 種との組が全部 `full`。2026-12-03、`sim-WinGDI64-OTRPv64.exe`、`flat_512_left_v64.sve`）。踏切の中のまくらぎは木にならない（v1 では直さない。磨きは [#479](https://github.com/128na/simutrans-addon-dev/issues/479)）
 - 壁・架線・橋脚: 在来線と同じ way-object・way を重ねる
 - 設定: `blender/render.py` の「木まくらぎ軌道」（`WOOD_SLEEPER_RGB`・`_WOOD_SKIN`・`_WOOD_SNOW`）。雪の絵は、まくらぎを淡く出す。まくらぎの色は、在来線の砕石と見分けられるように狭軌の 30 の色より明るくした

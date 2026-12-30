@@ -16,7 +16,7 @@ PAK=dist/ami_rail_old.pak EXTRA_PAKS=dist/ami_rail.pak NUT=ingame/old_seam.nut $
 grep -o '[a-z_]* [a-z0-9]*=\[[^]]*\]' "$OUT/start.txt" | sed 's/^/[old_seam] 失敗: /'
 spots=""
 i=0
-for k in ballast concrete ladder slab; do
+for k in ballast concrete ladder slab wood; do
   for pre in new:$((100 + 20 * i)) old:$((200 + 20 * i)); do
     IFS=: read p y <<< "$pre"
     spots="$spots ${p}_${k}_ew:136:$y ${p}_${k}_ns:146:$((y + 6)) ${p}_${k}_dg:133:$((y + 7)) ${p}_${k}_sl:152:$((y + 2))"

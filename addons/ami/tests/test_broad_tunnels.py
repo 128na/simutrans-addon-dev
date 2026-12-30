@@ -15,7 +15,7 @@ class BroadTunnelsTest(unittest.TestCase):
         rail = {"ami_rail_ffu_tunnel"}
         for name in ("ballast", "concrete", "ladder", "slab", "wood"):
             rail.add(f"ami_rail_{name}_tunnel")
-        for name in ("ballast", "concrete", "ladder", "slab"):  # 旧描画位置の版に木まくらぎは無い
+        for name in ("ballast", "concrete", "ladder", "slab", "wood"):
             rail.add(f"ami_rail_{name}_old_tunnel")
         self.assertEqual(set(catalog.BROAD_RAIL_TUNNELS), rail)
         self.assertEqual(set(catalog.BROAD_ROAD_TUNNELS),

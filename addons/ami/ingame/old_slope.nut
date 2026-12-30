@@ -3,7 +3,7 @@
 //   列 i = NAMES の順（x は 30 おき。隣が画面に写らない間隔）、行 = 段の数 1・2（y は 30 おき）。温暖側だけ
 // PHASE = "ground" は地形だけ、"way" は way を敷く（先に ground を流す）。1 行の文字列だけを使う（行頭の空白と // の行は消して渡す）
 local PHASE = "ground";
-local NAMES = ["ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old", "ami_rail_ballast"];
+local NAMES = ["ami_rail_ballast_old", "ami_rail_concrete_old", "ami_rail_ladder_old", "ami_rail_slab_old", "ami_rail_wood_old", "ami_rail_ballast"];
 local OX = 100;
 local OY = 100;
 local pl = player_x(0);

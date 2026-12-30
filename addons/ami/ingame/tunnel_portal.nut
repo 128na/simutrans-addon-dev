@@ -16,6 +16,7 @@ local TUNNELS = [
 	["concrete_old", "ami_rail_concrete_old_tunnel", "ami_rail_concrete_old"],
 	["ladder_old", "ami_rail_ladder_old_tunnel", "ami_rail_ladder_old"],
 	["slab_old", "ami_rail_slab_old_tunnel", "ami_rail_slab_old"],
+	["wood_old", "ami_rail_wood_old_tunnel", "ami_rail_wood_old"],
 	["ballast", "ami_rail_ballast_tunnel", "ami_rail_ballast"],
 	["concrete", "ami_rail_concrete_tunnel", "ami_rail_concrete"],
 	["ladder", "ami_rail_ladder_tunnel", "ami_rail_ladder"],

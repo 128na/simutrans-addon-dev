@@ -715,6 +715,28 @@ ami_rail_wood_elev_front
 Elevated wooden sleeper track (front) (AMI)
 ami_rail_wood_elev_single
 Elevated wooden sleeper track (AMI)
+ami_rail_wood_old
+Wooden sleeper track (old position) (AMI)
+ami_rail_wood_old_base_back
+Wooden sleeper track base (back, old position) (AMI)
+ami_rail_wood_old_base_center
+Wooden sleeper track base (center, old position) (AMI)
+ami_rail_wood_old_base_front
+Wooden sleeper track base (front, old position) (AMI)
+ami_rail_wood_old_base_single
+Wooden sleeper track base (old position) (AMI)
+ami_rail_wood_old_bridge
+Wooden sleeper track bridge (old position) (AMI)
+ami_rail_wood_old_elev_back
+Elevated wooden sleeper track (back, old position) (AMI)
+ami_rail_wood_old_elev_center
+Elevated wooden sleeper track (center, old position) (AMI)
+ami_rail_wood_old_elev_front
+Elevated wooden sleeper track (front, old position) (AMI)
+ami_rail_wood_old_elev_single
+Elevated wooden sleeper track (old position) (AMI)
+ami_rail_wood_old_tunnel
+Wooden sleeper track tunnel (old position) (AMI)
 ami_rail_wood_tunnel
 Wooden sleeper track tunnel (AMI)
 ami_rail_yard
