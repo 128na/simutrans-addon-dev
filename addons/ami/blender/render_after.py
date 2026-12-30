@@ -73,6 +73,9 @@ for _sheet in (catalog.crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD), catalog.n
 for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
+AFTER[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = (catalog.CANAL,)
+for _n, _w in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）: 狭軌の直線のセルを写す
+    AFTER[_n] = (_w,)
 for _n, _w in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）: 道・線路の直線のセルを写す
     AFTER[_n] = (catalog.SIDEWALK if _w == catalog.SIDEWALK_CROSSING_ROAD else _w.way,)
 AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACKS if _t.crossing)  # 雪の絵に線路の雪のセルを写す（#1414）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
