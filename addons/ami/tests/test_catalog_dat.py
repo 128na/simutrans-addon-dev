@@ -92,6 +92,8 @@ class CatalogNameTest(unittest.TestCase):
             "ami_tram_catenary": "ami_tram",
             "ami_monorail_power": "ami_monorail_straddle",
             "ami_monorail_suspended_power": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_pillar": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_power_pillar": "ami_monorail_suspended_center",
             "ami_maglev_guide": "ami_maglev_beam",
             "ami_maglev_tube_cover": None,
             "ami_tunnel_box_rail_old_catenary": "ami_rail_ballast_old",
@@ -318,6 +320,22 @@ class DatTest(unittest.TestCase):
                              (self.num(base, "cost") * k, self.num(base, "maintenance") * k))
             self.assertEqual((self.num(name, "topspeed"), self.num(name, "intro_year")),
                              (self.num(base, "topspeed"), self.num(base, "intro_year")))
+
+    def test_maglev_guide_curves_use_own_cells(self):
+        """ガイドとチューブのカーブは、斜めのセルでなく自分のカーブのセルを指す（#1882）"""
+        for name in ("ami_maglev_guide", "ami_maglev_tube_cover"):
+            for key, row in (("backimage", 2), ("frontimage", 6)):   # 手前の絵は奥の 4 行下
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, key=key, dir=k):
+                        self.assertEqual(self.dats[name][f"{key}[{k}]"].split(",")[0], f"{name}.{row}.{col}")
+
+    def test_maglev_beam_curves_use_own_cells(self):
+        """常電導の桁のカーブも自分のカーブのセルを指す（重ねるガイドと同じ所で折れる。#1882）。雪の絵は 4 行下"""
+        for name in ("ami_maglev_beam", "ami_maglev_beam_elev_front", "ami_maglev_beam_elev_center", "ami_maglev_beam_elev_back"):
+            for season, row in ((0, 2), (1, 6)):
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, season=season, dir=k):
+                        self.assertEqual(self.dats[name][f"image[{k}][{season}]"].split(",")[0], f"{name}.{row}.{col}")
 
     def test_names_are_unique(self):
         # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない

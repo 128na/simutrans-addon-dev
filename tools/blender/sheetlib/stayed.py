@@ -47,6 +47,18 @@ STAYED_SNOW_WIDE = 1.5     # 桁の雪の幅（床版の幅に対する倍率。
 # 道路の高架は床がタイルいっぱいなので自分のタイルの縁。線路の高架は床が中心から約 0.25 タイルまでなので、本線のタイルへはみ出す
 STAYED_V = {("road", "front"): -0.50, ("road", "back"): 0.50, ("rail", "front"): -0.75, ("rail", "back"): 0.80}
 
+# 主塔の脚ごとの台（#1882。進捗管理が 3 案から選んだ）。水面でも地面でも同じ絵なので、下端は脚の下端（路面から -STAYED_LEG）にそろえ、
+# 上へだけ作る。1 段は (下の半幅, 上の半幅, 下の高さ, 上の高さ)。半幅はタイル（u・v とも同じ）、高さは脚の下端からの px。
+# タイルの持ち分（画面の幅 64px）に入るのは、脚の開き + 半幅の 2 倍が 0.5 まで。線路の奥の物には付けない（脚が本線の床に隠れ、台だけが
+# 床の縁からかけらになって出る）
+STAYED_FOOT = ((0.085, 0.085, 0, 4), (0.085, 0.055, 4, 8))
+STAYED_NO_FOOT = (("rail", "back"),)
+STAYED_FOOT_WET = 2.2        # 台の裾の、濡れて暗い帯の高さ（px）。水際と地面の境を締める
+STAYED_FOOT_WET_SHADE = 0.36  # 帯の色（肌の中ほどの色に対する倍率）
+STAYED_FOOT_SIDE_SHADE = 0.70  # 側面の色（同上）。上面と同じ色だと、日の当たる側で上面と側面がつながって塊に見える
+STAYED_FOOT_RIM = 0.8        # 上の縁の、上面と同じ明るい色の帯の高さ（px）
+STAYED_FOOT_SNOW_H = 1.2     # 台の上面に積もる雪の厚み（px）
+
 _CONCRETE = ((0.585, 0.585, 0.555), 0.12, 2.5)  # 桁・主塔の肌: 中ほどの色に ±12% のまだら（tiled_concrete_material の粒 2.5）
 _SNOW = ((0.80, 0.84, 0.90), (0.92, 0.95, 0.99), 30.0)
 # 夏のケーブル: 画面で 175〜195 の明るい灰（#1422。白いと、手前と奥の 16 本が重なる所が白い塊になった）。自分の光を主にして、向きによる明るさの差を小さくする
@@ -81,6 +93,33 @@ def _strut(a, b, radius, mat):
     mesh_object("stayed_cable", verts, faces, mat)
 
 
+def _frustum(cu, cv, lower, upper, h0, h1, mat, ns):
+    """上下の半幅が違ってよい四角の柱（台の 1 段）"""
+    def ring(half, h):
+        pts = [(-half, -half), (half, -half), (half, half), (-half, half)]
+        # _pos は、東西の橋では (u, v) の回る向きを裏返す。面が外を向くように、上から見て反時計回りにそろえる
+        return [_pos(cu + u, cv + v, h, ns) for u, v in (pts if ns else pts[::-1])]
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)]
+    mesh_object("stayed_foot", ring(lower, h0) + ring(upper, h1), faces, mat)
+
+
+def _foot(du, v, dz, ns, concrete, white):
+    """主塔の脚ごとの台。white は雪の材質（夏は None）"""
+    wet = material("ami_stayed_foot_wet", tuple(x * STAYED_FOOT_WET_SHADE for x in _CONCRETE[0]), rough=0.9)
+    sides = tiled_concrete_material("ami_stayed_foot_side", tuple(x * STAYED_FOOT_SIDE_SHADE for x in _CONCRETE[0]), _CONCRETE[1], _CONCRETE[2])
+    base = dz - STAYED_LEG
+    for lower, upper, h0, h1 in STAYED_FOOT:
+        for cu in (du - STAYED_A_SPREAD, du + STAYED_A_SPREAD):
+            foot = h0
+            if h0 == 0:  # いちばん下の段の裾は暗い帯
+                foot = STAYED_FOOT_WET
+                _frustum(cu, v, lower, lower, base, base + foot, wet, ns)
+            _frustum(cu, v, lower, upper, base + foot, base + h1 - STAYED_FOOT_RIM, sides, ns)
+            _frustum(cu, v, upper, upper, base + h1 - STAYED_FOOT_RIM, base + h1, concrete, ns)
+            if white:
+                _frustum(cu, v, upper, upper, base + h1, base + h1 + STAYED_FOOT_SNOW_H, white, ns)
+
+
 def _leg_u(sign, h):
     """A 字の主塔の、sign の側（-1 は u の負の側）の脚の、高さ h px での u（主塔の中心から）"""
     return sign * STAYED_A_SPREAD * (STAYED_TOP + 1 - h) / (STAYED_TOP + 1 + STAYED_LEG)
@@ -98,7 +137,7 @@ def _reorigin(origin):
         ob.location = origin
 
 
-def _build(tile, v, ns, snow):
+def _build(tile, v, ns, snow, foot):
     """橋の全体を、タイル tile の中心（土台の段の高さ）を原点にして作る"""
     concrete = tiled_concrete_material("ami_stayed_mottle", _CONCRETE[0], _CONCRETE[1], _CONCRETE[2])
     web = material("ami_stayed_web", tuple(x * STAYED_WEB_SHADE for x in _CONCRETE[0]), rough=0.9)
@@ -122,6 +161,8 @@ def _build(tile, v, ns, snow):
     # A 字の主塔（橋の向きに開く 2 本の脚）と、桁の下の横梁、頭の箱
     for sign in (-1, 1):
         _strut(_pos(du + _leg_u(sign, -STAYED_LEG), v, -STAYED_LEG + dz, ns), _pos(du, v, TOP + 1 + dz, ns), PW * TILE / 2 * 0.8, concrete)
+    if foot:
+        _foot(du, v, dz, ns, concrete, white if snow else None)
     _box(du, v, lo - STAYED_BEAM[1] + dz, lo + dz, STAYED_BEAM[0], PW, concrete, ns)
     cap = PW * 4 / 3
     _box(du, v, TOP + dz, TOP + 3 + dz, cap, cap, concrete, ns)
@@ -159,7 +200,7 @@ def stayed_sheet(sheet, host, side):
             row = (2 if snow else 0) + (1 if ns else 0)
             for tile in range(len(STAYED_BASES)):
                 clear_models()
-                _build(tile, v, ns, snow)
+                _build(tile, v, ns, snow, (host, side) not in STAYED_NO_FOOT)
                 name = f"{sheet}_{row}_{tile}"
                 img = load_rgba8(render_cell(name)).copy()
                 # 細い線は半透明になるので、THIN_ALPHA 以上覆われた画素を不透明にし、ほかは透明にする

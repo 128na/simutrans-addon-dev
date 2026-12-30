@@ -256,6 +256,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 線路の描き分けのうち、壁を way-object に分けるためのキー（AMI の基盤の版。#16）:
   - `wall_sheet`: 壁を way の絵に描かず、このシート名の壁の way-object のシートに描く。上 4 行が奥、下 4 行（`WALL_FRONT_ROW` から）が手前の絵。`diag_curves` と一緒に使える（斜めの部品は `assemble` の `path_opts` で、直線と斜めの部品を 1 回でまとめて切り分ける）
   - `diag_curve_cells`: カーブのセルだけを斜めの直線の形にする（`diag_curves` と違い、T字・十字・分岐の絵のカーブは弧のまま。カーブのセルは描く。AMI のリニアの超電導・チューブ式。#418）
+  - `curve_bend`: カーブのセルを、辺からこの長さだけ直線で入ってから 45 度に折れる形（`edge_bend`）にする。基準面の下げで、画面で縦向きの斜めと隣の直線が辺の上で左右にずれる段を無くす（AMI のリニア。#1882）
   - `curve_end_stubs`: `curve_sw` のセルに、西の隣の直線の壁を指定の長さだけ延ばして足し、隣の端の切り口を覆う（手前の壁は手前の絵、奥の壁は奥の絵。延長の先の面は消し、裏面を描かない。`cull_diag_wall_ends` と一緒に使う。AMI のリニア。#418）
   - `cull_diag_wall_ends`（`curve_end_stubs` の延長にも当てる）: 壁の way-object のシートと、壁を way の絵に焼き込むシート（`track_sheet` はどちらの枝でも `render_layers` に渡す。焼き込む側で真の描き分けはこの時点で無い）で、画面で縦向きの斜め（北東⇔南西）のタイルの側壁（`wallL`・`wallR` のうち横幅の倍率が 1 より小さいもの）を、裏面を描かずに描く（`render_layers` の `cull_diag_wall_ends`）。タイルの境で切り口の面を取った（`open_ends`）壁の口から、壁の中（影で暗い）が見えなくなり、口は透明になる。斜めのタイルの手前の絵が、隣の行き止まりのタイルの奥の壁の絵より後に描かれ、角に暗い縦線が出た（AMI #63）。ほかの部品には当てない（行き止まりの端の壁は、基準面の分だけタイルの外へ動いて外の面ごと切り口として取られ、口から見える壁の中が外の面の代わりになっている。画面で横向きの斜めの側壁は、口が長い面の端より画面で約 2px 先へ出ていて、消すと隣の壁との間に草が出た）。既定は偽（blender-poc のシートは変えない）
   - `curve_cells`: `diag_curves` でも、カーブのセルを斜めの形で別に描く（斜めのタイルの切り抜き `_diag_open_cut` をかけない）
@@ -511,7 +512,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
 SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
-CHECK_PART=checks bash addons/ami/check.sh   # AMI の半分（checks か pak。CI は 2 つのジョブで並べる。#1278）
+CHECK_PART=checks bash addons/ami/check.sh   # AMI の一部だけ（checks・tests・pak・lint。CI は 4 つのジョブで並べる。#1278・#1878）
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
@@ -523,7 +524,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
-- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
+- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、makeobj と画面を出さない本体を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）。`dat_linter` は lint の側のジョブが毎回取る（数秒。#1878）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を 1 つずつ本体に引く（引けなければ失敗。crossing は比べない）。引けるのに道具の一覧に出ない物は `--hidden <一覧>`（種類・名前・理由のタブ区切り）に無ければ失敗、一覧が古くなっても失敗（`--hidden-complete` は、pak に無くなった行も失敗にする）。pak に無いのに道具の一覧に出る名前も失敗（#245・#1843）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
 - `ci/check_pak_refs.py --external <一覧> <pak>...`: ゲームも本体も使わずに pak のノードの木を読み、末尾の欠け・余りと、参照（XREF）の相手が一緒に置く pak にも `--external` の一覧（種類・名前・理由のタブ区切り。pakset にある物）にも無いときに失敗する。`--external-complete` は、一覧の行がどこからも参照されなければ失敗する。`--self-test <pak>` は壊した pak で失敗することの確かめ（#1843）
