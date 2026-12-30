@@ -192,7 +192,29 @@ function ami_rest(starts, removed) {
   return null;
 }
 
-// 斜めの帯に直線 1 升だけで続く大型の誘導路の升（その先が交差点・滑走路など、同じ向きの直線でない）を [升, 斜めと反対へ向く向き] で返す。
+// 斜めの升 d から続く斜めの帯が 4 升以下で、直線をはさまずに滑走路につながるか
+function ami_shortdirect(d, diag) {
+  local seen = { [d] = true }, todo = [d], direct = false;
+  while (todo.len() > 0) {
+    local q = todo.pop(), c = ami_cell(q);
+    foreach (e in ami_D) {
+      if ((c.r & e) == 0) continue;
+      local p = q + ami_DK[e], m = ami_cell(p);
+      if (p in diag) {
+        if (p in seen) continue;
+        if (seen.len() == 4) return false;
+        seen[p] <- true;
+        todo.append(p);
+      } else if (m != null && m.n != AMI_TAXI && ami_bend(c.r)) {
+        direct = true;
+      }
+    }
+  }
+  return direct;
+}
+
+// 斜めの帯に直線 1 升だけで続く大型の誘導路の升（その先が交差点・滑走路など、同じ向きの直線でない）と、
+// 滑走路へ直につながる短い斜めの帯に続く直線の升を [升, 斜めと反対へ向く向き] で返す。
 // この形では、脇の鋭い角の路肩の端と灰色の外の升の端が舗装に重なるので、使わない（#1926）
 function ami_shortstraights(taxi, diag) {
   local list = [];
@@ -202,7 +224,7 @@ function ami_shortstraights(taxi, diag) {
     foreach (e in ami_D) {
       if ((c.r & e) == 0 || n + ami_DK[e] in diag || !(n + ami_DK[ami_opp(e)] in diag)) continue;
       local m = ami_cell(n + ami_DK[e]);
-      if (m == null || m.n != AMI_TAXI || m.r != c.r) list.append([n, e]);
+      if (m == null || m.n != AMI_TAXI || (m.r & ~c.r) != 0 || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
     }
   }
   return list;
