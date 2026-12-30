@@ -55,6 +55,22 @@ ami_apron_light
 Apron floodlight mast (AMI)
 ami_apron_line
 Apron with guide lines (AMI)
+ami_crossing_narrow_wood_canal
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_canal_fast
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_ditch
+Culvert: 30 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_wood_water_sidewalk
+Pedestrian level crossing: 30 km/h narrow gauge and sidewalk (ship menu) (AMI)
+ami_crossing_narrow_ballast_canal
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_canal_fast
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_ditch
+Culvert: 60 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_ballast_water_sidewalk
+Pedestrian level crossing: 60 km/h narrow gauge and sidewalk (ship menu) (AMI)
 ami_crossing_narrow_ballast_rail_ballast
 Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
 ami_crossing_narrow_ballast_rail_concrete
@@ -425,6 +441,10 @@ ami_monorail_suspended_front
 Suspended monorail (pillar in front) (AMI)
 ami_monorail_suspended_power
 Monorail power rail (suspended) (AMI)
+ami_monorail_suspended_pillar
+Suspended monorail pillars for slopes (AMI)
+ami_monorail_suspended_power_pillar
+Monorail power rail and pillars (suspended, for slopes) (AMI)
 ami_narrow_ballast
 Narrow gauge track (60 km/h, ballast) (AMI)
 ami_narrow_ballast_tunnel
@@ -1499,6 +1519,12 @@ ami_guideway_way
 New transit guideway (AMI)
 ami_guideway_nopillar
 New transit guideway, no pier (AMI)
+ami_guideway_ground
+New transit ground guideway (AMI)
+ami_guideway_bridge
+New transit bridge (AMI)
+ami_guideway_tunnel
+New transit tunnel (AMI)
 ami_guideway_car
 New transit car (AMI)
 ami_guideway_station
@@ -1567,6 +1593,12 @@ ami_ground_fuel
 Fuel and ground power trucks\n\n(AMI. Station extension: build next to a station. Hold Ctrl while picking the tool to choose the direction. It paints its own apron, so remove any apron from the tile first. It cannot share a tile with the apron light mast. The corner tiles around a large stand are a good spot, clear of the wings.)
 ami_ground_fuel_stop
 Fuel truck and ground power unit\n\n(AMI. A stop built on an apron tile that is connected to its neighbours. Place it around a large stand. Use Rotate building to move the vehicles to the other side. Do not pick it as a stop in an aircraft schedule.)
+ami_heliport
+Heliport (ground)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
+ami_heliport_roof
+Heliport (rooftop style)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
+ami_heliport_island
+Heliport (island or mountain)\n\n(AMI. An air stop built on a taxiway. From OTRP v65 you can build it on a single tile with no runway and use vertical take-off and landing, set in the aircraft schedule. On earlier versions and standard Simutrans, use it as an ordinary stop connected to an airport with a runway.)
 ami_civic_fire_station
 Fire station\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back

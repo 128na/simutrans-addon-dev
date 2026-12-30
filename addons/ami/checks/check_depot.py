@@ -58,7 +58,9 @@ LOW_TOP = {f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_joi
 # 空港の地上の作業車（#1693）は、エプロンの升の絵をそのまま地面に敷くので、way のエプロンと同じく下の辺から 1px 出る（blender/apron_vehicles.py）
 # 停留所の版（#1795）は舗装は無いが、同じ縁に影が 1px 出る
 FLAT_PAVEMENT = {"ami_runway_overrun", "ami_ground_stairs", "ami_ground_carts", "ami_ground_fuel",
-                 "ami_airport_lounge_stop", "ami_ground_stairs_stop", "ami_ground_carts_stop", "ami_ground_fuel_stop"}
+                 "ami_airport_lounge_stop", "ami_ground_stairs_stop", "ami_ground_carts_stop", "ami_ground_fuel_stop",
+                 # ヘリポート（#1858）はエプロンの way と同じ画素を地面いっぱいに塗る（blender/heliport.py）
+                 "ami_heliport", "ami_heliport_roof", "ami_heliport_island"}
 # 車庫 7 種（名前で限る）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺は 128 で 32 個、256 で 64 個）を
 # 車庫の色で塞ぐ。塞がないと、下の way の縁が点線で見える（#1281・256 は #1436。sheetlib/depot.py の _depot_cover_closed_edge）
 CLOSED_EDGE_DEPOTS = {"ami_rail_depot", "ami_tram_depot", "ami_road_depot", "ami_monorail_depot", "ami_canal_depot", "ami_maglev_depot", "ami_narrow_depot"}
