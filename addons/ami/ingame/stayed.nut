@@ -1,6 +1,6 @@
 // 斜張橋に見せる way（#382）の見本。地形を凹凸にして敷き、平らに戻す。ゲームは flat_1024_left_3（降雪側は x=512〜の高さ 8 の台地）。
 // 使い方（アドオンのディレクトリで）: bash ingame/stayed.sh。カタログ（ingame/catalog.py の REUSE）でも、原点を書き換えて流す
-// 区画（原点 OX・OY から）。どれも本線は高架（真下に橋脚）で、両脇の列に 手前（front）と奥（back）を敷く:
+// 区画（原点 OX・OY から）。どれも本線は高架で、両脇の列に 手前（front）と奥（back）を敷く。橋脚は橋の前後の 3 マスだけに敷き、橋の下の 7 マスには敷かない（#1907）:
 //   線路の東西（y +4。x +4〜+10）・道路の東西（y +14）・線路の南北（x +30。y +4〜+10）・道路の南北（x +40）
 local OX = 20;
 local OY = 20;
@@ -37,10 +37,13 @@ function bridge(tag, w, x, y, ns) {
     else for (local k = BASE[i]; k > 0; k--) r(tag + " down", command_x.set_slope(pl, c(p[0], p[1], k), slope.all_down_slope));
   }
 }
+// (x0, y0)〜(x1, y1) が橋の 7 タイル。本線はその前後 3 タイルまで引き、橋脚は前後だけに敷く
 function host(tag, w, pier, x0, y0, x1, y1) {
   if (w == null || pier == null) return;
-  r(tag + " host", command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
-  r(tag + " pier", command_x.build_way(pl, c(x0, y0), c(x1, y1), pier, true));
+  local ux = x0 == x1 ? 0 : 1, uy = 1 - ux;
+  r(tag + " host", command_x.build_way(pl, c(x0 - 3 * ux, y0 - 3 * uy), c(x1 + 3 * ux, y1 + 3 * uy), w, true));
+  r(tag + " pier", command_x.build_way(pl, c(x0 - 3 * ux, y0 - 3 * uy), c(x0 - ux, y0 - uy), pier, true));
+  r(tag + " pier", command_x.build_way(pl, c(x1 + ux, y1 + uy), c(x1 + 3 * ux, y1 + 3 * uy), pier, true));
 }
 // 東西: 手前は南の列、奥は北の列
 host("rail ew", RAIL, PIER_RAIL, 4, 4, 10, 4);

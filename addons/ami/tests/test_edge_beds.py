@@ -100,7 +100,9 @@ class NearBedTest(unittest.TestCase):
         R, c = self.render.R, self.catalog
         near = [t.key for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER)]
         near += [self.render._p(n) for n in (c.NARROW_WOOD, c.NARROW_BALLAST, c.RAIL_DOUBLE, c.FFU)]
-        far = [t.key for t in (c.RAIL_SLAB,) + c.OLD_TRACKS]
+        # 旧描画位置は道床を広げないが、手前ののり面の色は重ねる（#1951）。スラブは新旧とも重ねない
+        near += [t.key for t in c.OLD_TRACKS if t.key != c.RAIL_SLAB.key + c.OLD]
+        far = [c.RAIL_SLAB.key, c.RAIL_SLAB.key + c.OLD]
         for key, expected in [(k, True) for k in near] + [(k, False) for k in far]:
             with self.subTest(way=key):
                 prof = R.TRACK_PROFILES[key]
@@ -109,6 +111,32 @@ class NearBedTest(unittest.TestCase):
                 if expected:
                     for n in self.render._NEAR_LITS:
                         self.assertIs(prof["snow_skin"][n], self.render._snow_bed, "雪では明るくしない")
+
+    def test_old_position_colours_without_widening(self):
+        R, c = self.render.R, self.catalog
+        path = [mock.Mock(x=0.0, y=0.0), mock.Mock(x=0.0, y=1.0)]  # 南北の線。手前（東）の側に near_lit が出る
+
+        def outer(key, name="near_lit"):
+            prof = R.TRACK_PROFILES[key]
+            part = prof.get("replace", {}).get(name) or next(p for p in R.track_sheet_parts(prof) if p.name == name)
+            seen = []
+            # 行き止まりで止める版の形は読み込みの時に作ってあるので、bed_to_edge ではなく、その中の sweep で断面を拾う
+            with mock.patch.dict(R.bed_to_edge.__globals__, {"sweep": lambda p, section: seen.append(section)}), \
+                    mock.patch.object(R, "merge", lambda geos: None):
+                part.shape(path, 1.0)
+            return max(abs(u) for section in seen for u, _ in section)
+
+        old = {t.key: t for t in c.OLD_TRACKS}
+        for t in (c.RAIL_BALLAST, c.RAIL_CONCRETE, c.RAIL_LADDER):
+            o = old[t.key + c.OLD]
+            # 地上・基盤・高架。重ねる部品は広げる前の道床（新より NEAR_WIDEN 内側）で、道床の本体も広げない
+            pairs = [(t.key, o.key)] + [(self.render._p(f(v)), self.render._p(g(v)))
+                                        for f, g in ((t.base, o.base), (t.elev, o.elev)) for v in self.render.BASE_VARIANTS]
+            for new_key, old_key in pairs:
+                with self.subTest(way=old_key):
+                    self.assertAlmostEqual(outer(new_key) - outer(old_key), self.render.NEAR_WIDEN)
+                    body = "ballast" if t is c.RAIL_BALLAST else "conc_slope"
+                    self.assertLess(outer(old_key, body), outer(new_key, body) - self.render.NEAR_WIDEN / 2)
 
     def test_diagonal_factor_per_track(self):
         R, c = self.render.R, self.catalog

@@ -184,7 +184,7 @@ def cable_stayed():
     slopes = [0, 28, 24, 0, 56, 12, 0]
     mean = [1, 0.5, 1, 2, 1, 0.5, 1]  # タイルの中心の高さ（段）
     rows = (3, 5)
-    host = [Tool(WHITE, "ami_rail_ballast_elev_single", [seg(1, 4, 13, 4)]), Tool(WHITE, "ami_pier_rail", [seg(1, 4, 13, 4)])]
+    host = [Tool(WHITE, "ami_rail_ballast_elev_single", [seg(1, 4, 13, 4)]), Tool(WHITE, "ami_pier_rail", [seg(1, 4, 3, 4), seg(11, 4, 13, 4)])]
     state0 = lay(host)
     up, slope, flat = [], [], []
     for y in rows:
@@ -205,7 +205,7 @@ def cable_stayed():
     num_notes = [(4 + i, 6, 0, str(i)) for i in range(7)]
     s1, s2 = state0 + up, state0 + up + slope
     panels = [
-        Panel("手順 0　本線を敷く", "高架の線路と橋脚。両脇の列を空けておく。下の数字は、西の端からの番号", state0, notes=num_notes),
+        Panel("手順 0　本線を敷く", "高架の線路。橋脚は橋の前後だけ（0〜6 番の下には敷かない）。両脇の列は空ける", state0, notes=num_notes),
         Panel("手順 1　地面を上げる", "両脇の列とも、0 番を 1 段、3 番を 2 段、6 番を 1 段上げる", s1, notes=up_notes + num_notes),
         Panel("手順 2　坂にする", "札は「高い側と段の数」。西1 は西が高い 1 段の坂、東2 は東が高い 2 段の坂", s2, notes=slope_notes + num_notes),
         Panel("手順 3　0 番から 6 番まで引く", "北（南北の線は西）の列は「後」、南（南北は東）の列は「前」を、1 列ずつ引く", s2, [back, front], notes=num_notes),

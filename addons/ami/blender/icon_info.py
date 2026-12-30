@@ -48,6 +48,7 @@ MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
 CASCADE_MARK = "段"  # 段の滝の谷川（ami_ravine_cascade。#1512）の右下の字。滝の谷川と平らな所の絵が同じなので字で見分ける（カーソルの札にも足す）
 SIGN_TAG = "標"  # 鳥居の標識（#1595）の右上の字
+LEAD_TAG = "引"  # 景観用の送電線の引き込み（#1950）の右上の字。左上と右下の字は鉄塔の標識と同じなので、ここで見分ける
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -92,6 +93,10 @@ def read_dat(path):
     return d
 
 
+HELIPORT_MARKS = {"a": "地", "b1": "屋", "c": "島"}
+DIAG_SIDE_MARKS = {"nw": "上", "ne": "右", "se": "下", "sw": "左"}   # 斜めの誘導路の路肩の側（#1865）: 画面で見た、誘導路のどちら側か
+
+
 def describe(d):
     """dat から、アイコンの決まりに使う中身を取る"""
     name, obj = d["name"], d["obj"]
@@ -129,6 +134,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
+        elif kind.icon == "heliport":   # ヘリポート（#1858）: 右下に 地・屋（屋上風）・島
+            info["icon_mark"] = info["plate_mark"] = HELIPORT_MARKS[catalog.HELIPORTS[name]]
         elif catalog.WAVE_STOPS.get(name) in ("left", "right") or name in catalog.QUAY_END_STOPS or name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS:  # 出角の隣の端の版（#1650・#1681）の右下の 左・右 は陸から海を向いて。新交通の駅の橋の階段（#1766）は橋を出て降りる向き
             info["icon_mark"] = info["plate_mark"] = "左" if name.endswith("_left") else "右"
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
@@ -142,8 +149,10 @@ def describe(d):
     elif obj == "roadsign":  # 道路標識（#122）: 字も札も無く、標識の板を 2 倍にした絵だけ（板の模様で見分ける。背の高い標識〔信号機〕は等倍で上端を切る絵。#893）
         info.update(kind="sign", label=kind.mark)  # 字があるのは歩行者デッキの灯（#1453）だけ
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
-        if name in catalog.POWER_SCENIC_TOWERS:  # 景観用の送電線の鉄塔（#1767）: way と同じ右下の字
+        if name in catalog.POWER_SCENIC_TOWERS or name in catalog.POWER_SCENIC_LEADS:  # 景観用の送電線の鉄塔・引き込み（#1767・#1933）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
+        if name in catalog.POWER_SCENIC_LEADS:
+            info["tag"] = LEAD_TAG
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
             info["tag"] = SIGN_TAG  # 道の版の鳥居（#1822 で消した）と見分けていた頃からの字
@@ -164,6 +173,13 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
         if catalog.RAVINES.get(name) == "cascade":
             info["icon_mark"] = info["plate_mark"] = CASCADE_MARK
+        if name in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 誘導路の画面の上・右・下・左。端の 1 升の物は右上に角の「鋭」「鈍」（右下は版の 後・前）
+            shape, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
+            if shape == "diag":
+                info["icon_mark"] = info["plate_mark"] = DIAG_SIDE_MARKS[side]
+            else:
+                info["tag"] = "鈍" if shape.endswith("obtuse") else "鋭"
+                info["plate_mark"] = ("滑" if shape.startswith("rw_") else "") + info["tag"]
         if name == catalog.TRUSS_BRIDGE:  # 同じ速さの桁の橋と、右下の字で見分ける（#1329）
             info["icon_mark"] = info["plate_mark"] = TRUSS_MARK
         if name in catalog.POWER_KV:  # 送電線は、topspeed（1000 + 電圧）でなく電圧を出す

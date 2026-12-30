@@ -1,5 +1,7 @@
 #!/bin/bash
-# 公開ページの景観の見本（#1824）を撮る。ゲームを起動して場面を敷き、夏まで進めて全景と寄りを撮り、使った物を集めて閉じる。
+# 公開ページの景観の見本（#1824）を撮る。ゲームを起動して場面を敷き、撮る月まで進めて全景と寄りを撮り、使った物を集めて閉じる。
+# MONTH=<1〜12> で撮る月を替えられる（既定 6 = 夏。待つのは ingame/month_wait.py。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。
+# 画像の名前は月で変わらないので、公開の画像を夏のまま残すなら、撮った後に gallery/<テーマ>/ を戻す。
 # 駅名の札は出さない（show_names = 0）。画像と used.json は gallery/<テーマ>/ に書く（頁は pack/gallery_page.py が作る）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py の後）:
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash -o igncr ingame/gallery_shots.sh <テーマ>
@@ -10,6 +12,10 @@ GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 INGAME=$(cd "$(dirname "$0")" && pwd)
 cd "$INGAME/.." || exit 1
 THEME=${1:?テーマの名前を指定する}
+source "$INGAME/nut_lib.sh"
+month_env_check || exit 1
+# MONTH は game.sh に渡さない（渡すと RUN のたびに早送りし、月が過ぎていれば翌年まで進む）
+SHOT_MONTH=${MONTH:-6}; unset MONTH
 AFTER=
 case "$THEME" in
   river-station)
@@ -33,10 +39,10 @@ case "$THEME" in
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"
     VIEWS="overview:4:3:4 station:4:1:3 oldtown:-6:-9:3"
     CROPS="overview:0:33:2400:1346 station:500:275:1400:850 oldtown:500:275:1400:850" ;;
-  expwy-interchange)
-    NUT=ingame/expwy_interchange_gallery_sample.nut; OX=200; OY=200; RECT="-44 -36 40 36"
-    VIEWS="overview:-2:0:4 bridge:12:1:3 ramp:-15:0:3"
-    CROPS="overview:0:33:2400:1290 bridge:500:275:1400:850 ramp:500:275:1400:850" ;;
+  expwy-interchange)   # 2 回目の台本（AGAIN=1）で、煙が写らないのを確かめる
+    NUT=ingame/expwy_interchange_gallery_sample.nut; OX=200; OY=200; RECT="-46 -36 40 36"
+    SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:-8:0:3 bridge:12:1:3 ramp:-22:0:3 tunnel:-31:0:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 bridge:900:508:1400:850 ramp:900:508:1400:850 tunnel:900:508:1400:850" ;;
   harbor)
     NUT=ingame/harbor_sample.nut; OX=200; OY=300; RECT="-34 -34 44 34"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
     VIEWS="overview:8:-1:4 quay:8:0:3 shrine:14:-10:3"
@@ -80,6 +86,10 @@ case "$THEME" in
     NUT=ingame/suburb_road_gallery_sample.nut; OX=200; OY=200; RECT="-40 -38 40 38"
     AGAIN=1; RETRY=40; VIEWS="overview:1:0:4 crossing:-1:1:3 shops:-14:8:3 houses:13:-11:3"
     CROPS="overview:0:33:2400:1290 crossing:500:275:1400:850 shops:500:275:1400:850 houses:500:275:1400:850" ;;
+  grade-separation)   # 2 回目の台本（AGAIN=1）で、煙が写らないのを確かめる
+    NUT=ingame/grade_separation_gallery_sample.nut; OX=200; OY=200; RECT="-36 -36 40 36"
+    SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:1:-2:3 elevated:6:1:3 underpass:-9:-7:3 river:17:1:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 elevated:900:508:1400:850 underpass:900:508:1400:850 river:900:508:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
@@ -98,22 +108,13 @@ fi
 NUT=$NUT g > "$W/lay.log" 2>&1 || { echo "[gallery] 起動に失敗: $W/lay.log" >&2; exit 1; }
 # game.sh は敷けなくても終了コード 0 なので、返り値で確かめる
 grep -q '"result":"ok' "$W/lay.log" || { echo "[gallery] 敷けなかった物がある: $W/lay.log" >&2; exit 1; }
-printf 'debug.set_game_speed(30); return 1;\n' > "$W/fast.nut"
 printf 'debug.set_game_speed(1); return 1;\n' > "$W/slow.nut"
 printf 'debug.set_game_speed(0); return 1;\n' > "$W/stop.nut"
-printf 'return world.get_time().month;\n' > "$W/month.nut"
-# 夏（6〜9 月。month は 0 始まり）まで進める。docs/reference/script-api.md の 15 章
-NUT=$W/fast.nut g RUN > /dev/null
-m=""
-for _ in $(seq 1 90); do
-  m=$(NUT=$W/month.nut g RUN | grep -o '"result":"[0-9]*' | grep -o '[0-9]*$')
-  [ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] && break
-  sleep 2
-done
-# 夏まで進む間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
+wait_month() { python -X utf8 ingame/month_wait.py --port "$PORT" --month "$SHOT_MONTH" --timeout "${MONTH_TIMEOUT:-900}" "$@"; }
+# 撮る月まで早送りする（等速に戻して、季節の絵の描き直しも待つ。docs/reference/script-api.md の 15 章）
+wait_month || exit 1
+# 早送りの間に市が建て替えた所を戻す（テーマが AFTER を持つとき）
 if [ -n "${AFTER:-}" ]; then NUT=$AFTER g RUN > "$W/after.log" 2>&1; grep -q '"result":"ok' "$W/after.log" || { echo "[gallery] 建て直しに失敗: $W/after.log" >&2; exit 1; }; fi
-NUT=$W/slow.nut g RUN > /dev/null
-[ -n "$m" ] && [ "$m" -ge 5 ] && [ "$m" -le 7 ] || { echo "[gallery] 夏にならない（month=$m）" >&2; exit 1; }
 sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
@@ -132,6 +133,8 @@ for v in $VIEWS; do
   IFS=: read n x y z <<< "$v"
   OUT=$W ZOOM=$z SPOTS="$n:$((OX + x)):$((OY + y))" g CAPTURE || exit 1
 done
+# 撮っている間に次の月へ進んでいたら失敗にする
+wait_month --check || exit 1
 read x0 y0 x1 y1 <<< "$RECT"
 # 使った物は画像に写る物だけ。切り出しごとに [中心, 倍率×100, 切り出し]（倍率の番号 3 は等倍、4 は 3/4 倍）
 views=""

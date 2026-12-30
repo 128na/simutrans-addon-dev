@@ -77,6 +77,7 @@
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
+    src/ami_taxiway_shoulder_{diag,acute}_<側>.png・src/ami_runway_shoulder_{acute,obtuse}_<側>.png  斜めの誘導路の路肩の道（夏・雪と手前の絵。sheetlib の airport.py。#1865）
     src/ami_sign_gate_romon.png             楼門の標識（4 辺の絵を 1 枚のシートに。temple_gate.py。#1822・#1859）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切
@@ -133,6 +134,7 @@ import quay  # noqa: E402  岸壁の護岸と明るいコンクリートの舗�
 import harbor_work  # noqa: E402  荷役の岸壁・漁船の着いた岸壁・軽トラック・フォークリフト（#1691）
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
+import heliport  # noqa: E402  ヘリポート（#1858）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -464,9 +466,9 @@ TRACK_SETTINGS = {
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
 }
 
-# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は写さない
+# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする。坂のタイルだけは slope_spill で新と同じ 1 行。#1961）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
 for _t in catalog.OLD_TRACKS:
-    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
+    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0, slope_spill=1 * R.SCALE)
 
 # スラブの雪の色は、ほかの線路の道床の雪（SNOW_BED_RGB）にそろえる（#1418）。旧描画位置の版は元の色のままにするので、旧の設定を導いた後で差し替える
 TRACK_SETTINGS[catalog.RAIL_SLAB.key] = dict(TRACK_SETTINGS[catalog.RAIL_SLAB.key], snow_skin=dict(
@@ -475,7 +477,8 @@ TRACK_SETTINGS[catalog.RAIL_SLAB.key] = dict(TRACK_SETTINGS[catalog.RAIL_SLAB.ke
 
 # ---- 手前の道床（#1141）。新描画位置では道床をレールより 2px 少なく下げるので、直線の道床が奥より手前で 1px 狭く、南北の線は手前ののり面が日陰で
 # 暗いので、奥のほうが広く見えた。手前の側だけを外へ広げ、夏は日陰の側ののり面を明るくする。雪は広げるだけで明るくしない（ユーザーの決定）。
-# 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。旧描画位置とスラブは手前が狭くないので、上の設定のまま変えない
+# 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。スラブは手前が狭くないので、上の設定のまま変えない。
+# 旧描画位置も手前は狭くないので広げないが、のり面の色は新にそろえる（#1951）
 NEAR_WIDEN = 0.16      # 手前の肩と裾を外へ出す量（直線の画面の縦で約 1px）
 NEAR_LIT_GAIN = 1.32   # 日陰の側ののり面の、夏の色の倍率（砕石・狭軌の土）
 NEAR_LIT_GAIN_CONC = 1.65  # 同じくコンクリの道床。のり面の色がもともと暗い（CONC_SLOPE_DARK）ので、奥ののり面と同じ明るさになる所まで上げる
@@ -519,13 +522,16 @@ def _near_bed_shape(top, bottom, beyond, diag):
     return shape
 
 
-def _near_slope_shape(top, bottom, beyond, diag, lit=None):
-    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、広げた側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
+def _near_slope_shape(top, bottom, beyond, diag, lit=None, widen=NEAR_WIDEN):
+    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、手前の側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る。
+    widen は手前を広げる量（旧描画位置は 0 で、色だけを重ねる。#1951）"""
     def shape(path, k):
         path = _cut_branch(path)
         over_u, over_z = (0.0, -0.001) if lit is None else (0.004 if lit else 0.0, 0.001)  # near_sun は裾を出さない（坂で縁に点が並ぶ）
+        sides = [(s, w * widen / NEAR_WIDEN, side_lit) for s, w, side_lit in _near_sides(path, diag)
+                 if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
         geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
-                for s, w, side_lit in _near_sides(path, diag) if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
+                for s, w, side_lit in sides]
         return R.merge(geos) if geos else None
     return shape
 
@@ -535,8 +541,13 @@ def _near_beds(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, conc=False, beyond=
     beds = {"ballast": dataclasses.replace(_old["ballast"], shape=_near_bed_shape(top, top if conc else bottom, beyond, diag))}
     if conc:
         beds["conc_slope"] = dataclasses.replace(_CONC_SLOPE_PART, shape=_near_slope_shape(top, bottom, beyond, diag))
-    beds.update({n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, diag, lit)) for n, lit in _NEAR_LITS.items()})
+    beds.update(_near_lit_parts(top, bottom, beyond, diag))
     return beds
+
+
+def _near_lit_parts(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, beyond=0.5, diag=1.0, widen=NEAR_WIDEN):
+    """手前ののり面に重ねる部品（_NEAR_LITS）。引数は _near_beds・_near_slope_shape"""
+    return {n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, diag, lit, widen)) for n, lit in _NEAR_LITS.items()}
 
 
 def _with_near_bed(setting, name, slope_rgb, grain, gain, sun_grain, beds):
@@ -556,6 +567,9 @@ _NEAR_CONC = ("conc", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NE
 _NEAR_SLOPES = {catalog.RAIL_BALLAST: _NEAR_STONE, catalog.RAIL_WOOD: _NEAR_STONE, catalog.RAIL_CONCRETE: _NEAR_DIRECT, catalog.RAIL_LADDER: _NEAR_CONC}
 for _t, _slope in _NEAR_SLOPES.items():
     TRACK_SETTINGS[_t.key] = _with_near_bed(TRACK_SETTINGS[_t.key], *_slope, _near_beds(conc=_slope is not _NEAR_STONE))
+    # 旧描画位置は道床の形を変えず、手前ののり面の色だけを新にそろえる（#1951）
+    if _t.key + catalog.OLD in TRACK_SETTINGS:
+        TRACK_SETTINGS[_t.key + catalog.OLD] = _with_near_bed(TRACK_SETTINGS[_t.key + catalog.OLD], *_slope, _near_lit_parts(widen=0.0))
 
 # ex_switches: 分岐の追加画像（Y字分岐・三方分岐。sheetlib の track_sheet の ex_switches。#57）のセルを描く。基盤・高架の版と架線つきの壁も
 # この設定を引き継ぐ（dat は blender/ami_dat.py の EX_WAYS・EX_WAYOBJS、pak への継ぎ足しは ex_graft.py）
@@ -777,12 +791,15 @@ def _stop_at_end_wall(datum, ref=None):
 # 壁のある版（基盤・高架・橋）の行き止まりの道床
 def _edge_beds(stop, slab_stop, near=True):
     """壁のある版の行き止まりの道床（軌道の種類ごと）。stop・slab_stop は _stop_at_end_wall の値（道床・コンクリート道床の基準面ごと）。
-    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）。near は手前を広げた道床（#1141。旧は偽）"""
+    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）。near は手前を広げた道床（#1141。旧は偽で、色を重ねる部品だけを足す。#1951）"""
     conc = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_TOP_SECTION, stop)),
             "conc_slope": dataclasses.replace(_CONC_SLOPE_PART, shape=_conc_slope_shape(stop))}
     stone = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))}
     if near:
         stone, conc = _near_beds(beyond=stop), _near_beds(conc=True, beyond=stop)
+    else:
+        stone.update(_near_lit_parts(beyond=stop, widen=0.0))
+        conc.update(_near_lit_parts(beyond=stop, widen=0.0))
     return {
         # 砕石かコンクリかは、のり面の表（_NEAR_SLOPES）と同じ。木まくらぎは在来線の砕石の道床のまま（#476）なので、砕石（#927）
         **{t.key: dict(stone if slope is _NEAR_STONE else conc) for t, slope in _NEAR_SLOPES.items()},
@@ -1798,6 +1815,8 @@ for _name, _kind in catalog.RAVINES.items():
 AIRPORT_LABEL = "空"  # 空港のアイコンの文字（仮の字。アイコンのセルは blender/icons.py が書き直す）
 for _n, (_kind, _sd) in catalog.AIRPORT_WAYS.items():  # 大型の誘導路・滑走路・エプロンと路肩（名前と種類・側の表は catalog.py）
     SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_sheet(n, k, sd, label=AIRPORT_LABEL))(_n, _kind, _sd)
+for _n, (_kind, _sd) in catalog.AIRPORT_EDGE_SHOULDERS.items():  # 斜めの誘導路の路肩の道（#1865）
+    SHEETS[_n] = (lambda n, k, sd: lambda: R.airport_edge_shoulder_sheet(n, k, sd))(_n, _kind, _sd)
 for _n, _k in catalog.AIRPORT_BUILDINGS.items():  # 滑走路の端の建物（#831。type=extension。sheetlib の airport.py の airport_building_sheet）
     SHEETS[_n] = (lambda n, k: lambda: R.airport_building_sheet(R.sheet_path(n + ".png"), k))(_n, _k)
 # 大型の駐機場（停留所）と 3×3 の格納庫（建物と口の升の車庫。#1046。sheetlib の airport_large.py）
@@ -1937,8 +1956,13 @@ SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LI
 SHEETS[catalog.APRON_LIGHT] = lambda: apron_light.sheet(catalog.APRON_LIGHT)
 # 空港の地上の作業車と消防車庫（#1693。apron_vehicles.py）
 SHEETS[catalog.AIRPORT_LOUNGE_STOP] = lambda: R.airport_terminal_sheet(R.sheet_path(catalog.AIRPORT_LOUNGE_STOP + ".png"), "lounge_stop")  # #1795
+for _n, _k in catalog.AIRPORT_SIDE_LOUNGES.items():
+    SHEETS[_n] = lambda _n=_n, _k=_k: R.airport_terminal_sheet(R.sheet_path(_n + ".png"), _k)  # #1934
 for _name in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
     SHEETS[_name] = (lambda n: lambda: apron_vehicles.sheet(n, ROAD_SNOW))(_name)
+# ヘリポート（#1858。heliport.py）
+for _name in catalog.HELIPORTS:
+    SHEETS[_name] = (lambda n: lambda: heliport.sheet(n))(_name)
 # 和風の歩道の灯（#1506）: 春日形の石灯籠と行灯の街灯（wa_lamps.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_lamps.sheet(n, k, v))(_n, _k, _v)
@@ -2092,6 +2116,8 @@ for _name, _key in catalog.POWER_SCENIC.items():  # 景観用の送電線（#176
     SHEETS[_name] = (lambda n, k: lambda: power_scenic.sheet(n, k, catalog.POWER_LINE_LOWER))(_name, _key)
 for _name, _key in catalog.POWER_SCENIC_TOWERS.items():
     SHEETS[_name] = (lambda n, k: lambda: power_scenic.tower_sheet(n, k))(_name, _key)
+for _name, _key in catalog.POWER_SCENIC_LEADS.items():  # 末端から変電設備への引き込みの標識（#1933）
+    SHEETS[_name] = (lambda n, k: lambda: power_scenic.lead_sheet(n, k))(_name, _key)
 SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
 SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
 SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道
@@ -2231,6 +2257,14 @@ for _r in catalog.CANAL_ROADS:
 SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True,
     under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
+
+# 狭軌の跳ね橋（#1952）: 線路の版と同じ作りで、レール・床の半幅・まくらぎの長さを狭軌に合わせる（床は道床の幅の倍率、まくらぎは軌間の倍率）
+SHEETS[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
+    catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS,
+    rail=(NARROW_RAIL_IN, NARROW_RAIL_OUT, RAIL_Z1), cut_edges=True, under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB,
+    deck_half=R.CANAL_CROSSING_RAIL_DECK_HALF * NARROW_BED_K, sleeper_len=R.CANAL_CROSSING_SLEEPER_LEN * NARROW_GAUGE_K)
+for _name, _narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）: 狭軌の直線のセルを写す
+    SHEETS[_name] = (lambda n, w: lambda: R.ditch_crossing_sheet(n, w + ".png"))(_name, _narrow)
 
 # 細い用水路と、道・線路の下をくぐる暗渠の踏切（#1802。sheetlib の ditch.py）。踏切は道・線路の直線のセルを写すので、そのシートの後に描く
 SHEETS[catalog.DITCH] = lambda: R.ditch_sheet(catalog.DITCH)

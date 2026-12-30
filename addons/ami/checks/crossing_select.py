@@ -4,7 +4,7 @@
 検証マップ（ingame/checkmap.py）と test_ditch_dat.py はこれで計算する。"""
 
 # 水路の踏切の名前の終わり（長い物を先に）。check_beta.py と検証マップが使う
-WATER_SUFFIXES = ("_canal_fast", "_canal", "_ditch")
+WATER_SUFFIXES = ("_water_sidewalk", "_canal_fast", "_canal", "_ditch")
 
 # pak128 の踏切（infrastructure/*_crossings の dat。refs は CI に無いので値を持つ）: (名前, waytype[0], speed[0], speed[1], 登場年, 引退年, waytype[1])
 PAK128_WATER = [("CrossingRoadWater", "road", 100, 25, 1900, 2999, "water"),

@@ -27,6 +27,13 @@
 | `building.get_desc().get_name()` | 建物の `dat` の `name`（例 `ami_road_bus_stop`） | `script/api/api_map_objects.cc` の 615 行（`gebaeude_t::get_tile` を `get_desc` の名前で公開している）。ゲームで確認（2026-11-25）。`get_desc().get_desc()` は無い（「index 'get_desc' does not exist」） |
 | `building.get_name()` | 常に `Gebaeude`（建物の種類の名前）で、`dat` の名前ではない | ゲームで確認（2026-11-25） |
 
+次の 2 つの呼び出しは、エラーを返さずにゲームが落ちる。
+
+| 呼び出し | 落ちる理由と避け方 | 確かめた場所（日付） |
+|---|---|---|
+| `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物だけ） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
+| `cursor` も `icon` も無い駅の建物を `command_x.build_station` で建てる | 建てる道具の初期化が、絵の節の有無を確かめずに読む。試しの pak でも `cursor` か `icon` を持たせる（どちらかがあれば節ができる。`descriptor/writer/building_writer.cc`）。メニューに出さないだけなら `icon` を抜いて `cursor` は残す | 本体の `simtool.cc` の `tool_build_station_t::init`（`get_cursor()->get_image_id(0)`。同上、コードの読み）。ゲームで確認（2026-12-30、同上。`cursor` のある版は同じ場所で断りの文が返った） |
+
 `noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
 
 ## 3. 3 タイルの連なりは、端から順に建てる
@@ -64,6 +71,7 @@
 | 踏切・跳ね橋の手前で車両を待たせて撮る | 手前の升に駅（停留所）を建て、編成の 1 つ目の予定を「積載 100% まで待つ」（`schedule_entry_x(駅, 100, 0)`）にする。車庫は手前側の端に置く。車両は手前の升で止まったままになるので、橋が上がる（船が升に来る）まで待って `set_game_speed(0)` で撮る | ゲームで確認（#1398・#1403、2026-12-26。OTRP v64） |
 | `world.get_time().ticks` | ゲームの時刻（ticks）。`set_game_speed` が効いたかを、間をあけて 2 回読んだ差で測れる。1 秒あたりに直すときは、読みの間隔をゲームの外の時計で測る（`sleep 1` をはさんで `mcp_client.py` を 2 回起動すると、実際の間隔は約 1.4 秒になる） | ゲームで確認（2026-12-10、#637。OTRP v64、`flat_512_left_v64`、`frames_per_second = 25`。MCP の同じプロセスから約 10 秒あけて 3 回ずつ読み、`time.monotonic` で割った。読み込んだ直後（`T=1.00`）は 1 秒あたり 998〜1001、`set_game_speed(0)` の間（`T=0.06`）は 50.9〜51.1、`(1)` で戻した後（`T=1.00`）は 997〜999）。本体は経過の実時間（ms）× 倍率 / 16 を整数に切り捨てて足す（`simintr.cc` の `interrupt_check`）ので、倍率 16 では 1 秒に約 1000、倍率 1 では上限が 62.5 で、1 回の端数が切り捨てられる分さらに遅い（呼ぶ間隔は描画の間隔で、25 fps を保つように調整される。40 ms 前後なら 1 回に 2 で、実測の 51/s は約 39 ms にあたる。コードの読みからの計算）。#614 の実測（約 80 と約 1600）は、間隔を測らずに 1 秒とした値で、実際は 1 秒より長かったと考えられる（当時の間隔は記録が無い） |
 | `debug.pause()` | **元に戻せない**。撮影のために使わず、止めるときは上の `set_game_speed(0)` を使う | `script/api/api_control.cc` の `pause_game`（コードの読み。ゲームでは動かしていない） |
+| `local sch = schedule_x(wt_air, entries); sch.flags = 128;`（航空機の垂直離着陸。OTRP v65 から） | 予定の画面の「垂直に離着陸する」と同じ。`change_schedule` で渡る。v65 より前の版では立てない | 本体 `script/api/api_schedule.cc` の `flags` と `dataobj/schedule.h` の `VERTICAL_TAKE_OFF_LANDING`（`feature/vtol-stack-8-enable`）。OTRP v65 の先行ビルドで、滑走路の無い 1 升の停留所との離着陸と、保存・読み直しの後も残ることを確認（2026-12-30、#1858） |
 
 ## 6. 高さ指定のタイルと、10000 命令で中断した呼び出しの返り値
 
@@ -113,6 +121,9 @@
 |---|---|---|
 | `tool_build_way` で 1 升だけの道 | 始点と終点が同じだと敷けない（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（`wt_air` は滑走路の例。道の種類に合わせる） | ゲームで確認（滑走路。2026-12-24。[pak256 の game-check.md](https://github.com/128-bit-net/pak256/blob/56e706c01c04e27cef9555d3a62b850112c69ffc/docs/game-check.md)） |
 | 根のテーブルに置いた変数 | 次の `run_squirrel` に残らない（使うと `Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す | 同上 |
+| 空港の道（`wt_air`）を 1 升だけ別の道に敷き直す | `command_x.build_way(pl, a, a, desc, true)` は、まっすぐの升の向きは残るが、曲がり・T 字の升の向きが消える。曲がりは `command_x.build_road(pl, a, a, desc, true, {allow_closed_diagonal=false})` で向きが残る（T 字は欠ける）。`tool_build_way` の 1 升は何もしない | ゲームで確認（2026-12-30、OTRP v64。`ami_place_taxiway_shoulder`） |
+| 1 升の道の撤去 `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` | 隣の升のその向きのつながりも消える。向きが 0 の升は撤去できないことがあった | ゲームで確認（2026-12-30、OTRP v64） |
+| 道の上に別の道を敷く | 下の道の向き（ribi）が新しい道の升に残る | ゲームで確認（2026-12-30、OTRP v64） |
 
 ## 12. 引退した車両
 
@@ -134,7 +145,7 @@
 
 ## 15. 月を進めて季節の絵を見る
 
-スクリプトから月を直に変える手段は無い（`tool_step_year` は年だけを進める）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
+AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AMI の README](../../addons/ami/README.md#導入と検証)）で、下の手順をまとめて行える。スクリプトから月を直に変える手段は無い。画面の年送りの道具（`tool_step_year`）も、`command_x` は「Invalid tool called」で断る（`GENERAL_TOOL` 以外は作れない。`script/api/api_command.cc` の `command_constructor`。OTRPv64 のゲームで確認、2026-12-30）。`debug.set_game_speed(30)` のように速くして、`world.get_time().month`（0〜11）が狙いの月になるまで待ち、`set_game_speed(1)` に戻す。季節の絵の描き直しは少し後になるので、数秒待ってから撮る。速さを戻す前に待つと、待ちの間も速いまま先の月へ進む（下の実測の 200 倍の場合は 1 秒に約 0.4 か月で、5 秒待つと約 2 か月。例の 30 倍ならずっと小さい。この割り算は #1515 の計算で、待ちそのものは測り直していない）。200 倍では 30 秒で 12 か月進んだ（ゲームで確認。2026-12-26、#1461。OTRP v64、`flat_1024_left_3.sve`、1 か月 = 524288 ticks）。月と季節の対応は本体の `simworld.cc` の `month_to_season`（12〜3 月が冬、4〜5 月が春、6〜9 月が夏、10〜11 月が秋。コードの読み）。
 
 ## 16. 高架の way を高さ固定で敷く
 
@@ -179,6 +190,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
+| `command_x.build_way` の第 5 引数 `straight` | `true` は Ctrl を押したドラッグと同じ（直線で引く。Ctrl で変わる敷き替えの決まりもそのまま当たる）。`false` は Ctrl なし | 本体の `script/api/api_command.cc` の `build_way`（フラグ 2 = Ctrl）と `simtool.cc` の `tool_build_way_t::calc_route`（OTRP-KUTAv6 の `8c980d21f`、コードの読み、2026-12-30） |
 | Squirrel の変数の名前に `base` を使う | 予約語なので、台本の構文エラーになる | ゲームで確認（2026-12-27、OTRPv64、#1594） |
 | `command_x.build_station` の向きの引数 | ribi（`dir` の値）を渡す | ゲームで確認（同上） |
 | `command_x.build_station` で AMI の搭乗待合（`ami_airport_lounge`）を建てる向き | 駐機場がある側の ribi を渡す（待合が駐機場の西なら東 = 2） | 台本 `addons/ami/ingame/airport_international_sample.nut`。ゲームで確認（OTRPv64、2026-12-28、#1768） |
@@ -191,6 +203,7 @@
 | 1 行に複数の呼び出しがある行の途中に `//` コメントを足す | コメントは行末まで効くので、後ろの呼び出しが黙って消える（返り値は `ok` のまま）。コメントは独立した行に書く | `addons/ami/ingame/` の台本で起きた（2026-12-29、#1849 の前の作業。この行では再現させていない） |
 | `command_x(tool_plant_tree)` で木を 1 本植える | 木の分布が「無し」の設定の地図では、公共事業者でないと「Trees disabled!」が返る。`work()` に `player_x(1)` を渡しても台本を流しているプレイヤーで実行されるので（`game.sh` の RUN は 0）、公共事業者で植えるには MCP を `--player-nr 1` で流す（[way-addon.md](way-addon.md) の木の項） | 本体の `script/api/api_command.cc`（`get_my_player` があれば引数のプレイヤーを使わない）と `simtool.cc` の `NOTICE_NO_TREES`（コードの読み）。`player_nr` 0 で「Trees disabled!」はゲームで確認（`flat_1024_left_3.sve`、2026-12-29、#1849） |
 | プレイヤー 0 のまま、種類を絞って木を植える | 森の道具（`tool_forest`）を 2×2 で使う（南東の 1 マスに 1〜数本植わる）。種類は選べないので、気候を一時的に替え、要らない種類や枯れた樹齢（480 か月超）があれば `tool_remover` で升を空けて植え直す。最後に升を読み返し、植わっていなければ失敗にする | ゲームで確認（同上。`ingame/pass_gallery_sample.nut` の `tree()`） |
+| 排気の煙の粒（`get_type()` が 3〜5）が撮る画像に無いことを台本で確かめる | 画面に写る範囲の全部を、地面の上下の高さ（`get_tile_at_height`）まで数える。狭い範囲の地面の升（`get_ground_tile`）だけでは、端の車と高架・橋の車の煙を落とし、0 と返っても写る | ゲームで確認（2026-12-30、OTRPv64、#1849。`grade_separation_gallery_sample.nut` の範囲が画像より狭く、2 か所に写った） |
 | `depot_x.append_vehicle` で車両を足す | 要る車両（蒸気機関車の炭水車など）が自動で付き、足した数より両数が増えることがある | ゲームで確認（2026-12-29、#1849。`yard_gallery_sample.nut` の `JNR_D51`） |
 
 ## 21. 地図の物を数えるときに漏れる物
