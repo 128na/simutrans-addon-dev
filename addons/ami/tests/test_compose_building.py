@@ -39,14 +39,39 @@ class ComposeTest(unittest.TestCase):
         b = np.array(B.compose(d, 1, 0))
         self.assertEqual((b[0, 64, 0], b[32, 0, 0]), (3, 4))
 
-    def test_front_is_drawn_over_back_and_snow_falls_back(self):
-        d = {"backimage[0][0][0][0][0][0]": "s.0.0", "frontimage[0][0][0][0][0][0]": "s.1.0", "backimage[0][0][0][0][0][1]": "s.2.0"}
+    def test_front_is_drawn_over_back(self):
+        d = {"backimage[0][0][0][0][0][0]": "s.0.0", "frontimage[0][0][0][0][0][0]": "s.1.0"}
         self.assertEqual(np.array(B.compose(d, 0, 0))[0, 0, 0], 2)
-        self.assertEqual(np.array(B.compose(d, 0, 1))[0, 0, 0], 2)  # 雪の手前の絵が無ければ夏の手前
+        self.assertEqual(np.array(B.compose(d, 0, 1))[0, 0, 0], 2)  # 雪の絵を持たない建物は夏の絵
+
+    def test_snow_does_not_fall_back_per_tile(self):
+        """雪の絵を持つ建物では、[1] の無いキーの絵は雪に出ない（本体は空にする）"""
+        d = {"backimage[0][0][0][0][0][0]": "s.0.0", "frontimage[0][0][0][0][0][0]": "s.1.0", "backimage[0][0][0][0][0][1]": "s.2.0"}
+        self.assertEqual(np.array(B.compose(d, 0, 1))[0, 0, 0], 3)
+
+    def test_nearer_tile_is_drawn_later_and_offsets_are_added(self):
+        """(1,0) は (0,0) の (64,32) 右下。位置の値で同じ画素に重ねると、手前の (1,0) が勝つ"""
+        d = {"dims": "2,1", "backimage[0][0][0][0][0][0]": "s.0.0,64,32", "backimage[0][0][1][0][0][0]": "s.1.0"}
+        a = np.array(B.compose(d, 0, 0))
+        self.assertEqual(a.shape[:2], (1, 1))
+        self.assertEqual(a[0, 0, 0], 2)
+
+    def test_256_offsets_are_used_as_written(self):
+        """256 の dat の位置の値は 2 倍で書かれているので、そのまま足す（(1,0) は (128,64)）"""
+        B.S.set_size(256)
+        self.addCleanup(B.S.set_size, 128)
+        sheet = np.zeros((1024, 512, 4), np.uint8)
+        sheet[0, 0], sheet[512, 0] = (1, 0, 0, 255), (2, 0, 0, 255)
+        d = {"dims": "2,1", "backimage[0][0][0][0][0][0]": "s.0.0,-10,0", "backimage[0][0][1][0][0][0]": "s.1.0"}
+        with mock.patch.object(B.S, "sheet", lambda name: sheet):
+            a = np.array(B.compose(d, 0, 0))
+        self.assertEqual(a.shape[:2], (65, 139))
+        self.assertEqual((a[0, 0, 0], a[64, 138, 0]), (1, 2))
 
     def test_upper_levels_are_refused(self):
-        with self.assertRaises(ValueError):
-            B.compose({"backimage[0][0][0][1][0][0]": "s.0.0"}, 0, 0)
+        d = {"backimage[0][0][0][0][0][0]": "s.0.0", "backimage[0][0][0][1][0][0]": "s.1.0"}
+        with self.assertRaisesRegex(ValueError, "2 段"):
+            B.compose(d, 0, 0)
 
 
 if __name__ == "__main__":

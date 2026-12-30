@@ -33,7 +33,7 @@ class ReuseOkTest(unittest.TestCase):
                 self.assertFalse(shelf.reuse_ok(out(result)))
 
     def test_script_error(self):
-        self.assertFalse(shelf.reuse_ok('{"error":"boom"}'))
+        self.assertFalse(shelf.reuse_ok('{"result":"ok","error":"boom"}'))
 
 
 if __name__ == "__main__":

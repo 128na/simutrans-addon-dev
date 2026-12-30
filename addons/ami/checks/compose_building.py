@@ -29,10 +29,15 @@ def compose(d, layout, season):
         raise ValueError("高さが 2 段以上の絵は合成できない")  # AMI の建物に無い。黙って下の段だけを出さない
     dims = [int(v) for v in d.get("dims", "1,1").split(",")]
     w, h = (dims[1], dims[0]) if layout % 2 else (dims[0], dims[1])
+    # 本体（makeobj）は、季節 1 の絵を 1 つでも持つ建物では、そのキーが無い升の雪の絵を空にする。持たない建物だけが夏の絵を使う
+    snow = season and any(re.match(KEY.pattern + r"\[\d+\]\[1\]", k) for k in d)
     draws = []
     for x, y in sorted(((x, y) for x in range(w) for y in range(h)), key=lambda t: (t[0] + t[1], t[0])):
         for side in ("back", "front"):
-            ref = S.ref_of(d, "%simage[%d][%d][%d][0][0]" % (side, layout, y, x), season)
+            key = "%simage[%d][%d][%d][0][0]" % (side, layout, y, x)
+            if snow and key + "[1]" not in d:
+                continue
+            ref = S.ref_of(d, key, 1 if snow else 0)
             if not ref:
                 continue
             name, r, c, ox, oy = ref
