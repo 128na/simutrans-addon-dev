@@ -127,7 +127,7 @@ class NearBedTest(unittest.TestCase):
             return max(abs(u) for section in seen for u, _ in section)
 
         old = {t.key: t for t in c.OLD_TRACKS}
-        for t in (c.RAIL_BALLAST, c.RAIL_CONCRETE, c.RAIL_LADDER):
+        for t in (c.RAIL_BALLAST, c.RAIL_WOOD, c.RAIL_CONCRETE, c.RAIL_LADDER):
             o = old[t.key + c.OLD]
             # 地上・基盤・高架。重ねる部品は広げる前の道床（新より NEAR_WIDEN 内側）で、道床の本体も広げない
             pairs = [(t.key, o.key)] + [(self.render._p(f(v)), self.render._p(g(v)))
@@ -135,7 +135,7 @@ class NearBedTest(unittest.TestCase):
             for new_key, old_key in pairs:
                 with self.subTest(way=old_key):
                     self.assertAlmostEqual(outer(new_key) - outer(old_key), self.render.NEAR_WIDEN)
-                    body = "ballast" if t is c.RAIL_BALLAST else "conc_slope"
+                    body = "ballast" if t in (c.RAIL_BALLAST, c.RAIL_WOOD) else "conc_slope"
                     self.assertLess(outer(old_key, body), outer(new_key, body) - self.render.NEAR_WIDEN / 2)
 
     def test_diagonal_factor_per_track(self):

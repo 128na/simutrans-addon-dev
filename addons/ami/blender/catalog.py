@@ -87,12 +87,12 @@ RAIL_BALLAST = Track("rail_ballast")  # 在来線（バラスト軌道）
 RAIL_SLAB = Track("rail_slab")  # 高速線（スラブ軌道）
 RAIL_CONCRETE = Track("rail_concrete")  # 弾性まくらぎ直結軌道（240 km/h。#62）
 RAIL_LADDER = Track("rail_ladder")  # フローティング・ラダー軌道（360 km/h。#67）
-# 木まくらぎ軌道（120 km/h。#476）。旧描画位置の版（SIS に木まくらぎの線路は無い）と専用の踏切（本体は速さで踏切を選び、絵は道路ごとで線路に依らない）は作らない
-RAIL_WOOD = Track("rail_wood", old=False, crossing=False)
+# 木まくらぎ軌道（120 km/h。#476）。専用の踏切（本体は速さで踏切を選び、絵は道路ごとで線路に依らない）は作らない。旧描画位置の版は作る（#1957）
+RAIL_WOOD = Track("rail_wood", crossing=False)
 TRACKS = (RAIL_BALLAST, RAIL_CONCRETE, RAIL_LADDER, RAIL_SLAB, RAIL_WOOD)
 WALL_TRACK = RAIL_BALLAST  # 共有の壁・架線のシートを描く元の軌道（ほかの種類の基盤の版は、壁のシートを書かない）
 
-# 旧描画位置（SIS に合う。#26。ADR 0011）の線路: 新と同じ 4 種を、基準面を動かさない描き方で作る。名前は way・基盤・高架・橋・トンネルとも
+# 旧描画位置（SIS に合う。#26。ADR 0011）の線路: 新と同じ 5 種を、基準面を動かさない描き方で作る。名前は way・基盤・高架・橋・トンネルとも
 # 新の名前の種類の後に _old を入れる（ami_rail_ballast_old・ami_rail_ballast_old_base_<版>）。旧用の壁・架線・橋脚も同じ（wall_rail・pier_rail）。
 # 踏切（CROSSINGS）・水路の踏切は新の線路だけ（旧の線路には作らない）ので、TRACKS には旧を入れない
 OLD = "_old"

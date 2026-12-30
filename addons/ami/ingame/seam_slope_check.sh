@@ -4,7 +4,7 @@
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 #   GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/seam_slope_check.sh
 # 旧描画位置の線路を SIS の新幹線の線路とつなぐとき（#26）: PAK=dist/ami_rail_old.pak に、
-#   TRACKS_LIST="ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old" REF=SIS_ST_TGbl_E01-999B を足す
+#   TRACKS_LIST="ami_rail_ballast_old ami_rail_concrete_old ami_rail_ladder_old ami_rail_slab_old ami_rail_wood_old" REF=SIS_ST_TGbl_E01-999B を足す
 #   （見本の NUT の TRACKS・REF を、この 2 つで置き換える。SIS の pak は GAME_DIR の addons/pak128 に入れておく）
 # 対照つきの判定（#790）: 同じ形を AMI の道だけ・相手の道だけで敷いて撮り（PURE=mine と PURE=ref。OUT を別にする）、その OUT を CONTROL_DIRS="<mine の OUT> <ref の OUT>" で渡して
 #   本番の判定を流す。どちらの単独でも草の画素（絵の縁の形）は継ぎ目の草に数えず、混ぜたときだけ草になる画素が残れば NG（tools/blender/seam_judge.py の冒頭）

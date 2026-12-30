@@ -12,7 +12,7 @@ from PIL import Image
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 CELL = 256
 KEY = (231, 255, 255)
-KINDS = ("ballast", "concrete", "ladder", "slab")
+KINDS = ("wood", "ballast", "concrete", "ladder", "slab")
 VERSIONS = ("", "_base_single")   # 地上と基盤
 SLOPES = [(r, c) for r in (1, 5) for c in (0, 1, 2, 3, 5, 6, 7, 8)]   # 夏と雪の imageup・imageup2
 MIN_COLUMNS = 8   # 直した後の実測は 16〜34 列
