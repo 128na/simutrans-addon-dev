@@ -466,7 +466,7 @@ TRACK_SETTINGS = {
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
 }
 
-# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は写さない
+# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
 for _t in catalog.OLD_TRACKS:
     TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
 
@@ -477,7 +477,8 @@ TRACK_SETTINGS[catalog.RAIL_SLAB.key] = dict(TRACK_SETTINGS[catalog.RAIL_SLAB.ke
 
 # ---- 手前の道床（#1141）。新描画位置では道床をレールより 2px 少なく下げるので、直線の道床が奥より手前で 1px 狭く、南北の線は手前ののり面が日陰で
 # 暗いので、奥のほうが広く見えた。手前の側だけを外へ広げ、夏は日陰の側ののり面を明るくする。雪は広げるだけで明るくしない（ユーザーの決定）。
-# 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。旧描画位置とスラブは手前が狭くないので、上の設定のまま変えない
+# 効くのは手前が狭い種類だけ（_NEAR_SLOPES と、下の狭軌・1 マス複線・FFU）。スラブは手前が狭くないので、上の設定のまま変えない。
+# 旧描画位置も手前は狭くないので広げないが、のり面の色は新にそろえる（#1951）
 NEAR_WIDEN = 0.16      # 手前の肩と裾を外へ出す量（直線の画面の縦で約 1px）
 NEAR_LIT_GAIN = 1.32   # 日陰の側ののり面の、夏の色の倍率（砕石・狭軌の土）
 NEAR_LIT_GAIN_CONC = 1.65  # 同じくコンクリの道床。のり面の色がもともと暗い（CONC_SLOPE_DARK）ので、奥ののり面と同じ明るさになる所まで上げる
@@ -521,13 +522,16 @@ def _near_bed_shape(top, bottom, beyond, diag):
     return shape
 
 
-def _near_slope_shape(top, bottom, beyond, diag, lit=None):
-    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、広げた側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る"""
+def _near_slope_shape(top, bottom, beyond, diag, lit=None, widen=NEAR_WIDEN):
+    """手前を広げた道床の、左右ののり面の三角。lit を渡すと、手前の側のうち明るくする強さがその値の側だけを、下の面をわずかに覆う大きさで作る。
+    widen は手前を広げる量（旧描画位置は 0 で、色だけを重ねる。#1951）"""
     def shape(path, k):
         path = _cut_branch(path)
         over_u, over_z = (0.0, -0.001) if lit is None else (0.004 if lit else 0.0, 0.001)  # near_sun は裾を出さない（坂で縁に点が並ぶ）
+        sides = [(s, w * widen / NEAR_WIDEN, side_lit) for s, w, side_lit in _near_sides(path, diag)
+                 if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
         geos = [R.bed_to_edge([(s * (top + w), 0.0), (s * (bottom + w + over_u), 0.0), (s * (top + w), EMBED_TOP + over_z)][::s], beyond)(path, k)
-                for s, w, side_lit in _near_sides(path, diag) if lit is None or (w > 0 and abs(side_lit - lit) < 0.2)]
+                for s, w, side_lit in sides]
         return R.merge(geos) if geos else None
     return shape
 
@@ -537,8 +541,13 @@ def _near_beds(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, conc=False, beyond=
     beds = {"ballast": dataclasses.replace(_old["ballast"], shape=_near_bed_shape(top, top if conc else bottom, beyond, diag))}
     if conc:
         beds["conc_slope"] = dataclasses.replace(_CONC_SLOPE_PART, shape=_near_slope_shape(top, bottom, beyond, diag))
-    beds.update({n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, diag, lit)) for n, lit in _NEAR_LITS.items()})
+    beds.update(_near_lit_parts(top, bottom, beyond, diag))
     return beds
+
+
+def _near_lit_parts(top=BALLAST_SHOULDER, bottom=_BALLAST_BOTTOM, beyond=0.5, diag=1.0, widen=NEAR_WIDEN):
+    """手前ののり面に重ねる部品（_NEAR_LITS）。引数は _near_beds・_near_slope_shape"""
+    return {n: R.Part(n, "bed", "bed", _old["ballast"].material, _near_slope_shape(top, bottom, beyond, diag, lit, widen)) for n, lit in _NEAR_LITS.items()}
 
 
 def _with_near_bed(setting, name, slope_rgb, grain, gain, sun_grain, beds):
@@ -558,6 +567,9 @@ _NEAR_CONC = ("conc", _scaled(CONC_BED_RGB, CONC_SLOPE_DARK), CONC_BED_GRAIN, NE
 _NEAR_SLOPES = {catalog.RAIL_BALLAST: _NEAR_STONE, catalog.RAIL_WOOD: _NEAR_STONE, catalog.RAIL_CONCRETE: _NEAR_DIRECT, catalog.RAIL_LADDER: _NEAR_CONC}
 for _t, _slope in _NEAR_SLOPES.items():
     TRACK_SETTINGS[_t.key] = _with_near_bed(TRACK_SETTINGS[_t.key], *_slope, _near_beds(conc=_slope is not _NEAR_STONE))
+    # 旧描画位置は道床の形を変えず、手前ののり面の色だけを新にそろえる（#1951）
+    if _t.key + catalog.OLD in TRACK_SETTINGS:
+        TRACK_SETTINGS[_t.key + catalog.OLD] = _with_near_bed(TRACK_SETTINGS[_t.key + catalog.OLD], *_slope, _near_lit_parts(widen=0.0))
 
 # ex_switches: 分岐の追加画像（Y字分岐・三方分岐。sheetlib の track_sheet の ex_switches。#57）のセルを描く。基盤・高架の版と架線つきの壁も
 # この設定を引き継ぐ（dat は blender/ami_dat.py の EX_WAYS・EX_WAYOBJS、pak への継ぎ足しは ex_graft.py）
@@ -779,12 +791,15 @@ def _stop_at_end_wall(datum, ref=None):
 # 壁のある版（基盤・高架・橋）の行き止まりの道床
 def _edge_beds(stop, slab_stop, near=True):
     """壁のある版の行き止まりの道床（軌道の種類ごと）。stop・slab_stop は _stop_at_end_wall の値（道床・コンクリート道床の基準面ごと）。
-    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）。near は手前を広げた道床（#1141。旧は偽）"""
+    コンクリの道床（直結・ラダー）は上面とのり面の 2 部品で、どちらも同じ所で止める（#922）。near は手前を広げた道床（#1141。旧は偽で、色を重ねる部品だけを足す。#1951）"""
     conc = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_CONC_TOP_SECTION, stop)),
             "conc_slope": dataclasses.replace(_CONC_SLOPE_PART, shape=_conc_slope_shape(stop))}
     stone = {"ballast": dataclasses.replace(_old["ballast"], shape=R.bed_to_edge(_BALLAST_SECTION, stop))}
     if near:
         stone, conc = _near_beds(beyond=stop), _near_beds(conc=True, beyond=stop)
+    else:
+        stone.update(_near_lit_parts(beyond=stop, widen=0.0))
+        conc.update(_near_lit_parts(beyond=stop, widen=0.0))
     return {
         # 砕石かコンクリかは、のり面の表（_NEAR_SLOPES）と同じ。木まくらぎは在来線の砕石の道床のまま（#476）なので、砕石（#927）
         **{t.key: dict(stone if slope is _NEAR_STONE else conc) for t, slope in _NEAR_SLOPES.items()},
