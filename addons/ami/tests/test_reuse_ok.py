@@ -24,6 +24,13 @@ class ReuseOkTest(unittest.TestCase):
             with self.subTest(result=result):
                 self.assertTrue(shelf.reuse_ok(out(result)))
 
+    def test_no_tram_in_the_era_is_information(self):
+        # 本体の年代に電化の要らない路面電車が無いと depot.nut がこの行を出す。車庫は建っている（#1778）
+        self.assertTrue(shelf.reuse_ok(out("[d] ami_tram 0 (1,2)\nno vehicle tram\n")))
+        for result in ("no vehicle road\n", "no vehicle tram\nno ship\n"):
+            with self.subTest(result=result):
+                self.assertFalse(shelf.reuse_ok(out(result)))
+
     def test_failure(self):
         # 理由だけの行（canal.nut・depot.nut の早い return と未建設）は、name=[…] の形でなくても失敗
         for result in ("no ami_canal_depot\n", "[v] a\nno ship\n", "no depot CarDepot\n", "no vehicle rail\n",
