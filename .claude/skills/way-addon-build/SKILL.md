@@ -97,6 +97,8 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 意図して空にしたセルの控え `checks/check_cells.allow.txt`（`check_cells.py` が「空のセルを指す」で落ちたら、描き忘れ・dat のセルのずれでないと確かめてから `python -X utf8 checks/check_cells.py --update` で書き直し、差分を読む） | `check_cells.py`（`check.sh`） |
 | アイコンの字: `blender/icon_font.bdf` に無い字（例: 「空」）は、`m+10r.bdf` から写して足す（手順は `docs/objects/icons.md` の「字を足す」） | `check_icon_cards.py`（`icons.py` も「字が無い」で止まる） |
 | 付属の建物（`type=extension`）の `ingame/beta_check.nut` の敷き方: extension は自分の駅（halt）の隣にしか建たない。空港の停留所を行き止まりに置く（無いと「No terminal station here!」）。見本の nut と `beta_check.nut` の両方に要る | `check_beta.py`（`check.sh` の後半で初めて落ちる。#831） |
+| 航空・水・道路などの停留所の建物: `addons/ami/tests/test_station_waytype.py` の `WAYTYPE_BY_HEAD`（名前の頭 → waytype） | `test_station_waytype.py`（`pick_tests.py` と CI） |
+| 升の地面いっぱいに舗装の画素を塗る建物（エプロンと同じく下の辺から 1px 出る）: `checks/check_depot.py` の `FLAT_PAVEMENT`（#1858） | `check_depot.py` |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 
 手で見るもの（忘れても止まらない）:
