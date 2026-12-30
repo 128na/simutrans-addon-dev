@@ -1260,9 +1260,9 @@ Airport boarding lounge with fixed bridge (next to a stand with fixed bridge; ho
 ami_airport_lounge_stop
 Airport departure lounge with fixed bridge\n\n(AMI. A stop built on an apron tile that is connected to its neighbours. Place it in the row next to a stand with a fixed bridge. If it faces the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
 ami_airport_lounge_stop_right
-Airport departure lounge with fixed bridge (walkway to the terminal, right)\n\n(AMI. Use the right lounge with a right stand. A stop for a tile where the concourse is on your right when facing the end of the fixed bridge; a first-floor walkway joins its wall. Do not pick it as a stop in an aircraft schedule.)
+Airport departure lounge with fixed bridge (walkway to the terminal, right)\n\n(AMI. Use the right lounge with a right stand. A stop for a tile where the concourse is on your right when facing the end of the fixed bridge; an upper-level walkway joins its wall. If the bridge points the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
 ami_airport_lounge_stop_left
-Airport departure lounge with fixed bridge (walkway to the terminal, left)\n\n(AMI. Use the left lounge with a left stand. A stop for a tile where the concourse is on your left when facing the end of the fixed bridge; a first-floor walkway joins its wall. Do not pick it as a stop in an aircraft schedule.)
+Airport departure lounge with fixed bridge (walkway to the terminal, left)\n\n(AMI. Use the left lounge with a left stand. A stop for a tile where the concourse is on your left when facing the end of the fixed bridge; an upper-level walkway joins its wall. If the bridge points the wrong way, use Rotate building. Do not pick it as a stop in an aircraft schedule.)
 ami_stop_rotary_bus
 Bus stop: station rotary bus bay (AMI)
 ami_stop_rotary_taxi

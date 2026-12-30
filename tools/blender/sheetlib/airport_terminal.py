@@ -504,12 +504,13 @@ def side_walkway(k, side_to, x0, x1, zf, h):
         k.box("st_white", u0, u1, a, b, z1 - 0.12, z1 + 0.16)
     if k.snow:
         k.box("roof_snow", u0, u1, y0 + 0.14, y1 - 0.14, z1, z1 + 0.18)
-    if u1 - u0 > 3.0:                                  # 長い方（左の版の裏返しでない側）は脚で支える
+    if u1 - u0 > 3.0:                                  # 通路が長くなる向きは脚で支える
         cx = s * (E - 1.2)
         k.box("at_metal", cx - 0.18, cx + 0.18, (y0 + y1) / 2 - 0.18, (y0 + y1) / 2 + 0.18, 0, z0)
 
 
-STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 64, 48          # 停留所の版（lounge_stop）の地面の影の濃さ
+# 停留所の版（lounge_stop）の地面の影の濃さ。夏は 64〜71 にしない（本体が 1/4 の専用の計算で色を切り捨て、舗装の灰色が緑になる。#1934）
+STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 72, 48
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "lounge": build_lounge, "lounge_stop": build_lounge,
