@@ -483,17 +483,17 @@ def stage_maprot(g, sc):
 # 場面 (左右, 滑走路側の直線, 斜めの升数, 平行側の直線) と、見る升 → (道の名前の ami_ より後, 向き)。null は路肩を置かない升
 SHORT = {
     "平行側の直線 1 升": [
-        ((1, 2, 6, 1), {(5, 6): ("taxiway_shoulder_back", 8)}),
-        ((-1, 2, 6, 1), {(4, 6): ("taxiway_shoulder_back", 2)})],
+        ((1, 2, 6, 1), {(5, 6): ("taxiway_shoulder_short_back", 8)}),
+        ((-1, 2, 6, 1), {(4, 6): ("taxiway_shoulder_short_back", 2)})],
     "滑走路側の直線 1 升": [
-        ((1, 1, 6, 2), {(2, 1): ("runway_shoulder_ew_s", 12), (2, 2): ("taxiway_shoulder_diag_sw", 5), (4, 1): ("runway_shoulder_ew_s", 2)}),
-        ((-1, 1, 6, 2), {(5, 1): ("runway_shoulder_ew_s", 8), (7, 1): ("runway_shoulder_ew_s", 6), (7, 2): ("taxiway_shoulder_diag_se", 5)})],
+        ((1, 1, 6, 2), {(2, 1): ("runway_shoulder_ew_s", 12), (2, 2): ("taxiway_shoulder_diag_sw", 5), (4, 1): ("runway_shoulder_short_front", 2)}),
+        ((-1, 1, 6, 2), {(5, 1): ("runway_shoulder_short_front", 8), (7, 1): ("runway_shoulder_ew_s", 6), (7, 2): ("taxiway_shoulder_diag_se", 5)})],
     "滑走路から直に斜め（平行側 1 升）": [
-        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_back", 8), (6, 2): None, (6, 3): ("taxiway_shoulder_back", 2)}),
-        ((-1, 0, 4, 1), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 8), (5, 3): ("taxiway_shoulder_back", 2)})],
+        ((1, 0, 4, 1), {(4, 3): ("taxiway_shoulder_short_back", 8), (6, 2): ("taxiway_shoulder_end_ne", 6), (6, 3): ("taxiway_shoulder_back", 3)}),
+        ((-1, 0, 4, 1), {(3, 2): ("taxiway_shoulder_end_nw", 12), (3, 3): ("taxiway_shoulder_back", 9), (5, 3): ("taxiway_shoulder_short_back", 2)})],
     "滑走路から直に斜め（平行側 2 升）": [
-        ((1, 0, 4, 2), {(6, 2): None, (6, 3): ("taxiway_shoulder_front", 4)}),
-        ((-1, 0, 4, 2), {(3, 2): None, (3, 3): ("taxiway_shoulder_back", 4)})],
+        ((1, 0, 4, 2), {(6, 2): ("taxiway_shoulder_end_ne", 6), (6, 3): ("taxiway_shoulder_front", 5)}),
+        ((-1, 0, 4, 2), {(3, 2): ("taxiway_shoulder_end_nw", 12), (3, 3): ("taxiway_shoulder_back", 5)})],
     "滑走路から直に斜め 6 升（変えない）": [
         ((1, 0, 6, 2), {(6, 2): ("taxiway_shoulder_diag_ne", 2)}),
         ((-1, 0, 6, 2), {(3, 2): ("taxiway_shoulder_diag_nw", 8)})],
@@ -523,6 +523,78 @@ def stage_short(g):
             got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
             expect = {p: None if v is None else ("ami_" + v[0], v[1]) for p, v in want.items()}
             g.check(f"short {title} {'右' if spec[0] > 0 else '左'}", diff(expect, {p: got.get(p) for p in expect}))
+    # 2 つの斜めの端が同じ相手の升（(7, 2)）を取り合う: 先の升（西）だけに端の部品を置き、後の升は今の形のまま（#1928）
+    a, b = short_path(1, 0, 4, 1), [(x + 5, y) for x, y in short_path(-1, 0, 4, 1)]
+    ox, oy, py = 100, 270, a[-1][1]
+    code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
+    got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_ne", 8), (8, 2): None}
+    g.check("short 相手の升の取り合い", diff(expect, {p: got.get(p) for p in expect}))
+    # 向き合う 2 つの端（(6, 2) と (7, 2)）は互いを相手にして、両方に部品を置く（#1928）
+    b = [(x + 4, y) for x, y in short_path(-1, 0, 4, 1)]
+    ox = 140
+    code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
+    got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_nw", 12)}
+    g.check("short 向き合う端", diff(expect, {p: got.get(p) for p in expect}))
+    # 敷いた後に斜めをまっすぐに敷き替えてもう一度クリックすると、端の部品は相手の升の分も一緒に外れる（#1928）
+    ox = 180
+    a = short_path(1, 0, 4, 1)
+    code = lay(LARGE, ox, oy, [(-6, py), (14, py)]) + lay(LARGE, ox, oy, a) + lay("ami_runway_large", ox, oy, [(-6, 0), (14, 0)]) + click([(-5, py)], ox, oy)
+    for x, y in a[:-1]:
+        if 0 < y < py:
+            code += f'command_x(tool_remove_way).work(player_x(0), g({ox + x}, {oy + y}), g({ox + x}, {oy + y}), "" + wt_air);\n'
+    got = g.run(code + lay(LARGE, ox, oy, [(5, 0), (5, py)]) + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    left = {p: got[p] for p in ((6, 2), (7, 2)) if got.get(p) and "shoulder_end_" in got[p][0]}
+    g.check("short 斜めを敷き替えた後", diff({}, left))
+
+
+def two_ways(ox, oy, x0, y0, x1, y1):
+    """同じ升に道が 2 本ある升（路肩の敷き方の失敗。曲がりへ後から向きを足すとできる）"""
+    r = v.mcp(f"""local s = ""; for (local y = {oy + y0}; y <= {oy + y1}; y++) for (local x = {ox + x0}; x <= {ox + x1}; x++)
+if (square_x(x, y).get_ground_tile().has_two_ways()) s += (x - {ox}) + "," + (y - {oy}) + " "; return s;""")
+    return r.split()
+
+
+def stage_rot_user(g):
+    """短い斜めの C の形を 4 向きに敷く（向きが違うと、端の部品の相手の升は画面の左右が埋まっていて上下になる。#1928）。
+    斜めの口が 3 つと直角の曲がりのある並びは、三差路の升に道が 2 本できない"""
+    def turn(p, k):
+        x, y = p
+        for _ in range(k):
+            x, y = -y, x
+        return x, y
+    runs = [(LARGE, [(-6, 4), (10, 4)]), (LARGE, short_path(-1, 0, 4, 1)), ("ami_runway_large", [(-6, 0), (10, 0)])]
+    for k in range(4):
+        pts = [[turn(q, k) for q in r] for _, r in runs]
+        mx, my = min(x for r in pts for x, _ in r), min(y for r in pts for _, y in r)
+        pts = [[(x - mx + 2, y - my + 2) for x, y in r] for r in pts]
+        ox, oy = 800, 100 + 40 * k
+        code = "".join(lay(n, ox, oy, r) for (n, _), r in zip(runs, pts))
+        got = g.run(code + click([(pts[0][0][0] + (pts[0][1][0] - pts[0][0][0]) // 16, pts[0][0][1] + (pts[0][1][1] - pts[0][0][1]) // 16)], ox, oy), ox, oy, 24, 3)
+        ends = sorted(p for p, v_ in got.items() if "shoulder_end_" in v_[0])
+        bad = two_ways(ox, oy, 0, 0, 22, 22)
+        g.check(f"rot C {k}", [] if len(ends) == 4 and not bad else [("端の部品の升", ends), ("2 本の升", bad)])
+    # 斜め 3 本・十字 3 つ・エプロンへ続く枝・右端の直角の曲がり
+    ox, oy = 850, 400
+    ds = [("ami_apron", (-2, y), (10, y)) for y in range(4, 8)] + [(LARGE, (-6, 0), (12, 0)), (LARGE, (12, 0), (12, -4)), (LARGE, (-6, 0), (-6, -4))]
+    for x in (0, 5, 9):
+        ds += [(LARGE, (x, 0), (x, 3)), (LARGE + "_apron", (x, 3), (x, 4)), (LARGE + "_apron", (x, 4), (x, 7))]
+    ds += [(LARGE + "_apron", (0, 4), (9, 4)), (LARGE + "_apron", (0, 6), (9, 6))]
+    code = "".join(lay(n, ox, oy, [a_, b_]) for n, a_, b_ in ds)
+    for pts in ([(0, 0), (0, -1), (0, -2), (1, -2), (1, -3), (2, -3), (2, -4)],
+                [(5, 0), (5, -1), (5, -2), (4, -2), (4, -3), (3, -3), (3, -4)],
+                [(9, 0), (9, -1), (9, -2), (8, -2), (8, -3), (7, -3), (7, -4)]):
+        code += lay(LARGE, ox, oy, pts)
+    code += lay("ami_runway_large", ox, oy, [(-8, -4), (14, -4)])
+    first = g.run(code + click([(-3, 0)], ox, oy), ox, oy, 18, 8)
+    g.check("user の並び: 1 回目で道が 2 本の升が無い", two_ways(ox, oy, -8, -6, 14, 3))
+    got = g.run(click([(-3, 0)] * 3, ox, oy), ox, oy, 18, 8)
+    g.check("user の並び: 1 回目と 4 回目が同じ", diff(first, got))
+    g.check("user の並び: 三差路の路肩", diff({(11, -2): ("ami_taxiway_shoulder_back", 13)}, {(11, -2): got.get((11, -2))}))
+    g.check("user の並び: 斜めと直線の角は端の部品", diff({(10, -2): ("ami_taxiway_shoulder_end_ne", 6)}, {(10, -2): got.get((10, -2))}))
+    left = g.run(click([(-3, 0)] * 4, ox, oy, 2), ox, oy, 18, 8)
+    g.check("user の並び: Ctrl で路肩が残らない", [(p, v_) for p, v_ in left.items() if "_shoulder_" in v_[0]])
 
 
 def stage_size(g):
@@ -575,6 +647,7 @@ def main():
             stage_maprot(g, sc)
         if "short" in stages:
             stage_short(g)
+            stage_rot_user(g)
         if "size" in stages:
             stage_size(g)
     finally:

@@ -210,7 +210,7 @@ def edge_shoulder_scene(name):
     """（薄く敷く升 [(x, y, way, 絵のキー)], この道の絵のつながり方, この道を置く升）。端の 1 升の物は、東西の直線の誘導路（滑走路）の升から斜めが出る形で、原点の升に置く"""
     kind, side = catalog.AIRPORT_EDGE_SHOULDERS[name]
     taxi = catalog.AIRPORT_TAXIWAY
-    if kind == "diag":
+    if kind in ("diag", "end"):
         first, second, at = {"nw": (("se", 0, 0), ("nw", 1, 0), (0, -1)), "se": (("se", 0, 0), ("nw", 1, 0), (1, 1)),
                              "ne": (("ne", 0, 0), ("sw", 1, 0), (1, -1)), "sw": (("ne", 0, 0), ("sw", 1, 0), (0, 1))}[side]
         step = -1 if side in ("nw", "se") else 1
