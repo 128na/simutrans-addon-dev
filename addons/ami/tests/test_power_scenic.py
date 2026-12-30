@@ -133,7 +133,7 @@ class PowerScenicDatTest(unittest.TestCase):
         self.assertEqual(large[0], small[0])
         self.assertEqual({g[1:] for g in large}, {small[0][1:]})    # 奥の鉄構も柱・高さ・幅をそろえる
         # 引き込みの電線の行き先（BEAM_X/Y/Z）は、small を北隣のマスに向き 1（90 度回す: (x, y) → (-y, x)）で建てた時の手前の梁の中心
-        x, ya, yb, z = small[0]
+        x, ya, yb, z, _w = small[0]
         for got, want in zip(beam, (-(ya + yb) / 2, 10 + x, z)):
             self.assertAlmostEqual(got, want)
 
