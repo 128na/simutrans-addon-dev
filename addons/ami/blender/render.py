@@ -1482,6 +1482,22 @@ for _n in catalog.MONORAIL_ELEVS:
     SHEETS[_n] = _track_target(catalog.profile(_n))
 for _n in catalog.MONORAIL_SUSPENDEDS + catalog.MONORAIL_SUSPENDED_ELEVS + tuple(catalog.MONORAIL_POWERS):
     SHEETS[_n] = _track_target(catalog.profile(_n))
+
+
+def _suspended_pillar_sheet(name, power):
+    import suspended_pillar  # numpy で画素を直す（Blender では描かず、way のシートから作る）
+    def load(n):
+        return R.load_rgba8(R.sheet_path(n + ".png"))
+    if power:
+        out = suspended_pillar.add_power(load(f"{catalog.PREFIX}monorail_suspended_pillar"),
+                                         load(f"{catalog.PREFIX}monorail_suspended_power"))
+    else:
+        out = suspended_pillar.pillar(load(catalog.monorail_suspended("center")), load(catalog.monorail_suspended("front")))
+    R.save_rgba(R.sheet_path(name + ".png"), out)
+
+
+for _n, _power in catalog.MONORAIL_PILLARS.items():
+    SHEETS[_n] = (lambda n, w: lambda: _suspended_pillar_sheet(n, w))(_n, _power)
 SHEETS[catalog.MONORAIL_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_tunnel_profile(MONORAIL_KEY), sheet=catalog.MONORAIL_TUNNEL,
                                                           label=MONORAIL_LABEL, dress=PORTAL_DRESS, **_tunnel_split("monorail"))
 # リニア（#371）: 地上の way を先に、トンネルを後に描く（トンネルのアイコンは中の way の絵を読む）

@@ -19,6 +19,8 @@ EXPECTED = {
     "road_pole_back": ("road", "道路の電柱", "柱"),
     "road_general": ("road", None, None),
     "monorail_suspended_power": ("monorail", "モノレールの電化（懸垂式用）", None),
+    "monorail_suspended_pillar": ("monorail", "懸垂式モノレールの柱（坂用）", "柱"),
+    "monorail_suspended_power_pillar": ("monorail", "モノレールの電化と柱（懸垂式の坂用）", "柱"),
     "monorail_suspended_elev_front": ("monorail", "懸垂式モノレール", None),
     "monorail_suspended_tunnel": ("monorail", None, None),
     "maglev_guide": ("maglev", "リニアのガイド（電化）", None),

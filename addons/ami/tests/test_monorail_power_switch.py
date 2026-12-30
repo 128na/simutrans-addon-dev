@@ -22,7 +22,7 @@ BLANK = bytes(TRANSPARENT) * CELL
 class MonorailPowerSwitchTest(unittest.TestCase):
     def test_switch_keys_exist_and_do_not_fall_back_to_a_painted_back(self):
         objs = {o["name"]: o for o in read_dats(SRC)}
-        for name in catalog.MONORAIL_POWERS:
+        for name in [*catalog.MONORAIL_POWERS, *(n for n, power in catalog.MONORAIL_PILLARS.items() if power)]:
             keys = objs[name]["keys"]
             sheets = {}
 
