@@ -468,6 +468,23 @@ class SheetPathTest(unittest.TestCase):
                     self.assertTrue((files[cell + ".png"][..., 3][own] == 255).all(), cell)
 
 
+class SidesShoulderTest(unittest.TestCase):
+    """間が 1 升の列の両脇の路肩（#1953）"""
+
+    def test_both_sides_and_mouth(self):
+        ns, mid = N | S, 0.5
+        self.assertEqual(A.sides_colour(ns, 0.05, mid), A.SHOULDER)
+        self.assertEqual(A.sides_colour(ns, 0.95, mid), A.SHOULDER)
+        self.assertIsNone(A.sides_colour(ns, mid, mid))
+        # 口の端は、行き止まりの向きの反対の辺（つながりが北なら南の辺）の中央にも舗装と路肩の境がある
+        self.assertIsNone(A.sides_colour(N, mid, 0.95))
+        self.assertIsNone(A.sides_colour(N, mid, 0.8))
+        self.assertEqual(A.sides_mouth_colour(N, mid, 0.8), A.SHOULDER)
+        self.assertEqual(A.sides_mouth_colour(N, mid, 0.95), A.SHOULDER)
+        self.assertIsNone(A.sides_mouth_colour(N, mid, 0.55))
+        self.assertIsNone(A.sides_mouth_colour(N, mid, 0.05))
+
+
 class FilletTest(unittest.TestCase):
     """路肩の内の角の弧と鋭い角の丸み（#1953）。期待は半径の決まりから手で計算した点（a・b は 2 つの辺からの距離。升）"""
 

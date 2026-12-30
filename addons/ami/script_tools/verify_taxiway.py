@@ -639,6 +639,12 @@ def stage_gap(g):
             g.check(tag + " もう一度", diff(got, got2))
             left = g.run(click(at, ox, oy, 2), ox, oy, 8, 0)
             g.check(tag + " Ctrl", diff({p: v_ for p, v_ in got.items() if not is_shoulder(v_[0])}, left))
+    # つながらない 2 本の間の列は、どちらをクリックしても両脇の路肩になる
+    for k, x in enumerate((0, 2)):
+        ox, oy = 100 + 16 * k, 840
+        got = g.run(lay(LARGE, ox, oy, [(0, 0), (0, 6)]) + lay(LARGE, ox, oy, [(2, 0), (2, 6)]) + click([(x, 3)], ox, oy), ox, oy, 8, 1)
+        bad = [(y, got.get((1, y))) for y in range(1, 6) if got.get((1, y), ("", 0))[0] != P + "sides"]
+        g.check(f"gap つながらない 2 本 x={x}", bad)
 
 
 def rot_r_k(r, k):

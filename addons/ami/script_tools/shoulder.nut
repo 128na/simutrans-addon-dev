@@ -360,21 +360,24 @@ function ami_shoulders(taxi, rw) {
       out[q] <- [dirname[ami_screen(o)], 0];
     }
   }
-  // 両脇に舗装がある升（間が 1 升の列。#1953）。曲がりの誘導路の外側は、舗装が升の辺に接しないので数えない
+  // 両脇に舗装がある升（間が 1 升の列。#1953）。集めた誘導路でなく隣の升そのものを見る（つながらない 2 本の間でも、どこをクリックしても同じになる）。
+  // 曲がりの誘導路の外側は、舗装が升の辺に接しないので数えない
   local paved = {};
-  foreach (p, sides in gen) {
-    if (ami_bend(ami_cell(p).r)) continue;
-    foreach (side, q in sides) {
-      if (!(q in paved)) paved[q] <- 0;
-      paved[q] = paved[q] | side;
+  foreach (q in order) {
+    local m = 0;
+    foreach (d in ami_D) {
+      local n = q + ami_DK[d], c = ami_cell(n);
+      if (c == null || c.n != AMI_TAXI || ami_bend(c.r) || (c.r & ami_opp(d)) || !(c.r & ((d == 1 || d == 4) ? 10 : 5)) || ami_isdiag(n)) continue;
+      m = m | d;
     }
+    paved[q] <- m;
   }
   // 残りのまっすぐの路肩。滑走路の脇と重なる升は、速い滑走路の路肩にする
   foreach (q in order) {
     if (q in out) continue;
     local name = null;
     foreach (n in ["SB", "SF", "OB", "OF"]) if (n in gn[q]) { name = n; break; }
-    if (q in paved && ((paved[q] & 5) == 5 || (paved[q] & 10) == 10)) name = "D";
+    if ((paved[q] & 5) == 5 || (paved[q] & 10) == 10) name = "D";
     local ribi = gr[q];
     if (q in rwg) {
       name = rwg[q][0];
@@ -410,7 +413,7 @@ function ami_shoulders(taxi, rw) {
     if (inner[q][it[1]] != "convex") continue;
     foreach (d in ami_D) {
       local x = q + ami_DK[d];
-      if (x in out && !ami_core(x) && (out[x][0] == "SB" || out[x][0] == "SF")) {
+      if (x in out && !ami_core(x) && (out[x][0] == "SB" || out[x][0] == "SF" || out[x][0] == "D")) {
         out[q][1] = out[q][1] | d;
         out[x][1] = out[x][1] | ami_opp(d);
       }
