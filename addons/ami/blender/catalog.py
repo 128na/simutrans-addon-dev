@@ -821,6 +821,9 @@ GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に�
 GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
 # 駅の橋の階段。歩道の升の停留所で、橋を出て右へ降りる物と左へ降りる物（#1766）
 GUIDEWAY_FOOTBRIDGE_STAIRS = (f"{PREFIX}guideway_footbridge_stairs_right", f"{PREFIX}guideway_footbridge_stairs_left")
+GUIDEWAY_GROUND = f"{PREFIX}guideway_ground"  # 地上の軌道（低い側壁つき。#1954）
+GUIDEWAY_BRIDGE = f"{PREFIX}guideway_bridge"  # 橋（#1954）
+GUIDEWAY_TUNNEL = f"{PREFIX}guideway_tunnel"  # トンネル。中の軌道は地上の版（#1954）
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
@@ -1056,6 +1059,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("guideway_way$", NameKind("monorail", "新交通の軌道")),
     ("guideway_nopillar$", NameKind("monorail", "新交通の軌道（柱なし）")),
+    ("guideway_ground$", NameKind("monorail", "新交通の地上の軌道")),  # #1954
+    ("guideway_bridge$", NameKind("monorail", "新交通の橋")),
+    ("guideway_tunnel$", NameKind("monorail", "新交通のトンネル")),
     ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
@@ -1215,6 +1221,7 @@ _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
+                   **dict.fromkeys((GUIDEWAY_GROUND, GUIDEWAY_BRIDGE, GUIDEWAY_TUNNEL), "AMI は pak128 専用（ADR 0067。#1954）"),
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
