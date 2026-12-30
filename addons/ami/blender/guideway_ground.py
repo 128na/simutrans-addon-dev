@@ -86,20 +86,19 @@ def slope_of(col):
     return (1 + (col - 6) // 4) * H / 10 if 6 <= col < 14 else 0.0
 
 
+def ramp_height(y, slope):
+    """坂の高さ。坂の下は升の外の重ね（LAP）まで同じ傾きにする（長い面と短い轍の高さがそろい、轍が埋もれない）。上の端は升の辺で折る
+    （延ばすと、先に描かれた平らな升の上に重ねが乗り、上端が段になる）"""
+    return min(max(y + 5, -LAP), 10) * slope
+
+
 def upper(col, snow=False):
     """高架の軌道の列 col の、床より上の部品だけと、回す角度"""
-    m, rot = G.tile(col, False, snow)
+    m, rot = G.tile(col, False, snow, ramp_height)
     m.parts = {k: v for k, v in m.parts.items() if not (k[0] == "b" and k[1] in BELOW)}
     slope = slope_of(col)
-    if slope:
-        if rot >= 180:
-            sink_handrail(m, rot, slope)
-        # 坂の下の升の外の重ね（LAP）まで同じ傾きにする。高架は升の辺で折るので、長い面が短い轍より高くなり、坂の下で轍が埋もれる。
-        # 上の端は折ったままにする（延ばすと、先に描かれた平らな升の上に重ねが乗り、上端が段になる）
-        for (tag, _), geos in m.parts.items():
-            for vs, _f in geos if tag != "x" else ():
-                for v in vs:
-                    v.z += min(v.y + 5, 0) * slope
+    if slope and rot >= 180:
+        sink_handrail(m, rot, slope)
     return m, rot
 
 
@@ -113,7 +112,7 @@ def sink_handrail(m, rot, slope):
     geos[:] = [g for g in geos if g[0][0].x * side < 0]
     rail = sweep(lambda c: [(c, y) for y in (-5.0, -4.0, 4.0, 5.0)], rect(side * u - w, side * u + w, z - 2 * w, z), LAP, LAP)
     for v in rail[0]:
-        v.z += min(max(v.y + 5, 0), 10) * slope - (drop if abs(v.y) < 4.5 else 0)
+        v.z += ramp_height(v.y, slope) - (drop if abs(v.y) < 4.5 else 0)
     geos.append(rail)
 
 

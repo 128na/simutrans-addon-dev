@@ -57,6 +57,16 @@ for (local x = 25; x <= 31; x++) r("road2", command_x.build_way(pl, g(x, 10), g(
 r("bridge ns", command_x.build_bridge(pl, g(28, 7), g(28, 13), bridge_desc_x("ami_guideway_bridge")));
 way(A, 28, 3, 28, 7);
 way(A, 28, 13, 28, 17);
+// 区画 2 の直線に車両を走らせる（駅は置かず、経由地だけ。走行路を通ることを見る）
+local car = null; foreach (v in vehicle_desc_x.get_available_vehicles(wt_monorail)) if (v.get_name() == "ami_guideway_car") car = v;
+local p = g(0, 5);
+r("depot", command_x.build_depot(pl, p, building_desc_x("ami_monorail_depot")));
+local d = depot_x(p.x, p.y, p.z);
+d.append_vehicle(pl, convoy_x(0), car);
+local list = d.get_convoy_list(), cv = list[list.len() - 1];
+d.append_vehicle(pl, cv, car);
+if (!cv.change_schedule(pl, schedule_x(wt_monorail, [schedule_entry_x(g(9, 5), 0, 0), schedule_entry_x(p, 0, 0)]))) rep += "schedule failed\n";
+if (!d.start_convoy(pl, cv) || cv.is_in_depot()) rep += "start failed\n";
 gui.close_all_windows();
 gui.set_zoom(3);
 return rep == "" ? "ok" : rep;

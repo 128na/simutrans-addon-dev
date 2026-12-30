@@ -17,6 +17,8 @@
 
 車庫は monorail の車庫（`ami_monorail_depot` など）を使う。値は `blender/ami_dat.py` の `GUIDEWAY_*`。桁が細いので床の下の物は切らない（`clip_below=0`）。高架の下の段数は pak128 の既定の 2 段。
 
+![地上の軌道の案と、橋・坑口（昼、等倍）](../1954_guideway/scene.png)
+
 ## 敷き方
 
 順番が大事なのは、車両オフセット量と信号（どちらも入れ忘れると走り方がおかしくなる）。
