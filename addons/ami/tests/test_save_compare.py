@@ -98,5 +98,67 @@ class OtherChecksTest(unittest.TestCase):
         self.assertEqual(0, run(log=self.LOG + "Warning: other pak's object\n"))
 
 
+class CompatTest(unittest.TestCase):
+    """compat.tab を読ませた開き直し（#1778）。読み替えた物は数え直し、作り替えで消える物は名前を出して通す"""
+    COMPAT = "ami_old_shop\nami_town_shop\nami_sidewalk_gate\nami_sidewalk\n"
+    REMOVED = ("# 種類\t名前\n"
+               "building\tami_hall\tv1\t\tv2\t無し\t置き直し\n"
+               "building\tami_old_shop\tv1\t\tv2\tami_town_shop\t\n")
+    LOG = "Message: obj_reader_t::read_file(): a.pak\n"
+    LIST_OLD = ("type name nodes size\nbuilding          ami_old_shop      1      10\n"
+                "building          ami_hall          1      10\n")
+    LIST_NEW = "type name nodes size\nbuilding          ami_town_shop      1      10\n"
+
+    def setUp(self):
+        self.compat = save_compare.read_compat(self.COMPAT)
+        self.removed = save_compare.read_removed(self.REMOVED)
+
+    def test_read(self):
+        self.assertEqual({"ami_old_shop": "ami_town_shop", "ami_sidewalk_gate": "ami_sidewalk"}, self.compat)
+        self.assertEqual({("building", "ami_hall")}, self.removed)
+
+    def test_renamed_and_removed_counts_pass(self):
+        before = "7:ami_old_shop=1;7:ami_hall=4;26:ami_sidewalk_gate=6;26:ami_sidewalk=2;"
+        after = "7:ami_town_shop=1;26:ami_sidewalk=8;"
+        self.assertTrue(save_compare.compare(before, after)[0])  # 読み替えを渡さないと落ちる
+        failed, lines = save_compare.compare(before, after, self.compat, self.removed)
+        self.assertFalse(failed)
+        self.assertIn("作り替えで消える物: ami_hall（種類 7、4 → 0）", lines)
+
+    def test_partial_loss_of_removed_object_fails(self):
+        self.assertTrue(save_compare.compare("7:ami_hall=4;", "7:ami_hall=1;", self.compat, self.removed)[0])
+
+    def test_unlisted_loss_fails(self):
+        self.assertTrue(save_compare.compare("7:ami_x=1;7:ami_old_shop=1;", "7:ami_town_shop=1;",
+                                             self.compat, self.removed)[0])
+
+    def test_paks(self):
+        self.assertTrue(save_compare.check_paks(self.LIST_OLD, self.LIST_NEW)[0])
+        self.assertFalse(save_compare.check_paks(self.LIST_OLD, self.LIST_NEW, self.compat, self.removed)[0])
+
+    def test_log(self):
+        ok = (self.LOG + "Warning: kanal_t::rdwr():\tUnknown canal 'ami_sidewalk_gate' replaced by 'ami_sidewalk' (old_max_speed 2)\n"
+              "Warning: gebaeude_t::rwdr:\tdescription ami_hall for building at -1,-1 not found (will be removed)!\n")
+        self.assertTrue(save_compare.check_log(ok)[0])
+        self.assertFalse(save_compare.check_log(ok, self.compat, self.removed)[0])
+        for bad in ("Unknown canal 'ami_x' replaced by 'ami_sidewalk'",
+                    "description ami_x for building at -1,-1 not found (will be removed)!"):
+            with self.subTest(bad=bad):
+                self.assertTrue(save_compare.check_log(self.LOG + "Warning: " + bad + "\n", self.compat, self.removed)[0])
+
+    def test_main_takes_the_options(self):
+        texts = ["7:ami_old_shop=1;", "7:ami_town_shop=1;", "building ami_old_shop\n", self.LIST_OLD, self.LIST_NEW,
+                 self.LOG, self.COMPAT, self.REMOVED]
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for i, text in enumerate(texts):
+                paths.append(os.path.join(d, str(i)))
+                with open(paths[-1], "w", encoding="utf-8") as f:
+                    f.write(text)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(1, save_compare.main(paths[:6]))
+                self.assertEqual(0, save_compare.main(paths[:6] + ["--compat", paths[6], "--removed", paths[7]]))
+
+
 if __name__ == "__main__":
     unittest.main()

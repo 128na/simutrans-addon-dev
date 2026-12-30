@@ -180,7 +180,8 @@ def reuse_ok(out):
     body = out.split('"result":"', 1)[-1].rstrip('"}')
     if body.startswith("ok"):
         return True
-    return all(not l or l.startswith(("[", "start=")) and "missing" not in l for l in body.split("\\n"))
+    # "no vehicle tram" は、その年代に路面電車が無いだけ（depot.nut の車両の行は撮影用で、車庫は建っている。#1778）
+    return all(not l or l == "no vehicle tram" or l.startswith(("[", "start=")) and "missing" not in l for l in body.split("\\n"))
 
 
 def selected(name, only):
