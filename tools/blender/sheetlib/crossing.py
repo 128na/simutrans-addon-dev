@@ -319,7 +319,7 @@ def _board_deck(track_path, snow, datums, rail, flange_w, look):
     """細い道の踏切の木の踏板（#1331）。板はレールと平行に並べ、道の幅だけに置く（外は線路の way の道床とレールが見える）。
     look は辞書: half（板を敷く長さの半分。線路に沿う）・gap（板のあいだの透き間の幅）・inner / outer（レールのあいだ・レールの外側 1 本あたりの板の枚数）・
     wide（踏板の半幅）・tones（板の色の組。板ごとに 1 つ選ぶ）・dark（透き間と木口の色）・
-    snow（雪の絵で板に載る雪の (色, 車輪の通る |s|, その半幅, 車輪の所の雪の割合, ほかの所の割合)）"""
+    snow（雪の絵で板に載る雪の (色, 車輪の通る |s|, その半幅, 車輪の所の雪の割合, ほかの所の割合)）・snow_side（無くてよい。雪の絵のレール脇の線の材質の組。_rail_line）"""
     d = (track_path[1] - track_path[0]).normalized()
     half, gap, wide = look["half"], look["gap"], look["wide"]
     flange_w = FLANGE_W if flange_w is None else flange_w
@@ -480,7 +480,7 @@ def _walk_deck(track_path, snow, datums, rail, flange_w, look):
       tactile（点字ブロック: near・far（帯の (始まり, 終わり)。線路の中心から）・half（長さの半分）・pitch（粒の間隔の半分。128 で 2px = 0.3125）・
       rgb（(明るい色, 暗い色)））・kerb（(縁石の線の外の端, 色)。half からそこまでを縁石の色にし、歩道の縁石の線を線路の上でつなぐ）・
       snow（(人の通る帯の半幅, 帯の雪の割合, 外の雪の割合)）・snow_bands（範囲の名前（bands と tactile・dark）→ 雪の割合に掛ける数）・
-      snow_mat（(雪の色, 発光の強さ)。歩道の雪の材質と同じ値）
+      snow_mat（(雪の色, 発光の強さ)。歩道の雪の材質と同じ値）・snow_side（無くてよい。雪の絵のレール脇の線の材質の組。_rail_line）
     タイルの外の分は切らない（_walk_mask が画素で切る。形を切ると、基準面の動きの分だけ片端が短くなる）"""
     d = (track_path[1] - track_path[0]).normalized()
     d3, n3 = Vector((d.x, d.y, 0)), Vector((d.y, -d.x, 0))  # n3 は手前が正

@@ -2200,9 +2200,10 @@ CROSSING_SIGN = (1.7, 0.20, 0.32, 0.55, 40)
 _GRADE3 = dict(grade=3, sign=CROSSING_SIGN)
 _GRADE4 = dict(grade=4, sign=CROSSING_SIGN)
 
-# 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 # 雪の絵の歩道・細い道の踏切のレール脇の線は、線路の雪の絵のレール脇の線（手前に見える側面）の色と位置に合わせる（#1963。sheetlib の _rail_line）
 CROSSING_SNOW_SIDE = ("crossing_rail_side", tuple(x * 0.4 for x in RAIL_SIDE_RGB), 0.9)
+
+# 細い田舎道の踏切（#1331・#1348）。木の踏板で、白線・停止線は無し。踏板の外側は道に合わせた傾斜（舗装の里道は舗装、土の道は土と砂利）
 _STREET_BOARDS = [(0.50, 0.335, 0.185), (0.62, 0.435, 0.255), (0.37, 0.240, 0.132), (0.56, 0.400, 0.250)]
 _STREET_LOOK = dict(
     lamp=CROSSING_LAMP, lamp_glow=True, flange_w=0.15, post_side=3.05, arm_len=2.4, lines=False, approach=(2.5, 3.1),
