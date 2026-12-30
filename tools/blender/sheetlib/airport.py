@@ -9,7 +9,7 @@ u は東、v は南（pak256 と同じ）。つながる辺（n/s/e/w）は way 
   直線は黄色の中心線、曲がりは弧（つながる 2 辺の角を中心に半径 0.5 升の黄色の線）、T 字・十字は、向かい合う辺をまっすぐ、隣り合う辺の組を曲がりの升と同じ弧でつなぐ（滑走路の T 字の脇へ出る線も弧。#1764）。
   行き止まりと単独は丸めず、升の辺で平らに切る（ユーザーの指示 2026-12-18。pak256 は丸める）。
 - 誘導路の路肩（shoulder。side は back = 北・西の脇、front = 南・東の脇）: 舗装を中央の升の側の辺に寄せる路肩の帯（幅 8.8m）。
-  内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、半径 0.30 升の丸みでつなぐ。
+  内の隅（曲がり）は、つながる向きの反対の 2 辺に帯を敷き、舗装と路肩の境・路肩と草の境の 2 つの弧でつなぐ（半径は PAVE_R・GRASS_R。滑走路の口は RW_PAVE_R・RW_GRASS_R。#1953）。
 
 - 大型の滑走路（runway。#830）: 3 升の幅の中央の升。舗装 45m。真っすぐは白の中心の破線、端の升（つながる辺が 1 つ）は横断帯・末端の線・番号
   （西の端 09・東の端 27・北の端 18・南の端 36。3×5 の字の表を升の中の色の関数に写した）。滑走路の路肩（rw_shoulder。4 種: 東西の北・南、南北の西・東）は、
@@ -105,7 +105,10 @@ RW_IN = 9.3 / 26.4  # 路肩の升に入る滑走路の舗装の幅（45m − 26
 RW_W = 16.8 / 26.4  # 滑走路の路肩の升の舗装の幅（60m − 26.4m の半分。升）
 TX_RIM = 0.05     # 曲がりの升に残す、外側の弧に沿う路肩の細い縁（升。#1420）
 TX_W = 8.8 / 26.4  # 誘導路の路肩の升に入る舗装の幅（誘導路の舗装 44m − 26.4m の半分。升）
-FILLET = 0.30       # 内の隅の丸みの半径（升）
+# 内の隅の丸み（#1953）。舗装と路肩の境、路肩と草の境の 2 つの弧の半径（升）。路肩の幅がそろって見える組み合わせ
+# （ICAO の 90 度の単純な丸み 14.8m ≒ 0.56 升を舗装の側に使う）。滑走路の口は小さい
+PAVE_R, GRASS_R = 0.56, 0.25
+RW_PAVE_R, RW_GRASS_R = 0.50, 0.21
 THRESH_W = 1.8 / 26.4  # 末端の横断帯の縞の幅と間（升。45m の滑走路は 12 本。#1351）
 THRESH_N = 6           # 中心線の片側の本数
 LINE = 0.026        # 黄色の線の幅の半分（升。#934 で 0.014 から。画面の縦で約 3.2px）
@@ -190,15 +193,25 @@ def _inner_side(side, axis_ns):
     return W if axis_ns else N
 
 
+def _round_in(a, b, r):
+    """(a, b) = (0, 0) の側の隅を半径 r で丸めた内の範囲の外（隅の中で、中心 (r, r) の円より外側）"""
+    return a < r and b < r and (a - r) ** 2 + (b - r) ** 2 >= r ** 2
+
+
+def _inner_corner(a, b, w1, w2, r):
+    """内の隅の路肩の範囲: 幅 w1・w2 の 2 本の帯と、その隅を半径 r で丸めた所"""
+    return a < w1 or b < w2 or _round_in(a - w1, b - w2, r)
+
+
 def shoulder_colour(side, r, u, v):
     """誘導路の路肩の升の色。端は升の辺で直角に切る"""
     a_ = arms(r)
     if is_corner(r):
         s1, s2 = OPP[a_[0]], OPP[a_[1]]
         a, b = dist_from(s1, u, v), dist_from(s2, u, v)
-        paved = a < TX_W or b < TX_W or (a < TX_W + FILLET and b < TX_W + FILLET and
-                                         (a - (TX_W + FILLET)) ** 2 + (b - (TX_W + FILLET)) ** 2 >= FILLET ** 2)
-        return SHOULDER if paved else None
+        if _round_in(a, b, PAVE_R):
+            return ASPHALT
+        return SHOULDER if _inner_corner(a, b, TX_W, TX_W, GRASS_R) else None
     if not a_:
         return None
     if len(a_) >= 3:
@@ -317,9 +330,9 @@ def rw_shoulder_colour(axis, side, r, u, v):
             s1, s2 = s2, s1
         w1, w2 = RW_W, TX_W
         a, b = dist_from(s1, u, v), dist_from(s2, u, v)
-        paved = a < w1 or b < w2 or (a < w1 + FILLET and b < w2 + FILLET and
-                                     (a - (w1 + FILLET)) ** 2 + (b - (w2 + FILLET)) ** 2 >= FILLET ** 2)
-        if not paved:
+        if a >= RW_IN and _round_in(a - RW_IN, b, RW_PAVE_R):
+            return ASPHALT
+        if not _inner_corner(a, b, w1, w2, RW_GRASS_R):
             return None
         if a < RW_IN:
             if RW_IN - 0.045 <= a < RW_IN - 0.015 and b >= w2:
@@ -1301,18 +1314,45 @@ def _max(a, b):
     return np.maximum(a, b) if isinstance(a, np.ndarray) else max(a, b)
 
 
+# 鋭い角（45 度）の丸みの半径（升。#1953）: 舗装の股と、路肩と草の境の先。升に収まる大きさ（滑走路は舗装の股が小さい）
+ACUTE_PAVE_R = {"tx": 0.20, "rw": 0.15}
+ACUTE_GRASS_R = {"tx": 0.25, "rw": 0.20}
+_HALF = math.pi / 8                          # 45 度の隅の半分
+_BIS = (math.cos(_HALF), -math.sin(_HALF))  # 基準の向きでの、隅の二等分線（直線の縁の向き (1,0) と斜めの縁の向き (1,-1) の間）
+
+
+def _wedge(x, y, edge, a0, b0, r):
+    """鋭い角の丸み: 直線の縁から a0、斜めの縁から b0 の 2 本の線が交わる 45 度の先を、半径 r の弧で丸めて埋める所の、
+    弧の中心からの距離（二等分線の上で、弧の接点より先端の側にある点だけ。ほかは None）。埋める所は、距離が r 以上"""
+    vy = 1 - edge - a0
+    vx = _REACH + math.sqrt(2) * b0 - vy
+    reach = r / math.sin(_HALF)
+    s_ = (x - vx) * _BIS[0] + (y - vy) * _BIS[1]
+    if not (y <= vy and _to_acute(x, y) >= b0 and s_ <= reach * math.cos(_HALF) ** 2):
+        return None
+    return math.hypot(x - vx - _BIS[0] * reach, y - vy - _BIS[1] * reach)
+
+
 def _edge_parts(role, s, at=(0, 0)):
     """役目 role を対称 s で写した絵の部品: [(実の升, 色の関数, 舗装までの距離の関数, 滑走路の帯の関数)]。at は基準の原点を置く、物の升から見た実の升"""
     straight, slant, tiles = _EDGE_ROLES[role]
     edge = RW_IN if straight == "rw" else 0.0
     width = RW_W - RW_IN if straight == "rw" else TX_W
+    acute = slant is _to_acute and straight is not None
+    pave_r, grass_r = (ACUTE_PAVE_R[straight], ACUTE_GRASS_R[straight]) if acute else (0, 0)
 
     def base(u, v):
         return _to_base(s, u - at[0], v - at[1])
 
+    def _round_gap(x, y):
+        c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
+        return math.inf if c is None else max(pave_r - c, 0.0)
+
     def paved(u, v):
         x, y = base(u, v)
         d = slant(x, y) if straight is None else np.minimum(1 - y - edge, slant(x, y))
+        if acute:   # 股の丸みで舗装が張り出した分
+            d = np.minimum(d, np.vectorize(_round_gap, otypes=[float])(x, y))
         return np.maximum(d, 0)
 
     out = []
@@ -1346,6 +1386,13 @@ def _edge_parts(role, s, at=(0, 0)):
                 return WHITE         # 滑走路の縁の線（口の幅だけ切れる）
             if min(a, b) < 0:
                 return ASPHALT
+            if acute:
+                c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
+                if c is not None and c >= pave_r:
+                    return ASPHALT
+                c = _wedge(x, y, edge, width, TX_W, grass_r)
+                if c is not None and c >= grass_r:
+                    return SHOULDER
             return SHOULDER if a < width or b < TX_W else None
 
         def runs(u, v):
