@@ -243,6 +243,22 @@ def self_test():
         errors.append("動作確認の行の版を見つけない")
     if readme_confirms(line, "v64") or readme_confirms("- 確かめていない: Simutrans OTRP v64_3\n", "v64_3"):
         errors.append("動作確認に無い版を通す")
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = os.path.join(tmp, "game_lib.sh")
+        with open(lib, "w", encoding="utf8") as f:
+            f.write("# 既定 sim-WinGDI64-OTRPv1.exe\nEXE=${EXE:-sim-WinGDI64-OTRPv64_3_1.exe}\n")
+        if sim_version(lib) != "v64_3_1":
+            errors.append("game_lib.sh の既定の版を読めない")
+    real = sim_version
+    globals()["sim_version"] = lambda _: "v999"  # --check が版の検査を呼んで止まるか
+    try:
+        main(["--check"])
+        errors.append("動作確認の版が足りない readme で --check が止まらない")
+    except SystemExit as e:
+        if "検証に使う本体の版" not in str(e.code):
+            errors.append(f"--check が別の理由で止まった: {e.code}")
+    finally:
+        globals()["sim_version"] = real
     full = "".join(f"  {k}.pak  x\n" for k in MAIN_KINDS)
     if missing_readme_paks(full) != ([], []):
         errors.append("全部の行がある readme が合わない")
@@ -306,7 +322,7 @@ def main(argv=None):
     ap.add_argument("--verify", nargs="?", const="", metavar="ZIP", help="zip を作らず、できた zip（省くと work/release の版の zip）を元のファイルと照らす（#1193）")
     ap.add_argument("--prev", metavar="ZIP", help="--verify で、前の版の zip との差（足した・無くなった・変わったファイル）も出す")
     ap.add_argument("--extract", action="store_true", help="work/release/ami-<版>/ にも展開する")
-    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うかだけを確かめる（check.sh）")
+    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うか、動作確認の行に検証の本体の版があるか、などを確かめる（check.sh）")
     ap.add_argument("--check-tools", action="store_true", help="dist/tool/ が配る zip のスクリプトツールと同じかだけを確かめる（check.sh。#1923）")
     ap.add_argument("--self-test", action="store_true", help="固定の版名の検出を確かめる")
     a = ap.parse_args(argv)
