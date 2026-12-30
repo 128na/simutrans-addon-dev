@@ -334,6 +334,8 @@ class _Plan:
         self.elev = False   # 高架版の絵を描いているか（marking_sheet が入れる。#705）
         self.walls = []     # 高架版のランプ側の側壁の足元の多角形（#706）
         self.walls_ext = []  # 隣のタイルの壁の端を写した分（#795）
+        self.fences = []   # 壁の端をつなぐ、道を横切る向きの柵（枝が 1 車線の道路の導流帯の底。#1932）。端の面も作る
+        self.fence_arms = []   # 柵から次のマスの壁へ伸ばす腕（#1932）。端の面と、下の床の側面は作らない
         self.over_front = False   # タイルの外へはみ出す路面を手前の絵にも写すか（テーパー・平行。#999）
         self.under_wall = False   # 外の路面の縁を側壁の下で止めるか（手前の絵に写す分。壁の外へはみ出すと 1px の暗い点線が出る。#999）
         self.seal_u = None   # 切り口を塞ぐ、手前を向くタイルの端の u（合流の北行きの平行だけ。_expwy_sealed。#1431）。None なら塞がない
@@ -557,6 +559,9 @@ class _Plan:
             layers.append((f"marking_deck{i}_", paves_under + self.walls + self.walls_ext, dm, z))
         if wall is not None and self.walls:
             layers.append(("marking_wall", self.walls + self.walls_ext, wall, (0.0, EXPWY_WALL_H)))
+        if wall is not None and self.fences:   # 名前を marking_wall で始めて、手前の絵と影の決まりを側壁と同じにする
+            layers.append(("marking_wall_end", self.fences, wall, (0.0, EXPWY_WALL_H)))
+            layers.append(("marking_wall_arm", self.fence_arms, wall, (0.0, EXPWY_WALL_H)))
         if self.isles:   # 左折バイパスの島（#851）: 歩道と同じ縁石と敷石
             curb_m, paving_m = walk or (make_material(_M_CURB), make_material(_M_PAVING))
             if snow_mat is not None:   # 雪の絵は、口のマスの平らな雪と同じ高さの雪の板だけ（#902）
@@ -601,14 +606,14 @@ class _Plan:
                                sm, (MARKING_SNOW_Z[0], zt)))
             layers.append(("marking_shoulder_snow", self.shoulders, snow_mat, MARKING_SNOW_Z))
         if only_over is not None:
-            layers = [("front_" + tag, polys, m, z) for tag, polys, m, z in layers if tag != "marking_wall" and not tag.startswith("marking_deck")]
+            layers = [("front_" + tag, polys, m, z) for tag, polys, m, z in layers if not tag.startswith(("marking_wall", "marking_deck"))]
         for tag, polys, m, z in layers:
             margin = bleed if tag in ("marking_pave", "marking_curb", "marking_grass") or tag.startswith("marking_road") else 0.0
             margin = max(margin, seam)   # 左折バイパスの斜めのマス（#851）: 全部の板をタイルの辺の外へ少し出し、隣のマスとの継ぎ目の 1px の隙間を塞ぐ
             for i, pts in enumerate(polys):
                 pts = [(u, v - voff) for u, v in pts]
                 for n, c in box:
-                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave", "marking_pave_shoulder", "marking_snow_flat", *(f"marking_road{k}_" for k in range(ROAD_LAYERS_MAX))) and n[0] else 0.0
+                    ext = MARKING_EXPWY_WALL_EXT if open_ends and tag == "marking_wall" and n[0] else MARKING_LANE_FENCE_LAP if tag == "marking_wall_arm" and n[0] else MARKING_EXPWY_TIP_OUT if open_ends and tag.removeprefix("front_") in ("marking", "marking_thick", "marking_pave", "marking_pave_shoulder", "marking_snow_flat", *(f"marking_road{k}_" for k in range(ROAD_LAYERS_MAX))) and n[0] else 0.0
                     if only_over is not None and n == (0, -1):
                         c = -only_over
                     pts = _clip(pts, n, c + margin + ext + (overflow if n == (0, 1) else 0.0))
@@ -619,7 +624,7 @@ class _Plan:
                     sealed = self.seal_u is not None and any(abs(u - self.seal_u) < 1e-6 for u, _ in pts)
                     if sealed and deck_tag:   # 床の側面が、路面の端の下からのぞかないように引く（#1431）
                         pts = [(u - math.copysign(MARKING_EXPWY_SEAL_DECK, u) if abs(u - self.seal_u) < 1e-6 else u, v) for u, v in pts]
-                    _prism(f"{tag}{i}", a, pts, m, z, ends=not (tag == "marking_wall" or open_ends),
+                    _prism(f"{tag}{i}", a, pts, m, z, ends=tag == "marking_wall_end" or not (tag in ("marking_wall", "marking_wall_arm") or open_ends),
                             cap=_holdout_cap() if sealed or (open_ends and deck_tag) else None)
                     for k, q in enumerate(_lips(pts, lip)):
                         _prism(f"{tag}{i}_lip{k}", a, q, m, z)
@@ -2775,7 +2780,9 @@ MARKING_LANE_SNOW_K = 0.5         # 1 レーン道路の雪の縁の幅の、ふ
 MARKING_LANE_ZEBRA_OVER = 2.4     # 導流帯のいちばん広い縞の腕を、先の白線の外へ出してよい長さ（出た分は切る。斜めの広い端の空きを埋める。#1395）
 MARKING_LANE_ZEBRA_U = 3.2        # 導流帯の先（両側の白線を結ぶ線）。枝の道路に側壁を付けると、壁はタイルの端（u = 5）から始まり、画面では高さの分
                                   # （地面で約 1.35）だけ手前の u まで絵を隠すので、それより手前で収める
-MARKING_LANE_GAP_U = 3.7          # 導流帯の先の、路面を敷かないすき間（草地）の始まり
+MARKING_LANE_FENCE_U = MARKING_LANE_ZEBRA_U + MARKING_EXPWY_WALL_GAP  # 導流帯の底の線の後ろに立つ柵の、導流帯の側の面の u（#1932）
+MARKING_LANE_FENCE_LAP = 0.3       # 柵の腕を次のマスの壁へ重ねて、タイルの辺の外へ出す長さ（辺で切ると、壁の継ぎ目に縦の筋が出た）
+MARKING_LANE_GAP_U = MARKING_LANE_FENCE_U + EXPWY_WALL_W / 2  # 路面を敷かないすき間（草地）の始まり。柵の中ほど
 MARKING_LANE_SNOW_U = 0.5         # 導流帯の横で、雪の縁が細くなって消える所
 
 
@@ -2847,6 +2854,19 @@ def _expwy_lane_branch(plan, snow=False):
     plan.deck_paves = [q for q in (_clip(pts, (1, -1), -TILE) for pts in plan.paves) if len(q) >= 3]
     _expwy_wall(plan, lambda u: upper(u) + MARKING_EXPWY_WALL_GAP)
     _expwy_wall_ext(plan)
+    _expwy_lane_fence(plan)
+
+
+def _expwy_lane_fence(plan):
+    """本線の枝の側の道路の壁と、枝の内側の道路の壁（どちらも次のマスから）の端を、導流帯の底の後ろまで伸ばして横につなぐ（#1932）。
+    内の面は、本線の側が中心から EXPWY_WALL_U（ふつうの道路の壁の位置）、枝の側が枝の内の白線（v = TILE）から MARKING_EXPWY_WALL_GAP"""
+    if not plan.elev:
+        return
+    h, u0 = MARKING_HALF, MARKING_LANE_FENCE_U
+    v0, v1 = EXPWY_WALL_U, TILE - MARKING_EXPWY_WALL_GAP
+    plan.fences.append([(u0, v0), (u0 + EXPWY_WALL_W, v0), (u0 + EXPWY_WALL_W, v1), (u0, v1)])
+    for a, b in ((v0, v0 + EXPWY_WALL_W), (v1 - EXPWY_WALL_W, v1)):
+        plan.fence_arms.append([(u0 + EXPWY_WALL_W, a), (h + MARKING_LANE_FENCE_LAP, a), (h + MARKING_LANE_FENCE_LAP, b), (u0 + EXPWY_WALL_W, b)])
 
 
 def _mirror(draw):
@@ -2868,6 +2888,8 @@ def _mirror(draw):
         plan.snow_fades += [(lambda f: lambda d: [(-u, v) for u, v in f(d)])(f) for f in p.snow_fades]
         plan.walls += [[(-u, v) for u, v in pts] for pts in p.walls]
         plan.walls_ext += [[(-u, v) for u, v in pts] for pts in p.walls_ext]
+        plan.fences += [[(-u, v) for u, v in pts] for pts in p.fences]
+        plan.fence_arms += [[(-u, v) for u, v in pts] for pts in p.fence_arms]
         if p.deck_paves is not None:
             plan.deck_paves = [[(-u, v) for u, v in pts] for pts in p.deck_paves]
     return mirrored
