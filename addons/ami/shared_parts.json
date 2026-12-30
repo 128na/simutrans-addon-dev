@@ -42,6 +42,7 @@
    "ami_airport_concourse_diagonal",
    "ami_airport_concourse_diagonal_end",
    "ami_airport_concourse_diagonal_fill",
+   "ami_airport_concourse_diagonal_fill_bridge",
    "ami_airport_concourse_diagonal_joint",
    "ami_airport_concourse_diagonal_joint_left",
    "ami_airport_concourse_end",
@@ -92,6 +93,7 @@
  "deck_track": {
   "digest": "4a50c6108a35",
   "users": [
+   "ami_crossing_canal_narrow_rail",
    "ami_crossing_canal_rail",
    "ami_rail_turntable"
   ]

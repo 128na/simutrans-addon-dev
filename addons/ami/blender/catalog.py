@@ -107,7 +107,8 @@ def catenary_track(name):
     if name.startswith(("ami_wall_rail_", "ami_tunnel_")) and name.endswith("_catenary") and not name.endswith("_twin_catenary"):
         return "ami_rail_ballast_old" if is_old(name) else "ami_rail_ballast"
     return {"ami_tram_catenary": "ami_tram", "ami_monorail_power": "ami_monorail_straddle",
-            "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
+            "ami_monorail_suspended_power": "ami_monorail_suspended_center", "ami_monorail_suspended_pillar": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_power_pillar": "ami_monorail_suspended_center", "ami_maglev_guide": "ami_maglev_beam"}.get(name)
 
 
 def is_old(name):
@@ -193,6 +194,8 @@ MONORAIL_SUSPENDED_ELEVS = tuple(monorail_suspended(_v, True) for _v in MONORAIL
 # モノレールの電化の way-object（own_waytype=electrified_track。#116）: 電車のモノレールの車両を走らせる。方式ごとに 2 つ
 # （2026-11-22、進捗管理の決定）。名前 → 懸垂式用か（絵の作りは sheetlib の monorail_parts の power_*）
 MONORAIL_POWERS = {f"{PREFIX}monorail_power": False, f"{PREFIX}monorail_suspended_power": True}
+# 懸垂式の柱の way-object（#1831）: 値は給電を持つか。坂と丘の手前で消える奥の柱と梁を描き足す。給電＋柱の名前は電化を兼ねる
+MONORAIL_PILLARS = {f"{PREFIX}monorail_suspended_pillar": False, f"{PREFIX}monorail_suspended_power_pillar": True}
 
 # リニア（1200 km/h、maglev_track。#371。範囲は ADR 0017）。iss のリニア 3 種を、形で名前を付けて作る（2026-11-26、ユーザーの判断 75・案 a）。
 # 橋・留置線は作らない。トンネルの中の way は地上の way（超電導は center の版）。docs/objects/maglev.md の「リニアの作り」
@@ -416,6 +419,8 @@ AIRPORT_LARGE_BUILDINGS = (AIRPORT_STAND, AIRPORT_HANGAR, AIRPORT_HANGAR_BAY)
 AIRPORT_STAND_BRIDGE = f"{PREFIX}air_stop_large_bridge"
 # 横から固定橋を出す大型の駐機場（#1783）: 名前 → 橋の出る側（機首の向きから見て右・左）。待合が機体の横にある腕の側で使う
 AIRPORT_STAND_SIDE_BRIDGES = {f"{AIRPORT_STAND_BRIDGE}_right": "right", f"{AIRPORT_STAND_BRIDGE}_left": "left"}
+# 斜めの搭乗棟の脇の、曲がりの升に建つ大型の駐機場（停留所。OTRP の 48 配置。#1935。sheetlib の airport_diagonal_stand.py）
+AIRPORT_STAND_DIAGONAL = f"{PREFIX}air_stop_large_diagonal"
 AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport_terminal_annex": "annex",
                      f"{PREFIX}airport_terminal_annex_solar": "annex_solar", f"{PREFIX}airport_terminal_deck": "deck",
                      f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
@@ -425,6 +430,8 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
                      # 斜めの棟（sheetlib の airport_diagonal.py）
                      f"{PREFIX}airport_concourse_diagonal": "concourse_diagonal", f"{PREFIX}airport_concourse_diagonal_fill": "concourse_diagonal_fill",
+                     # 隅の半分に、隣の斜めの駐機場の扉までの固定橋を足した版（#1935）
+                     f"{PREFIX}airport_concourse_diagonal_fill_bridge": "concourse_diagonal_fill_bridge",
                      f"{PREFIX}airport_concourse_diagonal_joint": "concourse_diagonal_joint",
                      f"{PREFIX}airport_concourse_diagonal_joint_left": "concourse_diagonal_joint_left", f"{PREFIX}airport_concourse_diagonal_end": "concourse_diagonal_end"}
 AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（4×3 升。#1768）
@@ -545,7 +552,7 @@ POWER_YARD_LAYOUTS = 4
 # 景観用の送電線（#1767。ADR 0055）: monorail_track の高架の way と、直線に立てる鉄塔の標識。電気はつながない。名前 → power.py の段階（SPECS の鍵。高架越え用は鍵の末尾に high）
 POWER_SCENIC = {f"{PREFIX}power_scenic_{_k.replace('high', '_high')}": _k for _k in ("66", "275", "275high")}
 POWER_SCENIC_TOWERS = {f"{_n}_tower": _k for _n, _k in POWER_SCENIC.items()}
-# 末端の鉄塔から隣の変電設備（1×1）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
+# 末端の鉄塔から隣の変電設備（1×1・2×2）の鉄構へ電線を引き込む標識（#1933）。行き止まりのマスに立てる
 POWER_SCENIC_LEADS = {f"{_n}_lead": _k for _n, _k in POWER_SCENIC.items()}
 POWER_SCENIC_ALL = {**POWER_SCENIC, **POWER_SCENIC_TOWERS, **POWER_SCENIC_LEADS}
 POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRIDGE: "275", POWER_TUNNEL: "275", POWER_UNDER: "275",
@@ -782,6 +789,15 @@ def narrow_crossing_sheet(road):
 NARROW_ROAD_CROSSINGS = {narrow_crossing(_n, _r): (_n, _r) for _n in NARROWS for _r in ROADS + STREET_ROADS + (SIDEWALK_CROSSING_ROAD,)}
 NARROW_RAIL_CROSSINGS = {narrow_crossing(_n, _t): (_n, _t) for _n in NARROWS for _t in TRACKS if _t.crossing}
 NARROW_CROSSING_RAIL_SHEET = f"{PREFIX}crossing_narrow_rail"  # 狭軌 × 線路の絵は、組によらず共通の 1 枚
+# 狭軌 × 水路（#1952）。水（waytype の番号 3）は狭軌（8）より小さいので、水路の側が waytype[0]（crossing_logic.cc の get_crossing の前提）。
+# 運河の跳ね橋は、運河の速さと、用水路より速い水路の速さ（CANAL_CROSSING_FAST_SPEED）の 2 通り。暗渠と合わせて、狭軌 1 種につき 3 個
+NARROW_CANAL_CROSSINGS = {f"{narrow_crossing_base}_canal{_suffix}": (_n, _speed)  # 名前 → (狭軌, 水の速さ。None は運河の値)
+                          for _n in NARROWS for narrow_crossing_base in (f"{PREFIX}crossing_{_n[len(PREFIX):]}",)
+                          for _suffix, _speed in (("", None), ("_fast", CANAL_CROSSING_FAST_SPEED))}
+NARROW_DITCH_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_ditch": _n for _n in NARROWS}  # 名前（シートも同じ）→ 狭軌
+# 歩道（水の速さ 1）の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を使う（#1952。跳ね橋は列車が居ない間、舗装の代わりに水の色が出る）
+NARROW_SIDEWALK_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_water_sidewalk": _n for _n in NARROWS}  # 名前 → 狭軌
+CANAL_CROSSING_NARROW_RAIL_SHEET = f"{PREFIX}crossing_canal_narrow_rail"  # 狭軌の跳ね橋は、狭軌の 2 種で共通の 1 枚
 
 
 class Depot:
@@ -812,6 +828,9 @@ GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に�
 GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
 # 駅の橋の階段。歩道の升の停留所で、橋を出て右へ降りる物と左へ降りる物（#1766）
 GUIDEWAY_FOOTBRIDGE_STAIRS = (f"{PREFIX}guideway_footbridge_stairs_right", f"{PREFIX}guideway_footbridge_stairs_left")
+GUIDEWAY_GROUND = f"{PREFIX}guideway_ground"  # 地上の軌道（低い側壁つき。#1954）
+GUIDEWAY_BRIDGE = f"{PREFIX}guideway_bridge"  # 橋（#1954）
+GUIDEWAY_TUNNEL = f"{PREFIX}guideway_tunnel"  # トンネル。中の軌道は地上の版（#1954）
 
 DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "road"), Depot("monorail", "monorail_track"),
           Depot("canal", "water"), Depot("maglev", "maglev_track"),  # リニア（#371）
@@ -886,13 +905,12 @@ GATE_SIDES = "nswe"  # 立てる辺。image[0]〜[3]（本体の calc_image の 
 NIGHT_LIGHT_SHEETS |= frozenset(SIGN_GATES)
 # カーブを斜めの絵で表すシート（pak128 標準の線路と同じ。dat の image[sw]・[nw]・[ne]・[se] が diagonal と同じセルを指す）。
 # 唯一の定義。dat を書く ami_dat.py（DIAG_CURVES）と、判定・比較の道具が読む addon_config.py（DIAG_CURVE_SHEETS）がここから引く（#227。別々に書いて片方を直し忘れた）
-# 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする
+# 基盤の版・高架の版（線路・道路）はカーブを斜めの形の別のセル（基盤の壁の無い側を削らない）に描くので、ここには入れない。render.py の diag_curves と同じにする。curve_bend のあるリニアの桁・ガイドは別（カーブのセルを描いて、dat も自分のセルを指す。#1882）
 DIAG_CURVE_WAYS = {_t.way for _t in ALL_TRACKS} | {_r.way for _r in ROADS if _r.key not in ROAD_CURVE_SHAPES}  # 高速道路・幹線道路もカーブは斜めの絵（一般道路は円弧、生活道路は L 字。#259。docs/objects/road.md の「道路の作り」）
 DIAG_CURVE_WAYS |= {MONORAIL, *MONORAIL_ELEVS}  # 跨座式モノレールは高架の版もカーブを斜めの絵（#113。手本の iss の跨座式の dat と同じ）
 DIAG_CURVE_WAYS.add(CANAL)  # 運河もカーブは斜めの絵（#114）
 DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂式（#116）も跨座式と同じ
-# リニアの常電導（#371）も跨座式と同じ（iss の dat と同じ）。超電導・チューブ式は線路の基盤の版と同じくカーブのセルを斜めの形で描く
-DIAG_CURVE_WAYS |= {_n for _w in MAGLEV_BEAMS for _n in (_w, *MAGLEV_BEAM_ELEVS[_w])}
+# リニア（#371）は入れない。超電導・チューブ式・常電導とも、カーブは自分のカーブのセル（辺から直線で入って折れる形。render.py の MAG_CURVE_BEND。#1882）
 # 地下の way（#477・#478）も斜めの絵。ただし地下の道路は元の道路のカーブの形（一般道路は円弧）
 DIAG_CURVE_WAYS |= {_w for _w in UNDERGROUND_WAYS if _w not in UNDERGROUND_ROADS or UNDERGROUND_ROADS[_w].key not in ROAD_CURVE_SHAPES}
 DIAG_CURVE_WAYS.add(RAIL_DOUBLE)  # 1 マス複線（#1103）も在来線と同じ
@@ -1047,6 +1065,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram_catenary$", NameKind("tram", "路面軌道の架線")),  # #376。道具は線路の way-object の一覧に出る（本体が tram_track を track として読む）
     ("guideway_way$", NameKind("monorail", "新交通の軌道")),
     ("guideway_nopillar$", NameKind("monorail", "新交通の軌道（柱なし）")),
+    ("guideway_ground$", NameKind("monorail", "新交通の地上の軌道")),  # #1954
+    ("guideway_bridge$", NameKind("monorail", "新交通の橋")),
+    ("guideway_tunnel$", NameKind("monorail", "新交通のトンネル")),
     ("guideway_car$", NameKind("monorail", "新交通の車両", speed=False)),
     ("guideway_station$", NameKind("monorail", "新交通の高架駅", speed=False, icon="platform", mark="駅")),
     ("guideway_signal$", NameKind("monorail", "新交通の信号機", speed=False, mark="信")),  # #1734
@@ -1057,6 +1078,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
     ("road_", NameKind("road")),
     # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
+    ("monorail_suspended_pillar$", NameKind("monorail", "懸垂式モノレールの柱（坂用）", mark="柱")),
+    ("monorail_suspended_power_pillar$", NameKind("monorail", "モノレールの電化と柱（懸垂式の坂用）", mark="柱")),
     ("monorail_suspended_power$", NameKind("monorail", "モノレールの電化（懸垂式用）")),
     ("monorail_power$", NameKind("monorail", "モノレールの電化（跨座式用）")),
     # 跨座式と見分ける（#116）。way だけ（懸垂式のトンネル・車庫などは、下の monorail_ の行で obj から呼ぶ）
@@ -1094,6 +1117,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
+    ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
     ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692
     ("air_stop_large_bridge_right$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="右")),  # #1783
     ("air_stop_large_bridge_left$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="左")),
@@ -1110,6 +1134,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_corner$", NameKind("air", "空港の建物", speed=False, icon="station", mark="曲")),
     ("airport_concourse_diagonal$", NameKind("air", "空港の建物", speed=False, icon="station", mark="斜")),
     ("airport_concourse_diagonal_fill$", NameKind("air", "空港の建物", speed=False, icon="station", mark="隅")),
+    ("airport_concourse_diagonal_fill_bridge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="橋")),  # #1935
     ("airport_concourse_diagonal_joint$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),
     ("airport_concourse_diagonal_joint_left$", NameKind("air", "空港の建物", speed=False, icon="station", mark="左")),
     ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
@@ -1204,8 +1229,10 @@ _LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_lar
                       "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
 _AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
 SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
+                   AIRPORT_STAND_DIAGONAL: _AIRPORT_BUILDING_256,
                    **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
                    GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
+                   **dict.fromkeys((GUIDEWAY_GROUND, GUIDEWAY_BRIDGE, GUIDEWAY_TUNNEL), "AMI は pak128 専用（ADR 0067。#1954）"),
                    GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
                    **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
                    APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
@@ -1228,6 +1255,6 @@ SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v
 SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET,) + tuple(DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                          + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                           + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                           + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

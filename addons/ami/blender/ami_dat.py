@@ -564,6 +564,10 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
 # モノレールの電化の way-object（#116）: waytype=monorail_track・own_waytype=electrified_track。値は線路の架線つきの壁（CATENARY_VALUES）と同じ（#110 の一覧に無い）。
 # topspeed は電化した編成の速さを縛る（本体の max_wayobj_speed）ので、モノレール（150 km/h）より大きい
 MONORAIL_POWER_VALUES = dict(CATENARY_VALUES)
+# 懸垂式の柱（#1831）。本体の GUI は、同じか遅い way-object を Ctrl を押さないと置き換えない（wayobj_t::extend_wayobj）。
+# 給電（1100）のドラッグで非電化の柱が電化に変わるように柱は 1 下げ、給電の上を給電＋柱で張り替えられるように給電＋柱は 1 上げる
+MONORAIL_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] - 1, cost=1000, maintenance=1)
+MONORAIL_POWER_PILLAR_VALUES = dict(MONORAIL_POWER_VALUES, topspeed=MONORAIL_POWER_VALUES["topspeed"] + 1)
 # リニアのガイド（ami_maglev_guide。#371）: waytype=maglev_track・own_waytype=electrified_track（iss の linear_guide と同じく電化を兼ねる）。
 # 値は架線と同じ費用・維持費（ユーザーの判断 75）。topspeed は電化した編成の速さを縛るので、way（1200 km/h）より大きくする
 MAGLEV_GUIDE_VALUES = dict(CATENARY_VALUES, topspeed=1300)
@@ -578,23 +582,24 @@ MAGLEV_TUBE_COVER_VALUES = dict(cost=MAGLEV_VALUES["cost"] * 4, maintenance=MAGL
 MONO_POWER_EMPTY_BACK = {"[new2]", "[nsw2]", "[nsew2]"}
 
 
-def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=None, kind=None, own_waytype="electrified_track"):
+def monorail_power_dat_text(name, suspended, waytype="monorail_track", values=None, kind=None, own_waytype="electrified_track", front=True):
     """モノレールの電化の way-object の dat。シートは way-object の並び（奥の絵 0〜3 行・手前の絵 WALL_FRONT_ROW 下）で、
     セルは跨座式の way と同じ位置。カーブは斜めのセル（跨座式と同じ）。モノレール用は分岐の絵（image[nse1] など）も持ち、下の way の桁の分岐の絵にレールを合わせる
     （本体の get_junction_image。#1150）。近い斜めは持たない。
-    リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す"""
+    リニアのガイドとチューブ（#371）も同じ並びで、waytype・values・kind（注記の物の説明）・own_waytype を渡す。カーブは自分のカーブのセルを指す
+    （辺から直線で入って折れる形が、斜めのセルと違う。render.py の MAG_CURVE_BEND。#1882）"""
     v = values or MONORAIL_POWER_VALUES
     kind = kind or ("懸垂式モノレールの電化（桁の下面の給電レールと碍子）" if suspended else "跨座式モノレールの電化（桁の側面の給電レールと碍子）")
     out = _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{kind}の way-object。シートは blender/render.py が描く", name, v, waytype, own_waytype, name)
     for key, idx, row, col in _wayobj_images():
         if key == "image" and idx in SWITCH_IDX and waytype != "monorail_track":  # リニアのガイドとチューブは持たない
             continue
-        if key == "image" and idx in CURVE_TO_DIAG:
+        if key == "image" and idx in CURVE_TO_DIAG and waytype != "maglev_track":
             row, col = CURVE_TO_DIAG[idx]
         lines = _back_front(key, idx, name, row, col)
         if not suspended and idx in MONO_POWER_EMPTY_BACK:  # リニアは上で分岐のキーを飛ばしている
             lines[0] = lines[1].replace("front", "back", 1)
-        out += lines
+        out += lines if front else lines[:1]  # front が偽: 手前の絵が全部空の物（懸垂式の柱）は、手前のキーを書かない
     return NL.join(out) + NL
 
 
@@ -1680,6 +1685,42 @@ def canal_crossing_dat_text(name, way, art=None, water_speed=None):
     return NL.join(out + _crossing_images(sheet)) + NL
 
 
+def _narrow_water_images(sheet):
+    """狭軌 × 水路の踏切の絵の行（#1952）。waytype[0] が水路なので、線路の版（waytype[0] が線路）とは向きも開閉も逆に指す:
+    dat の [ns] は水路が南北（= 狭軌は東西 = シートの [ew] の列）。本体は狭軌（waytype[1]）の列車が来ると「閉」にするので、
+    閉の絵に下ろした桁（シートの開の列）、開の絵に上げた桁（シートの閉の列）を割り当てる。暗渠は開閉で同じ絵"""
+    out = []
+    for season in (0, 1):
+        row = season * CROSSING_SNOW_ROW
+        for d, sheet_dir in (("ns", "ew"), ("ew", "ns")):
+            for closed, key in ((False, "openimage"), (True, "closedimage")):
+                col = CROSSING_COLS[(sheet_dir, not closed)]
+                out.append(f"{key}[{d}][{season}]={sheet}.{row}.{col},{OFFSET}")
+                out.append(f"front_{key}[{d}][{season}]={sheet}.{row + 1}.{col},{OFFSET}")
+    return out
+
+
+def narrow_water_crossing_dat_text(name, narrow, water, sheet, water_speed=None):
+    """狭軌 × 運河の跳ね橋（water は catalog.CANAL）か暗渠（catalog.DITCH）。水の番号が狭軌より小さいので水路が waytype[0]（#1952）"""
+    n, c = VALUES[narrow], VALUES[water]
+    kind = "暗渠" if water == catalog.DITCH else "跳ね橋"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {water} の踏切（{kind}）。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], c["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={water_speed or c['speed']}",
+                       f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _narrow_water_images(sheet)) + NL
+
+
+def narrow_sidewalk_water_crossing_dat_text(name, narrow):
+    """狭軌 × 歩道（水路の歩道）の踏切（#1952）。水の速さ 1 の道だけがこれになる（本体は速さで選ぶ）。waytype[0] が水なので、
+    絵は狭軌 × 道路の属性の歩道の踏切と同じ指し方で、そのシートを使う"""
+    n, w = VALUES[narrow], SIDEWALK_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {catalog.SIDEWALK} の踏切。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], w["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={w['topspeed']}", f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _crossing_images(catalog.narrow_crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD))) + NL
+
+
 def ditch_crossing_dat_text(name, way):
     w, c = _values_of(way), VALUES[catalog.DITCH]
     year = max(w["intro_year"], c["intro_year"])
@@ -1987,7 +2028,7 @@ LARGE_AIRPORT_INTRO_YEAR = 1900
 # 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32）
 AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "lounge": 2,
                            "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4,
-                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
+                           "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_fill_bridge": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
 # 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
 AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
@@ -1996,6 +2037,7 @@ AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹
                           "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
                           "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）",
                           "concourse_diagonal": "大型空港の斜めの棟（升の角から角へ）", "concourse_diagonal_fill": "大型空港の斜めの棟の、隣の升の隅の半分",
+                          "concourse_diagonal_fill_bridge": "大型空港の斜めの棟の隅の半分と、斜めの駐機場への固定橋",
                           "concourse_diagonal_joint": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（右へ曲がる）",
                           "concourse_diagonal_joint_left": "大型空港のまっすぐの棟から斜めの棟への継ぎ目（左へ曲がる）", "concourse_diagonal_end": "大型空港の斜めの棟（先端）"}
 
@@ -2042,6 +2084,21 @@ def airport_stand_dat_text(name):
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型の駐機場（停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く）。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く（sheetlib の airport_large.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], f"1,1,{sheet_rows.AIR_STAND_LAYOUTS}",
                          sheet_rows.AIR_STAND_ICON_CELL, sheet_rows.AIR_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+
+
+def diagonal_stand_column(layout):
+    """斜めの駐機場の 48 配置 → シートの列。0〜15 は直線（偶数が南北）。16〜47 は、曲がり（0x10 = 北東か南西、0x20 = 南東か北西。ビット 0 = 西を含む）とビット 3 で決まる。
+    ビット 1・2 は隣の駅とのつながりで、絵は同じ（本体の bauer/hausbauer.cc の calc_diagonal_station_layout）"""
+    if layout < 16:
+        return sheet_rows.AIR_DIAGONAL_STAND_STRAIGHT + (layout & 1)
+    return sheet_rows.AIR_DIAGONAL_STAND_LAYOUTS.index((layout & 0x39) | 6)
+
+
+def airport_stand_diagonal_dat_text(name):
+    cells = [("backimage", layout, 0, 0, season, (season, diagonal_stand_column(layout))) for season in (0, 1) for layout in range(48)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。斜めの搭乗棟の脇の、誘導路の曲がりの升に建つ大型の駐機場（停留所。48 配置は OTRP だけ）。シートは blender/render.py が描く（sheetlib の airport_diagonal_stand.py）",
+                         name, LARGE_AIRPORT_INTRO_YEAR, "stop", "air", LARGE_AIRPORT_VALUES["stand"], "1,1,48",
+                         sheet_rows.AIR_DIAGONAL_STAND_ICON_CELL, sheet_rows.AIR_DIAGONAL_STAND_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
 
 
 def airport_stand_bridge_dat_text(name, what="固定橋つきの大型の駐機場（停留所。ゲートから升の辺まで固定橋を延ばし、隣の搭乗待合につなぐ）"):
@@ -2394,6 +2451,61 @@ def guideway_way_dat_text(name):
     return NL.join(out) + NL
 
 
+# 新交通の地上・橋・トンネル（#1954）。地上は跨座式の地上と同じ値（最高速度は 60）。橋は 2 倍、トンネルは 4 倍
+GUIDEWAY_GROUND_VALUES = dict(waytype="monorail_track", speed=60, cost=30000, maintenance=600, intro_year=1900)
+
+
+def _guideway_head(name, obj, what, cost_k, icon_col, extra, offset=ROPEWAY_OFFSET):
+    v = GUIDEWAY_GROUND_VALUES
+    return _head(f"# AMI: {name}（CC BY 4.0）。{what}。シートは blender/render.py が描く（guideway_ground.py）", obj, name, v["intro_year"],
+                 after=[*_way_values(v, cost_k, topspeed=v["speed"]), *extra, f"icon=> {name}.0.{icon_col}", f"cursor={name}.0.{icon_col + 1},{offset}"])
+
+
+def guideway_ground_dat_text(name):
+    out = _guideway_head(name, "way", "新交通の地上の軌道", 1, ROPEWAY_WAY_ICON[1], ["system_type=0"])
+    for season in (0, 1):
+        def lines(key, idx, col):
+            got = [f"{key}{idx}[{season}]={name}.{2 * season}.{col},{ROPEWAY_OFFSET}"]
+            if col >= 6 and col not in (14, 16):  # 手前の絵は坂・角・分岐だけ（直線と端は高架駅の手前の柵を隠すので持たない。sw・ne は空）
+                got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
+            return got
+
+        for idx, col in ROPEWAY_WAY_COLS.items():
+            out += lines("image", idx, col)
+        for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
+            out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
+        for i, idx in enumerate(ROPEWAY_SLOPES):
+            out += lines("imageup", idx, 6 + i)
+            out += lines("imageup2", idx, 10 + i)
+    return NL.join(out) + NL
+
+
+# 橋のシート: 行 0 奥・行 1 手前（夏）、行 2・3 が雪。列は 0 NS・1 EW、2〜5 ramp・6〜9 ramp2・10〜13 start・14〜17 start2（n w s e）、18 橋脚、19 空、20 アイコン
+GUIDEWAY_BRIDGE_EMPTY = 19
+
+
+def guideway_bridge_dat_text(name):
+    out = _guideway_head(name, "bridge", "新交通の橋", BRIDGE_COST_K, 20, ["pillar_distance=2", "clip_below=0"])
+    cells = {"image[ns]": 0, "image[ew]": 1, "pillar[s]": 18, "pillar[w]": 18}
+    for kind, col in (("ramp", 2), ("ramp2", 6), ("start", 10), ("start2", 14)):
+        cells.update({f"{kind}[{d}]": col + i for i, d in enumerate("nwse")})
+    for season in (0, 1):
+        out += [f"back{k}[{season}]={name}.{2 * season}.{c},{ROPEWAY_OFFSET}" for k, c in cells.items()]
+        # makeobj は手前のキーが無いと警告する。手前の絵の無い物は空のセル
+        front = {k: (c if k.startswith("ramp") else GUIDEWAY_BRIDGE_EMPTY) for k, c in cells.items()}
+        front.update(dict.fromkeys(("image2[ns]", "image2[ew]", "pillar2[s]", "pillar2[w]"), GUIDEWAY_BRIDGE_EMPTY))
+        out += [f"front{k}[{season}]={name}.{2 * season + 1}.{c},{ROPEWAY_OFFSET}" for k, c in front.items()]
+    return NL.join(out) + NL
+
+
+def guideway_tunnel_dat_text(name):
+    # 行 0 奥・行 1 手前（夏）、行 2・3 が雪。列 0〜3 が n・w・s・e、4 アイコン。セルの中の位置は線路・道路の坑口と同じ（OFFSET）
+    out = _guideway_head(name, "tunnel", "新交通のトンネル", TUNNEL_COST_K, 4, [f"way={catalog.GUIDEWAY_GROUND}"], OFFSET)
+    out += [f"{side}image[{d}][{season}]={name}.{2 * season + r}.{c},{OFFSET}"
+            for season in (0, 1) for c, d in enumerate("nwse") for r, side in enumerate(("back", "front"))]
+    return NL.join(out) + NL
+
+
 def guideway_vehicle_dat_text(name):
     v = GUIDEWAY_CAR_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の車両。シートは blender/render.py が描く（guideway.py）", "vehicle", name, 1900,
@@ -2477,6 +2589,11 @@ def write_all():
         put(name, wall_dat_text(name, name, road=road, catenary=cat, old=old, tunnel=True))
     for name, suspended in catalog.MONORAIL_POWERS.items():
         put(name, monorail_power_dat_text(name, suspended))
+    for name, power in catalog.MONORAIL_PILLARS.items():
+        put(name, monorail_power_dat_text(
+            name, True, values=MONORAIL_POWER_PILLAR_VALUES if power else MONORAIL_PILLAR_VALUES,
+            kind="懸垂式モノレールの柱と梁（坂と丘の手前で消える分を描き足す" + ("。給電を兼ねる" if power else "") + "）",
+            own_waytype="electrified_track" if power else "monorail_track", front=power))
     put(catalog.MAGLEV_GUIDE, monorail_power_dat_text(catalog.MAGLEV_GUIDE, False, "maglev_track", MAGLEV_GUIDE_VALUES,
                                                       "超電導リニアのガイド（U 字の側壁とコイル。電化を兼ねる）"))
     put(catalog.MAGLEV_TUBE_COVER, monorail_power_dat_text(catalog.MAGLEV_TUBE_COVER, False, "maglev_track", MAGLEV_TUBE_COVER_VALUES,
@@ -2666,6 +2783,12 @@ def write_all():
         put(name, canal_crossing_dat_text(name, way))
     for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
         put(name, canal_crossing_dat_text(name, way, art, water_speed))
+    for name, (narrow, water_speed) in catalog.NARROW_CANAL_CROSSINGS.items():  # 狭軌 × 運河（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.CANAL, catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, water_speed))
+    for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）
+        put(name, narrow_water_crossing_dat_text(name, narrow, catalog.DITCH, name))
+    for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():  # 狭軌 × 歩道（#1952）
+        put(name, narrow_sidewalk_water_crossing_dat_text(name, narrow))
     for name, way in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）
         put(name, ditch_crossing_dat_text(name, way))
     put(catalog.DITCH, ditch_dat_text(catalog.DITCH))
@@ -2693,6 +2816,7 @@ def write_all():
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))
+    put(catalog.AIRPORT_STAND_DIAGONAL, airport_stand_diagonal_dat_text(catalog.AIRPORT_STAND_DIAGONAL))
     put(catalog.AIRPORT_STAND_BRIDGE, airport_stand_bridge_dat_text(catalog.AIRPORT_STAND_BRIDGE))
     for name, hand in catalog.AIRPORT_STAND_SIDE_BRIDGES.items():
         word = {"right": "右", "left": "左"}[hand]
@@ -2714,6 +2838,9 @@ def write_all():
         put(name, ropeway_vehicle_dat_text(name))
     for name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR):  # 新交通（#1702）
         put(name, guideway_way_dat_text(name))
+    put(catalog.GUIDEWAY_GROUND, guideway_ground_dat_text(catalog.GUIDEWAY_GROUND))  # #1954
+    put(catalog.GUIDEWAY_BRIDGE, guideway_bridge_dat_text(catalog.GUIDEWAY_BRIDGE))
+    put(catalog.GUIDEWAY_TUNNEL, guideway_tunnel_dat_text(catalog.GUIDEWAY_TUNNEL))
     put(catalog.GUIDEWAY_CAR, guideway_vehicle_dat_text(catalog.GUIDEWAY_CAR))
     put(catalog.GUIDEWAY_STATION, guideway_station_dat_text(catalog.GUIDEWAY_STATION))
     put(catalog.GUIDEWAY_SIGNAL, guideway_signal_dat_text(catalog.GUIDEWAY_SIGNAL))

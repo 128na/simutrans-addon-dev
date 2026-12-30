@@ -294,6 +294,7 @@ def cell_rgba(sheet, r, c):
                      *catalog.SIDEWALK_TREES, *catalog.SIDEWALK_HEDGES, *catalog.SIDEWALK_FLOWERS,
                      *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")),
                      *catalog.ROAD_MEDIAN_PLANTS.values(), f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light",
+                     f"{catalog.PREFIX}airport_concourse_diagonal_fill_bridge",  # 固定橋の影が隣の升へ出る（#1935）
                      *catalog.POLE_CATENARY.values(), *catalog.WOODPOLE_CATENARY.values(), *catalog.GATE_CATENARY.values())  # 架線柱の根元の地面の影（#1806）。斜め 2 本用の絵もこのシート
     if sheet in ground_shadow:  # 影（半透明の黒）も同じ。黒い画素だけを除き、ほかの半透明と物の体は残す
         clear |= (x[..., 3] < 1) & (x[..., :3].max(axis=2) == 0)
@@ -542,7 +543,7 @@ def icon_source(d, info, dats):
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
         return [(road, picture_keys(road, "way", False)), own]
-    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
+    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" or d["name"] in catalog.MONORAIL_PILLARS else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
     return [own]

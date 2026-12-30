@@ -55,6 +55,22 @@ ami_apron_light
 Apron floodlight mast (AMI)
 ami_apron_line
 Apron with guide lines (AMI)
+ami_crossing_narrow_wood_canal
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_canal_fast
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_ditch
+Culvert: 30 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_wood_water_sidewalk
+Pedestrian level crossing: 30 km/h narrow gauge and sidewalk (ship menu) (AMI)
+ami_crossing_narrow_ballast_canal
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_canal_fast
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_ditch
+Culvert: 60 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_ballast_water_sidewalk
+Pedestrian level crossing: 60 km/h narrow gauge and sidewalk (ship menu) (AMI)
 ami_crossing_narrow_ballast_rail_ballast
 Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
 ami_crossing_narrow_ballast_rail_concrete
@@ -425,6 +441,10 @@ ami_monorail_suspended_front
 Suspended monorail (pillar in front) (AMI)
 ami_monorail_suspended_power
 Monorail power rail (suspended) (AMI)
+ami_monorail_suspended_pillar
+Suspended monorail pillars for slopes (AMI)
+ami_monorail_suspended_power_pillar
+Monorail power rail and pillars (suspended, for slopes) (AMI)
 ami_narrow_ballast
 Narrow gauge track (60 km/h, ballast) (AMI)
 ami_narrow_ballast_tunnel
@@ -1215,6 +1235,8 @@ ami_hangar_3x3
 3x3 hangar (building; build next to a station) (AMI)
 ami_hangar_3x3_bay
 3x3 hangar (depot; place in the open tile of the building) (AMI)
+ami_air_stop_large_diagonal
+Large aircraft stand beside a diagonal concourse (build on a taxiway bend; if the line does not point to the concourse, rotate the building 1 time) (AMI)
 ami_air_stop_large_bridge
 Large aircraft stand with fixed bridge (without a boarding lounge next to it, the terminal does not join the station) (AMI)
 ami_air_stop_large_bridge_right
@@ -1245,6 +1267,8 @@ ami_airport_concourse_diagonal
 Airport concourse: diagonal (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_fill
 Airport concourse: diagonal corner half (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_concourse_diagonal_fill_bridge
+Airport concourse: diagonal corner half with fixed bridge (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_joint
 Airport concourse: straight-to-diagonal joint, right turn (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_concourse_diagonal_joint_left
@@ -1499,6 +1523,12 @@ ami_guideway_way
 New transit guideway (AMI)
 ami_guideway_nopillar
 New transit guideway, no pier (AMI)
+ami_guideway_ground
+New transit ground guideway (AMI)
+ami_guideway_bridge
+New transit bridge (AMI)
+ami_guideway_tunnel
+New transit tunnel (AMI)
 ami_guideway_car
 New transit car (AMI)
 ami_guideway_station

@@ -249,12 +249,14 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
   - `snow_groups`: 雪の絵だけで足す部品のまとまり（`Part` の `group` の名前。AMI の懸垂式の梁の雪の板 `susp_snow`。#1258）
   - `fill_open: true`: `bed_fills` の埋めの板を上の面だけにする（手前の側面が陰になって 1px の暗い線に見えるとき。AMI の狭軌。#1248）
   - `anchor`・`cy`: 絵の基準位置（タイルの中心をセルの何行目に映すか）と、持ち分の菱形の中心の行。無ければ線路と同じ `128 + BALLAST_DY`・`GROUND_CY`。道路の上に重ねる路面軌道（AMI の `ami_tram`。#23）は道路と同じ `ROAD_CY` にし、`spill` を 0 にする
+  - `slope_spill`: 坂のタイルだけの `spill`（無ければ `spill`）。`spill` 0 の線路は、拡大・縮小の表示で坂の下の端に地面の線が出るので 1 行にする（AMI の旧描画位置。#1961）
   - `floor_skirt`: トンネルの坑口（`tunnel_sheet`）だけが読む基準面（`Datum`）。指定すると、坑内の床の下に、この基準面まで下げた床をもう 1 枚足す。基準面を動かさない（`datums` が `FLAT` の）床は手前の辺の下の 1 行に届かず地面が見えるので、そこを埋める（AMI の旧描画位置の線路・モノレール・常電導リニア（`ami_maglev_beam`）の坑口。#649）
   - `fill_back_band`: 真なら、256 で平らなタイルのつながる奥の辺の上の帯も塗る（`track_own_exits` が持ち分に `exits` を空で渡す）。路面軌道は道路と同じタイルに重なり、道路がつながらない辺で塗った道路の端をレールで覆うために付ける（#365）
 - 路面軌道の部品（`tram_parts`。AMI の `ami_tram`）: `TRAM_TRACK_PARTS`（`track_parts` に渡す。縁の帯の板・コンクリートの床・溝・レールの頭。どれも路面の高さ 0 のすぐ上の薄い板。画面で横向きの斜めでは頭と溝を太くする）、`TRAM_CELL_FILLS`（`cell_fills` に渡す。T字・十字の床のすき間を埋める）、`TRAM_WEAR_REPLACE`（`replace` に渡す。線路の汚れ `rust0`・`rust1`・`oil` を床の上の帯に差し替え、まくらぎのさびを消す）、`TRAM_SNOW_SKIN`（`snow_skin` に渡す。雪の絵でも汚れを夏の材質のままにする）。床と縁の帯は基準面 `tram_bed`（`FLAT` にある。スラブ軌道の `slab_bed` と同じく、分岐の絵で作り直さない）に乗る。縁の帯は床の全幅の明るい板を床の下に敷いて作るので、T字・十字ではつないだ床の外周にだけ出る
 - 線路の描き分けのうち、壁を way-object に分けるためのキー（AMI の基盤の版。#16）:
   - `wall_sheet`: 壁を way の絵に描かず、このシート名の壁の way-object のシートに描く。上 4 行が奥、下 4 行（`WALL_FRONT_ROW` から）が手前の絵。`diag_curves` と一緒に使える（斜めの部品は `assemble` の `path_opts` で、直線と斜めの部品を 1 回でまとめて切り分ける）
   - `diag_curve_cells`: カーブのセルだけを斜めの直線の形にする（`diag_curves` と違い、T字・十字・分岐の絵のカーブは弧のまま。カーブのセルは描く。AMI のリニアの超電導・チューブ式。#418）
+  - `curve_bend`: カーブのセルを、辺からこの長さだけ直線で入ってから 45 度に折れる形（`edge_bend`）にする。基準面の下げで、画面で縦向きの斜めと隣の直線が辺の上で左右にずれる段を無くす（AMI のリニア。#1882）
   - `curve_end_stubs`: `curve_sw` のセルに、西の隣の直線の壁を指定の長さだけ延ばして足し、隣の端の切り口を覆う（手前の壁は手前の絵、奥の壁は奥の絵。延長の先の面は消し、裏面を描かない。`cull_diag_wall_ends` と一緒に使う。AMI のリニア。#418）
   - `cull_diag_wall_ends`（`curve_end_stubs` の延長にも当てる）: 壁の way-object のシートと、壁を way の絵に焼き込むシート（`track_sheet` はどちらの枝でも `render_layers` に渡す。焼き込む側で真の描き分けはこの時点で無い）で、画面で縦向きの斜め（北東⇔南西）のタイルの側壁（`wallL`・`wallR` のうち横幅の倍率が 1 より小さいもの）を、裏面を描かずに描く（`render_layers` の `cull_diag_wall_ends`）。タイルの境で切り口の面を取った（`open_ends`）壁の口から、壁の中（影で暗い）が見えなくなり、口は透明になる。斜めのタイルの手前の絵が、隣の行き止まりのタイルの奥の壁の絵より後に描かれ、角に暗い縦線が出た（AMI #63）。ほかの部品には当てない（行き止まりの端の壁は、基準面の分だけタイルの外へ動いて外の面ごと切り口として取られ、口から見える壁の中が外の面の代わりになっている。画面で横向きの斜めの側壁は、口が長い面の端より画面で約 2px 先へ出ていて、消すと隣の壁との間に草が出た）。既定は偽（blender-poc のシートは変えない）
   - `curve_cells`: `diag_curves` でも、カーブのセルを斜めの形で別に描く（斜めのタイルの切り抜き `_diag_open_cut` をかけない）
@@ -277,6 +279,7 @@ python -X utf8 tools/pick_sheet.py addons\ami\work\pick.json addons\ami\work\pic
 - 高架と橋脚（AMI の高架の版。#18）:
   - 描き分けのキー: `elev_body`（基盤の下に躯体を足す。`build_base` を `z0=-BASE_H`・`depth=ELEV_BODY_D`・`wu=WALL_U - ELEV_BODY_INSET` で呼び、基盤と同じ決め方で削る。斜めの壁の無い側は `_diag_open_cut(..., inset=ELEV_BODY_DIAG_INSET)` で、基盤と同じ下ほど中心線へ寄る切り口で切る。縦に切ると、奥の線の躯体の切り口が手前の線の床の上に出た）、`write_walls`（False で壁の way-object のシートを書かない。壁を選ぶ処理は基盤の版と同じなので、基盤・躯体の削り方は壁の way-object と合う）。持ち分を下へ広げる行数は `ELEV_BODY_LOWER`（`lower`）
   - `build_base` の `z0`・`depth`・`name`、`_diag_open_cut` の `inset` は、既定の値で前と同じ形になる（既存のシートは画素単位で変わらないことを、blender-poc の描画対象 29 個（`src/` で追跡しているシート 28 枚と、`work/` に書くアイコンの一覧）と AMI の既存の対象で確かめた。2026-11-18、#36 の時点）
+  - 道路の `bake_walls` の分岐の切り替わった絵（nse1〜sew2）は、`wall_sheet` の版と同じく枝の経路つきで壁・基盤・躯体を作る（`_road_sheet`。経路を足す条件が `wall_sheet` だけだと、枝の口に壁が立った。#1832。`tools/ci/test_bake_walls_road.py`）。高架の雪の縁の直し（`_heal_deck_edge`。#1314）は、重ねた絵 `_full.png` でも本体の持ち分マスクを読む（前は無い `_full_own.png` を読んで落ちた）
   - 欄干（壁を way の絵に焼き込む版。#532）: `wall_sheet` のある描き分けに `bake_walls: true`（真偽値の描き分けのキー。寸法の設定ではない。`dict(元, …)` で派生を作ると引き継がれるので、`wall_only` の派生には足さない）を足すと、`track_sheet`・`road_sheet` は `wall_sheet`・`write_walls`・`wall_only` を外して `walls="both"` にし、`groups` に `wall` が無ければ足す。高架で手前の壁を車両の前に描くときは `front_row`（`sheet_rows.WAY_FRONT_ROW`）を足し、dat は `ami_dat.dat_text(..., front=True)` で書く。`front_row` が無ければ、線路も道路も高さのある部品を奥の絵に重ねる。橋には `front_row` を足さない（橋の dat は手前の絵を持たず、雪の行が 4 行下に固定なので、雪の絵がずれる。橋の手前の欄干はまだ描けない。#525）。AMI の橋の柱の太さは、既定では `bridge_parts` の固定値で、寸法の `bridge.box_across`・`box_along`（線路）、`pier.road_across`・`bridge.road_box_along`（道路）のどれかを書くと、橋が前の作りに替わって寸法に従う（下の寸法のキーの表の `bridge.box_across` の行）
   - `ELEV_BODY_D` を 1.0 から 0.25 に浅くした変更（2 階建てバスを高架の下に通すため。PR #37、2026-11-18）では、AMI の高架の 4 版（`ami_rail_ballast_elev_<版>`）と橋脚の 2 種（`ami_pier_rail`・`ami_pier_rail_gate`）のシートだけが変わる。blender-poc と AMI のほかのシートは画素単位で変わらないことを、描き直して確かめた
   - `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style)`: 橋脚の way のシート（線路と同じセルの並び、4 × 10）。経路の中ほどに柱を 1 本（近い斜めは 2 本。寸法の `pier.end_inset` を書くと直線と坂は両端に 2 本）立て、上端を高架の躯体の下面に `PIER_TOP_OVERLAP` 重ね、下端は地面の下 `PIER_FOOT` まで。坂は `apply_slope` で地面の坂を当てる。持ち分は地面の菱形を `PIER_RISE` 行上へ広げたもので、不透明度 250 未満を捨てる。道路用の橋脚（AMI の `ami_pier_road`。#22）のために次の引数を足した。`anchor`・`cy`（絵の基準位置と持ち分の菱形の中心。既定は線路の way と同じで、道路は `ROAD_CY`）、`top_drop`（上端を下げる量。道路の高架は基盤を路面の板の下へ `ROAD_BASE_DROP` 下げてある）、`diag_k`（斜めの柱の横切る向きの長さの倍率。道路は 1/√2）、`style`（アイコンの背景）、`mat_skin`（描くあいだだけの材質の名前による差し替え。道路の描き分けの `mat_skin` と同じ）、`body`（柱の形と材質を作る関数。`concrete_parts.pier_body`。渡すと `mat_skin` と寸法の `pier.cap_across` は効かない。#1220）。既定の値で前と同じ形になる
@@ -510,7 +513,7 @@ $env:SHEET_LAYOUT = "1"; & $env:SHEET_BLENDER -b --factory-startup --python-exit
 ```bash
 bash addons/ami/check.sh                 # ruff・dat の書き忘れ・dat_linter・pak のビルド・画面を出さない本体での pak の読み込み（Windows の手元は要 HEADLESS_SIM_BIN と HEADLESS_PAKSET）
 SKIP_BUILD=1 bash addons/ami/check.sh    # pak のビルドを飛ばす
-CHECK_PART=checks bash addons/ami/check.sh   # AMI の半分（checks か pak。CI は 2 つのジョブで並べる。#1278）
+CHECK_PART=checks bash addons/ami/check.sh   # AMI の一部だけ（checks・tests・pak・lint。CI は 4 つのジョブで並べる。#1278・#1878）
 bash addons/blender-poc/check.sh         # ruff だけ
 ```
 
@@ -522,7 +525,7 @@ bash addons/blender-poc/check.sh         # ruff だけ
 - `ci/run_tests.py [--jobs N] <テストのフォルダ>`: フォルダ直下の `test_*.py` を 1 本ずつ別のプロセスの `unittest` で、並べて流す（`addons/ami/check.sh` が `addons/ami/tests` に使う。#1278）。ほかのテストの `sys.path` や読み込んだモジュールは残らないので、テストは 1 本だけで読み込めるように書く
 - `ci/setup-makeobj.sh <指定> <置き場所>`: makeobj を用意する。`upstream:<tag>` は本家のリリースの配布物（Linux 版か Windows 版。gh で取れないときは、Linux に限り環境変数 `MAKEOBJ_FALLBACK_URL` の zip を curl で取る）、`otrp:<ref>` は OTRP の fork を `<ref>` で取り出して makeobj だけをビルドする（Linux だけ）。キャッシュのキーに指定を使うので、`<ref>` はタグかコミットにする
 - `ci/touch-skipped.sh`: sparse-checkout で取らなかった画像の場所に空のファイルを置く（`docs-lint.yml`・`md-links.yml` が、画像を取らずに、リンク先の有無や画像の有無を見るため。#1278）。`check_md_links.py` は、取っていないファイルも git の一覧にあれば在ると数える
-- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、上の 3 本が置く道具を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）
+- CI（`.github/workflows/addon-ami.yml`）は、pak の側のジョブで、makeobj と画面を出さない本体を `actions/cache` に載せる。キーは版の指定・runner のイメージ・`ci/setup-*.sh` の中身のハッシュで、どれかが変わると作り直す（#743）。`dat_linter` は lint の側のジョブが毎回取る（数秒。#1878）
 - `ci/setup-headless-sim.sh otrp:<ref> <置き場所>`: 画面を出さない OTRP 本体（Makefile の `BACKEND=posix`）を Linux でビルドして `sim` と pakset（本体の `tests/simutrans-test-base.zip`）を置く（CI 用。#236）。Windows の手元は MinGW で作った本体を `HEADLESS_SIM_BIN` に、本体の `tests/simutrans-test-base.zip` を `HEADLESS_PAKSET` に渡す（`addons/ami/README.md`）
 - `ci/check_pak_load.py --sim <sim> --pakset <zip> <pak>...`: その本体に pak を読ませ、出力の文字列（FATAL・ERROR・重複・使用状況の送信など）と、渡した pak ごとの「読んだ」行で判定する。`--self-test <pak>` で判定の自己確認（疑似の本体と壊した pak）。`--makeobj <makeobj>` を渡すと、scenario（`ci/pak_names_scenario/`）で、`makeobj list` の way・way-object・tunnel・bridge・roadsign・building・vehicle の名前を 1 つずつ本体に引く（引けなければ失敗。crossing は比べない）。引けるのに道具の一覧に出ない物は `--hidden <一覧>`（種類・名前・理由のタブ区切り）に無ければ失敗、一覧が古くなっても失敗（`--hidden-complete` は、pak に無くなった行も失敗にする）。pak に無いのに道具の一覧に出る名前も失敗（#245・#1843）。`pak_names_scenario/empty-16x16.sve` は、`128na/simutrans` の `0ef69091f` の `tests/automated-tests/empty-16x16.sve` の写し（Simutrans 本体と同じ Artistic License）。毎回 `settings.xml` を消す
 - `ci/check_pak_refs.py --external <一覧> <pak>...`: ゲームも本体も使わずに pak のノードの木を読み、末尾の欠け・余りと、参照（XREF）の相手が一緒に置く pak にも `--external` の一覧（種類・名前・理由のタブ区切り。pakset にある物）にも無いときに失敗する。`--external-complete` は、一覧の行がどこからも参照されなければ失敗する。`--self-test <pak>` は壊した pak で失敗することの確かめ（#1843）

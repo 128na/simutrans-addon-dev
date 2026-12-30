@@ -55,6 +55,22 @@ ami_apron_light
 駐機場の照明塔（AMI）
 ami_apron_line
 誘導線付きのエプロン（AMI）
+ami_crossing_narrow_wood_canal
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_canal_fast
+狭軌（30 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_wood_ditch
+狭軌（30 km/h）と用水路の暗渠（AMI）
+ami_crossing_narrow_wood_water_sidewalk
+狭軌（30 km/h）と歩道（船のメニュー）の歩行者専用踏切（AMI）
+ami_crossing_narrow_ballast_canal
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_canal_fast
+狭軌（60 km/h）と運河の踏切（跳ね橋）（AMI）
+ami_crossing_narrow_ballast_ditch
+狭軌（60 km/h）と用水路の暗渠（AMI）
+ami_crossing_narrow_ballast_water_sidewalk
+狭軌（60 km/h）と歩道（船のメニュー）の歩行者専用踏切（AMI）
 ami_crossing_narrow_ballast_rail_ballast
 狭軌（60 km/h）と在来線（バラスト軌道）の平面交差（AMI）
 ami_crossing_narrow_ballast_rail_concrete
@@ -425,6 +441,10 @@ ami_monorail_suspended_front
 懸垂式モノレール（柱が手前）（AMI）
 ami_monorail_suspended_power
 モノレールの電化（懸垂式）（AMI）
+ami_monorail_suspended_pillar
+懸垂式モノレールの柱（坂用）（AMI）
+ami_monorail_suspended_power_pillar
+モノレールの電化と柱（懸垂式の坂用）（AMI）
 ami_narrow_ballast
 狭軌（60 km/h・バラスト）（AMI）
 ami_narrow_ballast_tunnel
@@ -1215,6 +1235,8 @@ ami_hangar_3x3
 3×3 の格納庫（建物。駅の隣に置く）（AMI）
 ami_hangar_3x3_bay
 3×3 の格納庫（車庫。建物の口のマスに置く）（AMI）
+ami_air_stop_large_diagonal
+大型の駐機場・斜めの棟の脇（誘導路の曲がりに建てる。線が棟の側を向かないときは「建物を回転」を 1 回）（AMI）
 ami_air_stop_large_bridge
 大型の駐機場・固定橋つき（隣に搭乗待合を建てないとターミナルが駅につながりません）（AMI）
 ami_air_stop_large_bridge_right
@@ -1245,6 +1267,8 @@ ami_airport_concourse_diagonal
 空港の搭乗棟（斜め。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_fill
 空港の搭乗棟（斜めの隅の半分。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_concourse_diagonal_fill_bridge
+空港の搭乗棟（斜めの隅の半分・固定橋つき。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_joint
 空港の搭乗棟（斜めへの継ぎ目（右へ）。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_concourse_diagonal_joint_left
@@ -1499,6 +1523,12 @@ ami_guideway_way
 新交通の軌道（AMI）
 ami_guideway_nopillar
 新交通の軌道（柱なし）（AMI）
+ami_guideway_ground
+新交通の地上の軌道（AMI）
+ami_guideway_bridge
+新交通の橋（AMI）
+ami_guideway_tunnel
+新交通のトンネル（AMI）
 ami_guideway_car
 新交通の車両（AMI）
 ami_guideway_station
