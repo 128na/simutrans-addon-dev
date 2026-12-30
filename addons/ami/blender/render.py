@@ -2095,6 +2095,8 @@ for _name, _key in catalog.POWER_SCENIC.items():  # 景観用の送電線（#176
     SHEETS[_name] = (lambda n, k: lambda: power_scenic.sheet(n, k, catalog.POWER_LINE_LOWER))(_name, _key)
 for _name, _key in catalog.POWER_SCENIC_TOWERS.items():
     SHEETS[_name] = (lambda n, k: lambda: power_scenic.tower_sheet(n, k))(_name, _key)
+for _name, _key in catalog.POWER_SCENIC_LEADS.items():  # 末端から変電設備への引き込みの標識（#1933）
+    SHEETS[_name] = (lambda n, k: lambda: power_scenic.lead_sheet(n, k))(_name, _key)
 SHEETS[catalog.POWER_BRIDGE] = lambda: power.bridge_sheet(catalog.POWER_BRIDGE)  # 川や谷を越える径間
 SHEETS[catalog.POWER_TUNNEL] = lambda: power_portal.tunnel_sheet(catalog.POWER_TUNNEL)  # 地下への坑口
 SHEETS[catalog.POWER_UNDER] = lambda: power_portal.under_sheet(catalog.POWER_UNDER)  # 洞道

@@ -179,6 +179,8 @@ def picture_keys(d, kind, for_cursor):
         if for_cursor:
             return [["image[7]", "image[6]"]]
         return [["image[1]" if side == "nw" else "image[2]"]]
+    if kind == "sign" and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: image[] は空。南から電線が来る末端の手前の絵
+        return [["frontimage[1]"]]
     if kind == "sign" and d["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: アイコンは 1 本。カーソルは画面の左右の角に立つ斜めの 2 本（直線の 2 本は、奥の 1 本が札に隠れる）
         return [["diagonal[0]", "diagonal[1]"] if for_cursor else ["image[0]"]]
     if kind == "sign":  # 北行きの絵（画面の右の角。表が見える）。一方通行は板を反対の向きに向けた絵なので、表が見える image[1]（#200）
@@ -189,8 +191,6 @@ def picture_keys(d, kind, for_cursor):
             [["backdiagonal[nw]", "frontdiagonal[nw]", "backdiagonal[se]", "frontdiagonal[se]"]]
     if d["obj"] == "bridge":  # 温泉街の橋（#1594）: 歩道の仲間（kind は sidewalk）で、絵のキーは橋の物
         return [["backimage[ns][0]", "frontimage[ns][0]"]]
-    if d["name"] in catalog.POWER_SCENIC:  # 景観用の送電線（#1767）: 直線は電線だけなので、末端の受電設備の絵（南から電線が来る形）
-        return [["image[s][0]"]]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 斜めの途中の升、端の 1 升の物はアイコンと同じ升
         return [[f"{part}image[{edge_shoulder_scene(d['name'])[1]}][0]" for part in ("", "front")]]
     return [["image[ns][0]", "frontimage[ns][0]"]]
@@ -529,6 +529,9 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
+    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる
+        way = dats[d["name"].removesuffix("_lead")]
+        return [(way, [["image[s][0]"]]), own]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 薄く敷く誘導路・滑走路・路肩と自分（edge_shoulder_picture が並べる）
         under = edge_shoulder_scene(d["name"])[0]
         return [(dats[n], [[p + k for _x, _y, m, k in under if m == n for p in ("", "front")]]) for n in dict.fromkeys(t[2] for t in under)] + [own]
@@ -673,8 +676,6 @@ def icon_picture(d, info, dats):
     if info["name"] in catalog.SIDEWALK_LIGHTS or info["name"] in catalog.SIDEWALK_LIGHT_ROADS or info["name"] in catalog.SIDEWALK_WA_LAMPS or info["name"] == catalog.QUAY_LIGHT:  # 石灯籠・行灯も同じ（#1506）
         # 歩道の街灯（#1182）: 1/2 だと笠とガラスが数画素に潰れるので、1 本を等倍で見せる（低い灯は 12×24px、広場の灯は 24×30px）
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
-    if info["name"] in catalog.POWER_SCENIC:  # 受電設備はタイル 1 枚の絵（つなげない）。敷地が入る 1/3 で見せる
-        return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
     if info["name"] == catalog.AIRPORT_TAXIWAY_APRON:  # 直線は大型の誘導路と同じ絵なので、外側がエプロンの曲がりの升を 1/4 で見せる（#1792）
         return down(center_crop(layers(d, [["image[nw][0]"]]), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
