@@ -592,6 +592,7 @@ def stage_rot_user(g):
     got = g.run(click([(-3, 0)] * 3, ox, oy), ox, oy, 18, 8)
     g.check("user の並び: 1 回目と 4 回目が同じ", diff(first, got))
     g.check("user の並び: 三差路の路肩", diff({(11, -2): ("ami_taxiway_shoulder_back", 13)}, {(11, -2): got.get((11, -2))}))
+    g.check("user の並び: 斜めと直線の角は端の部品", diff({(10, -2): ("ami_taxiway_shoulder_end_ne", 6)}, {(10, -2): got.get((10, -2))}))
 
 
 def stage_size(g):

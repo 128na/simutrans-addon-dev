@@ -485,6 +485,12 @@ function ami_shoulders(taxi, rw) {
     }
     if (!pair) out[p] <- ["E" + side, ami_opp(d)];
   }
+  // 斜めの帯が、側の向き 1 つと直線の路肩へ向く向き（反対側）1 つの曲がりになる升は、帯の絵では角を過ぎて突き出るので、端の部品（角で折れる絵）にする（#1928）
+  foreach (q, v in out) {
+    if (!(v[0] in AMI_DIAGNAME) || !ami_bend(v[1])) continue;
+    local m = ami_screen(v[1]), side = (v[0] == "nw" || v[0] == "ne" ? 1 : 4) | (v[0] == "ne" || v[0] == "se" ? 2 : 8);
+    if ((m & side) != 0 && (m & ~side) != 0) v[0] = "E" + v[0];
+  }
   ami_rwside = rwg;
   return out;
 }
