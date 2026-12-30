@@ -21,6 +21,7 @@
   直に斜めが 5 升以上の所は変えない。
 - gap: 間が 1 升の列（#1953。口が片側だけ・両側、長さ 2・4）を 4 向きに敷き、列の升が両脇の路肩・口の端になる。
   片側の路肩を手で敷いた所（前の版の空港）をクリックすると同じ結果になり、もう一度クリックしても変わらず、Ctrl のクリックで路肩が全部外れる。
+- cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway の知らせ: 端の脇の 1 升は、口が端の升の隣のときだけ知らせる（#1931）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -160,14 +161,14 @@ PLACES = {
     "cap_build": ((197, 696, 255, 704), lambda: (200, 700)),
     "rot_c": ((797, 97, 830, 250), lambda k: (800, 100 + 40 * k)),
     "rot_user": ((838, 390, 872, 425), lambda: (850, 400)),
-    "size": ((697, 697, 755, 800), lambda k: (700, 700 + 40 * k)),
+    "size": ((697, 697, 755, 820), lambda k: (700, 700 + 40 * k)),
     "runway_both": ((297, 788, 400, 812), lambda k: (300 + 60 * k, 800)),
     "runway_between": ((418, 788, 445, 804), lambda: (420, 800)),
     "runway_click": ((517, 728, 620, 752), lambda k: (520 + 60 * k, 740)),
-    "runway_note": ((697, 638, 760, 660), lambda k: (700 + 30 * k, 645)),
+    "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
-    "gap": ((97, 816, 345, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
+    "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
     "rwclick": ((37, 847, 830, 935), lambda n: (40 + 40 * (n % 20), 850 + 35 * (n // 20))),
     "rwclick_plain": ((37, 937, 105, 975), lambda k: (40 + 40 * k, 940)),
@@ -423,12 +424,13 @@ def stage_runway(g):
             g.check(f"runway 滑走路のクリック {name}: 先に外れる", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
             g.check(f"runway 滑走路のクリック {name} {c}", diff(want, g.run(click([c], ox, oy), ox, oy, 40, 9)))
     # 端の脇が埋まらない 1 マス（#1931）: 口が端のマスの隣のときだけ座標で知らせる。もう 1 マス内側なら知らせない
-    for k, (x, note) in enumerate(((19, True), (18, False))):
+    for k, (xs, note) in enumerate((((19,), True), ((18,), False), ((8, 10), False))):   # 最後は中ほどの 1 升おきの口（端でないので知らせない）
+        x = xs[0]
         ox, oy = spot("runway_note", k)
-        g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(x, 0), (x, 6)]), ox, oy, 24, 9)
+        g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + "".join(lay(LARGE, ox, oy, [(a, 0), (a, 6)]) for a in xs), ox, oy, 24, 9)
         msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox + x}, {oy + 3}, square_x({ox + x}, {oy + 3}).get_ground_tile().z), 0); return r == null ? \"\" : r;", 600)
-        ok = (f"({ox + 20},{oy + 1})" in msg.replace(" ", "")) if note else "埋まらない" not in msg
-        g.check(f"runway 端の脇の知らせ（口 x={x}）", [] if ok else [msg])
+        ok = (f"({ox + 20},{oy + 1})" in msg.replace(" ", "")) if note else msg.strip() == ""
+        g.check(f"runway 端の脇の知らせ（口 x={xs}）", [] if ok else [msg])
     # 口の無い交わる滑走路: 4 本の枝の両脇。交点から押しても同じ
     ox, oy = spot("runway_plain")
     got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay("ami_runway_large", ox, oy, [(10, -8), (10, 8)])

@@ -523,7 +523,10 @@ function ami_shoulders(taxi, rw) {
       foreach (d in ami_D) {
         if (d == side || d == ami_opp(side)) continue;
         if (!(p + ami_DK[d] in rwcells)) end = true;
-        else if (ami_core(q + ami_DK[d])) mouth = true;
+        else {
+          local m = ami_cell(q + ami_DK[d]);   // 口 = 滑走路へ向く大型の誘導路（ami_walk と同じ）
+          if (m != null && m.n == AMI_TAXI && (m.r & ami_opp(side)) != 0) mouth = true;
+        }
       }
       if (end && mouth) ami_gap.append(q);
     }
