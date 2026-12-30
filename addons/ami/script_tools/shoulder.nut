@@ -92,6 +92,7 @@ AMI_MARGIN <- 8;
 ami_far <- {};
 ami_mouth <- {};
 ami_rwside <- {};
+ami_gap <- [];
 function ami_collect(starts) {
   local seen = {}, list = [], i = 0;
   foreach (p in starts) { seen[p] <- 0; list.append(p); }   // 値は上限を超えてから歩いた数
@@ -293,7 +294,7 @@ function ami_shoulders(taxi, rw) {
         if (eff & side) continue;
         local q = p + ami_DK[side];
         if (ami_core(q) || ami_cell(q) == null) continue;
-        if (!(q in rwg)) rwg[q] <- [ami_RWNAME[ami_screen(side)], 0];
+        if (!(q in rwg)) rwg[q] <- [ami_RWNAME[ami_screen(side)], 0, side];
         foreach (d in ami_D) {
           if ((d & axis[0]) == 0) continue;
           local p2 = p + ami_DK[d];
@@ -512,6 +513,21 @@ function ami_shoulders(taxi, rw) {
     local c = ami_cell(q + ami_DK[ami_opp(v[1])]);
     if (c != null && c.n == AMI_TAXI) v[0] = "DM";
   }
+  // 口が滑走路の端のマスの隣にあると、端の脇の 1 マスは滑走路の向きにつながらず、口の丸みの絵にならない（#1931）。知らせるために控える
+  ami_gap = [];
+  foreach (p in rwkeys) {
+    foreach (side in ami_D) {
+      local q = p + ami_DK[side];
+      if (!(q in rwg) || rwg[q][2] != side || rwg[q][1] != 0 || !(q in out) || out[q][0] != rwg[q][0]) continue;
+      local end = false, mouth = false;
+      foreach (d in ami_D) {
+        if (d == side || d == ami_opp(side)) continue;
+        if (!(p + ami_DK[d] in rwcells)) end = true;
+        else if (ami_core(q + ami_DK[d])) mouth = true;
+      }
+      if (end && mouth) ami_gap.append(q);
+    }
+  }
   ami_rwside = rwg;
   return out;
 }
@@ -599,7 +615,9 @@ function work(pl, pos, keys) {
         else if (n in ami_far) far = true;
         else if (n in ami_mouth) mouth = true;
       }
-      if (far || (mouth && !near)) dropped.append(q);
+      // 間が 1 升の列の両脇の路肩は、置いてある升の形で決まる。自分の側の誘導路にも接するなら敷く（残すと、知らせが同じ升を指して埋まらない。#1931）
+      local column = near && (v[0] == "D" || v[0] == "DM");
+      if ((far && !column) || (mouth && !near)) dropped.append(q);
     }
     foreach (q in dropped) delete out[q];
   }
@@ -710,6 +728,13 @@ function work(pl, pos, keys) {
     local next = ami_rest(starts, false);
     if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする" + again;
   }
+  local gap = null;
+  if (ami_gap.len() > 0) {
+    local at = "";
+    foreach (i, q in ami_gap) if (i < 3) at += (i > 0 ? "・" : "") + ami_at(q);
+    gap = "滑走路の端の脇の " + ami_gap.len() + " マス " + at + " は路肩が埋まらない（誘導路の口が端のマスの隣にある）。口をもう 1 マス内側にすると埋まる";
+  }
+  if (gap != null) rest = rest == null ? gap : rest + "\n" + gap;
   if (nskip == 0 && fail == 0) return rest;
   return (rest == null ? "" : rest + "\n") + "敷けなかった所がある（飛ばした升 " + nskip + " 個・失敗 " + fail + " 回。敷けた所は残っている）:" + why + (rwskip > 0 ? "\n滑走路の脇で飛ばした所は、路肩が切れて端の白い縞が出る" : "");
 }
