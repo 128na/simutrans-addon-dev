@@ -539,6 +539,7 @@ class DatTest(unittest.TestCase):
                   for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
         pairs += [(name, "ami_canal", narrow) for name, (narrow, speed) in catalog.NARROW_CANAL_CROSSINGS.items() if speed is None]
         pairs += [(name, catalog.DITCH, narrow) for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items()]
+        pairs += [(name, catalog.SIDEWALK, narrow) for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK_CROSSING_WAY, track.way) for name, (track, _road) in catalog.SIDEWALK_CROSSINGS.items()]
         pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
         pairs += [(name, road.way, track.way) for name, (track, road) in catalog.STREET_CROSSINGS.items()]
@@ -648,6 +649,16 @@ class DatTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(dat["openimage[ns][0]"].split(",")[0], f"{name}.0.3")
                 self.assertEqual(dat["openimage[ew][0]"].split(",")[0], f"{name}.0.1")
+
+    def test_narrow_sidewalk_water_crossing_images(self):
+        # 歩道の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を、道路の版と同じ指し方で使う（#1952）
+        for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():
+            road = next(n for n, (w, r) in catalog.NARROW_ROAD_CROSSINGS.items() if w == narrow and r == catalog.SIDEWALK_CROSSING_ROAD)
+            dat, other = self.dats[name], self.dats[road]
+            images = lambda d: {k: v for k, v in d.items() if "image" in k}
+            with self.subTest(name=name):
+                self.assertEqual(images(dat), images(other))
+                self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), ("water", self.dats[catalog.SIDEWALK]["topspeed"]))
 
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）

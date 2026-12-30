@@ -247,7 +247,7 @@ def crossing_ways(item, ctx):
     rest = item["name"].removeprefix("ami_crossing_")
     suffix = next((s for s in crossing_select.WATER_SUFFIXES if rest.endswith(s)), None)
     if suffix:  # 水路の踏切: 運河とその写し（_canal_fast）は運び手の水の way、暗渠（_ditch。#1802）は用水路
-        way0 = "ami_canal_ditch" if suffix == "_ditch" else ctx.tables["CARRIER"]["water"]
+        way0 = {"_ditch": "ami_canal_ditch", "_water_sidewalk": "ami_sidewalk"}.get(suffix) or ctx.tables["CARRIER"]["water"]
         other = rest[:-len(suffix)]
     else:
         cut = rest.find("_road_")

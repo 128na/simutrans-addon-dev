@@ -788,6 +788,8 @@ NARROW_CANAL_CROSSINGS = {f"{narrow_crossing_base}_canal{_suffix}": (_n, _speed)
                           for _n in NARROWS for narrow_crossing_base in (f"{PREFIX}crossing_{_n[len(PREFIX):]}",)
                           for _suffix, _speed in (("", None), ("_fast", CANAL_CROSSING_FAST_SPEED))}
 NARROW_DITCH_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_ditch": _n for _n in NARROWS}  # 名前（シートも同じ）→ 狭軌
+# 歩道（水の速さ 1）の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を使う（#1952。跳ね橋は列車が居ない間、舗装の代わりに水の色が出る）
+NARROW_SIDEWALK_CROSSINGS = {f"{PREFIX}crossing_{_n[len(PREFIX):]}_water_sidewalk": _n for _n in NARROWS}  # 名前 → 狭軌
 CANAL_CROSSING_NARROW_RAIL_SHEET = f"{PREFIX}crossing_canal_narrow_rail"  # 狭軌の跳ね橋は、狭軌の 2 種で共通の 1 枚
 
 

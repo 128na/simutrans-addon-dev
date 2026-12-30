@@ -1706,6 +1706,16 @@ def narrow_water_crossing_dat_text(name, narrow, water, sheet, water_speed=None)
     return NL.join(out + _narrow_water_images(sheet)) + NL
 
 
+def narrow_sidewalk_water_crossing_dat_text(name, narrow):
+    """狭軌 × 歩道（水路の歩道）の踏切（#1952）。水の速さ 1 の道だけがこれになる（本体は速さで選ぶ）。waytype[0] が水なので、
+    絵は狭軌 × 道路の属性の歩道の踏切と同じ指し方で、そのシートを使う"""
+    n, w = VALUES[narrow], SIDEWALK_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{narrow} × {catalog.SIDEWALK} の踏切。シートは blender/render.py が描く",
+                "crossing", name, max(n["intro_year"], w["intro_year"]),
+                after=["sound=-1", "waytype[0]=water", f"speed[0]={w['topspeed']}", f"waytype[1]={n['waytype']}", f"speed[1]={n['speed']}"])
+    return NL.join(out + _crossing_images(catalog.narrow_crossing_sheet(catalog.SIDEWALK_CROSSING_ROAD))) + NL
+
+
 def ditch_crossing_dat_text(name, way):
     w, c = _values_of(way), VALUES[catalog.DITCH]
     year = max(w["intro_year"], c["intro_year"])
@@ -2696,6 +2706,8 @@ def write_all():
         put(name, narrow_water_crossing_dat_text(name, narrow, catalog.CANAL, catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, water_speed))
     for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）
         put(name, narrow_water_crossing_dat_text(name, narrow, catalog.DITCH, name))
+    for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():  # 狭軌 × 歩道（#1952）
+        put(name, narrow_sidewalk_water_crossing_dat_text(name, narrow))
     for name, way in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）
         put(name, ditch_crossing_dat_text(name, way))
     put(catalog.DITCH, ditch_dat_text(catalog.DITCH))

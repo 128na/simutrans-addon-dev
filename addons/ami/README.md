@@ -137,7 +137,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 踏切 | `ami_crossing_<線路>_<道路>`（例 `ami_crossing_rail_ballast_road_general`。道路には歩道の `road_sidewalk` も入る。[「踏切の作り」](docs/objects/crossing.md)） |
 | 水路の踏切 | `ami_crossing_<線路\|道路>_canal`（例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。#117・#1056）。渡る水の道は pak128 の運河か `ami_canal_scenic` |
 | 狭軌の踏切 | `ami_crossing_narrow_<wood\|ballast>_<線路\|道路>`（例 `ami_crossing_narrow_ballast_rail_slab`・`ami_crossing_narrow_wood_road_local`。道路には歩道の `road_sidewalk` も入る。#663） |
-| 狭軌の水路の踏切 | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch>`（例 `ami_crossing_narrow_ballast_canal`。#1952） |
+| 狭軌の水路の踏切 | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch\|water_sidewalk>`（例 `ami_crossing_narrow_ballast_canal`。`water_sidewalk` は歩道の上の歩行者の踏切。#1952） |
 | ロープウェイ（`ami_ropeway.pak`。全部入りの `ami.pak` には入れない） | 索（monorail の way）・支柱・山麓と山頂の駅・駅舎・ゴンドラ（#1513・ADR 0056。[作り](docs/objects/ropeway.md)。名前は `ami_ropeway_*`） |
 | 新交通（`ami_guideway.pak`。全部入りの `ami.pak` には入れない。v1.20 から配る） | 高架の軌道（monorail の way。柱つきと柱なし）と車両（#1702）、高架駅（`ami_guideway_station`。#1703）、信号機（`ami_guideway_signal`。#1734）、駅から道路をまたいで歩道へ降りる橋と階段（`ami_guideway_footbridge`・`_stairs_right`・`_stairs_left`。#1766）。[ADR 0061](../../docs/adr/0061-ami-add-guideway-transit.md)、[作り](docs/objects/guideway.md)、名前は `ami_guideway_*` |
 | 車庫 | `ami_rail_depot`・`ami_tram_depot`・`ami_road_depot`・`ami_monorail_depot`・`ami_maglev_depot`（#371）・`ami_narrow_depot`（#370）・`ami_canal_depot`（運河の船庫。#1138） |
@@ -227,7 +227,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
 | 暗渠の踏切 | 線路 4 種・道路 7 種 × 細い用水路の 11 個の crossing（#1802） | `ami_crossing_<線路\|道路>_ditch` |
 | 水路の踏切の写し | 暗渠が既存の水の道の踏切を置き換えないための写し。速さ 60 の 4 個と、速さ 62 の 7 個（#1802） | `ami_crossing_road_<道路>_canal`・`ami_crossing_<線路\|道路>_canal_fast` |
-| 狭軌の水路の踏切 | 狭軌 2 種 × 運河・速さ 62 の写し・用水路の暗渠の 6 個（#1952） | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch>` |
+| 狭軌の水路の踏切 | 狭軌 2 種 × 運河・速さ 62 の写し・用水路の暗渠・歩道の 8 個（#1952） | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch\|water_sidewalk>` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・里道 2 種・歩道・線路 4 種の 22 個の crossing（#663・#1348・#1373） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 
 景観（盛土・道路標識・信号機・斜張橋に見せる飾り・空港の道と駐機場・格納庫・地方空港の建物・料金所）は付属と分けて `ami_scenery.pak` に入れる（ADR 0008）。

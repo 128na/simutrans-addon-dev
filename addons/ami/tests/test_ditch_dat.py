@@ -96,7 +96,7 @@ class DitchCrossingTest(unittest.TestCase):
             if d["waytype[0]"] == "water":
                 narrow.append((d["name"], "water", int(d["speed[0]"]), int(d["speed[1]"]), 1900, 2999))
         ordered = sorted(narrow, key=functools.cmp_to_key(compare))
-        for water, suffix in ((1, "_canal"), (20, "_canal"), (30, "_canal"), (60, "_canal"), (catalog.DITCH_SPEED, "_ditch"),
+        for water, suffix in ((1, "_water_sidewalk"), (20, "_canal"), (30, "_canal"), (60, "_canal"), (catalog.DITCH_SPEED, "_ditch"),
                               (62, "_canal_fast"), (200, "_canal_fast")):
             for speed, way in ((30, "wood"), (60, "ballast")):
                 with self.subTest(water=water, narrow=speed):
