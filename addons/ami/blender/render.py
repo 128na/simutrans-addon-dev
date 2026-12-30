@@ -77,7 +77,7 @@
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
     src/ami_sidewalk_bridge_stairs.png       歩道橋（階段で高架の歩道へ上がる。中間と端 4 種、夏・雪と手前の絵。sidewalk_stairs_bridge.py。#1596）
-    src/ami_taxiway_shoulder_{diag,acute}_<側>.png・src/ami_runway_shoulder_{acute,obtuse}_<側>.png  斜めの誘導路の路肩の道（夏・雪と手前の絵。sheetlib の airport.py。#1865）
+    src/ami_taxiway_shoulder_{diag,acute,short,end}_<側>.png・src/ami_runway_shoulder_{acute,obtuse,short}_<側>.png  斜めの誘導路の路肩の道（夏・雪と手前の絵。sheetlib の airport.py。#1865）
     src/ami_sign_gate_romon.png             楼門の標識（4 辺の絵を 1 枚のシートに。temple_gate.py。#1822・#1859）
     src/ami_sign_traffic_light.png  道路の信号機（ほかの標識と同じ src/ami_sign_*）。右側通行用は ami_sign_traffic_light_rhd.png（#890）、4・6 車線向けは …_mast_nw・_mast_se・_stop（#1144）と T 字の突き当たりの …_mast_t_se・_mast_t_nw（#1167）
     src/ami_crossing_*.png    踏切

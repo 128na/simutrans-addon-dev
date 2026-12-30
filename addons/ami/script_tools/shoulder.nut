@@ -3,7 +3,7 @@
 // 大型の滑走路（ami_runway_large）をクリックしたときは、滑走路の全長の両脇と、口でつながる大型の誘導路を同じ形で敷く（#1925）。
 // Ctrl を押しながらクリックすると、同じ範囲の路肩を外す（keys の Ctrl は 2）。
 // 路肩は誘導路の形だけから決める（置いてある路肩は判定に使わない）ので、何回・どこからクリックしても同じ形になる。
-// 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角。
+// 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角、SA・RSA は直線が 1 升の鋭い角、E は斜めの端（#1928）。
 AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
   OB = "ami_taxiway_shoulder_outer_back", OF = "ami_taxiway_shoulder_outer_front",
@@ -492,6 +492,21 @@ function ami_remove(pl, t) {
   local pos = coord3d(t.x, t.y, t.z);
   return command_x(tool_remove_way).work(pl, pos, pos, "" + wt_air);
 }
+// 形に合わない路肩の升を撤去する。端の部品（#1928）なら、つないでいた相手の升の端の部品も一緒に外す
+// （相手の升は誘導路から離れていて、後のクリックでは見つからず、絵の無い道が残る）
+function ami_drop(pl, q, c, out) {
+  local n = 0;
+  if (c.n.find("_shoulder_end_") != null) {
+    foreach (d in ami_D) {
+      local k = q + ami_DK[d];
+      if ((c.r & d) == 0 || k in out) continue;
+      local m = ami_cell(k);
+      if (m != null && m.n != null && m.n.find("_shoulder_end_") != null) { ami_remove(pl, m.t); n++; }
+    }
+  }
+  ami_remove(pl, c.t);
+  return n + 1;
+}
 // 升 k の控えを読み直す
 function ami_reread(k) {
   if (k in ami_c) delete ami_c[k];
@@ -598,13 +613,13 @@ function work(pl, pos, keys) {
       local m = ami_cell(q + o);
       if (m != null && m.n == AMI_TAXI && !(q + o in intaxi)) { other = true; break; }
     }
-    if (!other) { ami_remove(pl, c.t); removed++; }
+    if (!other) removed += ami_drop(pl, q, c, out);
   }
   foreach (q, v in out) {
     if (q in skip) continue;
     local c = ami_cell(q);
     if (c.n == null || v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
-    if ((c.r & ~v[1]) != 0) { ami_remove(pl, c.t); removed++; }
+    if ((c.r & ~v[1]) != 0) removed += ami_drop(pl, q, c, out);
   }
   if (removed > 0) ami_c = {};
   // 2. 足りないつながりを敷く（Ctrl と同じまっすぐの敷き方）

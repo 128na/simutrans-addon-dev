@@ -1,4 +1,4 @@
-"""斜めの誘導路の路肩の道（#1865。ami_taxiway_shoulder_diag_* など 10 本）の、つながる向きごとの役目と dat と絵を見る（Blender は使わない）。
+"""斜めの誘導路の路肩の道（#1865。ami_taxiway_shoulder_diag_* など 18 本）の、つながる向きごとの役目と dat と絵を見る（Blender は使わない）。
 
 役目の期待は、docs/objects/airport.md の「斜めの路肩の道」の表から直に書く。絵は src/ の PNG を dat のキーで並べ、誘導路との間に地面が見えないことを見る。
 """
@@ -95,6 +95,17 @@ class RoleTest(unittest.TestCase):
             with self.subTest(side=side):
                 drawn = {k for k, v in roles("end", side).items() if v}
                 self.assertEqual(drawn, {mask(c) for c in side} | {mask(c + i) for c in side for i in far})
+
+    def test_diagonal_end_stops_at_the_pavement_corner(self):
+        # つながる相手が曲がる向きなら、角で止める絵（end_w・end_n）。向き 1 つは伸びる絵（end）
+        corner = {"nw": {"ns": "end_w", "sw": "end_w", "ne": "end_n", "ew": "end_n"},
+                  "ne": {"ns": "end_w", "es": "end_w", "nw": "end_n", "ew": "end_n"},
+                  "se": {"ns": "end_w", "ne": "end_w", "sw": "end_n", "ew": "end_n"},
+                  "sw": {"ns": "end_w", "nw": "end_w", "es": "end_n", "ew": "end_n"}}
+        for side, want in corner.items():
+            with self.subTest(side=side):
+                got = roles("end", side)
+                self.assertEqual({mask(c): got[mask(c)] for c in want}, {mask(c): [k] for c, k in want.items()})
 
     def test_one_tile_ends_use_every_single_direction(self):
         for kind in ("acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute"):

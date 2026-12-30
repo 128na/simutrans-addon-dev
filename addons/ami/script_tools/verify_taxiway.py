@@ -537,6 +537,16 @@ def stage_short(g):
     got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
     expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_nw", 12)}
     g.check("short 向き合う端", diff(expect, {p: got.get(p) for p in expect}))
+    # 敷いた後に斜めをまっすぐに敷き替えてもう一度クリックすると、端の部品は相手の升の分も一緒に外れる（#1928）
+    ox = 180
+    a = short_path(1, 0, 4, 1)
+    code = lay(LARGE, ox, oy, [(-6, py), (14, py)]) + lay(LARGE, ox, oy, a) + lay("ami_runway_large", ox, oy, [(-6, 0), (14, 0)]) + click([(-5, py)], ox, oy)
+    for x, y in a[:-1]:
+        if 0 < y < py:
+            code += f'command_x(tool_remove_way).work(player_x(0), g({ox + x}, {oy + y}), g({ox + x}, {oy + y}), "" + wt_air);\n'
+    got = g.run(code + lay(LARGE, ox, oy, [(5, 0), (5, py)]) + click([(-5, py)], ox, oy), ox, oy, 40, 9)
+    left = {p: got[p] for p in ((6, 2), (7, 2)) if got.get(p) and "shoulder_end_" in got[p][0]}
+    g.check("short 斜めを敷き替えた後", diff({}, left))
 
 
 def stage_size(g):
