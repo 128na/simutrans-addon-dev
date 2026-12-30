@@ -390,7 +390,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 
 #### OTRP の版で違う物
 
-直しは v64_3_1（2026-12-29 に公開）に入った。上流の [teamhimeh/simutrans#882](https://github.com/teamhimeh/simutrans/pull/882)（地面の飾り）・[#883](https://github.com/teamhimeh/simutrans/pull/883)（滑走路・誘導路）。下は pak に古い名前の物が無いときの扱い。
+直しは v64_3_1（2026-12-30 に公開。日本時間）に入った。上流の [teamhimeh/simutrans#882](https://github.com/teamhimeh/simutrans/pull/882)（地面の飾り）・[#883](https://github.com/teamhimeh/simutrans/pull/883)（滑走路・誘導路）。下は pak に古い名前の物が無いときの扱い。
 
 | 物 | OTRP の版 | `compat.tab` に旧名と新名がある | 無い（新名の物が pak に無いときも同じ） |
 |---|---|---|---|
@@ -403,7 +403,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 - 滑走路・誘導路・エプロンの改名は、v64_3 で遊ぶ人がいる間は「引き継げない」前提で決める。地面の飾りの改名は、`compat.tab` に書けば v64_3 でも引き継げる。
 - AMI のエプロン（`ami_apron`）などの air の way は、どれも `runway_t` として読まれるので同じ扱いになる。
 - v64_3_1 でも、way は読み替え先の種類を確かめない（滑走路に道路の名前を書くと、滑走路の升にその道路の絵が付く）。
-- 根拠: タグ `v64_3` と上流の `OTRP-KUTAv6` の `obj/groundobj.cc`・`boden/wege/runway.cc`・`vehicle/movingobj.cc` の各 `rdwr`（コードの読み。AMI では動かして確かめていない）。地面の飾りと滑走路・誘導路の動きは、上流の 2 本の本文に pak128 で確かめた結果がある。エプロンと動く飾りは動かした結果が無い。
+- 根拠: タグ `v64_3` と `v64_3_1` の `obj/groundobj.cc`・`boden/wege/runway.cc`・`vehicle/movingobj.cc` の各 `rdwr`（コードの読み。AMI では動かして確かめていない）。地面の飾りと滑走路・誘導路の動きは、上流の 2 本の本文に pak128 で確かめた結果がある。エプロンと動く飾りは動かした結果が無い。
 
 ### 地面の物（`ground_obj`。2026-12-25、#1332）
 
