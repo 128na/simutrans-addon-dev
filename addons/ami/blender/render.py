@@ -466,9 +466,9 @@ TRACK_SETTINGS = {
                             "replace": R.SLAB_WEAR_REPLACE, "snow_skin": R.SLAB_SNOW_SKIN},
 }
 
-# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
+# 旧描画位置の線路（#26）: 新と同じ部品・材質・寸法で、基準面だけを動かさない（datums・spill を上書きする。坂のタイルだけは slope_spill で新と同じ 1 行。#1961）。下の手前の道床（#1141）は広げる形を写さず、色だけそろえる（#1951）
 for _t in catalog.OLD_TRACKS:
-    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0)
+    TRACK_SETTINGS[_t.key] = dict(TRACK_SETTINGS[_t.key[:-len(catalog.OLD)]], datums=_OLD_DATUMS, spill=0, slope_spill=1 * R.SCALE)
 
 # スラブの雪の色は、ほかの線路の道床の雪（SNOW_BED_RGB）にそろえる（#1418）。旧描画位置の版は元の色のままにするので、旧の設定を導いた後で差し替える
 TRACK_SETTINGS[catalog.RAIL_SLAB.key] = dict(TRACK_SETTINGS[catalog.RAIL_SLAB.key], snow_skin=dict(
