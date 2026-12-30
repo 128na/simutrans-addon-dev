@@ -192,6 +192,44 @@ function ami_rest(starts, removed) {
   return null;
 }
 
+// 斜めの升 d から続く斜めの帯が 4 升以下で、直線をはさまずに滑走路につながるか
+function ami_shortdirect(d, diag) {
+  local seen = { [d] = true }, todo = [d], direct = false;
+  while (todo.len() > 0) {
+    local q = todo.pop(), c = ami_cell(q);
+    foreach (e in ami_D) {
+      if ((c.r & e) == 0) continue;
+      local p = q + ami_DK[e], m = ami_cell(p);
+      if (p in diag) {
+        if (p in seen) continue;
+        if (seen.len() == 4) return false;
+        seen[p] <- true;
+        todo.append(p);
+      } else if (m != null && m.n == AMI_RUNWAY) {
+        direct = true;
+      }
+    }
+  }
+  return direct;
+}
+
+// 斜めの帯に直線 1 升だけで続く大型の誘導路の升（その先が交差点・滑走路など、同じ向きの直線でない）と、
+// 滑走路へ直につながる短い斜めの帯に続く直線の升を [升, 斜めと反対へ向く向き] で返す。
+// この形では、脇の鋭い角の路肩の端と灰色の外の升の端が舗装に重なるので、使わない（#1926）
+function ami_shortstraights(taxi, diag) {
+  local list = [];
+  foreach (n in taxi) {
+    local c = ami_cell(n);
+    if (n in diag || (c.r != 5 && c.r != 10)) continue;
+    foreach (e in ami_D) {
+      if ((c.r & e) == 0 || n + ami_DK[e] in diag || !(n + ami_DK[ami_opp(e)] in diag)) continue;
+      local m = ami_cell(n + ami_DK[e]);
+      if (m == null || m.n != AMI_TAXI || m.r != c.r || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
+    }
+  }
+  return list;
+}
+
 // 路肩の目標 {升: [役, 向き]} を作る。rw は ami_runway の滑走路の升
 function ami_shoulders(taxi, rw) {
   local intaxi = {}, diag = {};
@@ -292,8 +330,11 @@ function ami_shoulders(taxi, rw) {
   }
   local dirname = { [9] = "nw", [3] = "ne", [6] = "se", [12] = "sw" };
   local out = {};
+  local shorts = ami_shortstraights(taxi, diag), beside = {};
+  foreach (sh in shorts) foreach (s in ami_D) if (s != sh[1] && s != ami_opp(sh[1])) beside[sh[0] + ami_DK[s]] <- true;
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
+    if (role == "acute" && q in beside) continue;   // 下のまっすぐの路肩にする
     local rwo = q in rwg ? rwg[q] : null;
     local single = rwo != null && (rwo[1] == 1 || rwo[1] == 2 || rwo[1] == 4 || rwo[1] == 8);
     if (role == "acute" || role == "obtuse") {
@@ -323,6 +364,18 @@ function ami_shoulders(taxi, rw) {
       ribi = ribi | rwg[q][1];
     }
     out[q] <- [name, ribi];
+  }
+  // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
+  foreach (q, v in beside) {
+    if (!(q in out) || q in rwg) continue;
+    local r = out[q][1];
+    if (r != 1 && r != 2 && r != 4 && r != 8) continue;
+    foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
+      local p = q + ami_DK[ami_opp(side)];
+      if (!(p in gen && side in gen[p] && gen[p][side] == q)) continue;
+      local back = ami_back(side);
+      out[q][0] = ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF");
+    }
   }
   // 滑走路の脇の残りの升（全長の両脇）
   foreach (q, v in rwg) if (!(q in out)) out[q] <- [v[0], v[1]];
@@ -364,6 +417,23 @@ function ami_shoulders(taxi, rw) {
           out[q][1] = out[q][1] | d;
           out[x][1] = out[x][1] | ami_opp(d);
         }
+      }
+    }
+  }
+  // 直線が 1 升の所: 路肩の升の 1 つ斜め側の斜めの升は、滑走路の脇なら路肩につなぎ（端の白い縞を増やさない）、
+  // 誘導路の脇なら路肩だけにつながる端（灰色の塊になる）を置かない
+  foreach (sh in shorts) {
+    local n = sh[0], e = sh[1];
+    foreach (s in ami_D) {
+      if (s == e || s == ami_opp(e)) continue;
+      local y = n + ami_DK[s], z = y + ami_DK[ami_opp(e)];
+      if (!(y in out) || !(z in out) || !(out[z][0] in AMI_DIAGNAME)) continue;
+      if (y in rwg) {
+        out[y][1] = out[y][1] | ami_opp(e);
+        out[z][1] = out[z][1] | e;
+      } else if (out[z][1] == e) {
+        delete out[z];
+        out[y][1] = out[y][1] & ~ami_opp(e);
       }
     }
   }
