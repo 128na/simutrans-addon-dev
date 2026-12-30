@@ -37,6 +37,10 @@ class Part(dict):
     """壁の部品の代わり（pname だけ持つ）"""
 
 
+# 壁の側の床の側面で、壁の外の面に残す深さ（画面で約 2px。#1140）。ROAD_DIAG_LIP から読むと値を変えても落ちないので、ここに書く（#1921）
+LIP = 0.22
+
+
 class RoadDiagCutsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -71,8 +75,8 @@ class RoadDiagCutsTest(unittest.TestCase):
                 with self.subTest(walls=walls, part="body" if back else "base"):
                     sides = dict(self.sides(cuts))
                     self.assertEqual(sorted(sides), [-1, 1])
-                    # 壁の側: 路面から ROAD_DIAG_LIP 下で壁の外の面を通り、下ほど中心線へ寄る
-                    self.assertAlmostEqual(sides[walled](-g["ROAD_DIAG_LIP"]), outer)
+                    # 壁の側: 路面から LIP 下で壁の外の面を通り、下ほど中心線へ寄る
+                    self.assertAlmostEqual(sides[walled](-LIP), outer)
                     self.assertLess(sides[walled](-1), sides[walled](0))
                     # 壁の無い側: 線路の高架と同じ切り口（躯体は inset だけ内）
                     self.assertAlmostEqual(sides[-walled](0), half - back)
@@ -83,7 +87,7 @@ class RoadDiagCutsTest(unittest.TestCase):
             self.assertEqual(sorted(s for s, _ in self.sides(cuts)), [-1, 1])
             outer = (self.g["EXPWY_WALL_U"] + self.g["EXPWY_WALL_W"]) * self.g["DIAG_EDGE"]
             for _side, at in self.sides(cuts):
-                self.assertAlmostEqual(at(-self.g["ROAD_DIAG_LIP"]), outer)
+                self.assertAlmostEqual(at(-LIP), outer)
 
 
 class DeadEndTest(unittest.TestCase):

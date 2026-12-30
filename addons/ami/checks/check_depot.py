@@ -94,6 +94,9 @@ OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagona
 # 決まった配置だけ、もっと出てよい物（名前 → (配置の始め, 終わり, 上限)。#1354）: 画面の縦の斜め（16〜31）の上屋は、角の三角のマスの屋根が、ホームの外の縁の
 # 上を通ってタイルの左右の角の外へ出る（夏 60〜75・雪 61〜79 画素。ゲームの画面で、隣の列車・駅舎・ホームとの重なりに欠けは無かった）
 OVERHANG_LAYOUTS = {n: (16, 32, 80) for n in CANOPIES}
+# 256 だけの、奥の向き（layout 2・3）の奥の絵の許し（名前で限る。名前 → 画素の数の上限。256 の数。#1921）: 車庫の奥の角が、箱の上の斜めの辺に沿って
+# 画素の階段で 1〜5 画素外へ出る（夏・雪とも）。128 は出ない。上に積む箱の裏の縁に重なるだけの数なので、絵は直さずに通す
+BACK_STAIR_256 = {"ami_road_depot": 5, "ami_canal_depot": 5, "ami_narrow_depot": 1}
 CLOSED_EDGE_LEFT = {96 * SCALE + x // 2: x for x in range(0, 64 * SCALE, 2)}          # 左下の辺（南）: 行 → 列（pak の大きさの座標）
 CLOSED_EDGE_RIGHT = {128 * SCALE - 1 - (x - 64 * SCALE - 1) // 2: x for x in range(64 * SCALE + 1, 128 * SCALE, 2)}  # 右下の辺（東）
 SLOPE_LEVELS = {80: ((48, 80, 1),), 112: ((48, 80, 1), (80, 112, 2))}  # dims の 3 つ目 → (坂の配置の始め, 終わり, 段の数)
@@ -127,6 +130,13 @@ def overhang(o, key):
     """箱の外へ出てよい画素の数の上限（pak128 の数）。key は backimage[<layout>]…"""
     lo, hi, n = OVERHANG_LAYOUTS.get(o["name"], (0, 0, 0))
     return n if lo <= int(key.split("[", 2)[1].rstrip("]")) < hi else OVERHANG.get(o["name"], 0)
+
+
+def back_stair(o, key):
+    """256 の奥の向きの車庫の許し（画素の数。pak の大きさの数）"""
+    if SCALE == 1 or not key.startswith(("backimage[2]", "backimage[3]")):
+        return 0
+    return BACK_STAIR_256.get(o["name"], 0)
 
 
 def inside(x, y, levels=0):
@@ -199,7 +209,7 @@ def main(src):
                 if key.startswith("backimage[") and top is not None and top < BACK_TOP[o["name"]] * SCALE:
                     errors.append(f"{o['name']}: {key} のセル {fmt(cell)} の上端が y{top}（y{BACK_TOP[o['name']] * SCALE} より上）")
                 continue
-            if out > overhang(o, key) * SCALE * SCALE:
+            if out > overhang(o, key) * SCALE * SCALE + back_stair(o, key):
                 errors.append(f"{o['name']}: {key} のセル {fmt(cell)} に、箱の六角形の外の画素が {out} ある")
             box_top = SLOPE_TOP if levels else LOW_TOP.get(o["name"], BOX_TOP // SCALE) * SCALE
             if key.startswith("backimage[") and top is not None and top < box_top:
