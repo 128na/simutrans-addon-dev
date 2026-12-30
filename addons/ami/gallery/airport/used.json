@@ -36,12 +36,17 @@
   "ami_runway_approach_lights",
   "ami_runway_large",
   "ami_runway_overrun",
+  "ami_runway_shoulder_acute_back",
   "ami_runway_shoulder_ew_n",
   "ami_runway_shoulder_ew_s",
+  "ami_runway_shoulder_obtuse_back",
   "ami_stop_shelter_flat_bus",
   "ami_taxiway_large",
   "ami_taxiway_large_apron",
+  "ami_taxiway_shoulder_acute_front",
   "ami_taxiway_shoulder_back",
+  "ami_taxiway_shoulder_diag_nw",
+  "ami_taxiway_shoulder_diag_se",
   "ami_taxiway_shoulder_front"
  ],
  "pak128": [
