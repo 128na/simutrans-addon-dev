@@ -21,6 +21,7 @@
   直に斜めが 5 升以上の所は変えない。
 - gap: 間が 1 升の列（#1953。口が片側だけ・両側、長さ 2・4）を 4 向きに敷き、列の升が両脇の路肩・口の端になる。
   片側の路肩を手で敷いた所（前の版の空港）をクリックすると同じ結果になり、もう一度クリックしても変わらず、Ctrl のクリックで路肩が全部外れる。
+- cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway の知らせ: 端の脇の 1 升は、口が端の升の隣のときだけ知らせる（#1931）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -143,6 +144,56 @@ def origin(i, base=40):
     return base + 20 * (i % 10), base + 20 * (i // 10)
 
 
+# 場面の置き場所は、ここだけで決める。名前ごとに (範囲 (x0, y0, x1, y1), 原点を返す式)。範囲どうしは重ねない。
+# 地図（flat_1024_left_3）の x 508〜511 は坂、x 512 からは雪の台地
+PLACES = {
+    "diff": ((37, 37, 245, 105), lambda i: origin(i)),   # repeat・remove も同じ場所
+    "add": ((247, 247, 450, 315), lambda i: origin(i, 250)),
+    "short": ((91, 321, 362, 446), lambda i, j: (100 + 60 * j + 120 * (i // 4), 330 + 30 * (i % 4))),
+    "short_more": ((91, 261, 244, 300), lambda k: (100 + 40 * k, 270)),
+    "turn": ((37, 447, 965, 512), lambda i, k: (origin(i)[0] + 240 * k, origin(i, 450)[1])),
+    "cap_gap": ((337, 557, 450, 580), lambda k: (340, 560 + 12 * k)),
+    "maprot_base": ((157, 617, 318, 680), lambda j, k: (160 + 20 * j, 620 + 20 * (k - 1))),
+    "maprot_turned": ((157, 717, 318, 778), lambda j, r: (160 + 20 * j, 720 + 20 * (r - 1))),
+    "maprot_gap_base": ((397, 617, 465, 668), lambda n, k: (400 + 16 * n, 620 + 16 * (k - 1))),
+    "maprot_gap_turned": ((397, 677, 465, 728), lambda n, r: (400 + 16 * n, 680 + 16 * (r - 1))),
+    "cap": ((97, 696, 150, 800), lambda k: (100, 700 + 60 * k)),
+    "cap_build": ((197, 696, 255, 704), lambda: (200, 700)),
+    "rot_c": ((797, 97, 830, 250), lambda k: (800, 100 + 40 * k)),
+    "rot_user": ((838, 390, 872, 425), lambda: (850, 400)),
+    "size": ((697, 697, 755, 820), lambda k: (700, 700 + 40 * k)),
+    "runway_both": ((297, 788, 400, 812), lambda k: (300 + 60 * k, 800)),
+    "runway_between": ((418, 788, 445, 804), lambda: (420, 800)),
+    "runway_click": ((517, 728, 620, 752), lambda k: (520 + 60 * k, 740)),
+    "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
+    "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
+    "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
+    "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
+    "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
+    "rwclick": ((37, 847, 830, 935), lambda n: (40 + 40 * (n % 20), 850 + 35 * (n // 20))),
+    "rwclick_plain": ((37, 937, 105, 975), lambda k: (40 + 40 * k, 940)),
+    "rwclick_cap": ((110, 937, 505, 990), lambda k: (200 + 130 * k, 940)),
+}
+
+
+def spot(name, *index):
+    """場面の原点。範囲から出たら止める"""
+    (x0, y0, x1, y1), at = PLACES[name]
+    x, y = at(*index)
+    assert x0 <= x <= x1 and y0 <= y <= y1, ("置き場所が範囲の外", name, index, x, y)
+    return x, y
+
+
+def check_places():
+    """範囲が重ならないことを確かめる"""
+    boxes = {n: box for n, (box, _) in PLACES.items()}
+    names = list(boxes)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            (ax0, ay0, ax1, ay1), (bx0, by0, bx1, by1) = boxes[a], boxes[b]
+            assert ax1 < bx0 or bx1 < ax0 or ay1 < by0 or by1 < ay0, ("置き場所が重なる", a, b)
+
+
 def clicks_of(cells, k=0):
     return [c[(len(c) * k) // 3] for c in components(cells)]
 
@@ -151,7 +202,7 @@ def stage_diff(g, sc, repeat, add, remove):
     for i, (title, names, ds, cells) in enumerate(sc):
         if i in SKIP:
             continue
-        ox, oy = origin(i)
+        ox, oy = spot("diff", i)
         allow = SCENE_07_EXTRA if i == 7 else ()
         core = drags(names, ds, ox, oy)
         got = g.run(core + click(clicks_of(cells), ox, oy), ox, oy)
@@ -172,7 +223,7 @@ def stage_diff(g, sc, repeat, add, remove):
             if len(taxi) < 2:
                 continue
             half = taxi[:(len(taxi) + 1) // 2]
-            ox, oy = origin(i, 250)
+            ox, oy = spot("add", i)
             allow = SCENE_07_EXTRA if i == 7 else ()
             first = drags(names, ds, ox, oy, lambda d: names[d[0]] != LARGE or d in half)
             partial = g.run(first, ox, oy)
@@ -227,7 +278,7 @@ def stage_turn(g, sc):
         base = None
         cur = cells
         for k in range(4):
-            ox, oy = origin(i, 40)[0] + 240 * k, origin(i, 450)[1]
+            ox, oy = spot("turn", i, k)
             got = g.run(edges_code(cur, ox, oy) + click(clicks_of(cur), ox, oy), ox, oy)
             got = {p: (role_kind(n), r) for p, (n, r) in got.items()}
             if k == 0:
@@ -261,10 +312,47 @@ def lay(n, ox, oy, pts):
     return "".join(f'lay("{n}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, 0);\n' for (a, b), (c, d) in zip(pts, pts[1:]))
 
 
+def follow_clicks(g, ox, oy, keys=0):
+    """(ox, oy) の誘導路を押し、知らせの座標を順に押す。クリック数（20 回で終わらなければ None）"""
+    at = (ox, oy)
+    for n in range(1, 21):
+        msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({at[0]}, {at[1]}, square_x({at[0]}, {at[1]}).get_ground_tile().z), {keys}); return r == null ? \"\" : r;", 600)
+        m = re.search(r"\((\d+),(\d+)\)", msg) if "続きがあります" in msg else None
+        if not m:
+            return n
+        at = (int(m[1]), int(m[2]))
+    return None
+
+
+def stage_cap_gap(g):
+    """間が 1 升の列が上限（150 升）をまたぐ（#1953 で見ていなかった分）: 1 升あけた 2 本を東の端でつないだ U 字。分けて敷いた結果が、上限を外した 1 回と同じ"""
+    res = []
+    for k, whole in enumerate((True, False)):
+        ox, oy = spot("cap_gap", k)
+        code = lay(LARGE, ox, oy, [(0, 0), (100, 0)]) + lay(LARGE, ox, oy, [(100, 0), (100, 2)]) + lay(LARGE, ox, oy, [(100, 2), (0, 2)])
+        keep = g.tool
+        assert "AMI_CAP <- 150;" in keep
+        if whole:
+            g.tool = keep.replace("AMI_CAP <- 150;", "AMI_CAP <- 100000;")
+            res.append(g.run(code + click([(0, 0)], ox, oy), ox, oy, 104, 3))
+        else:
+            g.run(code, ox, oy)
+            n = follow_clicks(g, ox, oy)
+            g.check("cap 間の列: 知らせをたどると終わる", [] if n and n > 1 else [("クリック数", n)])
+            print(f"[verify-taxiway] cap 間の列: クリック {n} 回", flush=True)
+            res.append(g.run("", ox, oy, 104, 3))
+            g.check("cap 間の列: Ctrl も知らせをたどると終わる", [] if follow_clicks(g, ox, oy, 2) else ["終わらない"])
+            g.check("cap 間の列: Ctrl で全部外れる", [(p, q) for p, q in g.run("", ox, oy, 104, 3).items() if is_shoulder(q[0])])
+        g.tool = keep
+    g.check("cap 間の列（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
+    column = [(x, 1) for x in range(1, 99) if res[0].get((x, 1), ("", 0))[0] != P + "sides"]
+    g.check("cap 間の列: 列が両脇の路肩", column)
+
+
 def stage_cap(g):
     res = []
     for k, whole in enumerate((True, False)):
-        ox, oy = 100, 700 + 60 * k
+        ox, oy = spot("cap", k)
         code, cells = snake(ox, oy, 8)
         rel = [(x - ox, y - oy) for x, y in cells]
         tool = g.tool.replace("AMI_CAP <- 150;", "AMI_CAP <- 100000;") if whole else g.tool
@@ -288,7 +376,7 @@ def stage_cap(g):
         print(f"[verify-taxiway] cap: 誘導路 {len(rel)} 升、クリック {n} 回、路肩 {sum(is_shoulder(n) for n, r in got.values())} 升", flush=True)
     g.check("cap（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
     # 続きの座標は、建物があって敷けない升の脇を指さない
-    ox, oy = 200, 700
+    ox, oy = spot("cap_build")
     keep, g.tool = g.tool, g.tool.replace("AMI_CAP <- 150;", "AMI_CAP <- 20;")
     build = "".join(f'command_x(tool_build_house).work(player_x(1), g({ox + x}, {oy - 1}), "10ami_civic_fire_station");\n' for x in (10, 11))
     g.run(lay(LARGE, ox, oy, [(0, 0), (50, 0)]) + build, ox, oy)
@@ -301,7 +389,7 @@ def stage_cap(g):
 def stage_runway(g):
     res = []
     for k, order in enumerate(((0, 1), (1, 0))):
-        ox, oy = 300 + 60 * k, 800
+        ox, oy = spot("runway_both", k)
         code = lay("ami_runway_large", ox, oy, [(0, 0), (34, 0)]) + lay("ami_runway_large", ox, oy, [(18, -8), (18, 8)])
         # A: x=8 の両側の直角の口と、西の端の近くの口（端の升からは誘導路を敷けず、1 升内側だと端の脇が 1 升だけになって敷けないので、x=2）。B: 北側の、滑走路から直に斜めの口
         a = [[(8, 0), (8, -6)], [(8, 0), (8, 6)], [(2, 0), (2, 5)]]
@@ -327,7 +415,7 @@ def stage_runway(g):
     for k, (name, rws, ways, tclicks, rclicks) in enumerate((
             ("交わる滑走路", [[(0, 0), (34, 0)], [(18, -8), (18, 8)]], taxis, [(8, -3), (8, 3), (2, 3), (26, -2)], [(34, 0), (18, 0), (18, -8), (0, 0)]),
             ("片側の端の口", [[(0, 0), (20, 0)]], [[(19, 0), (19, 6)]], [(19, 3)], [(0, 0), (20, 0), (11, 0)]))):
-        ox, oy = 520 + 60 * k, 740   # x 508〜511 は坂なので、滑走路はまたがせない
+        ox, oy = spot("runway_click", k)
         code = "".join(lay("ami_runway_large", ox, oy, pts) for pts in rws) + "".join(lay(LARGE, ox, oy, pts) for pts in ways)
         want = g.run(code + click(tclicks, ox, oy), ox, oy, 40, 9)
         g.check(f"runway 滑走路のクリック {name}: 誘導路が敷けている", [c for c in tclicks if want.get(c, ("",))[0] != LARGE])
@@ -335,8 +423,16 @@ def stage_runway(g):
             left = g.run(click(tclicks, ox, oy, 2), ox, oy, 40, 9)
             g.check(f"runway 滑走路のクリック {name}: 先に外れる", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
             g.check(f"runway 滑走路のクリック {name} {c}", diff(want, g.run(click([c], ox, oy), ox, oy, 40, 9)))
+    # 端の脇が埋まらない 1 マス（#1931）: 口が端のマスの隣のときだけ座標で知らせる。もう 1 マス内側なら知らせない
+    for k, (xs, note) in enumerate((((19,), True), ((18,), False), ((8, 10), False))):   # 最後は中ほどの 1 升おきの口（端でないので知らせない）
+        x = xs[0]
+        ox, oy = spot("runway_note", k)
+        g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + "".join(lay(LARGE, ox, oy, [(a, 0), (a, 6)]) for a in xs), ox, oy, 24, 9)
+        msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox + x}, {oy + 3}, square_x({ox + x}, {oy + 3}).get_ground_tile().z), 0); return r == null ? \"\" : r;", 600)
+        ok = (f"({ox + 20},{oy + 1})" in msg.replace(" ", "")) if note else msg.strip() == ""
+        g.check(f"runway 端の脇の知らせ（口 x={xs}）", [] if ok else [msg])
     # 口の無い交わる滑走路: 4 本の枝の両脇。交点から押しても同じ
-    ox, oy = 640, 740
+    ox, oy = spot("runway_plain")
     got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay("ami_runway_large", ox, oy, [(10, -8), (10, 8)])
                 + click([(10, 8)], ox, oy), ox, oy, 24, 9)
     missing = [(x, y) for x, y in [(t, s) for t in range(21) for s in (-1, 1) if t not in (9, 10, 11)]
@@ -346,12 +442,12 @@ def stage_runway(g):
     g.check("runway 口なしの交わる滑走路: 先に外れる", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
     g.check("runway 口なしの交わる滑走路: 交点から", diff(got, g.run(click([(10, 0)], ox, oy), ox, oy, 24, 9)))
     # 滑走路の端の升からは、誘導路を直角にもまっすぐにも敷けない（docs/objects/airport.md の決まりの確かめ）
-    ox, oy = 640, 780
+    ox, oy = spot("runway_end")
     got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(20, 0), (20, 6)])
                 + lay(LARGE, ox, oy, [(0, 0), (-6, 0)]), ox, oy, 24)
     g.check("runway: 端の升からは誘導路を敷けない", [(p, q) for p, q in got.items() if q[0] == LARGE])
     # つながらない 2 本の誘導路が 1 升あけて並ぶ所は、片方を押せば間の升にも路肩がある
-    ox, oy = 420, 800
+    ox, oy = spot("runway_between")
     code = lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(8, 0), (8, -6)]) + lay(LARGE, ox, oy, [(10, 0), (10, -6)])
     got = g.run(code + click([(8, -3)], ox, oy), ox, oy, 24, 9)
     g.check("runway: 1 升あけた誘導路の間", [y for y in range(-5, -1) if (9, y) not in got])
@@ -372,7 +468,7 @@ def stage_rwclick(g, sc):
         cur = cells
         for k in range(4):
             taxi, rw = mouth_clicks(cur)
-            ox, oy = 40 + 40 * (n % 20), 850 + 35 * (n // 20)
+            ox, oy = spot("rwclick", n)
             n += 1
             code = edges_code(cur, ox, oy)
             if taxi:
@@ -388,7 +484,7 @@ def stage_rwclick(g, sc):
             cur = {rot_p(p): (m, rot_r(r)) for p, (m, r) in cur.items()}
     # 口の無い滑走路（東西・南北）: 両脇の全長。端の升をクリックしても同じ
     for k, end in enumerate(((20, 0), (0, 20))):
-        ox, oy = 40 + 40 * k, 940
+        ox, oy = spot("rwclick_plain", k)
         got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), end]) + click([(end[0] // 2, end[1] // 2)], ox, oy), ox, oy, 24)
         along = [(t, 0) for t in range(21)] if k == 0 else [(0, t) for t in range(21)]
         sides = [(0, -1), (0, 1)] if k == 0 else [(-1, 0), (1, 0)]
@@ -419,7 +515,7 @@ def stage_rwclick(g, sc):
 
     res, first = [], []
     for k, mode in enumerate(("whole", "split", "other")):
-        ox, oy = 200 + 130 * k, 940
+        ox, oy = spot("rwclick_cap", k)
         code, cells = snake(ox, oy, 8)
         code = (lay("ami_runway_large", ox, oy, [(-3, -2), (-3, 6)]) + code + lay(LARGE, ox, oy, [(-3, 0), (0, 0)])
                 + lay(LARGE, ox, oy, [(-3, 2), (-83, 2)]))
@@ -460,17 +556,35 @@ def stage_maprot(g, sc):
     base = {}
     for k in range(1, 4):
         for j, i in enumerate(pick):
-            ox, oy = 160 + 20 * j, 620 + 20 * (k - 1)   # x は stage_cap の長い誘導路（x 99〜134）を避ける
+            ox, oy = spot("maprot_base", j, k)
             cells = rot_shape(sc[i][3], k)
             got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)   # 隣の場面を入れない
             base[i, k] = got
+    gaps = ((4, False), (4, True), (2, False), (2, True))
+
+    def gap_code(n, k, ox, oy):
+        """間の列の場面を時計回りに k 回まわして敷くコードと、西の端の升（クリックする所）"""
+        lines, column = gap_scene(*gaps[n])
+        def turn(p):
+            for _ in range(k):
+                p = rot_p(p)
+            return p
+        return "".join(lay(LARGE, ox, oy, [turn(a), turn(b)]) for a, b in lines), turn((0, 8)), {turn(p) for p in column}
+
+    for k in range(1, 4):
+        for n in range(len(gaps)):
+            ox, oy = spot("maprot_gap_base", n, k)
+            code, at, column = gap_code(n, k, ox, oy)
+            got = g.run(code + click([at], ox, oy), ox, oy, 12, 0)
+            g.check(f"maprot gap {n} {k * 90}: 回していない地図の列", [p for p in sorted(column) if "shoulder_sides" not in got.get(p, ("",))[0]])
+            base["gap", n, k] = got
     for r in (1, 2, 3):
         v.mcp("gui.click(1103, 16); return 1;")   # 画面の上の、地図を回すボタン（1400x900）
         x, y = (int(a) for a in v.mcp("return coord_to_string(coord(0, 0));").strip().split(","))
         seen = (0 if y == 0 else 3) if x == 0 else (1 if y == 0 else 2)
         g.check(f"maprot: 地図を回した（{r * 90} 度）", [] if seen == r else [seen])
         for j, i in enumerate(pick):
-            ox, oy = 160 + 20 * j, 720 + 20 * (r - 1)
+            ox, oy = spot("maprot_turned", j, r)
             cells = sc[i][3]
             got = g.run(edges_code(cells, ox, oy) + click(clicks_of(cells), ox, oy), ox, oy, 15)
             g.check(f"maprot {i:02d} {r * 90}", diff(base[i, r], rot_shape(got, r)))
@@ -479,6 +593,13 @@ def stage_maprot(g, sc):
                 g.run(click(clicks_of(cells), ox, oy, 2), ox, oy, 15)
                 got = g.run(click([rw[0]], ox, oy), ox, oy, 15)
                 g.check(f"maprot {i:02d} {r * 90}: 滑走路のクリック", diff(base[i, r], rot_shape(got, r)))
+        for n in range(len(gaps)):
+            ox, oy = spot("maprot_gap_turned", n, r)
+            code, at, column = gap_code(n, 0, ox, oy)
+            got = g.run(code + click([at], ox, oy), ox, oy, 12, 0)
+            g.check(f"maprot gap {n} {r * 90}", diff(base["gap", n, r], rot_shape(got, r)))
+            left = g.run(click([at], ox, oy, 2), ox, oy, 12, 0)
+            g.check(f"maprot gap {n} {r * 90}: Ctrl", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
     v.mcp("gui.click(1103, 16); return 1;")
 
 
@@ -520,27 +641,27 @@ def stage_short(g):
         for j, (spec, want) in enumerate(cases):
             pts = short_path(*spec)
             py = pts[-1][1]
-            ox, oy = 100 + 60 * j + 120 * (i // 4), 330 + 30 * (i % 4)   # ほかの段が使っていない所（y 450 からは turn の段）
+            ox, oy = spot("short", i, j)
             code = lay(LARGE, ox, oy, [(-6, py), (14, py)]) + lay(LARGE, ox, oy, pts) + lay("ami_runway_large", ox, oy, [(-6, 0), (14, 0)])
             got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
             expect = {p: None if v is None else ("ami_" + v[0], v[1]) for p, v in want.items()}
             g.check(f"short {title} {'右' if spec[0] > 0 else '左'}", diff(expect, {p: got.get(p) for p in expect}))
     # 2 つの斜めの端が同じ相手の升（(7, 2)）を取り合う: 先の升（西）だけに端の部品を置き、後の升は今の形のまま（#1928）
     a, b = short_path(1, 0, 4, 1), [(x + 5, y) for x, y in short_path(-1, 0, 4, 1)]
-    ox, oy, py = 100, 270, a[-1][1]
+    (ox, oy), py = spot("short_more", 0), a[-1][1]
     code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
     got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
     expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_ne", 8), (8, 2): None}
     g.check("short 相手の升の取り合い", diff(expect, {p: got.get(p) for p in expect}))
     # 向き合う 2 つの端（(6, 2) と (7, 2)）は互いを相手にして、両方に部品を置く（#1928）
     b = [(x + 4, y) for x, y in short_path(-1, 0, 4, 1)]
-    ox = 140
+    ox = spot("short_more", 1)[0]
     code = lay(LARGE, ox, oy, [(-6, py), (20, py)]) + lay(LARGE, ox, oy, a) + lay(LARGE, ox, oy, b) + lay("ami_runway_large", ox, oy, [(-6, 0), (20, 0)])
     got = g.run(code + click([(-5, py)], ox, oy), ox, oy, 40, 9)
     expect = {(6, 2): ("ami_taxiway_shoulder_end_ne", 6), (7, 2): ("ami_taxiway_shoulder_end_nw", 12)}
     g.check("short 向き合う端", diff(expect, {p: got.get(p) for p in expect}))
     # 敷いた後に斜めをまっすぐに敷き替えてもう一度クリックすると、端の部品は相手の升の分も一緒に外れる（#1928）
-    ox = 180
+    ox = spot("short_more", 2)[0]
     a = short_path(1, 0, 4, 1)
     code = lay(LARGE, ox, oy, [(-6, py), (14, py)]) + lay(LARGE, ox, oy, a) + lay("ami_runway_large", ox, oy, [(-6, 0), (14, 0)]) + click([(-5, py)], ox, oy)
     for x, y in a[:-1]:
@@ -571,14 +692,14 @@ def stage_rot_user(g):
         pts = [[turn(q, k) for q in r] for _, r in runs]
         mx, my = min(x for r in pts for x, _ in r), min(y for r in pts for _, y in r)
         pts = [[(x - mx + 2, y - my + 2) for x, y in r] for r in pts]
-        ox, oy = 800, 100 + 40 * k
+        ox, oy = spot("rot_c", k)
         code = "".join(lay(n, ox, oy, r) for (n, _), r in zip(runs, pts))
         got = g.run(code + click([(pts[0][0][0] + (pts[0][1][0] - pts[0][0][0]) // 16, pts[0][0][1] + (pts[0][1][1] - pts[0][0][1]) // 16)], ox, oy), ox, oy, 24, 3)
         ends = sorted(p for p, v_ in got.items() if "shoulder_end_" in v_[0])
         bad = two_ways(ox, oy, 0, 0, 22, 22)
         g.check(f"rot C {k}", [] if len(ends) == 4 and not bad else [("端の部品の升", ends), ("2 本の升", bad)])
     # 斜め 3 本・十字 3 つ・エプロンへ続く枝・右端の直角の曲がり
-    ox, oy = 850, 400
+    ox, oy = spot("rot_user")
     ds = [("ami_apron", (-2, y), (10, y)) for y in range(4, 8)] + [(LARGE, (-6, 0), (12, 0)), (LARGE, (12, 0), (12, -4)), (LARGE, (-6, 0), (-6, -4))]
     for x in (0, 5, 9):
         ds += [(LARGE, (x, 0), (x, 3)), (LARGE + "_apron", (x, 3), (x, 4)), (LARGE + "_apron", (x, 4), (x, 7))]
@@ -626,7 +747,7 @@ def turned(p, k):
 def stage_gap(g):
     for n, (length, both) in enumerate(((4, False), (4, True), (2, False), (2, True))):
         for k in range(4):
-            ox, oy = 100 + 16 * k + 64 * n, 820
+            ox, oy = spot("gap", n, k)
             lines, column = gap_scene(length, both)
             want = {turned(p, k): (name, rot_r_k(r, k)) for p, (name, r) in column.items()}
             core = "".join(lay(LARGE, ox, oy, [turned(a, k), turned(b, k)]) for a, b in lines)
@@ -641,7 +762,7 @@ def stage_gap(g):
             g.check(tag + " Ctrl", diff({p: v_ for p, v_ in got.items() if not is_shoulder(v_[0])}, left))
     # つながらない 2 本の間の列は、どちらをクリックしても両脇の路肩になる
     for k, x in enumerate((0, 2)):
-        ox, oy = 100 + 16 * k, 840
+        ox, oy = spot("gap_between", k)
         got = g.run(lay(LARGE, ox, oy, [(0, 0), (0, 6)]) + lay(LARGE, ox, oy, [(2, 0), (2, 6)]) + click([(x, 3)], ox, oy), ox, oy, 8, 1)
         bad = [(y, got.get((1, y))) for y in range(1, 6) if got.get((1, y), ("", 0))[0] != P + "sides"]
         g.check(f"gap つながらない 2 本 x={x}", bad)
@@ -656,7 +777,7 @@ def rot_r_k(r, k):
 def stage_size(g):
     """まっすぐと 45 度を含む長い 1 本の誘導路（直線の列を 20 升おきに折り返す）"""
     for k, n in enumerate((50, 200, 500)):
-        ox, oy = 700, 700 + 40 * k
+        ox, oy = spot("size", k)
         code, left, x, y, step = "", n, ox, oy, 1
         while left > 0:
             m = min(left, 50)
@@ -679,6 +800,7 @@ def main():
     ap.add_argument("--stage", default=",".join(STAGES))
     ap.add_argument("--only", default="", help="場面の番号（カンマ区切り）")
     a = ap.parse_args()
+    check_places()
     stages = a.stage.split(",")
     only = {int(x) for x in a.only.split(",") if x}
     subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build_tools.py"), "--out", os.path.join(ADDON, "work", "script_tools_v")], check=True)
@@ -695,6 +817,7 @@ def main():
             stage_turn(g, sc)
         if "cap" in stages:
             stage_cap(g)
+            stage_cap_gap(g)
         if "runway" in stages:
             stage_runway(g)
         if "rwclick" in stages:
