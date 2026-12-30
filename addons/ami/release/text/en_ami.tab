@@ -55,6 +55,22 @@ ami_apron_light
 Apron floodlight mast (AMI)
 ami_apron_line
 Apron with guide lines (AMI)
+ami_crossing_narrow_wood_canal
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_canal_fast
+Drawbridge crossing: 30 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_wood_ditch
+Culvert: 30 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_wood_water_sidewalk
+Pedestrian level crossing: 30 km/h narrow gauge and sidewalk (ship menu) (AMI)
+ami_crossing_narrow_ballast_canal
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_canal_fast
+Drawbridge crossing: 60 km/h narrow gauge and canal (AMI)
+ami_crossing_narrow_ballast_ditch
+Culvert: 60 km/h narrow gauge and ditch (AMI)
+ami_crossing_narrow_ballast_water_sidewalk
+Pedestrian level crossing: 60 km/h narrow gauge and sidewalk (ship menu) (AMI)
 ami_crossing_narrow_ballast_rail_ballast
 Diamond crossing: 60 km/h narrow gauge and ballasted track (AMI)
 ami_crossing_narrow_ballast_rail_concrete

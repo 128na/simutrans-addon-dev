@@ -247,7 +247,7 @@ def crossing_ways(item, ctx):
     rest = item["name"].removeprefix("ami_crossing_")
     suffix = next((s for s in crossing_select.WATER_SUFFIXES if rest.endswith(s)), None)
     if suffix:  # 水路の踏切: 運河とその写し（_canal_fast）は運び手の水の way、暗渠（_ditch。#1802）は用水路
-        way0 = "ami_canal_ditch" if suffix == "_ditch" else ctx.tables["CARRIER"]["water"]
+        way0 = {"_ditch": "ami_canal_ditch", "_water_sidewalk": "ami_sidewalk"}.get(suffix) or ctx.tables["CARRIER"]["water"]
         other = rest[:-len(suffix)]
     else:
         cut = rest.find("_road_")
@@ -283,7 +283,9 @@ def chosen_crossing(item, table, ctx, year):
 def fast_copies():
     """運河の踏切の写し（_fast）→ 元の踏切。速い水の way（DITCH_SPEED + 1 以上）用で、AMI にも pak128 にも無い"""
     copies = getattr(lineup.catalog, "CANAL_CROSSING_COPIES", {})  # 前のタグの catalog には無い（addon-ami-game-check.yml）
-    return {name: lineup.catalog.canal_crossing(way) for name, (way, _art, water_speed) in copies.items() if water_speed is not None}
+    out = {name: lineup.catalog.canal_crossing(way) for name, (way, _art, water_speed) in copies.items() if water_speed is not None}
+    narrow = getattr(lineup.catalog, "NARROW_CANAL_CROSSINGS", {})  # 狭軌の写し（#1952）
+    return {**out, **{name: name.removesuffix("_fast") for name, (_n, water_speed) in narrow.items() if water_speed is not None}}
 
 
 def check_chosen(items, ctx, year, ng, shapes):
