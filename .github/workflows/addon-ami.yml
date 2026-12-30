@@ -44,7 +44,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      # 検査が読まない大きい物は取らない: AMI の文書の比べ画像（#1126）と、記録・blender-poc の文書の画像、rounds/ の記録の pak（#1905）。
+      # 検査が読まない大きい物は取らない: AMI の文書の比べ画像（#1126）と、docs/・blender-poc の文書の画像、rounds/ の記録の pak（#1905）。
       # 配る zip に入る thumbnail.png は取る（pack/release.py）。外す先を読む検査を足すときは、この一覧から戻す
       # （CI にだけ無いので、フォルダを glob で読む検査は、何も見ないまま通りうる）。
       # md のリンク先の画像が無くなるので、check.sh は CI ではリンクを検査しない（md-links の workflow が git の一覧で有無を見る。#1278）
