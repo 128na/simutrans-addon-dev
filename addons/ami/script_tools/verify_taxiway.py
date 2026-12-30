@@ -15,7 +15,7 @@
 - runway: 口が両側にある・滑走路の端に口がある・滑走路が十字に交わる・つながらない 2 本の誘導路の場面で、滑走路のまっすぐの升の両脇に全部路肩があり、
   2 本を押す順を入れ替えても同じで、Ctrl のクリックで路肩が全部外れる。
 - rwclick: 滑走路をクリックした結果が、口のある誘導路のまとまりを全部クリックした結果と名前まで同じ（滑走路のある場面を 4 向きに回して。滑走路のどの升でも、2 回目も）。
-  口の無い滑走路は両脇の全長に路肩があり、Ctrl のクリックで全部外れる。上限を超える誘導路は、滑走路のクリックと知らせの座標をたどった結果が、上限を外した 1 回と同じ。
+  口の無い滑走路は両脇の全長に路肩があり、Ctrl のクリックで全部外れる。口が 2 本で上限を超える誘導路は、滑走路のクリックと知らせの座標をたどった結果が、上限を外した 1 回と同じ。
 - maprot: 地図を 90・180・270 度回した状態で敷いてクリックした結果が、回した向きの場面を回していない地図に敷いた結果と、名前まで同じ（滑走路のある場面は滑走路のクリックも）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
@@ -299,8 +299,8 @@ def stage_runway(g):
     for k, order in enumerate(((0, 1), (1, 0))):
         ox, oy = 300 + 60 * k, 800
         code = lay("ami_runway_large", ox, oy, [(0, 0), (34, 0)]) + lay("ami_runway_large", ox, oy, [(18, -8), (18, 8)])
-        # A: x=8 の両側の直角の口と、南側の端（x=0）の口。B: 北側の、滑走路から直に斜めの口
-        a = [[(8, 0), (8, -6)], [(8, 0), (8, 6)], [(0, 0), (0, 5)]]
+        # A: x=8 の両側の直角の口と、西の端の近くの口（端の升からは誘導路を敷けず、1 升内側だと端の脇が 1 升だけになって敷けないので、x=2）。B: 北側の、滑走路から直に斜めの口
+        a = [[(8, 0), (8, -6)], [(8, 0), (8, 6)], [(2, 0), (2, 5)]]
         b = [(28, 0), (28, -1), (27, -1), (27, -2), (26, -2), (26, -3), (25, -3), (25, -4)]
         code += "".join(lay(LARGE, ox, oy, pts) for pts in a) + lay(LARGE, ox, oy, b)
         clicks = [(8, -3), (26, -2)]
@@ -318,6 +318,27 @@ def stage_runway(g):
         left = g.run(click(clicks, ox, oy, 2) + click(clicks, ox, oy, 2), ox, oy, 40, 9)
         g.check(f"runway {k}: Ctrl で外れる", [(p, n) for p, (n, r) in left.items() if is_shoulder(n)])
     g.check("runway: 押す順を入れ替えても同じ", diff(res[0], res[1]))
+    # 滑走路のクリック: 口が両側・端の交わる滑走路と、片側だけの口。路肩の無い状態から端・交点・枝の先を押した結果が、誘導路を全部クリックした結果と同じ
+    taxis = [[(8, 0), (8, -6)], [(8, 0), (8, 6)], [(2, 0), (2, 5)], [(28, 0), (28, -1), (27, -1), (27, -2), (26, -2), (26, -3), (25, -3), (25, -4)]]
+    for k, (name, rws, ways, tclicks, rclicks) in enumerate((
+            ("交わる滑走路", [[(0, 0), (34, 0)], [(18, -8), (18, 8)]], taxis, [(8, -3), (8, 3), (2, 3), (26, -2)], [(34, 0), (18, 0), (18, -8), (0, 0)]),
+            ("片側の端の口", [[(0, 0), (20, 0)]], [[(19, 0), (19, 6)]], [(19, 3)], [(0, 0), (20, 0), (11, 0)]))):
+        ox, oy = 520 + 60 * k, 740   # x 508〜511 は坂なので、滑走路はまたがせない
+        code = "".join(lay("ami_runway_large", ox, oy, pts) for pts in rws) + "".join(lay(LARGE, ox, oy, pts) for pts in ways)
+        want = g.run(code + click(tclicks, ox, oy), ox, oy, 40, 9)
+        g.check(f"runway 滑走路のクリック {name}: 誘導路が敷けている", [c for c in tclicks if want.get(c, ("",))[0] != LARGE])
+        for c in rclicks:
+            g.run(click(tclicks, ox, oy, 2), ox, oy, 40, 9)
+            g.check(f"runway 滑走路のクリック {name} {c}", diff(want, g.run(click([c], ox, oy), ox, oy, 40, 9)))
+    # 口の無い交わる滑走路: 4 本の枝の両脇。交点から押しても同じ
+    ox, oy = 640, 740
+    got = g.run(lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay("ami_runway_large", ox, oy, [(10, -8), (10, 8)])
+                + click([(10, 8)], ox, oy), ox, oy, 24, 9)
+    missing = [(x, y) for x, y in [(t, s) for t in range(21) for s in (-1, 1) if t not in (9, 10, 11)]
+               + [(10 + s, t) for t in range(-8, 9) for s in (-1, 1) if t not in (-1, 0, 1)] if (x, y) not in got]
+    g.check("runway 口なしの交わる滑走路: 脇の抜け", missing)
+    g.run(click([(10, 8)], ox, oy, 2), ox, oy, 24, 9)
+    g.check("runway 口なしの交わる滑走路: 交点から", diff(got, g.run(click([(10, 0)], ox, oy), ox, oy, 24, 9)))
     # つながらない 2 本の誘導路が 1 升あけて並ぶ所は、片方を押せば間の升にも路肩がある
     ox, oy = 420, 800
     code = lay("ami_runway_large", ox, oy, [(0, 0), (20, 0)]) + lay(LARGE, ox, oy, [(8, 0), (8, -6)]) + lay(LARGE, ox, oy, [(10, 0), (10, -6)])
@@ -366,30 +387,48 @@ def stage_rwclick(g, sc):
         g.check(f"rwclick 口なし {k}: 端の升", diff(got, g.run(click([(0, 0), end], ox, oy), ox, oy, 24)))
         left = g.run(click([end], ox, oy, 2), ox, oy, 24)
         g.check(f"rwclick 口なし {k}: Ctrl", [(p, q) for p, q in left.items() if is_shoulder(q[0])])
-    # 上限を超える誘導路: 滑走路のクリックから知らせをたどった結果が、上限を外した 1 回と同じ
-    res = []
-    for k, whole in enumerate((True, False)):
-        ox, oy = 200 + 100 * k, 940
+    # 上限を超える誘導路が 2 本の口につながる: 滑走路のクリックから知らせをたどった結果が、上限を外した 1 回と同じ。
+    # どの升を押しても 1 回目の結果が同じで、Ctrl も知らせをたどれば全部外れる
+    def follow(ox, oy, keys):
+        """滑走路を押し、知らせの座標を順に押す。知らせが尽きたら滑走路をもう一度押し、そこも知らせが無ければ終わり。クリック数（終わらなければ None）"""
+        runway = at = (ox - 3, oy + 4)
+        for n in range(1, 30):
+            msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({at[0]}, {at[1]}, square_x({at[0]}, {at[1]}).get_ground_tile().z), {keys}); return r == null ? \"\" : r;", 600)
+            m = re.search(r"\((\d+),(\d+)\)", msg) if "続きがあります" in msg else None
+            if m:
+                at = (int(m[1]), int(m[2]))
+            elif at == runway:
+                return n
+            else:
+                at = runway
+        return None
+
+    res, first = [], []
+    for k, mode in enumerate(("whole", "split", "other")):
+        ox, oy = 200 + 130 * k, 940
         code, cells = snake(ox, oy, 8)
-        code = lay("ami_runway_large", ox, oy, [(-3, -2), (-3, 6)]) + code + lay(LARGE, ox, oy, [(-3, 0), (0, 0)])
+        code = (lay("ami_runway_large", ox, oy, [(-3, -2), (-3, 6)]) + code + lay(LARGE, ox, oy, [(-3, 0), (0, 0)])
+                + lay(LARGE, ox, oy, [(-3, 2), (-83, 2)]))
         keep = g.tool
-        if whole:
+        if mode == "whole":
             g.tool = keep.replace("AMI_CAP <- 150;", "AMI_CAP <- 100000;")
-            got = g.run(code + click([(-3, 4)], ox, oy), ox, oy, 40)
+            res.append(g.run(code + click([(-3, 4)], ox, oy), ox, oy, 40))
         else:
-            g.run(code, ox, oy)
-            at, m_n = (ox - 3, oy + 4), 0
-            while at and m_n < 20:
-                msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({at[0]}, {at[1]}, square_x({at[0]}, {at[1]}).get_ground_tile().z), 0); return r == null ? \"\" : r;", 600)
-                m_n += 1
-                m = re.search(r"\((\d+),(\d+)\)", msg) if "続きがあります" in msg else None
-                at = (int(m[1]), int(m[2])) if m else None
-            g.check("rwclick 上限: 知らせをたどると終わる", [] if at is None else [at])
-            print(f"[verify-taxiway] rwclick 上限: クリック {m_n} 回", flush=True)
-            got = g.run("", ox, oy, 40)
+            first.append(g.run(code + click([(-3, 4 if mode == "split" else -2)], ox, oy), ox, oy, 40))
         g.tool = keep
-        res.append(got)
+        if mode == "split":
+            n = follow(ox, oy, 0)
+            g.check("rwclick 上限: 知らせをたどると終わる", [] if n else ["終わらない"])
+            print(f"[verify-taxiway] rwclick 上限: クリック {n} 回", flush=True)
+            # 西へ伸びる 2 本目は dump の外なので、西側は別に読む
+            res.append(g.run("", ox, oy, 40))
+            west = g.run("", ox - 80, oy, 76)
+            g.check("rwclick 上限: 2 本目の誘導路の両脇", [x for x in range(2, 76) if (x, 1) not in west or (x, 3) not in west])
+            g.check("rwclick 上限: Ctrl も知らせをたどると終わる", [] if follow(ox, oy, 2) else ["終わらない"])
+            left = list(g.run("", ox, oy, 40).items()) + list(g.run("", ox - 80, oy, 76).items())
+            g.check("rwclick 上限: Ctrl で全部外れる", [(p, q) for p, q in left if is_shoulder(q[0])])
     g.check("rwclick 上限（分けて敷いた結果と 1 回）", diff(res[0], res[1]))
+    g.check("rwclick 上限: 押す升を変えても 1 回目が同じ", diff(first[0], first[1]))
 
 
 def rot_shape(cells, k):

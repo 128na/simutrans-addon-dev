@@ -1,4 +1,4 @@
-// 大型の誘導路の脇の路肩を敷くツール ami_place_taxiway_shoulder（#1899）。
+// 大型の誘導路と大型の滑走路の脇の路肩を敷くツール ami_place_taxiway_shoulder（#1899・#1925）。
 // クリックした大型の誘導路（ami_taxiway_large）とつながる大型の誘導路を集め、その形から路肩（まっすぐ・曲がりの外側・斜め・端・滑走路の口）を決めて敷く。
 // 大型の滑走路（ami_runway_large）をクリックしたときは、滑走路の全長の両脇と、口でつながる大型の誘導路を同じ形で敷く（#1925）。
 // Ctrl を押しながらクリックすると、同じ範囲の路肩を外す（keys の Ctrl は 2）。
@@ -440,6 +440,8 @@ function work(pl, pos, keys) {
     if (!d.is_valid()) return "AMI の pak に入っていない物がある: " + name;
     desc[role] <- d;
   }
+  // 滑走路のクリックは口が何本もある。知らせの誘導路のクリックはつながる先だけを見るので、ほかの口の先の残りは、滑走路をもう一度クリックして知る
+  local again = c0.n == AMI_RUNWAY ? "。終わったら滑走路をもう一度クリックする（ほかの口の先の残りを知らせる）" : "";
   if (keys & 2) {
     local n = 0;
     foreach (q, v in out) {
@@ -448,7 +450,7 @@ function work(pl, pos, keys) {
     }
     ami_c = {};
     local next = ami_far.len() > 0 ? ami_rest(starts, true) : null;
-    if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする";
+    if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする" + again;
     return n == 0 ? "外す路肩が無い" : null;
   }
   local skip = {}, nskip = 0, why = "", rwskip = 0;
@@ -520,7 +522,7 @@ function work(pl, pos, keys) {
   if (ami_far.len() > 0) {
     ami_c = {};
     local next = ami_rest(starts, false);
-    if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする";
+    if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする" + again;
   }
   if (nskip == 0 && fail == 0) return rest;
   return (rest == null ? "" : rest + "\n") + "敷けなかった所がある（飛ばした升 " + nskip + " 個・失敗 " + fail + " 回。敷けた所は残っている）:" + why + (rwskip > 0 ? "\n滑走路の脇で飛ばした所は、路肩が切れて端の白い縞が出る" : "");
