@@ -441,6 +441,10 @@ ami_monorail_suspended_front
 Suspended monorail (pillar in front) (AMI)
 ami_monorail_suspended_power
 Monorail power rail (suspended) (AMI)
+ami_monorail_suspended_pillar
+Suspended monorail pillars for slopes (AMI)
+ami_monorail_suspended_power_pillar
+Monorail power rail and pillars (suspended, for slopes) (AMI)
 ami_narrow_ballast
 Narrow gauge track (60 km/h, ballast) (AMI)
 ami_narrow_ballast_tunnel

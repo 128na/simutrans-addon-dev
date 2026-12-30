@@ -542,7 +542,7 @@ def icon_source(d, info, dats):
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
         return [(road, picture_keys(road, "way", False)), own]
-    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
+    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" or d["name"] in catalog.MONORAIL_PILLARS else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
     return [own]
