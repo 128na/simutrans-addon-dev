@@ -24,6 +24,7 @@ from sheet_rows import (  # 行の並びの唯一の定義（dat を書く側も
 from .core import (  # noqa: F401
     ALPHA_THRESHOLD,
     _extent_centre,
+    edge_bend,
     CELL,
     CLIP_PAD,
     LAYOUT,
@@ -1485,6 +1486,43 @@ def track_own_exits(prof, name):
 DIAG_WIDTHS = {"gauge": DIAG_RAIL, "bed": DIAG_BALLAST}
 
 
+def _trim_bend_leg(ob, name, reach, side):
+    """prof["curve_bend"] の curve_sw・curve_ne の側壁から、東西の隣につながる直線の部分（辺から reach まで）を切る。back・front の版だけに使う:
+    この 2 つの角では、残した壁が東西の隣では壁の無い側に来るので、直線の部分が壁の小さいかけらで残る（南北の隣とは同じ側でつながる。#1882）"""
+    sg = -1 if name == "curve_sw" else 1
+    ob["bend_trim"] = True  # 基盤の削りも合わせる（assemble の _beyond_prisms）
+    if side == "front":  # 角の内側の床の縁は、曲げる前の線のまま。壁と一緒に寄せると、高架で北隣の橋脚の端が縁の外に 2px のぞいた
+        ob["bend_base_out"] = reach
+    ob["near_centre"] = list(_extent_centre(ob))  # 手前/奥の分け方は切る前の範囲で決める
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(sg * (TILE / 2 - reach) + ob["mv"][0], 0, 0),
+                           plane_no=(sg, 0, 0), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def _split_bend_leg(ob, name, reach):
+    """prof["curve_bend"] の curve_sw・curve_ne の、手前の絵に入る側壁から、東西の隣につながる直線の部分を折れ点で切り、切る前の写しを
+    奥の絵の物として返す。両側に壁のある版（single）だけに使う: この部分は東西の隣では奥の壁（奥の絵）につながる。手前の絵に入れたままだと、
+    curve_ne では車両の屋根の上に幅 1px の縦線が、curve_sw ではチューブのガラスの上に壁の色の小片が出た（#1882）。
+    写しは切らない: 折れ点で 2 つに分けると、境の列がどちらの絵でも半透明になって捨てられ、壁の上端に幅 1px のすき間が出た"""
+    sg = -1 if name == "curve_sw" else 1
+    ob["near_centre"] = list(_extent_centre(ob))  # 残りの部分は、切る前の範囲で決めた手前の絵のまま
+    leg = ob.copy()
+    leg.data = ob.data.copy()
+    leg["near_side"] = False
+    for c in ob.users_collection:
+        c.objects.link(leg)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(sg * (TILE / 2 - reach) + ob["mv"][0], 0, 0),
+                           plane_no=(sg, 0, 0), clear_outer=True)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return leg
+
+
 def _curve_end_stubs(prof, parts, side, slope, skin):
     """prof["curve_end_stubs"]（無くてよい。壁の延長の長さ）: curve_sw のセルに、西の辺でつながる隣の直線（東西）の壁を
     少し延ばして足す（AMI のリニア。#418）。隣の直線・行き止まりのセルは壁の東の端の切り口（壁の中の暗い面）がカメラを向き、
@@ -1657,7 +1695,7 @@ def _track_sheet(profile="new"):
     # 壁の添字（pi）・分岐の通り道の削り（corridor）・基盤の削り（_beyond_prisms）が全部の経路で合う
     diag_of = {}
     # prof["diag_curve_cells"]（無くてよい）: カーブのセルだけを斜めの直線にし、T字・十字・分岐の絵のカーブは弧のままにする
-    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの絵。弧の壁は切り口の面が縦の線で出た。#418）
+    # （AMI のリニアの way。重ねるガイド・チューブは diag_curves で、カーブは斜めの形が元。弧の壁は切り口の面が縦の線で出た。#418）
     if prof.get("diag_curves") or prof.get("diag_curve_cells"):
         diag_paths = {id(arc_sw): ("diag_sw", straight(S, W, ext=2.5)), id(arc_nw): ("diag_nw", straight(N, W, ext=2.5)),
                       id(arc_ne): ("diag_ne", straight(N, E, ext=2.5)), id(arc_se): ("diag_se", straight(S, E, ext=2.5))}
@@ -1666,10 +1704,15 @@ def _track_sheet(profile="new"):
         # 斜めのセルとの違いは、基盤の壁の無い側を削らないことだけ（_diag_open_cut は近い斜めの分け合うタイル用）。
         # 複線の直角の曲がりでは、内側の線のカーブのタイルの外側半分が、外側の線の直線の基盤とつながる（削ると草の三角が残った）
         fresh = {"curve_sw": (S, W), "curve_nw": (N, W), "curve_ne": (N, E), "curve_se": (S, E)}
-        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells")
+        keep_curves = prof.get("curve_cells") or prof.get("diag_curve_cells") or prof.get("curve_bend")
         jobs = {k: ((v[0], [straight(*fresh[v[0]], ext=2.5)], v[2]) if v[0].startswith("curve_") else
                     (v[0], swap(v[1]), v[2], *[swap(r) for r in v[3:]]) if prof.get("diag_curves") else v)
                 for k, v in jobs.items() if keep_curves or not v[0].startswith("curve_")}
+        # prof["curve_bend"]（無くてよい。辺から折れ点までの長さ）: カーブのセルを、辺から直線で入って 45 度に折れる形（edge_bend）にする。
+        # 基準面の下げ（bed 2px）で直線は辺を横切る点が辺に沿って動くが、画面で縦向きの斜め（sw・ne）は自分の線の上を滑るだけで動かず、
+        # 直線のセルとの継ぎ目に左右逆向きの 2px の段が出た。直線の部分は隣の直線のセルと同じ点を通る（#1882）
+        if prof.get("curve_bend"):
+            jobs = {k: (v[0], [edge_bend(*fresh[v[0]], prof["curve_bend"])], v[2]) if v[0] in fresh else v for k, v in jobs.items()}
         diag_of = {id(p): n for n, p in diag_paths.values()}
     if "only" in prof:
         jobs = {k: v for k, v in jobs.items() if v[0] in prof["only"]}
@@ -1713,7 +1756,7 @@ def _track_sheet(profile="new"):
             clear_models()
             # 画面で横向きの斜め（nw・se）は下げ幅を半分にする（datum_move の div）。斜めは横幅も細くする。
             # diag_curves のカーブのセル（curve_cells）は斜めのセルと同じ形
-            shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") else name
+            shape = name.replace("curve_", "diag_") if diag_of and name.startswith("curve_") and not prof.get("curve_bend") else name
             div = 2 if shape in ("diag_nw", "diag_se", "close1") else 1
             widths = diag_widths if shape.startswith(("diag_", "close")) else None
             # 架線の柱・梁（catenary_support）は経路ごとには作らない（分岐・十字に経路ごとの門を作らない。トロリ線は通常の絵では全部の経路、分岐の絵では走行面の経路）。
@@ -1804,6 +1847,13 @@ def _track_sheet(profile="new"):
                 for ob in [ob for ob in obs if ob.name.startswith("pier")]:
                     obs.remove(ob)
                     bpy.data.objects.remove(ob, do_unlink=True)
+            if prof.get("curve_bend") and name in ("curve_sw", "curve_ne") and prof.get("cull_diag_wall_ends"):
+                for ob in kept:  # 画面で縦向きの斜めの側壁と同じく、切り口から見える裏面を描かない（横幅の倍率では見分けられない）
+                    ob["cull_back"] = True
+                    if side in ("back", "front"):
+                        _trim_bend_leg(ob, name, prof["curve_bend"], side)
+                    elif side == "both" and near_camera([ob], near_frame(name, paths, origin)):
+                        obs.append(_split_bend_leg(ob, name, prof["curve_bend"]))
             mask_slope = slope
             kb = (widths or {}).get("bed", 1.0)
             trim_end_walls(kept, paths, kb, datum_move(prof["datums"]["bed"], slope, div))

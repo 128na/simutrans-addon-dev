@@ -1066,14 +1066,20 @@ _MAG_WALLS = {n: dataclasses.replace(p, shape=R.to_edge_shape(R._wall_shape(s, w
               for p in R.TRACK_EXTRAS for n, s in (("wallL", -1), ("wallR", 1)) if p.name == n}
 _MAG_WALLS["endw"] = dataclasses.replace(next(p for p in R.TRACK_EXTRAS if p.name == "endw"), name="endw_edge",
                                          shape=R.end_wall_edge_shape(wh=R.MAG_WALL_H))
+# カーブのセルの、辺から折れ点までの長さ（sheetlib の curve_bend。超電導・チューブ式・常電導の way と、ガイド・チューブの way-object。#1882）。
+# 0.46875 は画面で 3px。基準面の下げ（bed 2px = 0.3125）で折れ点が辺の外へ出ず、隣の壁の余り（TALL_PAD 0.15）も覆い、縦向きの角の壁の
+# 天端（幅 1.4px）が画素の列に載る位置が斜めのセルと同じになる長さ（0.5 では位相がずれて天端の明るい列が消えた）
+MAG_CURVE_BEND = 0.46875
 _MAG_GUIDEWAY = {"spill": 1 * R.SCALE, "datums": _DATUMS, "snow": True, "label": MAGLEV_LABEL, "groups": ("body", "base", "wall"),
                  "track_parts": R.guideway_parts(MAG_FLOOR_FINE, MAG_STRIP_MAT),
                  "snow_skin": dict(R.GUIDEWAY_SNOW_SKIN, mag_bedstrip=("ami_snow_mag_strip", (0.94, 0.95, 0.98), 0.9)), "replace": _MAG_WALLS,
                  # カーブは斜めの直線の形（ガイド・チューブとそろえる。ユーザーの決定、2026-12-01）。弧の壁は切り口の面が角の縦の線になった。
                  # 画面で縦向きの斜め（斜め・カーブ）の側壁は、切り口の裏面を描かない（#418）
-                 # 西の隣の直線の壁の端の切り口は、sw のカーブのセルに壁を 0.2 延ばして覆う（直線のセルの絵は変えない）。0.3 以上は延長の
-                 # 先が東の角の外の縁に暗い列を足した（256）
-                 "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_end_stubs": 0.2,
+                 # カーブのセルは、辺から直線で入ってから 45 度に折れる（MAG_CURVE_BEND。#1882）
+                 # 西の隣の直線の手前の壁の端の切り口は、sw のカーブのセルに壁を 0.2 延ばして覆う（直線のセルの絵は変えない）。折れる前の
+                 # 直線の部分は奥の絵に入るので、手前の絵の切り口は覆えず、角の内側に暗い縦線が出る。0.3 以上は延長の先が東の角の外の縁に
+                 # 暗い列を足した（256）
+                 "diag_curve_cells": True, "cull_diag_wall_ends": True, "curve_bend": MAG_CURVE_BEND, "curve_end_stubs": 0.2,
                  "rise": R.MAG_WALL_RISE, "mat_skin": dict(TRACK_MAT_SKIN, **{R._M_WALL[0]: MAG_WALL_MAT}), "ex_switches": False,
                  "end_from_edge": END_FROM_EDGE,  # 行き止まりの手前/奥をタイルの中心から測る（線路と同じ）
                  "wall_foot": 1}  # 手前の壁の裾に基盤がのぞくのを隠す（#1287。線路の基盤の版と同じ）
@@ -1094,7 +1100,7 @@ R.TRACK_PROFILES[MAGLEV_TUNNEL_KEY] = dict(_MAG_GUIDEWAY, sheet=catalog.MAGLEV_G
 R.TRACK_PROFILES[_p(catalog.MAGLEV_GUIDE)] = {
     "sheet": catalog.MAGLEV_GUIDE, "label": "E", "spill": 1 * R.SCALE, "datums": _DATUMS, "snow": False, "groups": ("body",),
     "track_parts": R.guide_parts(MAG_GUIDE_MAT, MAG_COIL_PLATES), "front_row": sheet_rows.WALL_FRONT_ROW, "rise": R.GUIDE_RISE,
-    "diag_curves": True, "close": False, "ex_switches": False,
+    "diag_curves": True, "close": False, "ex_switches": False, "curve_bend": MAG_CURVE_BEND,
     # 0.5 は経路を動かさない値（始点はタイルの中心のまま）。指定があると行き止まりの手前/奥をタイルの中心から測る。側壁は端の壁まで
     # 延ばすので（track_parts の _to_end_wall。#684）、無いと経路の中ほどから測って、w・n の行き止まりの奥の側壁が手前の絵に入る
     "end_from_edge": 0.5}
@@ -1112,19 +1118,21 @@ R.TRACK_PROFILES[_p(catalog.MAGLEV_TUBE_COVER)] = dict(_TUBE_COVER_BASE, sheet=c
 R.TRACK_PROFILES[_p(TUBE_COVER_GLASS)] = dict(_TUBE_COVER_BASE, sheet=TUBE_COVER_GLASS, track_parts=R.tube_glass_parts(TUBE_GLASS_MAT))
 R.TRACK_PROFILES[_p(TUBE_COVER_NODIAG)] = dict(_TUBE_COVER_BASE, sheet=TUBE_COVER_NODIAG,
                                                track_parts=R.tube_frame_parts(TUBE_FRAME_MAT, skip_diag=True))
+# 桁のカーブのセルは、重ねるガイドと同じ所で折る（MAG_CURVE_BEND。#1882）。T字・十字・分岐の絵の枝は、ガイドと同じく斜めの直線のまま（diag_curves）
+_BEAM_CURVES = {"diag_curves": True, "curve_bend": MAG_CURVE_BEND}
 _MAG_BEAMS = {catalog.MAGLEV_BEAM: (lambda z0=0.0: R.beam_parts(z0, BEAM_TOP_MAT, BEAM_EDGE_MAT), R.BEAM_TOP,
                                     # 縁の帯の雪は淡くする（雪の上の暗い 2 本線を避ける）
                                     dict(R.BEAM_SNOW_SKIN, **R.MONO_PIER_SNOW_SKIN, mag_beam_edge=("ami_snow_beam_edge", (0.66, 0.68, 0.72), 0.9)))}
 for _w, (_parts, _top, _snow) in _MAG_BEAMS.items():
     R.TRACK_PROFILES[_p(_w)] = {
         "sheet": _w, "label": MAGLEV_LABEL, "spill": 1 * R.SCALE, "datums": R.FLAT, "snow": True, "anchor": 128 * R.SCALE,
-        "groups": ("body",), "track_parts": _parts(), "snow_skin": _snow, **_way_flags(_w)}
+        "groups": ("body",), "track_parts": _parts(), "snow_skin": _snow, **_way_flags(_w), **_BEAM_CURVES}
     _z = _top - R.BEAM_ELEV_D  # 高架の桁の下面（腕を渡す高さ）
     for _v in catalog.MAGLEV_ELEV_VARIANTS:
         _n = catalog.maglev_elev(_w, _v)
         R.TRACK_PROFILES[_p(_n)] = dict(
             R.TRACK_PROFILES[_p(_w)], sheet=_n, track_parts=_parts(_z), cell_fills=R.monorail_pier_fills(_v, _z, R.beam_pier_paths),
-            lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **_way_flags(_n))
+            lower=MONORAIL_ELEV_LOWER, band="elevated", badge=_v[0].upper(), **dict(_way_flags(_n), **_BEAM_CURVES))
 
 # ---------------------------------------------------------------- モノレール・リニアの行き止まりの車止め（#685）
 # way の地上・高架の全版に足す（sheetlib の endstop_parts）。電化・ガイド・チューブの way-object と超電導・チューブの坑口の床には
