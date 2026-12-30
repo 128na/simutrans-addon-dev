@@ -316,8 +316,29 @@ def junction(m, cross):
     beyond(m, "swen" if cross else "swe")
 
 
-def tile(col, pillar, snow=False):
-    """列 col の (部品, 回す角度)"""
+def _chord(y, slope):
+    """坂の高さ。重ね（LAP）の端から端までの 1 本の直線にする。升の辺で折ると、端の点しか持たない長い面（走行路など）が、短く区切った轍や
+    継ぎ目より坂の下で高くなり、轍が埋もれて明るい四角に見える（#1954）"""
+    return min(max((y + 5 + LAP) / (10 + 2 * LAP), 0), 1) * 10 * slope
+
+
+def sink_handrail(m, rot, slope, ramp):
+    """手前へ上る坂（画面で床の奥行きが縮む）の、手前の側の手すりを案内軌条の高さへ下げる。床だけ縮んで高さは縮まないので、
+    そのままだと手すりと案内軌条の間の溝が通路と同じ幅の帯に見え、通路が二重になる。升の辺では元の高さに戻して、隣の升につなぐ。
+    ramp(y, 傾き) は坂の高さ"""
+    side = 1 if _is_front("w:0", rot) else -1
+    u, w, z = HANDRAIL
+    drop = (z - D.RUN_Z - 0.10) * slope / (2 * STEP / 10)
+    geos = m.parts["thin", RAILING]
+    geos[:] = [g for g in geos if g[0][0].x * side < 0]
+    rail = sweep(lambda c: [(c, y) for y in (-5.0, -4.0, 4.0, 5.0)], rect(side * u - w, side * u + w, z - 2 * w, z), LAP, LAP)
+    for v in rail[0]:
+        v.z += ramp(v.y, slope) - (drop if abs(v.y) < 4.5 else 0)
+    geos.append(rail)
+
+
+def tile(col, pillar, snow=False, ramp=_chord):
+    """列 col の (部品, 回す角度)。ramp(y, 傾き) は坂の高さ"""
     m = M.Parts(snow)
     slope, rot, at, ang = 0.0, 0, (0, 0), 0.0
     if col < 2 or 6 <= col < 14:
@@ -361,10 +382,11 @@ def tile(col, pillar, snow=False):
         rot = 0 if col == 22 else 90 * ropeway.JUNCTIONS[col][1]
         junction(m, col == 22)
     if slope:                     # 坂: 南の辺から北の辺へ持ち上げる
-        for geos in m.parts.values():
+        for (tag, _), geos in m.parts.items():
+            height = _chord if tag == "x" else ramp      # 隣のマスの続き（影だけ）は、升の外で平ら
             for vs, _ in geos:
                 for v in vs:
-                    v.z += min(max(v.y + 5, 0), 10) * slope
+                    v.z += height(v.y, slope)
     if pillar:
         p = M.Parts()
         pier(p, at, ang, slope, rot)
@@ -410,6 +432,8 @@ def way_sheet(name, pillar=True):
     for snow in (False, True):
         for col in range(23):
             m, rot = tile(col, pillar, snow)
+            if 6 <= col < 14 and rot >= 180:      # 南と東が上の坂
+                sink_handrail(m, rot, (1 + (col - 6) // 4) * STEP / 10, _chord)
             jobs.append((m, rot, lambda t: t != "x"))         # 奥の絵は手前の側壁も持つ（2 枚の境に透けが出ない）
             where.append((2 * snow, col))
             if any(_is_front(t, rot) for t, _ in m.parts):

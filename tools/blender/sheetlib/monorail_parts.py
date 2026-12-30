@@ -586,7 +586,7 @@ def power_insulator_fills(suspended):
 MONO_JOINT_PLATE = (0.44, 0.10)      # 継手の鋼の板: 桁に沿う長さ（隣のタイルと半分ずつ）・厚み
 MONO_JOINT_WALL = (1.1, 0.13)        # 桁の端の厚くした壁: 桁に沿う長さ（同じ）・側面から出る幅
 MONO_JOINT_SLIT = (0.24, 0.16)       # 目地の暗い帯: 桁に沿う長さ（同じ）・側面から出る幅
-MONO_SHOE = (0.58, 0.46, 0.34)       # 支承（桁の両脇の台）: 桁に沿う長さ・幅・高さ
+MONO_SHOE = (0.58, 0.46, 0.34)       # 支承（桁の脇の台）: 桁に沿う長さ・幅・高さ
 MONO_HAUNCH = (2.2, 1.0)             # 跨座式の柱のハンチ: 柱の面から出る長さ・深さ
 SUSP_HAUNCH = (1.7, 1.25)            # 懸垂式の柱のハンチ（車両の通る幅の外で終わる長さ）
 MONO_FOOT_GROW = 0.34                # 根巻きが柱の面から出る幅（タイルの内側へだけ）
@@ -818,7 +818,7 @@ def _wedge(c, d, o, span, depth, z_top, width):
 
 
 def _detail_pier_fills(side, kind, mat, name, suspended=False, elevated=True):
-    """柱に付ける部品の cell_fills。kind: "haunch"（腕の下のハンチ）・"foot"（根巻き）・"shoe"（桁の両脇の支承。跨座式だけ）。
+    """柱に付ける部品の cell_fills。kind: "haunch"（腕の下のハンチ）・"foot"（根巻き）・"shoe"（桁の脇の支承。腕のある側だけに置く。跨座式だけ。#1918）。
     懸垂式は手前と奥に分ける（suspended_pier_fills と同じ。跨座式は本体の層だけ）"""
     ground = -ELEV_STEPS * H if elevated else 0.0
     p = MONO_POST
@@ -846,10 +846,10 @@ def _detail_pier_fills(side, kind, mat, name, suspended=False, elevated=True):
                         top, h = (MONO_FOOT_H, PIER_FOOT + MONO_FOOT_H) if elevated else (SUSP_FOOT_H, SUSP_FOOT_H + 0.12)
                         geo.append(box(cc.x, cc.y, ground + top - h / 2, p + (g if on_edge else 2 * g), p + g, h, rot=math.atan2(o.y, o.x)))
                 else:
-                    shoes[(round(line.x, 3), round(line.y, 3))] = (line, o)
-            for line, o in shoes.values():
+                    shoes.setdefault((round(line.x, 3), round(line.y, 3)), (line, o, set()))[2].add(1 if t.dot(Vector((-o.y, o.x))) > 0 else -1)
+            for line, o, sides in shoes.values():
                 length, width, high = MONO_SHOE
-                for s in (1, -1):
+                for s in sorted(sides):
                     q = line + Vector((-o.y, o.x)) * (s * (MONO_BEAM_W / 2 + width / 2))
                     geo.append(box(q.x, q.y, z_beam + MONO_ARM_EMBED + high / 2, length, width, high, rot=math.atan2(o.y, o.x)))
             if not geo:

@@ -45,7 +45,7 @@ class CrossingWaysTest(unittest.TestCase):
         for year in (0, 2000, 2030):
             ng, shapes = self.chosen(self.items, year)
             self.assertEqual((ng, sorted(shapes)), ({}, sorted(checkmap.fast_copies())), year)
-        self.assertEqual(len(checkmap.fast_copies()), 7)
+        self.assertEqual(len(checkmap.fast_copies()), 9)  # 線路・道路 7 と狭軌 2（#1952）
 
     def test_other_difference_fails(self):
         """写しでない踏切が別の物に替わると、置けなかった物にする（用水路の速さを運河と同じにした形）"""
@@ -75,10 +75,11 @@ class CrossingWaysTest(unittest.TestCase):
             keys, base = by_name[copy]["keys"], by_name[original]["keys"]
             images = lambda k: {name: v for name, v in k.items() if "image" in name}
             self.assertEqual(images(keys), images(base), copy)
-            usable = [c for c in table if c[1] == keys["waytype[0]"] and c[6] == "water"]
+            usable = [c for c in table if (c[1], c[6]) == (keys["waytype[0]"], keys["waytype[1]"])]
             got = checkmap.crossing_select.select(usable, int(keys["speed[0]"]), int(keys["speed[1]"]))
             self.assertEqual(got[0], copy)
-            self.assertEqual(int(keys["speed[1]"]), 62, copy)
+            side = 0 if keys["waytype[0]"] == "water" else 1  # 狭軌の版（#1952）は水が waytype[0]
+            self.assertEqual(int(keys[f"speed[{side}]"]), 62, copy)
 
     def test_unknown_name_stops(self):
         with self.assertRaises(ValueError):

@@ -123,6 +123,8 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][1][1][0][0][0]"]]
     if kind == "ground_vehicle":  # 空港の地上の作業車（#1693）: アイコンは車の形が出る向き 1、カーソルは向き 0
         return [[f"backimage[{0 if for_cursor else 1}][0][0][0][0][0]"]]
+    if kind == "heliport":  # ヘリポート（#1858）: 16 向きとも同じ絵
+        return [["backimage[0][0][0][0][0][0]"]]
     if kind == "airport_lights":  # 同（進入灯。1 × 4 の y 1）
         return [["backimage[0][1][0][0][0][0]"]]
     if d["name"] == catalog.QUAY_LIGHT_STOP:  # 灯つきの岸壁（#1659）: 天端は、手前の光が重なって元の色になる（RAIL_CANOPIES と同じ）
@@ -532,7 +534,7 @@ def icon_source(d, info, dats):
         light = dats[catalog.ROADSIGN_TRAFFIC_LIGHT]
         return [(light, picture_keys(light, "sign", False))]
     own = (d, picture_keys(d, info["kind"], False))
-    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる
+    if not CFG and d["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1933）: 電線だけでは何の道具か分からないので、末端の鉄塔の絵（南から電線が来る形）の上に重ねる（lead_picture）
         way = dats[d["name"].removesuffix("_lead")]
         return [(way, [["image[s][0]"]]), own]
     if d["name"] in catalog.AIRPORT_EDGE_SHOULDERS:  # 斜めの誘導路の路肩（#1865）: 薄く敷く誘導路・滑走路・路肩と自分（edge_shoulder_picture が並べる）
@@ -541,7 +543,7 @@ def icon_source(d, info, dats):
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
         return [(road, picture_keys(road, "way", False)), own]
-    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" else None
+    track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" or d["name"] in catalog.MONORAIL_PILLARS else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
     return [own]
@@ -645,6 +647,8 @@ def icon_picture(d, info, dats):
         ground = layers(dats[catalog.PREFIX + "apron"], [["image[nsew][0]"]])
         c[..., 3] *= (np.abs(c[..., :3] - ground[..., :3]).max(-1) > 0.02) | (ground[..., 3] == 0)
         return down(center_crop(c, 2 * ICON * SCALE), 2 * SCALE)
+    if info["kind"] == "heliport":  # ヘリポート（#1858）: 升の中心の 96px 四方を 1/3 に（丸と H が入る）
+        return down(center_crop(layers(d, keys), 3 * ICON * SCALE), 3 * SCALE)
     if info["kind"] == "sign" and "crosswalk" in info["name"]:  # 路面の横断歩道（#162）: 柱も板も無いので、縞の全体を 1/3 に縮める
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
@@ -655,6 +659,8 @@ def icon_picture(d, info, dats):
         return torii_picture(layers(d, keys))
     if info["name"] in catalog.PLAZA_ITEMS:  # 歩道・広場の小物（#1456）: 等倍で、物の足元まで見せる
         return plaza_picture(layers(d, keys), catalog.PLAZA_ITEMS[info["name"]])
+    if not CFG and info["name"] in catalog.POWER_SCENIC_LEADS:  # 送電線の引き込み（#1950）: 鉄塔の絵（標識の切り取り）と見分けるため、電線を主役にする
+        return lead_picture(layers(d, keys), layers(*above[0]))
     if info["kind"] == "sign":  # 標識の上の側を切る。背の高い標識（信号機など）は等倍、板の標識は画素のまま 2 倍（#893。sign_picture）
         if catalog.ROADSIGN_MAST_LIGHTS.get(info["name"]):
             return mast_picture(layers(d, keys), catalog.ROADSIGN_MAST_LIGHTS[info["name"]])
@@ -781,6 +787,24 @@ def mast_picture(c, side):
     out = np.zeros((size, size, 4), np.float32)
     over(out, c, size // 2 - (xs.min() + xs.max()) // 2, -ys.min() - MAST_PICTURE_TOP[side] * SCALE)
     return down(out.repeat(2, 0).repeat(2, 1), n)
+
+
+LEAD_ICON_OFFSET = (22, 18)  # 引き込みの電線の範囲の中心から、切り取りの左上まで（左に末端の鉄塔が少し入る。128 の画素）
+
+
+def lead_picture(tower, lead):
+    """送電線の引き込み（#1950）のアイコンの絵: 末端の鉄塔（tower）の上に引き込みの電線（lead）を黄で重ね、電線のまわりを等倍で切る。
+    電線は 1px の暗い線で、そのままでは地の色に沈み、縮めると消える"""
+    ys, xs = np.nonzero(lead[..., 3] > 0.3)
+    x, y = (xs.min() + xs.max()) // 2 - LEAD_ICON_OFFSET[0] * SCALE, (ys.min() + ys.max()) // 2 - LEAD_ICON_OFFSET[1] * SCALE
+    wires = lead.copy()
+    on = wires[..., 3] > 0.3
+    wires[on, :3] = np.array(YELLOW, np.float32) / 255
+    wires[..., 3] = on
+    out = np.zeros((ICON * SCALE, ICON * SCALE, 4), np.float32)
+    over(out, tower, -x, -y)
+    over(out, wires, -x, -y)
+    return down(out, SCALE)
 
 
 def put(sheet, r, c, rgba):

@@ -92,6 +92,8 @@ class CatalogNameTest(unittest.TestCase):
             "ami_tram_catenary": "ami_tram",
             "ami_monorail_power": "ami_monorail_straddle",
             "ami_monorail_suspended_power": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_pillar": "ami_monorail_suspended_center",
+            "ami_monorail_suspended_power_pillar": "ami_monorail_suspended_center",
             "ami_maglev_guide": "ami_maglev_beam",
             "ami_maglev_tube_cover": None,
             "ami_tunnel_box_rail_old_catenary": "ami_rail_ballast_old",
@@ -179,6 +181,8 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
                           "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk",
+                          # 狭軌 × 水路（#1952）
+                          "ami_crossing_canal_narrow_rail", "ami_crossing_narrow_wood_ditch", "ami_crossing_narrow_ballast_ditch",
                           # 暗渠の踏切（#1802）
                           *(f"ami_crossing_{key}_ditch" for key in (
                               "rail_ballast", "rail_concrete", "rail_ladder", "rail_slab", "road_local", "road_general",
@@ -316,6 +320,22 @@ class DatTest(unittest.TestCase):
                              (self.num(base, "cost") * k, self.num(base, "maintenance") * k))
             self.assertEqual((self.num(name, "topspeed"), self.num(name, "intro_year")),
                              (self.num(base, "topspeed"), self.num(base, "intro_year")))
+
+    def test_maglev_guide_curves_use_own_cells(self):
+        """ガイドとチューブのカーブは、斜めのセルでなく自分のカーブのセルを指す（#1882）"""
+        for name in ("ami_maglev_guide", "ami_maglev_tube_cover"):
+            for key, row in (("backimage", 2), ("frontimage", 6)):   # 手前の絵は奥の 4 行下
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, key=key, dir=k):
+                        self.assertEqual(self.dats[name][f"{key}[{k}]"].split(",")[0], f"{name}.{row}.{col}")
+
+    def test_maglev_beam_curves_use_own_cells(self):
+        """常電導の桁のカーブも自分のカーブのセルを指す（重ねるガイドと同じ所で折れる。#1882）。雪の絵は 4 行下"""
+        for name in ("ami_maglev_beam", "ami_maglev_beam_elev_front", "ami_maglev_beam_elev_center", "ami_maglev_beam_elev_back"):
+            for season, row in ((0, 2), (1, 6)):
+                for k, col in (("sw", 5), ("nw", 6), ("ne", 7), ("se", 8)):
+                    with self.subTest(name=name, season=season, dir=k):
+                        self.assertEqual(self.dats[name][f"image[{k}][{season}]"].split(",")[0], f"{name}.{row}.{col}")
 
     def test_names_are_unique(self):
         # put() は同じ名前を黙って上書きするので、check.sh の dat の比べでは分からない
@@ -489,9 +509,10 @@ class DatTest(unittest.TestCase):
     def test_bridge_and_tunnel_values(self):
         # トンネルの中の way は名前から _tunnel を除いた物。超電導・チューブ式のリニアは側壁の無い center の版。
         # 費用の関係だけでは、値が同じ別の way（FFU とラダー軌道など）を指しても分からないので、名前も見る
-        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center"}
+        inner = {"ami_maglev_guideway_tunnel": "ami_maglev_guideway_center", "ami_maglev_tube_tunnel": "ami_maglev_tube_center",
+                 catalog.GUIDEWAY_TUNNEL: catalog.GUIDEWAY_GROUND}
         # トラスの鉄橋（#1329）は、名前に形が入るので、下の way を名前から導けない
-        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way}
+        under = {catalog.TRUSS_BRIDGE: catalog.RAIL_BALLAST.way, catalog.GUIDEWAY_BRIDGE: catalog.GUIDEWAY_GROUND}
         seen = collections.Counter()
         for name, dat in self.dats.items():
             if dat.get("waytype") == "power":  # 送電線の橋・坑口（#1523）の値は ADR 0055。tests/test_power_lines.py が見る
@@ -535,6 +556,9 @@ class DatTest(unittest.TestCase):
         pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK_CROSSING_WAY if road == catalog.SIDEWALK_CROSSING_ROAD else road.way, narrow)
                   for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
+        pairs += [(name, "ami_canal", narrow) for name, (narrow, speed) in catalog.NARROW_CANAL_CROSSINGS.items() if speed is None]
+        pairs += [(name, catalog.DITCH, narrow) for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items()]
+        pairs += [(name, catalog.SIDEWALK, narrow) for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK_CROSSING_WAY, track.way) for name, (track, _road) in catalog.SIDEWALK_CROSSINGS.items()]
         pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
         pairs += [(name, road.way, track.way) for name, (track, road) in catalog.STREET_CROSSINGS.items()]
@@ -626,6 +650,34 @@ class DatTest(unittest.TestCase):
         extra = {"under_grid", "face_lines", "railing_rgb", "girder_rgb"}
         self.assertEqual(by_kind["road"] & extra, extra)
         self.assertEqual(by_kind["rail"] & extra, {"under_grid", "girder_rgb"})
+
+    def test_narrow_water_crossing_images(self):
+        # 狭軌 × 水路（#1952）は waytype[0] が水路。dat の [ns] は水路が南北 = 狭軌が東西（シートの ew の列 2・3）。
+        # 狭軌の列車が来ると「閉」になるので、閉の絵が下ろした桁（シートの開の列 0・2）、開の絵が上げた桁（列 1・3）
+        sheet = catalog.CANAL_CROSSING_NARROW_RAIL_SHEET
+        cols = {("ns", "openimage"): 3, ("ns", "closedimage"): 2, ("ew", "openimage"): 1, ("ew", "closedimage"): 0}
+        for name, (narrow, _speed) in catalog.NARROW_CANAL_CROSSINGS.items():
+            dat = self.dats[name]
+            self.assertEqual((dat["waytype[0]"], dat["waytype[1]"]), ("water", "narrowgauge_track"), name)
+            for (d, key), col in cols.items():
+                with self.subTest(name=name, d=d, key=key):
+                    self.assertEqual(dat[f"{key}[{d}][0]"].split(",")[0], f"{sheet}.0.{col}")
+                    self.assertEqual(dat[f"front_{key}[{d}][1]"].split(",")[0], f"{sheet}.3.{col}")
+        for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():
+            dat = self.dats[name]
+            with self.subTest(name=name):
+                self.assertEqual(dat["openimage[ns][0]"].split(",")[0], f"{name}.0.3")
+                self.assertEqual(dat["openimage[ew][0]"].split(",")[0], f"{name}.0.1")
+
+    def test_narrow_sidewalk_water_crossing_images(self):
+        # 歩道の上は跳ね橋にせず、道路の属性の歩道の踏切の絵を、道路の版と同じ指し方で使う（#1952）
+        for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items():
+            road = next(n for n, (w, r) in catalog.NARROW_ROAD_CROSSINGS.items() if w == narrow and r == catalog.SIDEWALK_CROSSING_ROAD)
+            dat, other = self.dats[name], self.dats[road]
+            images = lambda d: {k: v for k, v in d.items() if "image" in k}
+            with self.subTest(name=name):
+                self.assertEqual(images(dat), images(other))
+                self.assertEqual((dat["waytype[0]"], dat["speed[0]"]), ("water", self.dats[catalog.SIDEWALK]["topspeed"]))
 
     def test_narrow_crossing_images(self):
         # 道路との踏切は狭軌用の道路のシート、線路との交差は waytype[0]（線路）の向きと逆の列（#663）

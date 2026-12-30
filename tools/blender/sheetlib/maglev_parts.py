@@ -14,7 +14,7 @@ import math
 
 from mathutils import Vector
 
-from .core import PATH_EXT, SCALE, TILE, Part, along, box, merge, sweep, tiled_concrete_material
+from .core import PATH_EXT, SCALE, EdgeBendPath, TILE, Part, along, box, merge, sweep, tiled_concrete_material
 from .monorail_parts import MONO_SNOW_RGB, _near_sign, mono_concrete
 from .track_parts import _to_end_wall, to_edge_shape, to_end_wall_shape
 
@@ -91,7 +91,9 @@ def _coil_plates(near, pitch, length):
         path, added = _to_end_wall(path)
         # 延ばした行き止まりは、元の始点（タイルの中心）から pitch の倍数の所に板が来るようにする（直線の板の並びとそろう）
         first = PATH_EXT % pitch if added is None else added % pitch
-        geo = [box(p.x + g * (GUIDE_IN - 0.02) * k * math.sin(a), p.y - g * (GUIDE_IN - 0.02) * k * math.cos(a), z, length, 0.05, h, rot=a)
+        # カーブのセルの折れ線（EdgeBendPath）の斜めの部分は、側壁と同じだけ内へ寄せる
+        kd = lambda a: k * (max(abs(math.sin(a)), abs(math.cos(a))) if isinstance(path, EdgeBendPath) else 1.0)
+        geo = [box(p.x + g * (GUIDE_IN - 0.02) * kd(a) * math.sin(a), p.y - g * (GUIDE_IN - 0.02) * kd(a) * math.cos(a), z, length, 0.05, h, rot=a)
                for g in _sides(path, near) for p, a in along(path, pitch, first)]
         return merge(geo) if geo else None
     return shape
@@ -209,6 +211,9 @@ def _ring_half(p, ang, g, k):
 
 def _tile_ends(path, half=TILE / 2):
     """タイルの中の経路の始点と終点（辺との交点）の (点, 向きの角) の 2 つ。タイルは辺 2 * half の四角。経路はタイルの外へ延ばしてある"""
+    if isinstance(path, EdgeBendPath):  # 辺に直角に出入りする
+        return [(p - d * (max(abs(p.x), abs(p.y)) - half) * sg, math.atan2(d.y, d.x))
+                for p, d, sg in ((path[0], (path[1] - path[0]).normalized(), -1), (path[3], (path[3] - path[2]).normalized(), 1))]
     d = (path[-1] - path[0]).normalized()
     lo, hi = -1e9, 1e9
     for a in (0, 1):

@@ -48,6 +48,7 @@ MAST_T_LABEL = "突"
 MAST_NONE_LABEL = "柱"
 CASCADE_MARK = "段"  # 段の滝の谷川（ami_ravine_cascade。#1512）の右下の字。滝の谷川と平らな所の絵が同じなので字で見分ける（カーソルの札にも足す）
 SIGN_TAG = "標"  # 鳥居の標識（#1595）の右上の字
+LEAD_TAG = "引"  # 景観用の送電線の引き込み（#1950）の右上の字。左上と右下の字は鉄塔の標識と同じなので、ここで見分ける
 OLD_MARK = "旧"  # 旧描画位置の物のアイコンの印（右上。稲妻があるときはその左）
 YARD_LABEL = "操"  # 操車場のアイコンの左上の字と、カーソルの札（#115）
 DEPOT_LABEL = "庫"  # 車庫のアイコンの左上の字と、カーソルの札（#112）
@@ -92,6 +93,7 @@ def read_dat(path):
     return d
 
 
+HELIPORT_MARKS = {"a": "地", "b1": "屋", "c": "島"}
 DIAG_SIDE_MARKS = {"nw": "上", "ne": "右", "se": "下", "sw": "左"}   # 斜めの誘導路の路肩の側（#1865）: 画面で見た、誘導路のどちら側か
 
 
@@ -132,6 +134,8 @@ def describe(d):
             info["icon_mark"] = info["plate_mark"] = WEEDS_MARKS[catalog.SIDEWALK_WEEDS[name]]
         elif name in catalog.SIDEWALK_ROADS or name in catalog.ONSEN_BRIDGE_ROADS:
             info["icon_mark"] = info["plate_mark"] = ROAD_WALK_MARK
+        elif kind.icon == "heliport":   # ヘリポート（#1858）: 右下に 地・屋（屋上風）・島
+            info["icon_mark"] = info["plate_mark"] = HELIPORT_MARKS[catalog.HELIPORTS[name]]
         elif catalog.WAVE_STOPS.get(name) in ("left", "right") or name in catalog.QUAY_END_STOPS or name in catalog.GUIDEWAY_FOOTBRIDGE_STAIRS:  # 出角の隣の端の版（#1650・#1681）の右下の 左・右 は陸から海を向いて。新交通の駅の橋の階段（#1766）は橋を出て降りる向き
             info["icon_mark"] = info["plate_mark"] = "左" if name.endswith("_left") else "右"
         elif name == catalog.RAIL_FOOTBRIDGE_REVERSE or name in catalog.TOLLGATES_REVERSE:
@@ -147,6 +151,8 @@ def describe(d):
         info["icon_mark"] = catalog.ROADSIGN_TRAFFIC_LIGHTS.get(name)  # 信号機は通行の向きの字（左・右。#890）
         if name in catalog.POWER_SCENIC_TOWERS or name in catalog.POWER_SCENIC_LEADS:  # 景観用の送電線の鉄塔・引き込み（#1767・#1933）: way と同じ右下の字
             info["icon_mark"] = info["plate_mark"] = HIGH_MARK if "_scenic_275_high" in name else SCENIC_MARK
+        if name in catalog.POWER_SCENIC_LEADS:
+            info["tag"] = LEAD_TAG
         if name in catalog.SIGN_TORII:  # 鳥居の標識（#1595）: 右下に材の字
             info["icon_mark"] = info["plate_mark"] = TORII_MARKS[catalog.SIGN_TORII[name][0]]
             info["tag"] = SIGN_TAG  # 道の版の鳥居（#1822 で消した）と見分けていた頃からの字
@@ -160,8 +166,8 @@ def describe(d):
     else:
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
-        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号
-        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name else None
+        # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号。新交通の高架の軌道は名前に _elev_ が無いが高架の記号を付ける（地上の軌道と見分ける。#1968）
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name or name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR) else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK
