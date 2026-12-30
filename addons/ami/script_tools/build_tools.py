@@ -8,7 +8,7 @@ lib.nut（共通部）と scenes/<景観>.nut（景観ごと）を合わせて�
 0 だと、手本の見本（ingame/*_sample.nut）と同じ長さになるので、verify.py の突き合わせはこれで行う）。
 配るのは ami_place_auto（道路に合わせて置く）と SHIPPED の物だけ。景観ごとの単体のツール（TOOLS の残り。#918 で配布から外した）は、ami_place_auto が同じ物を置けるので配らない。
 --all を付けると、単体のツールも作る（verify.py・verify_auto.py が、自動設置の結果と突き合わせる基準に使う）。
-大型の誘導路の路肩を敷く ami_place_taxiway_shoulder（#1899。shoulder.nut だけで動き、lib.nut を使わない）も作る。
+大型の誘導路と滑走路の路肩を敷く ami_place_taxiway_shoulder（#1899・#1925。shoulder.nut だけで動き、lib.nut を使わない）も作る。
 元の絵・dat は変えない。個人の絶対パスは入れない。
 """
 import argparse
@@ -110,9 +110,9 @@ def signal_text(trim):
     return head + lib + "ami_opt <- {direct = true};\n" + "".join(body)
 
 
-# 大型の誘導路の路肩を敷くツール（#1899）。景観の共通部（lib.nut）は使わない
-SHOULDER = dict(name="ami_place_taxiway_shoulder", title="AMI 誘導路の路肩を敷く（Ctrl で外す）",
-                tip="大型の誘導路をクリックすると、つながる誘導路と、口のある滑走路の両脇に路肩を敷く。長い誘導路は 1 回で約 150 マスまで。続きは、敷き終わりの近くをもう一度クリックする。Ctrl を押してクリックすると外す")
+# 大型の誘導路と滑走路の路肩を敷くツール（#1899・#1925）。景観の共通部（lib.nut）は使わない
+SHOULDER = dict(name="ami_place_taxiway_shoulder", title="AMI 空港の路肩を敷く（Ctrl で外す）",
+                tip="大型の誘導路か滑走路をクリックすると、つながる誘導路と、滑走路の両脇に路肩を敷く。長い誘導路は 1 回で約 150 マスまで。続きは、知らせの場所の誘導路をもう一度クリックする。Ctrl を押してクリックすると外す")
 
 
 def shoulder_text():
