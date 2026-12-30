@@ -102,7 +102,7 @@
 
 歩道は乗り物が通らないので、歩行者専用の第 1 種の踏切にする。前は速さ 1 の歩道に、速さの近い土の道の第 4 種が出ていた。
 
-- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物は速さが同じなので、1 つの踏切を使う。dat が指す道は `ami_sidewalk_road`。
+- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物は速さが同じなので、1 つの踏切を使う。dat が指す道は `ami_sidewalk_road`。狭軌は、船のメニューの歩道 `ami_sidewalk*` の上も同じ絵の踏切になる（2 個。上の[狭軌の水路の踏切](#狭軌の水路の踏切の作り1952)）。
 - 本体は way の名前を見ないので、ほかの pak の速さ 1 の道路を線路が横切る所にもこの踏切が出る。保存データの歩道の踏切は、読み込み時に速さで選び直される。歩道の踏切の無い pak で敷いて保存し、入れた pak で開き直すと、土の道の第 4 種が歩道の踏切に替わった（2026-12-25、v64）。
 - 運河と歩道の交差には足さない（上の水路の踏切の作り）。
 - 絵: 歩道の幅いっぱいの灰色の舗装と点字ブロック、入口の車止めの柵、左右から 2 本で全幅を閉じる遮断かん、警報機。歩道のセルは写さず、線路の前後は透明にして歩道の way の絵を出す。線路の 4 種で共通の 1 枚（`ami_crossing_road_sidewalk`）と、狭軌の 2 種で共通の 1 枚（`ami_crossing_narrow_road_sidewalk`）。値は `render.py` の `WALK_CROSSING`、描くのは `sheetlib/crossing.py` の `_walk_deck`・`_second_gate`・`_car_stops`。
