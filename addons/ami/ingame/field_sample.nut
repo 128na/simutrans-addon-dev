@@ -24,9 +24,10 @@ local NA = "ami_town_dozo_namako", YS = "ami_town_dozo_yakisugi";
 local GB = "ami_nature_grove_bright", GD = "ami_nature_grove_deep", GO = "ami_nature_grove_open";
 
 way("ami_rail_ballast", -2, 3, 26, 3);
-way("ami_road_narrow_paved", -2, 12, 26, 12);
+// 舗装の道は後に敷く（交わる升の絵は後に敷いた道の物になる）
 way("ami_road_narrow_dirt", 8, 12, 8, 4);
 way("ami_road_narrow_dirt", 17, 12, 17, 24);
+way("ami_road_narrow_paved", -2, 12, 26, 12);
 
 // 道の北側: 家は道を向く（向き 0）
 house(IR, 10, 11);  house(YS, 12, 10);  house(TS, 14, 11);  house(NA, 15, 11);
