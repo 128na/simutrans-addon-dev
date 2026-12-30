@@ -107,6 +107,28 @@ class PowerScenicDatTest(unittest.TestCase):
                 power_scenic.lead_sheet("x", "275")
         self.assertEqual(save.call_args.args[1], {(0, 0): "n", (0, 1): "s", (0, 2): "w", (0, 3): "e"})
 
+    def test_the_lead_in_gantry_of_the_large_yard_matches_the_small_one(self):
+        # 引き込みの標識は 1 種類で両方の変電設備に届く（#1938）。向き 0 の形で、手前の鉄構がマスの中心から同じ位置と高さにある
+        names = ("bpy", "mathutils", "level_greys", "power", "power_portal", "sheetlib", "sheetlib.cells", "sheetlib.core", "sheetlib.depot",
+                 "sheetlib.station_building", "sheetlib.station_building_large", "sheetlib.station_canopy", "turf_grain")
+        fake = {name: mock.MagicMock() for name in names}
+        fake["power"].CELL = 256
+        fake["power_portal"].Model = object
+        fake["sheetlib.cells"].SPECIAL = collections.defaultdict(lambda: [(0, 0, 0)])
+        with mock.patch.dict(sys.modules, fake):
+            sys.modules.pop("power_yard", None)
+            import power_yard
+            gantries = []
+            for build, centre in ((power_yard.small, (0, 0)), (power_yard.large, (-5, 5))):
+                m = mock.MagicMock()
+                build(m)
+                gantries.append([(round(x - centre[0], 2), round((ya + yb) / 2 - centre[1], 2), z)
+                                 for x, ya, yb, z, _w in (c.args for c in m.gantry.call_args_list)])
+            sys.modules.pop("power_yard", None)
+        small, large = gantries
+        self.assertEqual(large[0], small[0])
+        self.assertEqual({g[2] for g in large}, {small[0][2]})
+
 
 if __name__ == "__main__":
     unittest.main()
