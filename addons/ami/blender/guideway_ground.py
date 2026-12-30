@@ -142,7 +142,7 @@ def band(m, line, s, u0, u1, z, mat, a=LAP, b=LAP, span=None, tag="b"):
 
 
 def lines_of(col):
-    """列の形ごとの、足元を置く線: [(線, 側, 外向きの角度, 始めの重ね, 終わりの重ね, 線の長さの割合)]"""
+    """列の形ごとの、足元を置く線: [(線, 側, 外向きの角度, 始めの重ね, 終わりの重ね)]"""
     if col < 2 or 6 <= col < 14:
         return [(G.straight, 1, 0, LAP, LAP), (G.straight, -1, 180, LAP, LAP)]
     if col < 6:

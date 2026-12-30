@@ -3,7 +3,7 @@
 // y=26 川と道路をまたぐ橋・y=34 東西の坑口・x=20 南北の坑口・x=28 南北の橋
 local OX = 100;
 local OY = 100;
-function gz(x) { return 0; }  // 高さは下の z() が地面から読む
+function gz(x) { return 0; }  // game.sh が OX・SNOW=1 の条件に求める。高さは下の z() が地面から読む
 local pl = player_x(0), rep = "";
 function r(n, v) { if (v != null && v != true && v != "") rep += n + "=[" + v + "]\n"; }
 function z(x, y) { return square_x(OX + x, OY + y).get_ground_tile().z; }
