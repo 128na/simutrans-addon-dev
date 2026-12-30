@@ -198,5 +198,24 @@ class ExpwyMarkingSnowTest(unittest.TestCase):
                 for arm in p.fence_arms:
                     self.assertAlmostEqual(max(s * u for u, _v in arm), M.MARKING_HALF + M.MARKING_LANE_FENCE_LAP)
 
+    def test_lane_gore_fence_corners(self):
+        # 柵の 2 つの角を奥の絵と手前の絵に分ける（_fence_overs、#1932）。重ねる部品は、横の柵の半分・腕・（次のマスが奥なら）壁の端の小さな部品
+        M = self.M
+        for name, draw in (("diverge", M._expwy_lane_branch), ("merge", M._mirror(M._expwy_lane_branch))):
+            for a in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                for front_wall in (True, False):
+                    with self.subTest(draw=name, a=a, front_wall=front_wall):
+                        p = self.plan(draw, False, True)
+                        back = M._fence_overs(p, a, front_wall)
+                        if not p.fence_overs:   # 角が 2 つとも同じ絵: 柵を丸ごと本線の側の壁と同じ側へ
+                            self.assertEqual((back, p.fence_cut), (not front_wall, None))
+                            continue
+                        self.assertTrue(back)
+                        vs = [v for _u, v in p.fences[0]]
+                        self.assertAlmostEqual(p.fence_cut, (min(vs) + max(vs)) / 2)
+                        half = [v for _u, v in p.fence_overs[0]]
+                        self.assertIn(p.fence_cut, (min(half), max(half)))
+                        self.assertIn(len(p.fence_overs), (2, 3))
+
 if __name__ == "__main__":
     unittest.main()
