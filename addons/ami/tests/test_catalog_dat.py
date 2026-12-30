@@ -219,6 +219,8 @@ class AirportWayTest(unittest.TestCase):
             "ami_taxiway_shoulder_front": ("shoulder", "front"),
             "ami_taxiway_shoulder_outer_back": ("outer", "back"),
             "ami_taxiway_shoulder_outer_front": ("outer", "front"),
+            "ami_taxiway_shoulder_sides": ("sides", None),
+            "ami_taxiway_shoulder_sides_mouth": ("sides_mouth", None),
             "ami_apron": ("apron", None),
             "ami_apron_line": ("apron_line", None),
             "ami_runway_large": ("runway", None),

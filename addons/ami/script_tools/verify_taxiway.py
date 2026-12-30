@@ -1,7 +1,7 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,size]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,size]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
@@ -19,6 +19,8 @@
 - maprot: 地図を 90・180・270 度回した状態で敷いてクリックした結果が、回した向きの場面を回していない地図に敷いた結果と、名前まで同じ（滑走路のある場面は滑走路のクリックも）。
 - short: 直線が足りない斜め（#1926。平行側の直線 1 升・滑走路側の直線 1 升・滑走路から直に斜め。左右）で、舗装に重ならないように変えた升が SHORT の表のとおり。
   直に斜めが 5 升以上の所は変えない。
+- gap: 間が 1 升の列（#1953。口が片側だけ・両側、長さ 2・4）を 4 向きに敷き、列の升が両脇の路肩・口の端になる。
+  片側の路肩を手で敷いた所（前の版の空港）をクリックすると同じ結果になり、もう一度クリックしても変わらず、Ctrl のクリックで路肩が全部外れる。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -41,7 +43,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "size"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "size"]
 
 HELP = '''function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function lay(n, x0, y0, x1, y1, c) { local e = command_x.build_way(player_x(0), g(x0, y0), g(x1, y1), way_desc_x(n), c == 1); if (e != null) print("lay " + n + " " + x0 + "," + y0 + " " + e); }
@@ -597,6 +599,60 @@ def stage_rot_user(g):
     g.check("user の並び: Ctrl で路肩が残らない", [(p, v_) for p, v_ in left.items() if "_shoulder_" in v_[0]])
 
 
+def gap_scene(length, both):
+    """東西の誘導路 y=8 から北へ x=3・5 の枝（間の列 x=4 が length 升）。both は列の北の端も東西の誘導路で閉じる。
+    返り値は (引く線の列, 列の升 {升: (役, 向き)})。役は D（両脇）・DM（口の端）"""
+    top = 8 - length
+    lines = [((0, 8), (8, 8))] + [((x, top - 1 if both else top), (x, 8)) for x in (3, 5)]
+    if both:
+        lines.append(((0, top - 1), (8, top - 1)))
+    column = {}
+    for y in range(top, 8):
+        r = (N if y > top else 0) | (S if y < 7 else 0)
+        mouth = y == 7 or (both and y == top)
+        if length == 1:
+            r = 0
+        column[4, y] = (P + ("sides_mouth" if mouth else "sides"), r)
+    return lines, column
+
+
+def turned(p, k):
+    """9 升四方の中で k 回、時計回りに回した升"""
+    for _ in range(k):
+        p = (8 - p[1], p[0])
+    return p
+
+
+def stage_gap(g):
+    for n, (length, both) in enumerate(((4, False), (4, True), (2, False), (2, True))):
+        for k in range(4):
+            ox, oy = 100 + 16 * k + 64 * n, 820
+            lines, column = gap_scene(length, both)
+            want = {turned(p, k): (name, rot_r_k(r, k)) for p, (name, r) in column.items()}
+            core = "".join(lay(LARGE, ox, oy, [turned(a, k), turned(b, k)]) for a, b in lines)
+            at = [turned((0, 8), k)]
+            old = lay(P + "back", ox, oy, [turned((4, 7), k), turned((4, 8 - length), k)])
+            got = g.run(core + old + click(at, ox, oy), ox, oy, 8, 0)
+            tag = f"gap 長さ{length} {'両口' if both else '片口'} {k * 90}度"
+            g.check(tag, diff(want, {p: got.get(p) for p in want}))
+            got2 = g.run(click(at, ox, oy), ox, oy, 8, 0)
+            g.check(tag + " もう一度", diff(got, got2))
+            left = g.run(click(at, ox, oy, 2), ox, oy, 8, 0)
+            g.check(tag + " Ctrl", diff({p: v_ for p, v_ in got.items() if not is_shoulder(v_[0])}, left))
+    # つながらない 2 本の間の列は、どちらをクリックしても両脇の路肩になる
+    for k, x in enumerate((0, 2)):
+        ox, oy = 100 + 16 * k, 840
+        got = g.run(lay(LARGE, ox, oy, [(0, 0), (0, 6)]) + lay(LARGE, ox, oy, [(2, 0), (2, 6)]) + click([(x, 3)], ox, oy), ox, oy, 8, 1)
+        bad = [(y, got.get((1, y))) for y in range(1, 6) if got.get((1, y), ("", 0))[0] != P + "sides"]
+        g.check(f"gap つながらない 2 本 x={x}", bad)
+
+
+def rot_r_k(r, k):
+    for _ in range(k):
+        r = ((r << 1) | (r >> 3)) & 15
+    return r
+
+
 def stage_size(g):
     """まっすぐと 45 度を含む長い 1 本の誘導路（直線の列を 20 升おきに折り返す）"""
     for k, n in enumerate((50, 200, 500)):
@@ -648,6 +704,8 @@ def main():
         if "short" in stages:
             stage_short(g)
             stage_rot_user(g)
+        if "gap" in stages:
+            stage_gap(g)
         if "size" in stages:
             stage_size(g)
     finally:

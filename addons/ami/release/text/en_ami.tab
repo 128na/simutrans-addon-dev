@@ -999,6 +999,10 @@ ami_taxiway_shoulder_back
 Taxiway shoulder (north or west side) (AMI)
 ami_taxiway_shoulder_front
 Taxiway shoulder (south or east side) (AMI)
+ami_taxiway_shoulder_sides
+Taxiway shoulder, both sides (for a 1-tile gap between taxiways) (AMI)
+ami_taxiway_shoulder_sides_mouth
+Taxiway shoulder, both sides, mouth end (end of a 1-tile gap next to a taxiway) (AMI)
 ami_taxiway_shoulder_diag_nw
 Diagonal taxiway shoulder (upper side of a taxiway running across on screen) (AMI)
 ami_taxiway_shoulder_diag_ne
