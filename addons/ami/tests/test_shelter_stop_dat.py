@@ -13,7 +13,7 @@ def read(folder, name):
 
 class ShelterStopDatTest(unittest.TestCase):
     def test_values(self):
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for name in NAMES:
                 with self.subTest(folder=folder, name=name):
                     dat = read(folder, name)
@@ -26,7 +26,7 @@ class ShelterStopDatTest(unittest.TestCase):
     def test_layouts(self):
         # ビット 0 = 東西の道、ビット 3 = 上屋が手前の側（車両の上の絵も持つ）。端のビット（1・2）で絵は変わらない。
         # 雪（季節 1）は 2 行下のセルで、全部の配置に要る（行の無い配置は降雪地で空になる。#1315）
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for name in NAMES:
                 dat = read(folder, name)
                 for layout in range(16):

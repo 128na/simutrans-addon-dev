@@ -114,7 +114,7 @@ AMI の 6 つの絵で、今の絵をゲームで撮り、掛けた写しを下�
   - 木・瓦などの建物は、柱や窓で面が細かく切れて値が低く出る（旅館 0.04）。検査を通っても質感が足りないことがあるので、等倍で見る
   - 粒の強すぎ（#1395 の道路）、形と汚しの良し悪し
   - 手前の層に隠れる奥の層の面も数える。超えた物は、重ねた絵で見える所を確かめる
-  - どの dat も指さないシート（`ami_canal`・`ami_wall_road_clear`・`ami_sidewalk_road`・`ami_sidewalk_{asphalt,brick,concrete,tile}_road` の 7 枚）と、256 のシート（`src256/`）は測らない
+  - どの dat も指さないシート（`ami_canal`・`ami_wall_road_clear`・`ami_sidewalk_road`・`ami_sidewalk_{asphalt,brick,concrete,tile}_road` の 7 枚）は測らない
 - **値を通すためだけの一律の粒は足さない。** 面の意味に沿った濃淡（継ぎ目、水跡、汚れ、材質の粒）を描くか、平らでよい理由を一覧に書く
 
 **色が違う画素の割合**は、横の隣と色が違う画素の割合を、ゲームの色（3 色とも 8 の倍数に切り捨て）で数える（[`tools/blender/game_colors.py`](../../tools/README.md#ゲームの色で確かめるblendergame_colorspy)）。元の PNG の割合も高くてゲームの色だけ低ければ、8 段への切り捨てで消えた濃淡。元の PNG の割合も低ければ、描き方で平らにした面。塗装した鋼板のように平らでよい面もあるので、合否は図を見て決める。

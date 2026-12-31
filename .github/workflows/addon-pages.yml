@@ -14,7 +14,6 @@ on:
       - ".github/workflows/addon-pages.yml"
       - "!**/*.md"
       - "!addons/ami/docs/**"
-      - "!addons/ami/src256/**"
   pull_request:
     paths:
       - "addons/ami/**"
@@ -22,7 +21,6 @@ on:
       - ".github/workflows/addon-pages.yml"
       - "!**/*.md"
       - "!addons/ami/docs/**"
-      - "!addons/ami/src256/**"
   workflow_dispatch:
 
 permissions:
@@ -50,7 +48,6 @@ jobs:
             /addons/ami/
             !/addons/ami/docs/
             !/addons/ami/rounds/
-            !/addons/ami/src256/
 
       - name: 道具の版を読む
         run: grep -E '^[A-Z0-9_]+=' addons/ami/ci.env >> "$GITHUB_ENV"

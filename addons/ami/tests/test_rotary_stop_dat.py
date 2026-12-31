@@ -24,7 +24,7 @@ class RotaryStopDatTest(unittest.TestCase):
 
     def test_snow_image_equals_summer(self):
         # 雪の行が 1 つでもあると建物全体が 2 季節になり、行の無い配置は降雪地で空になる（#1315）
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for family in ("bus", "taxi"):
                 lines = (ADDON / folder / f"ami_stop_rotary_{family}.dat").read_text(encoding="utf-8").splitlines()
                 dat = dict(line.split("=", 1) for line in lines if line.startswith("backimage["))

@@ -373,6 +373,8 @@ SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く�
 AIRPORT_TAXIWAY = "ami_taxiway_large"
 # エプロンの中で使う版（#1792）: 曲がりの外側を草でなくエプロンの舗装にする。ほかの形は大型の誘導路と同じ絵で、値も同じ
 AIRPORT_TAXIWAY_APRON = f"{PREFIX}taxiway_large_apron"
+# 片側版（#1982）: 斜めの誘導路の、片側だけがエプロンの升。手順の道具（ami_place_taxiway_shoulder）が選ぶ
+AIRPORT_TAXIWAY_APRON_SIDE = f"{PREFIX}taxiway_large_apron_side"
 AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
@@ -387,6 +389,13 @@ AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
 AIRPORT_RUNWAY = f"{PREFIX}runway_large"
 AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
                         (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
+# 滑走路の端の脇の 1 マス（#1931・#1982）: 誘導路の口が端のマスの隣にあると滑走路の向きにつながらず、口の丸みの絵にならないので、
+# 1 マスだけの向きのセルに、滑走路の路肩の曲がりのセルを指す dat だけの道（絵は増やさない。メニューには出さず、手順の道具が敷く）。
+# 名前 → (元の路肩, 元の路肩の脇の向き, 曲がりのセルのキー)。端の向きは名前の末尾
+AIRPORT_RW_GAPS = {f"{PREFIX}runway_shoulder_gap_{_sh}_{_end}": (f"{PREFIX}runway_shoulder_{_sh}", _side, _bend)
+                   for _sh, _side, _end, _bend in (
+                       ("ew_n", "n", "w", "nw"), ("ew_n", "n", "e", "ne"), ("ew_s", "s", "w", "sw"), ("ew_s", "s", "e", "se"),
+                       ("ns_w", "w", "n", "nw"), ("ns_w", "w", "s", "sw"), ("ns_e", "e", "n", "ne"), ("ns_e", "e", "s", "se"))}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
@@ -394,6 +403,7 @@ AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_appr
 AIRPORT_WAYS = {
     AIRPORT_TAXIWAY: ("taxiway", None),
     AIRPORT_TAXIWAY_APRON: ("taxiway_apron", None),
+    AIRPORT_TAXIWAY_APRON_SIDE: ("taxiway_apron_side", None),
     **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},
     **{_n: ("outer", _s) for _n, _s in AIRPORT_OUTERS.items()},
     **{_n: (_k, None) for _n, _k in AIRPORT_SIDE_SHOULDERS.items()},
@@ -1229,27 +1239,6 @@ def name_kind(name):
     raise ValueError(f"{name}: 名前の種類が分からない。blender/catalog.py の NAME_KINDS に足す")
 
 
-# pak128 以外の大きさ（sheet_settings.PAK_SIZE が 128 でない。#261・#266）の、描き・組む物（#301 で、組む物の表から組まない物の表に裏返した）。
-# 既定は、pak128 の絵（src/<名前>.png）か dat（src/<名前>.dat）がある物は全部 256 でも描き・組む。物を足したときに、ここへ書き足さなくてよい。
-# 256 の絵が合わない物（画素で書いた値を大きさに合わせていない物など）と、256 では別の物がある物だけを SCALED_EXCLUDED に「名前: 理由」で書く。
-# 分岐の追加画像の提供用の dat（ex_donors）は物ではなく、ami_dat.py が別に書く。物を入れるときは、その物を指す dat（ex_donors・twin の壁・踏切）が 256 に残らないかも確かめる
-_LARGE_AIRPORT_256 = ("pak256 には同じ物の pak256 版（pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay。pak256 の docs/airport.md）があり、"
-                      "AMI は pak128 だけに足す（ADR 0032・#1046。2026-12-21、ユーザーの決定）")
-_AIRPORT_BUILDING_256 = "空港の建物は pak128 だけに足す（ADR 0060。pak256 は自分の版を作る）"
-SCALED_EXCLUDED = {AIRPORT_STAND: _LARGE_AIRPORT_256, AIRPORT_HANGAR: _LARGE_AIRPORT_256, AIRPORT_HANGAR_BAY: _LARGE_AIRPORT_256,
-                   AIRPORT_STAND_DIAGONAL: _AIRPORT_BUILDING_256,
-                   **dict.fromkeys((AIRPORT_STAND_BRIDGE, *AIRPORT_STAND_SIDE_BRIDGES, *AIRPORT_TERMINALS, AIRPORT_HALL, AIRPORT_LOUNGE_STOP, *AIRPORT_SIDE_LOUNGES), _AIRPORT_BUILDING_256),
-                   GUIDEWAY_STATION: "pak128 の大きさだけを描いた（#1703。256 の絵は後の版）",
-                   **dict.fromkeys((GUIDEWAY_GROUND, GUIDEWAY_BRIDGE, GUIDEWAY_TUNNEL), "AMI は pak128 専用（ADR 0067。#1954）"),
-                   GUIDEWAY_SIGNAL: "pak128 の大きさだけを描いた（#1734。256 の絵は後の版）",
-                   **dict.fromkeys((GUIDEWAY_FOOTBRIDGE, *GUIDEWAY_FOOTBRIDGE_STAIRS), "pak128 の大きさだけを描いた（#1766。256 の絵は後の版）"),
-                   APRON_LIGHT: "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1694）",
-                   **dict.fromkeys((*GROUND_VEHICLES, *GROUND_VEHICLE_STOPS, FIRE_STATION), "pak256 には pak256 の版を作る（AMI は pak128 だけ。ADR 0060・#1693）"),
-                   **dict.fromkeys(HELIPORTS, "pak256 には pak256 の版を作る（AMI は pak128 だけ。pak256#1197・#1858）"),
-                   **dict.fromkeys(ROAD_WEARS, "傷みと草の大きさを 128 の画素で書いている（#1517。256 は描いていない）"),
-                   **dict.fromkeys(SIDEWALK_WEEDS, "草の大きさを 128 の画素で書いている（#1517。256 は描いていない）")}
-
-
 def _src_names(ext):
     """pak128 の src/ にある、拡張子 ext のファイルの名前（拡張子なし）。src/ は blender/ の隣"""
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "src")
@@ -1257,12 +1246,11 @@ def _src_names(ext):
 
 
 # render.py の描く対象（SHEETS のキー）でない絵: 壁の単独の名前（基盤の版を描くと一緒に書かれる）
-SCALED_WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VARIANTS)
-# 256 で描く対象 = pak128 の絵のある物 − 壁の単独の名前 − 組まない物。render.py が対象を渡されないときに描く物。
-# 並びは名前順。render.py は、これが自分の SHEETS のキーであることを描く前に確かめる
-SCALED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in SCALED_WALL_SINGLES and _n not in SCALED_EXCLUDED)
+WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VARIANTS)
+# pak128 の絵（src/<名前>.png）がある描く対象。並びは名前順。render_after.py がアイコンの描く順を引く
+PICTURED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in WALL_SINGLES)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
-SCALED_CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                          + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
-                          + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
-                          + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))
+CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
+                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                   + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
+                   + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

@@ -2530,17 +2530,6 @@ if R.SCALE == 1:
         SHEETS[_n] = _close_upper(_n, SHEETS[_n])
 
 if __name__ == "__main__":
-    if R.SCALE != 1:
-        # pak128 以外の大きさは、catalog.SCALED_TARGETS（pak128 の絵のある物から、組まない物 SCALED_EXCLUDED を除いた物。#301）を描く。対象を渡さなければ全部を描く
-        _lost = [t for t in catalog.SCALED_TARGETS if t not in SHEETS]
-        if _lost:
-            raise SystemExit(f"[render] src/ に絵があるが render.py の SHEETS に無い（SHEETS に足すか、catalog.SCALED_EXCLUDED に理由を付けて書く）: {' '.join(_lost)}")
-        _asked = run_checks.asked_targets(sys.argv) or []  # `--` が無ければ全部。後が空・名前でない引数はここで止まる（#573）
-        _bad = [t for t in _asked if t not in catalog.SCALED_TARGETS]
-        if _bad:
-            raise SystemExit(f"[render] pak{R.sheet_settings.PAK_SIZE} で描けない対象（catalog.SCALED_TARGETS に無い。組まない物か、壁の単独の名前は基盤の版と一緒に描かれる）: {' '.join(_bad)}")
-        if not _asked:
-            sys.argv += ["--"] + list(catalog.SCALED_TARGETS)
     # アイコン・カーソル（#25）: 描いたシートの絵から作り、シートのセルに書く（blender/icons.py）。LAYOUT・ONLY の出力（work/）には書かない
     _icons = not (R.LAYOUT or R.ONLY)
     if _icons:

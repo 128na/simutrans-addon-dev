@@ -111,15 +111,14 @@
 - 名前の訳は `release/text/ja_ami.tab` が「在来線の低い旅客ホーム（AMI）」、`en_ami.tab` が「Low passenger platform for conventional rail (AMI)」。「旅客ホーム」は pak128 の `train_platform_early` の訳（`旅客ホーム (砂利)`）にそろえた
 - 一覧の種類の呼び方は「線路のプラットホーム」（`NAME_KINDS` の label。`pack/lineup.py`）
 
-## 128 と 256
+## シートの大きさ
 
-- 128 のシートは 256px のセル（AMI の流儀。`addons/ami/README.md` の「画像は 256px セル」）で 4352×3584、256 のシートは 512px のセルで 8704×7168。同じ形を同じ置き方で描き、256 は全部の座標が 2 倍になる（操車場と同じ。描く道具は `sheetlib/depot.py` の `BUILDING_DROP`・`BUILDING_OFFSET` を使う）
-- 256 も描いて組む（`catalog.SCALED_EXCLUDED` に入れない）。256 の dat は `SHEET_PAK_SIZE=256 python -X utf8 blender/ami_dat.py` で `src256/` に書く。256 の PNG はコミットしない（AMI の決まり）
+- シートは 256px のセル（AMI の流儀。`addons/ami/README.md` の「画像は 256px セル」）で 4352×3584。描く道具は `sheetlib/depot.py` の `BUILDING_DROP`・`BUILDING_OFFSET` を使う（操車場と同じ）。AMI は pak128 専用（ADR 0067）
 
 ## 検査
 
 - `checks/check_depot.py`: 絵が箱 1 段の六角形に収まるか、奥の絵の上端、`noconstruction=1`。坂の配置（48〜79 が一段、80〜111 が二段）は、地面そのものが段の数だけ上がるので、六角形の上の 3 つの頂点を段の数 × 16px（256 は 32px）上へずらして見て、奥の絵の上端は y17（256 は y33）かそれより下かを見る（本体の段の数 `(64 − 上端) / 16` の切り捨てが 2 のまま。`descriptor/building_desc.cc` の `get_drawn_height` 30 行。建物の高さは全部の配置の最大の 1 つ（`calc_height_clearance` 161 行）なので、坂の配置で 3 段になると平地の配置の上にも高架を引けなくなる）。二段の坂（layout 96〜99・夏）の奥の絵の上端は y25（128。2026-12-19、コミットの版のシートを `check_depot` と同じ読み方で測った）
-- `checks/check_icon_cards.py`（札の控え）・`checks/check_texts.py`（訳）・`ingame/checkmap.py --plan`（検証マップ）・`checks/check_scaled.py`（256 の dat）・`checks/check_cells.py`・`checks/check_icons.py`
+- `checks/check_icon_cards.py`（札の控え）・`checks/check_texts.py`（訳）・`ingame/checkmap.py --plan`（検証マップ）・`checks/check_cells.py`・`checks/check_icons.py`
 
 ## 見本
 

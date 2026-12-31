@@ -42,7 +42,7 @@ class GuidewayDatTest(unittest.TestCase):
                 self.assertFalse([k for k in keys if k.startswith("frontimage" + key)], (name, key))
 
     def test_snow_keys_match_summer(self):
-        for folder, names in (("src", (*NAMES[:2], "ami_guideway_ground")), ("src256", NAMES[:2])):
+        for folder, names in (("src", (*NAMES[:2], "ami_guideway_ground")),):
             for name in names:
                 with open(os.path.join(ROOT, folder, name + ".dat"), encoding="utf8") as f:
                     pairs = dict(line.strip().split("=", 1) for line in f if "][" in line and "=" in line)

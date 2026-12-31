@@ -13,7 +13,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "blender"))
-import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 の検査は SHEET_PAK_SIZE=256 で流す。#261）
+import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 は pak256 が使う大きさ。ADR 0067）
 from donor_dat import DONOR_DAT  # noqa: E402  分岐の追加画像の提供用の dat の名前。配る物を見る検査は除く
 
 try:
@@ -21,7 +21,7 @@ try:
 except ImportError:
     Image = None
 
-SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は、128 は src/、256 は src256/（blender/ami_dat.py の SRC と同じ）
+SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は src/（AMI は pak128 専用。ADR 0067）
 SRC = os.path.join(HERE, "src" + sheet_settings.SUFFIX)
 CELL = 256 * SCALE  # 1 セルの画素数（pak128 は 256、256 は 512）
 # 道具のカーソル（cursor=）を置く絵より上げる画素数。本体が地面より 4 × タイルの幅 / 64 下げて描くので、その分上げてマスの枠に重ねる（#1411）。
@@ -59,10 +59,11 @@ def dat_blocks(path):
 
 
 def is_hidden_way(keys):
-    """道具の一覧に出ない道（前の版の温泉街の橋の道 #1594 と、ロープウェイの旧い支柱の way-object #1675。icon が無い）か。ほかの道のアイコンの付け忘れを飛ばさないよう名前も見て、
+    """道具の一覧に出ない道（前の版の温泉街の橋の道 #1594・ロープウェイの旧い支柱の way-object #1675・手順の道具が敷く誘導路の片側版と滑走路の端の脇の道 #1982。icon が無い）か。ほかの道のアイコンの付け忘れを飛ばさないよう名前も見て、
     版を配る前の比べで前の版の dat（アイコンのある道）を飛ばさないよう icon も見る。keys はキーが小文字の {キー: 値}。
     新しく敷けないので、敷いて確かめる道具と、遊ぶ人向けの一覧は飛ばす"""
-    hidden = {"way": "ami_sidewalk_bridge_", "way-object": "ami_ropeway_tower_"}.get(keys.get("obj"))
+    hidden = {"way": ("ami_sidewalk_bridge_", "ami_taxiway_large_apron_side", "ami_runway_shoulder_gap_"),
+              "way-object": "ami_ropeway_tower_"}.get(keys.get("obj"))
     return hidden is not None and "icon" not in keys and keys.get("name", "").startswith(hidden)
 
 
@@ -81,7 +82,7 @@ def read_dats(src):
 
 def drop_missing(src, objs):
     """環境変数 CHECK_SKIP_MISSING=1 のとき、絵のシート（dat のセルの参照が指す PNG）が src に無い物を除く。除いた物の数も返す。
-    256 は PNG をコミットせず（dat と生活道路だけ。#261）、描いた分だけ検査したいときに使う（CI。シートが全部そろった手元では付けない）"""
+    描いた分だけを検査したいときに使う（シートが全部そろった手元と CI では付けない）"""
     if not os.environ.get("CHECK_SKIP_MISSING"):
         return objs, 0
     kept = [o for o in objs

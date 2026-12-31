@@ -3,7 +3,6 @@
 #   bash addons/ami/check.sh           # リポジトリのどこからでもよい（Windows は Git Bash）
 #   SKIP_BUILD=1 bash addons/ami/check.sh   # pak のビルドを飛ばす
 #   CHECK_PART=checks bash addons/ami/check.sh   # 4 つのうち 1 つだけ流す（checks: 画素・表の検査、tests: 単体テスト〔tests/〕、pak: ruff・dat の書き忘れ・pak 作り・本体での読み込み、lint: dat_linter）。指定なしは全部。CI は 4 つのジョブで並べて流す（#1278・#1878）
-#   CHECK_256_FULL=1 bash addons/ami/check.sh   # 256 のシート（src256/）を全部そろえた手元で、256 の検査を全部の物に厳しく流す（#261）
 #   MAKEOBJ_FROM_PATH=1 bash addons/ami/check.sh   # ci.env の makeobj でなく、PATH の makeobj を使う
 #   HEADLESS_SIM_BIN=<sim> HEADLESS_PAKSET=<simutrans-test-base.zip> bash addons/ami/check.sh   # 画面を出さない本体で pak を読む検査（下記）。Windows の手元はこれを渡す。渡さないと飛ばす
 # 道具の版は ci.env。makeobj と dat_linter は TOOLS_DIR（既定は ~/.cache/simutrans-addon-dev/ci-tools）に取ってくる。
@@ -13,7 +12,8 @@
 # 道具の用意とロックの取得の失敗は、すぐ止める。CI は最初の失敗で止まる（裏で並べる検査と dat_linter は、最後まで流してから落ちる）
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
-unset CHECK_SKIP_MISSING  # 環境に残っていると、128 の検査もシートの無い物を黙って飛ばす。256 の検査の行だけで付ける
+# 環境に残っていると、検査がシートの無い物を黙って飛ばす・AMI に無い 256 の src256/ を見る（ADR 0067）
+unset CHECK_SKIP_MISSING SHEET_PAK_SIZE
 PART="${CHECK_PART:-}"
 case "$PART" in "" | checks | tests | pak | lint) ;; *) echo "CHECK_PART は checks・tests・pak・lint のどれか（指定なしは全部）: $PART" >&2; exit 1 ;; esac
 want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks・tests・pak・lint のどれか 1 つに入れる
@@ -109,15 +109,6 @@ on_exit() {
 trap on_exit EXIT
 # Ctrl-C で、落ちた検査として次へ進まない
 [ -n "${GITHUB_ACTIONS:-}" ] || trap 'exit 130' INT
-
-# 手元で描いて残った、追跡していない src256/ の絵は、後の 256 の検査・dat_linter・組みが読む。古い絵で落ちたと分かるように、始めに知らせる
-# （消さない・止めない。#385・#952）。CHECK_256_FULL=1 は全部描いた手元なので出さない
-if [ "${CHECK_256_FULL:-}" != "1" ]; then
-  left="$(cd "$AMI" && git ls-files --others -- 'src256/*.png' 2> /dev/null || true)"
-  if [ -n "$left" ]; then
-    echo "注意: src256/ に追跡していない絵が $(printf '%s\n' "$left" | wc -l) 枚ある。後の 256 の検査と組みはそれも読む。描き残しなら、リポジトリの根元で git clean -Xfq addons/ami/src256 で消す（README の「256 の描き残しの消し方」）"
-  fi
-fi
 
 # 読むだけの独立な検査（書くのは一時の置き場だけ）は、数本ずつ裏で並べて流す（#1078）。par で登録して par_start でまとめて始める。
 # 枠が空くのを待つのは裏の 1 本なので、後ろの直列の処理（ruff・道具の用意・dat_linter・pak 作り）はすぐ始まる（#1126）。
@@ -281,7 +272,7 @@ chk_ruff() {
 }
 run "ruff $RUFF" chk_ruff
 
-# dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/（src256/）の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
+# dat の書き忘れ: ami_dat.py に一時のフォルダへ書かせて、src/ の dat と比べる（blender/dat_check.py。pack/build.py も使う。#952）。
 # src/ の dat は消さない（以前は消して書き直してから戻していたので、ほかの ami_dat.py・build.py と重なったり途中で止めたりすると dat が消えた。#326）
 dat_compare() {  # <src のフォルダ名> <SHEET_PAK_SIZE>
   "$PY" -X utf8 "$AMI/blender/dat_check.py" "$AMI/$1" "$2"
@@ -302,10 +293,6 @@ dat128="dat の書き忘れ（blender/ami_dat.py の出力と src/ の dat を�
 run "$dat128" chk_dat src 128 "blender/ami_dat.py の出力と src/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする" "src/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
 dat128_rc=$TRY_RC
 
-dat256="256 の dat の書き忘れ（SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat を比べる。#266）"
-run "$dat256" chk_dat src256 256 "SHEET_PAK_SIZE=256 の blender/ami_dat.py の出力と src256/ の dat が違う。ami_dat.py を実行し、出た dat をコミットする" "src256/ の dat の書き忘れを確かめられなかった（ami_dat.py が落ちた）"
-dat256_rc=$TRY_RC
-
 step "道具を用意する（makeobj: $MAKEOBJ）"
 if [ -z "${MAKEOBJ_FROM_PATH:-}" ] && [ -z "${SKIP_BUILD:-}" ]; then
   spec_dir="$TOOLS_DIR/makeobj/${MAKEOBJ//[:\/]/_}"
@@ -320,9 +307,9 @@ step "道具を用意する（dat_linter: $DAT_LINTER）"
 bash "$ROOT/tools/ci/setup-dat-linter.sh" "$DAT_LINTER" "$TOOLS_DIR/dat_linter"
 export PATH="$TOOLS_DIR/dat_linter:$PATH"
 
-# dat_linter は 1 本ずつ見るので遅い（並べる前は 128 が CI で約 140 秒、手元で約 90 秒。並べた後の手元は約 45〜65 秒。2026-12-23、#1158）。128 と 256 を裏で流し、出力はファイルに
+# dat_linter は 1 本ずつ見るので遅い（並べる前は 128 が CI で約 140 秒、手元で約 90 秒。並べた後の手元は約 45〜65 秒。2026-12-23、#1158）。裏で流し、出力はファイルに
 # 溜めて後でまとめて出す（#961）。指定なしの実行では、前の方で始めて後の Python の検査と組みの両方に重ねる。
-# 128 は dat を 1 本ずつ別のプロセスに渡して並べる。dat_linter は 1 本の dat（とその絵）だけを見るので、何を落とすかは変わらない
+# dat を 1 本ずつ別のプロセスに渡して並べる。dat_linter は 1 本の dat（とその絵）だけを見るので、何を落とすかは変わらない
 # （v0.3.1 の commands/lint.rs で確かめた。版を上げるときは見直す）。違うのは、まとめの行「Total: …」が出ないことと、複数の dat の指摘の順
 lint128() { cd "$AMI/src" && { printf '%s\0' *.dat | xargs -0 -n 1 -P "$PAR_CAP" dat_linter lint --tile-size 256 || return 1; }; }
 timed() {  # <関数> を流して、終わりに所要を出す。終了コードは関数の物。|| の中で呼ぶので set -e が効かない。関数は par と同じく && でつなぐ
@@ -332,36 +319,20 @@ timed() {  # <関数> を流して、終わりに所要を出す。終了コー�
   echo "  所要 $(took "$t0") 秒"
   return "$rc"
 }
-lint256() {
-  if [ "${CHECK_256_FULL:-}" = "1" ]; then
-    cd "$AMI/src256" && dat_linter lint --tile-size 512 .  # 256 の pak（#266）
-  else
-    # 256 の PNG は生活道路だけをコミットする（#261）ので、絵のある dat だけを lint する（建物などの絵の無い dat は missing-image-file で落ちる）。
-    # v0.3.1 は way の絵を image[-][0] が無いときの image[-] しか見ず、vehicle の絵は見ない。128 の無い絵は check_cells.py（icon・cursor 以外）・check_icons.py（icon・cursor）と pak 作り（makeobj）も落とす（#1904）
-    rm -rf "$AMI/work256/lint" &&
-    cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py --stage-sheeted work256/lint &&
-      cd "$AMI/work256/lint" && dat_linter lint --tile-size 512 .
-  fi
-}
 lint_dir="$(mktemp -d)"
 timed lint128 > "$lint_dir/128" 2>&1 & pid128=$!
-timed lint256 > "$lint_dir/256" 2>&1 & pid256=$!
-lint_report() {  # 2 つの lint を待って出力を出す。どちらかが失敗していれば 1
+lint_report() {  # lint を待って出力を出す。失敗していれば 1
   [ -n "$lint_dir" ] || return 0
-  local size pid rc=0 one failed_step=""
-  for size in 128 256; do
-    pid="pid$size"; one=0
-    wait "${!pid}" || one=$?
-    step "dat_linter（$size）"
-    cat "$lint_dir/$size"
-    if [ "$one" != 0 ]; then
-      echo "${GITHUB_ACTIONS:+::error::}dat_linter（$size の dat）が失敗した（終了コード $one）"
-      rc=1; failed_step="$CUR_STEP"
-      failures+=("dat_linter（$size の dat）（終了コード $one）")
-    fi
-  done
+  local rc=0 one=0
+  wait "$pid128" || one=$?
+  step "dat_linter"
+  cat "$lint_dir/128"
+  if [ "$one" != 0 ]; then
+    echo "${GITHUB_ACTIONS:+::error::}dat_linter が失敗した（終了コード $one）"
+    rc=1
+    failures+=("dat_linter（終了コード $one）")
+  fi
   rm -rf "$lint_dir"; lint_dir=
-  [ -z "$failed_step" ] || CUR_STEP="$failed_step"  # 後の最後の行に、失敗した側の名前を残す（#1062）
   return $rc
 }
 # 後の組みなどで落ちて抜けるときも、lint の結果は on_exit が出す
@@ -369,9 +340,7 @@ fi
 
 # ---- ここから checks の側 ----
 if want checks; then
-run "256 の dat の名前が pak128 と同じか、組まない物の表が実在するか（check_scaled.py。256 の PNG が無い CI でも見る。#261・#301）" \
-  "$PY" -X utf8 "$AMI/checks/check_scaled.py"
-
+# 次の 2 つは 256 を見る。AMI は pak128 専用だが、描く道具の 256 の大きさは pak256 が使う（ADR 0067）
 run "256 の持ち分マスクが pak256 の地面の形と画素で一致するか（tools/blender/check_ground_mask.py。Blender なし。#321）" \
   "$PY" -X utf8 "$ROOT/tools/blender/check_ground_mask.py"
 
@@ -587,25 +556,6 @@ beta_stops ':' '敷く物が 0 件'
 beta_stops 'case "$*" in *TUNNEL_ONLY_WAYS*) return 1 ;; *) printf "ami_rail_ballast " ;; esac' '地下の way の一覧を作る python が失敗した'
 }
 run "配る pak の読み込みの確認（ingame/beta_check.sh）が、敷く物の一覧を作れないとき・0 件のときに失敗にするか（python の代わりの関数で確かめる。ゲームは起動しない。#788）" chk_beta_stops
-
-# 256 のシート（src256/。SHEET_PAK_SIZE=256。#261）。256 の PNG は dat と生活道路だけをコミットする（全部は大きすぎる）ので、CI は絵のある物だけを見る
-# （CHECK_SKIP_MISSING=1: シートの無い物は飛ばす）。全部のシートを描いた手元では CHECK_256_FULL=1 を付けて、全部を厳しく見る
-# （絵の無い物があると落ちる。踏切・車庫・盛土のシートの検査も含む）
-export SHEET_PAK_SIZE=256
-if [ "${CHECK_256_FULL:-}" = "1" ]; then
-  step "256 のシートの検査（全部。アイコン・カーソル・空のセル・踏切・車庫・盛土・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  try "256: check_icons.py" "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
-  for c in cells crossing depot embankment tunnel snow_edge curve_join wall_foot wall_corner deck_edge; do
-    try "256: check_$c.py" "$PY" -X utf8 "$AMI/checks/check_$c.py"
-  done
-else
-  step "256 のシートの検査（絵のある物だけ。アイコン・カーソル・空のセル・雪の基盤の版の下の端。SHEET_PAK_SIZE=256。#261）"
-  try "256: check_icons.py" env CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_icons.py" --jobs auto
-  for c in cells snow_edge curve_join wall_foot wall_corner deck_edge; do
-    try "256: check_$c.py" env CHECK_SKIP_MISSING=1 "$PY" -X utf8 "$AMI/checks/check_$c.py"
-  done
-fi
-unset SHEET_PAK_SIZE
 fi
 
 # ---- ここから pak の側 ----
@@ -613,7 +563,6 @@ if want pak; then
 step "dat の静かな誤り（行末の # 注記・数値でない値・行頭の空白・知らない obj・way の絵の綴りと坂。dat_lint_extra.py）"
 try "dat_lint_extra.py の自己テスト" selftest "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" --self-test
 try "dat_lint_extra.py（src/）" "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src"
-try "dat_lint_extra.py（src256/）" "$PY" -X utf8 "$ROOT/tools/dat_lint_extra/dat_lint_extra.py" "$AMI/src256"  # 256 の dat（#266）
 
 pak128_failed=""  # pak が作れなかったときに、その pak を読む後の段を流さない（前の回の dist/ の pak で通らないように。#1405）
 if [ -n "${SKIP_BUILD:-}" ]; then
@@ -632,19 +581,6 @@ else
   else
     try "pak を作る" build128
     [ "$TRY_RC" = 0 ] || pak128_failed="pak を作る"
-  fi
-  step "256 の pak を作る（SHEET_PAK_SIZE=256。makeobj pak512。警告があれば止まる。#266。256 の PNG は dat と生活道路だけなので、CHECK_256_FULL=1 が無いときは BUILD_SKIP_MISSING=1 で絵のある物だけを組む。#261）"
-  build256() {
-    if [ "${CHECK_256_FULL:-}" = "1" ]; then
-      (cd "$AMI" && SHEET_PAK_SIZE=256 "$PY" -X utf8 pack/build.py)
-    else
-      (cd "$AMI" && SHEET_PAK_SIZE=256 BUILD_SKIP_MISSING=1 "$PY" -X utf8 pack/build.py)
-    fi
-  }
-  if [ "$dat256_rc" != 0 ]; then
-    skip "256 の pak を作る" "$dat256"
-  else
-    try "256 の pak を作る" build256
   fi
 fi
 

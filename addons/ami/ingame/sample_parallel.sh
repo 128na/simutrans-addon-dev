@@ -8,7 +8,6 @@
 # 狭軌・リニア・モノレール・斜張橋の見本（NUT=ingame/narrow.nut・maglev.nut・monorail.nut・suspended_sample.nut・stayed.nut）は原点が 1 つ（行頭の local OX・OY）
 # なので、SEASONS の原点ごとに置き換えて 1 回ずつ敷く（sample_spots.sh の PER_SEASON。一覧に無くても、行頭の local OX・OY と function gz を持つ nut は自動で。#615）。
 # 降雪側の原点（x=532）は台地の上なので、塗らなくても雪になる（#696）。車両は EXTRA_PAKS で写しに足す。
-# 256 のタイルは PAKSET=pak256poc PAKSET_SRC=<検証用のフォルダ>/pak256poc PAK=dist256/ami.pak（README の「導入と検証」）。
 # ゲームは work/parallel/<BASE_PORT>/ の写しで起動し、撮り終えたら閉じて写しも消す。GAME_DIR には書き込まない。
 # 同じフォルダで同時に起動すると settings.xml が消えることがある（docs/reference/render-tools-quirks.md の 8.2）ので、GAME_DIR では起動しない。
 JOBS=${JOBS:-8}

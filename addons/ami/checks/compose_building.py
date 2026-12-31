@@ -3,10 +3,10 @@
 アドオンのフォルダ（addons/ami/）で:
 
     python -X utf8 checks/compose_building.py ami_hangar_3x3                  # 全部の向きを横に並べる → work/compose/ami_hangar_3x3.png
-    python -X utf8 checks/compose_building.py ami_hangar_3x3 --layout 1 --snow --size 256 --out x.png
+    python -X utf8 checks/compose_building.py ami_hangar_3x3 --layout 1 --snow --out x.png
 
-dat の dims と backimage・frontimage（高さ 0・コマ 0）を読み、タイル (x, y) を画面の ((x - y) * 64, (x + y) * 32)（256 は 2 倍）に、奥のタイルから
-奥の絵 → 手前の絵の順に置く。dat の位置の値は、その大きさの画素のまま足す（src256/ の値は 2 倍で書かれている）。地面は単色。
+dat の dims と backimage・frontimage（高さ 0・コマ 0）を読み、タイル (x, y) を画面の ((x - y) * 64, (x + y) * 32) に、奥のタイルから
+奥の絵 → 手前の絵の順に置く。dat の位置の値は、画素のまま足す。地面は単色。
 """
 import argparse
 import os
@@ -44,12 +44,12 @@ def compose(d, layout, season):
             a = S.sheet(name)
             if a is None:
                 raise ValueError("シートが無い: %s（%s）" % (name, S.SRC))
-            cell = 256 * S.K
+            cell = 256
             part = a[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell]
-            draws.append((Image.fromarray(part), (x - y) * 64 * S.K + ox, (x + y) * 32 * S.K + oy))
+            draws.append((Image.fromarray(part), (x - y) * 64 + ox, (x + y) * 32 + oy))
     if not draws:
         raise ValueError("向き %d の絵が無い" % layout)
-    cell = 256 * S.K
+    cell = 256
     x0, y0 = min(x for _, x, _ in draws), min(y for _, _, y in draws)
     out = Image.new("RGBA", (max(x for _, x, _ in draws) - x0 + cell, max(y for _, _, y in draws) - y0 + cell))
     for im, x, y in draws:
@@ -73,10 +73,8 @@ def main():
     ap.add_argument("name", help="建物の名前（dat の name）")
     ap.add_argument("--layout", type=int, help="向き（既定は全部）")
     ap.add_argument("--snow", action="store_true")
-    ap.add_argument("--size", type=int, choices=(128, 256), default=128)
     ap.add_argument("--out", help="既定 work/compose/<名前>.png")
     a = ap.parse_args()
-    S.set_size(a.size)
     d = S.read_objs().get(a.name)
     if not d or d.get("obj") != "building":
         ap.error("建物が無い: " + a.name)
