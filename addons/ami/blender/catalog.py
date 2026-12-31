@@ -608,7 +608,7 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
-SIDEWALK_GROUNDS = ("gravel", "gravel_white")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）。道路の属性の版は作らない
+SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）と、公園の土の園路（#2064。絵は park_path.py）。道路の属性の版は作らない
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 

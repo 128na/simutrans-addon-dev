@@ -11,9 +11,8 @@
 local OX = 100;
 local OY = 500;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-local PARKS = ["ami_sidewalk_path_a", "ami_sidewalk_path_b", "ami_sidewalk_path_c"];
-local STRIPS = ["ami_sidewalk_path_a", "ami_sidewalk_path_b", "ami_sidewalk_path_c",
-                "ami_sidewalk_gravel", "ami_sidewalk_gravel_white", "ami_sidewalk", "ami_road_narrow_dirt"];
+local PARKS = ["ami_sidewalk_path"];
+local STRIPS = ["ami_sidewalk_path", "ami_sidewalk_gravel", "ami_sidewalk_gravel_white", "ami_sidewalk", "ami_road_narrow_dirt"];
 local pl = player_x(0), pub = player_x(1);
 local report = "";
 function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
