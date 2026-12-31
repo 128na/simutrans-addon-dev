@@ -1529,7 +1529,7 @@ assert AIRPORT_NAME_VALUES["taxiway"]["topspeed"] > AIRPORT_NAME_VALUES["apron_l
     > AIRPORT_NAME_VALUES["shoulder"]["topspeed"] > AIRPORT_NAME_VALUES["outer"]["topspeed"], \
     "空港の way の速さの順が崩れた（#689）"
 # 空港の way の共通の絵のキー（sheetlib の airport_sheet）。坂の絵は持たない（air の道は坂に敷けない。カーブはシートのカーブのセル）。
-# 斜めと分岐の絵は大型の誘導路（_taxiway_extra_images）と滑走路（_runway_extra_images）だけが持つ
+# 斜めと分岐の絵は大型の誘導路（_taxiway_extra_images）・滑走路（_runway_extra_images）・誘導線付きのエプロン（_apron_line_extra_images）だけが持つ
 AIRPORT_KEYS = ("image",)
 
 
@@ -1554,6 +1554,13 @@ def _runway_extra_images(sheet):
             for key, (row, col) in table.items()]
 
 
+def _apron_line_extra_images(sheet):
+    """誘導線付きのエプロンの斜めと分岐の絵（#2014。セルは大型の誘導路と同じ置き場。手前の絵は無い）"""
+    return [f"{key_name}[{key}][{season}]={sheet}.{row + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
+            for season in (0, 1) for key_name, table in (("diagonal", sheet_rows.TAXIWAY_DIAGONALS), ("image", sheet_rows.TAXIWAY_SWITCHES))
+            for key, (row, col) in table.items()]
+
+
 def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
     kind = catalog.AIRPORT_WAYS[name][0]
@@ -1572,6 +1579,8 @@ def airport_dat_text(name, sheet):
         out += _taxiway_extra_images(sheet, kind)
     if kind == "runway":
         out += _runway_extra_images(sheet)
+    if kind == "apron_line":
+        out += _apron_line_extra_images(sheet)
     if catalog.AIRPORT_WAYS[name] == ("outer", "back"):   # 曲がりの升の外側の路肩を描く手前の絵（sheetlib の airport.py の _bend_fill。#1420）
         out += [f"frontimage{idx}[{season}]=" + (f"{sheet}.{row + sheet_rows.AIRPORT_FRONT_ROW + season * sheet_rows.SIDEWALK_SNOW_ROWS}.{col},{OFFSET}"
                                                  if idx in ("[n]", "[e]", "[s]", "[w]") else "-")
