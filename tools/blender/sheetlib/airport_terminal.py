@@ -871,7 +871,7 @@ def build_cargo_shed(k):
         a, b = _cs_clip(x - 0.15, x + 0.15)
         k.face("lamp", "s", -CS_YF, a, b, 1.12, 1.30, 0.13)
         if not k.snow:                                       # トラックの止まる枠
-            a, b = max(-E, x - 0.075), min(E, x + 0.075)
+            a, b = x - 0.075, x + 0.075                      # 升の辺の線も全幅で描く。升で切ると、列の端だけ半分の太さになる（#2033）
             k.box("cs_line", a, b, CS_YB + 1.1, E - 0.25, 0, 0.015)
     for c in CS_CANOPIES:
         _cs_canopy(k, *c)
