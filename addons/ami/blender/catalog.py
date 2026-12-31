@@ -379,6 +379,10 @@ AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
 AIRPORT_OUTERS = {f"{PREFIX}taxiway_shoulder_outer_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
+# 曲がりの片方の脇がエプロン・建物の升の、外側の端（#2060）: 元の外側の端の「その向きだけ」の絵を、つながりの無い 1 升の絵にした dat だけの道
+# （絵は増やさない。メニューには出さず、手順の道具が敷く）。名前 → (元の路肩, 腕の向き)
+AIRPORT_OUTER_SOLOS = {f"{PREFIX}taxiway_shoulder_outer_solo_{_s}_{_a}": (f"{PREFIX}taxiway_shoulder_outer_{_s}", _a)
+                       for _s in AIRPORT_SHOULDER_SIDES for _a in "nesw"}
 # 間が 1 升の列の路肩（#1953）: 両脇が誘導路の升に敷く。誘導路の口に当たる端だけは、口の側にも路肩を敷く版を使う。名前は、メニューで今の路肩（back・front）の後に並ぶように sides
 AIRPORT_SIDE_SHOULDERS = {f"{PREFIX}taxiway_shoulder_sides": "sides", f"{PREFIX}taxiway_shoulder_sides_mouth": "sides_mouth"}
 # エプロン 2 種（#829）: コンクリートの舗装（升いっぱい）と、誘導線付き（舗装に誘導路と同じ黄色の線）。舗装はつながり方にかかわらず同じ

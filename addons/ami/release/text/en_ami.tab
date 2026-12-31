@@ -1755,3 +1755,19 @@ ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front
 Tsuiji earthen wall (front) (AMI)
+ami_taxiway_shoulder_outer_solo_back_n
+Single-tile taxiway shoulder end at bend, outside, back side, north (AMI)
+ami_taxiway_shoulder_outer_solo_back_e
+Single-tile taxiway shoulder end at bend, outside, back side, east (AMI)
+ami_taxiway_shoulder_outer_solo_back_s
+Single-tile taxiway shoulder end at bend, outside, back side, south (AMI)
+ami_taxiway_shoulder_outer_solo_back_w
+Single-tile taxiway shoulder end at bend, outside, back side, west (AMI)
+ami_taxiway_shoulder_outer_solo_front_n
+Single-tile taxiway shoulder end at bend, outside, front side, north (AMI)
+ami_taxiway_shoulder_outer_solo_front_e
+Single-tile taxiway shoulder end at bend, outside, front side, east (AMI)
+ami_taxiway_shoulder_outer_solo_front_s
+Single-tile taxiway shoulder end at bend, outside, front side, south (AMI)
+ami_taxiway_shoulder_outer_solo_front_w
+Single-tile taxiway shoulder end at bend, outside, front side, west (AMI)

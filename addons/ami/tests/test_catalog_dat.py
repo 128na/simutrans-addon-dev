@@ -257,6 +257,27 @@ class RunwayGapDatTest(unittest.TestCase):
                         self.assertEqual(dat[f"image[{key}][{season}]"], src[f"image[{bend}][{season}]"])
 
 
+class OuterSoloDatTest(unittest.TestCase):
+    """曲がりの外側の 1 升だけの端の dat（#2060）。- の絵が元の端の腕の向きのセルを指し、ほかの向きの絵と icon・cursor を持たない"""
+
+    def test_cells(self):
+        self.assertEqual(set(catalog.AIRPORT_OUTER_SOLOS),
+                         {f"ami_taxiway_shoulder_outer_solo_{s}_{a}" for s in ("back", "front") for a in "nesw"})
+        for name, (base, arm) in catalog.AIRPORT_OUTER_SOLOS.items():
+            dat, dup = parse_dat(ami_dat.airport_outer_solo_dat_text(name))
+            src, _ = parse_dat(ami_dat.airport_dat_text(base, base))
+            front = base.endswith("_back")  # 奥の版だけ、はみ出しを frontimage で描く
+            want = {f"image[-][{s}]": src[f"image[{arm}][{s}]"] for s in (0, 1)}
+            if front:
+                want.update({f"frontimage[-][{s}]": src[f"frontimage[{arm}][{s}]"] for s in (0, 1)})
+            with self.subTest(name=name):
+                self.assertEqual(dup, [])
+                self.assertEqual(dat["name"], name)
+                self.assertNotIn("icon", dat)
+                self.assertNotIn("cursor", dat)
+                self.assertEqual({k: v for k, v in dat.items() if "image[" in k}, want)
+
+
 class CornerTipDatTest(unittest.TestCase):
     """角の先の dat（#2013）。元の路肩の image のまま、手前の絵に角の先を重ね、icon・cursor を持たない"""
 
