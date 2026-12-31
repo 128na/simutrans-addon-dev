@@ -333,7 +333,23 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 - 斜めに並べたときの隙間（#566。2026-12-09、ユーザーの決定「直さず閉じる」）: 鉄道の基盤の版の斜めは、板を近い斜めの真ん中（中心線から約 1/2 タイル）で止める。center を全面にする試作は、1 本置きの端がギザギザになり、1 タイル間隔の近い斜めでレールが隠れるので採らなかった
 - 盛土は `monorail_track` の高架（`system_type=1`。#565）。作りは[「盛土の作り」](docs/objects/roadside.md)
 - 路面表示のアイコンの左上の字の元は `tools/blender/marking_kinds.py` の `KINDS` の `label`（[アイコンの規格](docs/objects/icons.md)）
-- 置き方の画像は `release/guide/`（撮り直しは `ingame/guide.sh`。`first.png` だけは `ingame/first_guide.sh`。`side_bridge.png`・`side_bridge_ew.png`〔大型空港の腕の両側の固定橋〕は、`ingame/side_bridge_sample.nut` を敷いて撮り、切り出して名札を付けた物。`octagon.png`〔大型空港の八角形の搭乗棟〕は、`ingame/airport_octagon_sample.nut` を敷いて撮り、切り出した物（手順はそのファイルの先頭）。`onsen.png`〔温泉街と参道の完成の例〕は、[場面の記録](../../docs/records/2026-12-27_ami-mountain-resort-v117.md)の `town_day.png` を切り出して名札を付けた物で、道具では撮り直さない）
+- 置き方の画像は `release/guide/`。撮り直しは、図の名前（ファイル名から `.png` を除いた物）を並べて `GAME_DIR=<検証用のフォルダ> PORT=<ポート> bash ingame/guide.sh <名前>...`（名前が無ければ、下の「ほか」を除く全部）。
+  - 手順の図（交差点・路面表示・高架下の `viaduct` など）: 敷き方と撮る場所は `ingame/guide.py`。
+  - 場面の図: 見本の台本・撮る場所・月・拡大率・切り出す枠・名札は `ingame/guide_scene.py`（#1965）。同じ場面の図は 1 回の起動で続けて撮る。
+
+    | 図 | 見本の台本（`ingame/`） |
+    |---|---|
+    | `onsen`（温泉街と参道の完成の例） | `mountain_resort_sample.nut` |
+    | `field` | `field_sample.nut` |
+    | `dozo` | `dozo_sample.nut` |
+    | `farmhouse` | `farmhouse_sample.nut` |
+    | `paddy`（春・夏・秋・冬・雪） | `countryside_sample.nut` |
+    | `paddy_hasa` | `paddy_hasa_sample.nut` |
+    | `cedar`・`cedar_snow` | `cedar_sample.nut` |
+    | `side_bridge_ew` | `side_bridge_sample.nut` |
+
+  - ほか: `first.png` は `ingame/first_guide.sh`。`side_bridge.png` は `ingame/side_bridge_sample.nut` を敷いて撮り、切り出して名札を付けた物。`octagon.png`（大型空港の八角形の搭乗棟）は `ingame/airport_octagon_sample.nut` を敷いて撮り、切り出した物（手順はそのファイルの先頭）。
+  - 場面の図の切り出す枠は画面の画素で持つので、見本の台本の置き場所を変えたら、撮った図を開いて名札の指す先と画面の端を見る。ほかの場面の図は同じコマンドで撮り直すと画素まで同じになるが、`onsen` は撮るたびに、列車とバスの位置・湯けむり・pak128 の木の形が変わる（起動ごとに決まり直す。2026-12-31 に 2 回撮って確かめた）。
 - 置く部品が多い景観は、1 クリックで置くスクリプトツール（OTRP v64 以降。#803）を同梱している（zip の `pak128/tool/ami_place_*/`。ゲームの「特殊ツール → スクリプトツールを読み込む」で選ぶ）。何も置かず、架線など・停留所・標識の絞り込める窓を開くだけの `ami_open_windows`（#1851。元は `script_tools/windows.nut`）も同じ場所に入る。ラウンドアバウト・十字・T 字路（2・4・6 車線）・高速道路の分岐と合流・左折バイパスは、`ami_place_auto`（#819・#918）だけが置く（引いてある道路の形を読んで、合う路面表示（`ami_mark_*`）だけを置く。道路は敷かない。景観ごとの単体のツール（`ami_place_x4` など）は #918 で配布から外した。基準として `build_tools.py --all` で作れる）。斜張橋は、何も無い地面から、高架の本線・地形の上げ下げまで含めて置く（橋の下の橋脚は敷かない。#1907）。置く前に、範囲の地面が平らな空き地かを調べ、合わなければ何も置かずに理由を返す。路面表示は手本の見本（`ingame/*_sample.nut`）と同じで、`script_tools/verify.py`・`verify_auto*.py` がゲームで突き合わせる。元は `script_tools/`（`python -X utf8 script_tools/build_tools.py` で `work/script_tools/` に作る。`release.py` が zip に入れる。`pack/build.py` は同じ物を `dist/tool/` にも作り、main と PR の CI の成果物 `ami-pak` に入る。`release.py --check-tools` が zip の分と照らす。#1923）。`ami_place_auto` は、引いてある地面の道路（十字・T 字路・ラウンドアバウト・高速道路の分岐・合流・左折バイパス付きの 4 車線・6 車線の十字。バイパスは、十字の角の斜めの階段の道路を先に引いておく。k=1 は階段が角の 1 タイル、k=2 は 3 タイル。`verify_auto_bp.py` が `ingame/left_turn_diag_sample.nut`・`left_turn_diag6_sample.nut` と突き合わせる）の形を検知して、合う路面表示だけを置く（道路は敷かない。置ける組と制限は下の「[ami_place_auto の置ける形と制限](#ami_place_auto-の置ける形と制限)」。2x3/3x2 の十字は、ユーザーが手で組んだ表示を手本に、既存の部品だけで置く。1x3/3x1 の十字と T 字路（2 車線と 6 車線。#823）は手本が無く、2x3 と同じ向きの決め方で、既存の部品（junction2・junction6_*・lane6_* の T 字路の役割）だけを組み合わせて置く（中心の真ん中のタイルにも表示を置く。#832: 十字は路面と ◇、6 車線の通りの T 字は路面だけ、2 車線の通りの T 字は閉じた側ごとの部品 `junction6_cl_*`。置いた並びが向きを回しても同じになることは `script_tools/verify_auto_1x3.py` が見る。見た目はユーザーが確かめる）。高速道路の分岐・合流は地上と高架の両方で、本線の両側に枝があってもよい（#1165。Shift は枝が 1 車線の道路の表示。地上だけ。#1093）。検知できないときは、置かずに理由と座標を返す）。元は `script_tools/auto.nut`・`auto_rules.py` と、交差点・分岐を探す共通部分の `junction.nut`。交差点の信号機は別のツール `ami_place_signal`（#1171。元は `signal.nut`、ゲームの確かめは `verify_signal.py`）。`verify_auto.py`・`verify_auto_dm.py`・`verify_auto_user.py`（ユーザーが引いた短い腕の道路）が手本の見本と突き合わせる。`verify_auto_ring.py` は、輪と十字が近くに並ぶ配置と、高架の下の地面の道路を数えないことを見る。大型の誘導路と滑走路の路肩を敷くツール `ami_place_taxiway_shoulder`（#1899・#1925。元は `shoulder.nut`、ゲームの確かめは `verify_taxiway.py`。[作り](docs/objects/airport.md#路肩を敷くツール1899)）。使い方は配る zip の readme の「1 クリックで置くスクリプトツール」
 
 ### ami_place_auto の置ける形と制限
@@ -544,7 +560,7 @@ Remove-Item Env:SHEET_PAK_SIZE, Env:BUILD_SKIP_MISSING
 
 ## 導入と検証
 
-ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64_3）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は `sim-WinGDI64-OTRPv64_3.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`（v64_3 の保存形式は v64 と同じで、フォークの試し版 `OTRPv64_3.exe` は別の物）。前後の比べは、前と後を同じ版の本体で撮る（別の版にするときは、両方に同じ `EXE` を渡す）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
+ゲームでの確認は、検証用のフォルダ（`addon_check`。親フォルダの `AGENTS.md`）の写しを OTRP（v64_3_1）で起動し、MCP のスクリプトを流す。`ingame/` のスクリプトの起動・停止は `ingame/game_lib.sh` の共通の関数で、実行ファイル・地図・設定の既定は `sim-WinGDI64-OTRPv64_3_1.exe`・`flat_1024_left_3.sve`・`settings.xml.v64`（v64_3_1 の保存形式は v64 と同じで、フォークの試し版 `OTRPv64_3.exe` は別の物）。前後の比べは、前と後を同じ版の本体で撮る（別の版にするときは、両方に同じ `EXE` を渡す）。地図は 1024 四方で、x=0〜507 が温暖（高さ 0）、x=512〜1022 が降雪の高さの台地（高さ 8）。台地は塗らなくても雪で、地形を上げ下げしても雪のまま（[`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.1）。`GAME_DIR` は必ず渡し（絶対パスを既定に持たない）、`PORT` は作業ごとに割り当てられた範囲の中を渡す。
 右側通行の地図で見るときは、起動したゲームで `gui.open_dialog_tool(27)`（高度な設定）を開き、全般の `drive_left` のチェックを `gui.click` で外して、`gui.close_all_windows()` で閉じる（閉じた時に反映される。`settings.get_drive_on_left()` で確かめる）。向きのある物は、切り替えた後に敷く（2026-12-28、OTRP v64、#1666）。
 ゲームは最小化して起動し、使っている窓から最前面を奪わない（`ingame/launch_min.py`。撮影と MCP は最小化のまま動く。#654、本体の癖は [`render-tools-quirks.md`](../../docs/reference/render-tools-quirks.md) の 8.2.2）。開いたままのゲームを画面で見るときは、タスクバーから戻す。`GAME_KEEP=1` を付けると、今までどおり画面に出して起動する（呼び方によっては最前面に出る）。`game_cleanup` で閉じるスクリプトは閉じなくなる（`before_after.sh` と `sample_parallel.sh` はこの指定でも閉じる）。
 `ingame/` の `sample_check.sh` などは、今ある `dist/` の pak をそのまま入れる（組み直さない）。絵や dat を直した・ブランチを替えた後は、撮る前に `pack/build.py` を流し直す（古い pak の絵が写る。`shoot.py` は描いて組んでから撮る）。
@@ -842,7 +858,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
 
 ## カタログ（見て回る保存データ。#203・#1349）
 
-すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**OTRP v64 系（`sim-WinGDI64-OTRPv64_3.exe`）用**（保存形式は v64。フォークの試し版 `OTRPv64_3.exe` は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
+すべての物を見て回る**検証マップ**を、版ごとに 1 本のコマンドで作る。リリース前の確かめに使う。**OTRP v64 系（`sim-WinGDI64-OTRPv64_3_1.exe`）用**（保存形式は v64。フォークの試し版 `OTRPv64_3.exe` は保存形式が違い読めない）。土台は `addon_check/save/flat_1024_left_3.sve`（1024 四方・左側通行。x<512 が温暖で高さ 0、x≥512 が降雪の高さの台地で高さ 8）。
 
 - 土台の地図の控えは [`ingame/maps/`](ingame/maps/) にある（`flat_512_left_v64.sve` と `flat_1024_left_3.sve`。検査を CI で流すため（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)）。どちらも v64・pak128 の保存データで、手元の名前やパスは入っていない）。**検証用の保存データはリポジトリに入れない決まりの例外は、この 2 つだけ**（2026-12-25、ユーザーの決定）。ほかの保存データは足さない。（本体の自動テストから写した CI 用の空の地図 `tools/ci/pak_names_scenario/empty-16x16.sve` は、検証用の物ではないので対象外。）手元の道具は今までどおり `GAME_DIR/save/` の物を読むので、地図を作り直したら控えも差し替える。
 - 地図を開くと `crossing_t::finish_rd: way/ground missing` が踏切 1 つに 1 件ログに出るが、害は無い（読み込みの途中で 1 回早く呼ばれるだけで、全部読んだ後にもう一度呼ばれ、踏切は列車が来ると閉まる。本体の `boden/grund.cc` の `rdwr` と `simworld.cc` の `load` の `plans_finish_rd` を読んだ。2026-12-25）。
@@ -908,7 +924,7 @@ bash ingame/cloud_shot.sh ingame/cloud_sample.nut /tmp/shot.png
   - 敷く NUT の戻りは全文を出し、`OUT/layouts.log`（前後を一度に撮るときは `OUT/before/`・`OUT/after/` の下）にも書く。スクリプトのエラー・応答が無いときは、撮った後に終了コード 1 で終わる（`OUT/.incomplete` が残る）。1 つ 1 つの命令の失敗は戻りの文字列にしか出ないので、ログを読む（#729）。
   - 敷いた後は、建物・駅が工事中の敷地の絵でなくなる（[5000 ticks](../../docs/reference/render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）まで待ってから撮る。車両が駅に着くなど、場面ごとに待つ物は `WAIT_NUT`（1 を返すまで約 1 秒おきに流し直す squirrel のファイル。上限 `WAIT_TIMEOUT` 秒、既定 120。工事中の絵を待つ上限は別で、120 秒の固定）で指定する。
   - 並べるときは、違う画素の数と違う所の範囲も出て、`OUT/pairs/diff.tsv` にも書く。画面全体の数は下の端の情報の帯（21 行）を除く。同じ pak を前と後に渡すと、カタログの既定の 6 か所は 0、列車と煙が写る場面は 655 画素だった（2026-12-16、#729）。動く物が写る場面の小さい差は、撮った時点の違いを疑う。
-- **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_1024_left_3`）と、`before_after.sh` の地図（`ami_catalog.sve`）は、どちらも 1024 四方で降雪側は x=512〜。敷く場所が違うので、見本の座標（`SPOTS` など）を一方から他方へ流用すると別の所を撮る。座標は、撮る地図で決め直す。`iss_*.sh`・`calib_capture.sh` など一回きりの比べは、前の地図 `flat_512_left_v64`（降雪側は x=256〜、塗って雪にする）のまま。配る案内の画像を撮る `guide.sh` も、例外としてこの地図を使う（既定の地図は地面を上げると気候が変わり、斜張橋の手順の上げた地面が周りと違う草になる。#740）
+- **地図の大きさに注意**: `ingame/game.sh` の既定の地図（`flat_1024_left_3`）と、`before_after.sh` の地図（`ami_catalog.sve`）は、どちらも 1024 四方で降雪側は x=512〜。敷く場所が違うので、見本の座標（`SPOTS` など）を一方から他方へ流用すると別の所を撮る。座標は、撮る地図で決め直す。`iss_*.sh`・`calib_capture.sh` など一回きりの比べは、前の地図 `flat_512_left_v64`（降雪側は x=256〜、塗って雪にする）のまま。配る案内の画像のうち手順の図（`guide.sh` の `guide.py` の側）も、例外としてこの地図を使う（既定の地図は地面を上げると気候が変わり、斜張橋の手順の上げた地面が周りと違う草になる。#740）
 - 流用した見本は [`ingame/catalog.py`](ingame/catalog.py) の `REUSE` に並ぶ。原点（`ORIGINS`・`OX`・`OY`）を `catalog.py` が書き換えて流す（`crossing_sample.nut` の `SNOW` は、区画 M を降雪側に敷かないために書き換える）。
 - 分岐の絵の網羅（全方位・近い斜め・坂）は入れていない（撮影用の見本の役目）。ゲーム内の見た目はユーザーが確かめる。
 

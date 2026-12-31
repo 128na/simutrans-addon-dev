@@ -214,6 +214,16 @@ def icon_parts(info):
                 mark=VERSION_MARK[info["version"]] + info.get("lane_mark", "") if info["version"] else info.get("icon_mark"))
 
 
+def restore_hidden_icon(d):
+    """建てるメニューに出さない旧の建物（catalog.MENU_HIDDEN_BUILDINGS。#1795）は dat に icon= が無いが、シートはアイコンとカーソルの
+    絵を持ち続ける（cursor= はカーソルのセルを指す）。icons.py が描き直しで同じ絵を書けるように、落とした icon を補う（#1971。
+    アイコンのセルは行 0・カーソルと同じ列。blender/ami_dat.py が落とす前の値）"""
+    if "icon" in d or d.get("name") not in catalog.MENU_HIDDEN_BUILDINGS:
+        return d
+    sheet, _row, col = d["cursor"].split(",")[0].rsplit(".", 2)
+    return {**d, "icon": f"> {sheet}.0.{col}"}
+
+
 def plate_label(info):
     """カーソルの札の字（稲妻は icon_parts の bolt）"""
     return (info["speed"] or info["label"] or "") + VERSION_MARK.get(info["version"], "") + info.get("lane_mark", "") + info.get("plate_mark", "")
@@ -236,6 +246,7 @@ def stop_on_missing_glyphs(dats):
     icons.py の word() は描いた後の最後に止まるので、長い描画をやり直さないよう先に確かめる"""
     bad = []
     for d in dats:
+        d = restore_hidden_icon(d)
         if "icon" not in d:
             continue
         info = describe(d)
