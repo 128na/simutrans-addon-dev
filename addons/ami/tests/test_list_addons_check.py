@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location("ami_list_addons_check", os.path.join(HERE, "ingame", "list_addons_check.py"))
@@ -18,14 +19,14 @@ TICKS = 1 << 19  # pak128 の月の長さ（維持費が 2 倍になる）
 
 
 def way(**extra):
-    keys = {"obj": "way", "name": "ami_w", "cost": "100", "maintenance": "50", "topspeed": "80",
+    keys = {"obj": "way", "name": "ami_w", "cost": "300", "maintenance": "50", "topspeed": "80",
             "intro_year": "1930", "intro_month": "4", "retire_year": "2999"}
     keys.update(extra)
     return (keys, True)
 
 
 def listed(**extra):
-    got = {"name": "ami_w", "cost": 100, "maintenance": 100, "topspeed_kmh": 80, "intro": "1930-04", "retire": "2999-01"}
+    got = {"name": "ami_w", "cost": 300, "maintenance": 100, "topspeed_kmh": 80, "intro": "1930-04", "retire": "2999-01"}
     got.update(extra)
     return got
 
@@ -38,7 +39,7 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.problems([way()], {"way": [listed()]}), [])
 
     def test_each_value_is_compared(self):
-        for field, value in (("cost", 101), ("maintenance", 50), ("topspeed_kmh", 81), ("intro", "1930-01"), ("retire", "2000-01")):
+        for field, value in (("cost", 301), ("maintenance", 50), ("topspeed_kmh", 81), ("intro", "1930-01"), ("retire", "2000-01")):
             with self.subTest(field):
                 found = self.problems([way()], {"way": [listed(**{field: value})]})
                 self.assertEqual(len(found), 1)
@@ -64,8 +65,16 @@ class CompareTest(unittest.TestCase):
 
     def test_vehicle_fields(self):
         keys = {"obj": "vehicle", "name": "ami_v", "speed": "60", "runningcost": "15"}
-        got = {"name": "ami_v", "topspeed_kmh": 60, "running_cost": 14}
-        self.assertEqual(self.problems([(keys, True)], {"vehicle": [got]}), ["vehicle ami_v: running_cost が dat からは 15、ゲームは 14"])
+        got = {"name": "ami_v", "topspeed_kmh": 61, "running_cost": 14}
+        self.assertEqual(self.problems([(keys, True)], {"vehicle": [got]}),
+                         ["vehicle ami_v: topspeed_kmh が dat からは 60、ゲームは 61",
+                          "vehicle ami_v: running_cost が dat からは 15、ゲームは 14"])
+
+    def test_topspeed_of_each_kind(self):
+        for obj, kind in (("way-object", "wayobj"), ("bridge", "bridge"), ("tunnel", "tunnel")):
+            with self.subTest(obj):
+                keys = {"obj": obj, "name": "ami_x", "topspeed": "80"}
+                self.assertEqual(len(self.problems([(keys, True)], {kind: [{"name": "ami_x", "topspeed_kmh": 81}]})), 1)
 
     def test_types_not_in_the_list_are_counted(self):
         items = [({"obj": "crossing", "name": "ami_crossing_x"}, True),
@@ -100,6 +109,29 @@ class FakeGame:
 
     def json_call(self, name, arguments):
         return {"use_timeline": self.timeline, "addons": []}
+
+
+class MainExitTest(unittest.TestCase):
+    """beta_check.sh を落とすのは終了コードだけなので、食い違いあり・なし・道具なし・比べられないときの値を見る"""
+
+    def run_main(self, read):
+        def fake(game):
+            if isinstance(read, Exception):
+                raise read
+            return read
+        paks = ["dist/ami_road.pak"]
+        with mock.patch.object(lac, "Game"), mock.patch.object(lac.mcp_run, "load_client"), \
+                mock.patch.object(lac, "read_game", fake), mock.patch.dict(os.environ, {"MCP_CLIENT": "x"}), \
+                mock.patch.object(lac, "compare", return_value=self.compared), contextlib.redirect_stdout(io.StringIO()):
+            return lac.main(["--port", "1", *paks])
+
+    def test_exit_codes(self):
+        self.compared = ([], 1, {})
+        self.assertEqual(self.run_main((TICKS, {})), 0)
+        self.assertEqual(self.run_main(None), 0)
+        self.assertEqual(self.run_main(lac.CannotCheck("x")), 1)
+        self.compared = (["way ami_w: 一覧に無い"], 1, {})
+        self.assertEqual(self.run_main((TICKS, {})), 1)
 
 
 class ReadGameTest(unittest.TestCase):

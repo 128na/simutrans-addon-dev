@@ -30,7 +30,7 @@ import mcp_run  # noqa: E402  mcp_client.py の読み込み
 
 LIST_TYPES = ("vehicle", "way", "wayobj", "sign", "bridge", "tunnel", "station", "depot")
 OBJ_TYPES = {"vehicle": "vehicle", "way": "way", "way-object": "wayobj", "roadsign": "sign", "bridge": "bridge", "tunnel": "tunnel"}
-STATION_BUILDINGS = ("stop", "extension", "harbour")
+STATION_BUILDINGS = ("stop", "extension", "harbour", "dock")
 BASE_TICKS_PER_MONTH = 1 << 18  # 本体の scale_with_month_length の基準
 
 
