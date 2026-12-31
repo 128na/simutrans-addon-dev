@@ -34,8 +34,9 @@ foreach (i, v in ["A", "B", "C"]) {
   if (v == "A") {
     local P = "ami_trial_fence_c_";
     houses(P + "straight", x0 + 1, y0, x1 - 1, y0, 0);
-    houses(P + "straight", x0 + 1, y1, gx - 1, y1, 0);
-    houses(P + "straight", gx + 1, y1, x1 - 1, y1, 0);
+    houses(P + "straight", x0 + 1, y1, gx - 2, y1, 0);
+    house(P + "end", gx - 1, y1, 1); house(P + "end", gx + 1, y1, 3);   // 門の両側は端
+    houses(P + "straight", gx + 2, y1, x1 - 1, y1, 0);
     houses(P + "straight", x0, y0 + 1, x0, y1 - 1, 1);
     houses(P + "straight", x1, y0 + 1, x1, y1 - 1, 1);
     house(P + "corner", x0, y0, 3); house(P + "corner", x1, y0, 2);
