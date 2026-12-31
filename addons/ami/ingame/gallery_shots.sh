@@ -7,7 +7,7 @@
 #   GAME_DIR=<検証用のフォルダ> PORT=47200 bash -o igncr ingame/gallery_shots.sh <テーマ>
 # テーマを足すときは、下の case に台本・原点・撮る場所（原点からの相対）・物を集める範囲を足し、gallery/<テーマ>/scene.json を書く。
 # 夜の絵を足すテーマは NIGHT_VIEWS・NIGHT_CROPS を持つ（昼を撮った後に閉じ、DAYNIGHT_LEVEL=4 で起動し直して撮る。使った物は昼の画像から集める）。
-# SLOW は AGAIN=1 の 2 回目の台本の間に進める速さ（既定 1）。
+# SLOW は AGAIN=1 の 2 回目の台本の間に進める速さ（既定 1）。速くするとゲーム内の月が進み、撮る月を過ぎると失敗する（台本を手で流し直すと冬の絵になることがある）。
 # KEEP=1 は閉じずに残す（場面を直しながら撮り直すとき。閉じるのは bash ingame/game.sh STOP）。夜を撮るテーマで残るのは、夜の場面。
 PORT=${PORT:?PORT を指定する}
 GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
