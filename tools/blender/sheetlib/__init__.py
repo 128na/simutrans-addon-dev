@@ -76,7 +76,7 @@
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
     airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）
     airport_large 大型の駐機場と 3×3 の格納庫（建物と口の升の車庫）のシート（airport の色の関数を読む。名前が airport で始まるものだけを出す）
-    airport_terminal 地方空港の建物（旅客ターミナルの部品・管制塔 2 物・搭乗待合）のシート（airport_terminal_sheet だけを出す）
+    airport_terminal 地方空港の建物（旅客ターミナルの部品・管制塔 2 物・搭乗待合・貨物上屋）のシート（airport_terminal_sheet だけを出す）
     airport_concourse 大型空港の棟（両側が駐機場）と中央棟（airport_hall_sheet だけを出す。棟は airport_terminal_sheet が描く）
     airport_diagonal 大型空港の斜めの棟（airport_terminal_sheet が描く）
     airport_diagonal_stand 斜めの棟の脇の、曲がりの升の駐機場と、固定橋つきの隅の半分（#1935。airport_terminal_sheet もここの版を出し、固定橋の影を書き足す）

@@ -162,10 +162,10 @@ AIR_BUILDING_LAYOUTS = 4
 AIR_BUILDING_ROWS = 2
 AIR_BUILDING_ICON_CELL = (0, AIR_BUILDING_LAYOUTS)
 AIR_BUILDING_CURSOR_CELL = (1, AIR_BUILDING_LAYOUTS)
-# 足元がエプロンの舗装だけの種類（道の側の歩道を敷かない。待合と、両側が駐機場の棟 #1768、高い管制塔 #2008）。描く側と render_after.py が同じ定義を読む
+# 足元がエプロンの舗装だけの種類（道の側の歩道を敷かない。待合と、両側が駐機場の棟 #1768、高い管制塔 #2008、貨物上屋 #2020）。描く側と render_after.py が同じ定義を読む
 AIR_BUILDING_APRON_KINDS = ("lounge", "lounge_stop", "concourse", "concourse_end", "concourse_t", "concourse_corner",
                             "concourse_diagonal", "concourse_diagonal_fill", "concourse_diagonal_fill_bridge", "concourse_diagonal_joint", "concourse_diagonal_joint_left", "concourse_diagonal_end",
-                            "tower_tall")
+                            "tower_tall", "cargo_shed")
 # 大型空港の中央棟（#1768。type=extension。AMI の ami_airport_terminal_hall）: AIR_HALL_SIZE = 向き 0 の (東西, 南北) の升。向き 1・3 は入れ替わる（air_hall_size）。
 # 列 = 向き * 4 + x、行 = y（夏）・AIR_HALL_SNOW_ROWS + y（雪）。x は東、y は南が正（本体の地図の向き）。奥の絵だけで、どの升にも絵がある。
 # 向き 0・2 の行 3（と雪の行 7）、向き 1・3 の x = 3 の列は、升が無いので空。列 16 の行 0・1 がアイコン・カーソル
