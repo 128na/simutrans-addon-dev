@@ -10,7 +10,7 @@ LEAVES の形は leaves.py の冒頭。描いた案は work/rounds/<系統>/roun
 組を描くと観点ごとの比べ画像 compare_<観点>.png（土台・単独の版・組んだ版。雪は _snow）を同じ場所に作る（#950）。途中で落ちたら同じコマンドを流し直す（描き終えた
 対象は飛ばす。描くコード〔blender/ の .py〕を直してから流すと、全部の案を描き直す）。--no-draw は描かずに、今の設定で描き終えた
 絵から選ぶ画面（選んだ組なら pak）を作り直す（おすすめ・cells の書き換えなど）。
-選んだ組は SHEET_PAK_SIZE=256 でも描ける（round<n>/src256/。pak は 128 だけ）。
+AMI は pak128 専用（ADR 0067）なので、SHEET_PAK_SIZE=128 以外では止まる。
 """
 import argparse
 import ast
@@ -432,8 +432,8 @@ def main(argv=None):
         ap.error("--scale は 1 以上の整数")
     if sheet_settings.LAYOUT or sheet_settings.ONLY:
         ap.error("SHEET_LAYOUT・SHEET_ONLY は外して流す")
-    if args.picks is None and sheet_settings.SUFFIX:
-        ap.error("観点 × 案と選ぶ画面は 128 だけ（SHEET_PAK_SIZE を外す）")
+    if sheet_settings.SUFFIX:
+        ap.error("AMI は pak128 専用（ADR 0067）。SHEET_PAK_SIZE を外して流す")
 
     os.environ["AMI_FAMILY"] = args.family   # round.py は読み込み時に系統を読む
     import round as ami_round  # noqa: E402  組み込みの round でなく、隣の round.py
@@ -455,17 +455,16 @@ def main(argv=None):
         n = mod.ROUND
         pick_dir = os.path.join(ROOT, "work", "rounds", args.family, f"pick{n}")
         cell = 2 * sheet_settings.PAK_SIZE
-        src = os.path.join(ROOT, "src" + sheet_settings.SUFFIX)
+        src = os.path.join(ROOT, "src")
         for leaf in leaves.values():   # cells の書き間違いは、描く前に土台の絵で止める
             for group in L.cells(leaf).values():
-                if not sheet_settings.SUFFIX:   # 256 の土台（src256/）は、描いてない手元がある
-                    cell_strip(lambda s: src, group, cell)
+                cell_strip(lambda s: src, group, cell)
         # 同じ系統・同じ ROUND の回は 1 つずつ（置き場の絵を消して描き直すので）。印は回が終わるまで持つ
         lock = render_slots.SlotPool(os.path.join(pick_dir, "lock"), 1).try_acquire()
         if lock is None:
             raise L.LeavesError(f"{args.family} のラウンド {n} を、ほかの combine.py が描いている（終わるのを待つ）")
         table, _ = L.settings(mod, picks)
-        code = code_print(mod.__file__, sheet_settings.SUFFIX)
+        code = code_print(mod.__file__, "")
         def case_src(v, c):   # 描いてある案のシートの置き場（描いていなければ None）
             key = L.case_key(n, v, c)
             folder = ami_round.round_dir(key)
@@ -506,28 +505,23 @@ def main(argv=None):
         picked = L.parse_picks(picks, leaves)
         union = sorted({t for v in picked for t in targets[v]})
         round_dir = ami_round.round_dir(n)
-        suffix = sheet_settings.SUFFIX
         env = dict(env, AMI_PICKS=picks)
-        if not suffix:   # 前の組の比べ画像を残さない（256 は作り直さないので消さない）
-            for old in glob.glob(os.path.join(pick_dir, "compare_*.png")):
-                os.remove(old)
+        for old in glob.glob(os.path.join(pick_dir, "compare_*.png")):   # 前の組の比べ画像を残さない
+            os.remove(old)
         if args.no_draw:
-            require_drawn(round_dir, suffix, table[n], union, code)
+            require_drawn(round_dir, "", table[n], union, code)
         else:
-            prepare_round(round_dir, suffix, table[n], union)
-            _write(os.path.join(round_dir, f"picks{suffix}.txt"), picks + "\n")
+            prepare_round(round_dir, "", table[n], union)
+            _write(os.path.join(round_dir, "picks.txt"), picks + "\n")
             begun = time.time()
             if union and render_cases([(n, union, dict(env, AMI_ROUND=n))], os.path.join(pick_dir, "logs")):
                 return 1
-            mark_drawn(round_dir, suffix, table[n], union, code)
+            mark_drawn(round_dir, "", table[n], union, code)
             os.makedirs(pick_dir, exist_ok=True)
             add_time(pick_dir, f"組 {picks or '（全部土台）'}（{sheet_settings.PAK_SIZE}）を描いた回: {time.time() - begun:.0f} 秒")
             update_record(args.family, n, leaves, targets, picks, pick_dir,
-                          {**load_stats(pick_dir), **({} if suffix else case_stats(leaves, targets, src, case_src, cell))})
-        print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src' + suffix)}")
-        if suffix:
-            print("[combine] pak と比べ画像は 128 だけ作る")
-            return 0
+                          {**load_stats(pick_dir), **case_stats(leaves, targets, src, case_src, cell)})
+        print(f"[combine] 選んだ組 {picks or '（全部土台のまま）'} → {os.path.join(round_dir, 'src')}")
 
         build_compare(leaves, picked, pick_dir, src, case_src, os.path.join(round_dir, "src"), cell, args.scale, targets)
         return subprocess.call([sys.executable, "-X", "utf8", os.path.join("blender", "refine", "round.py"), n], cwd=ROOT, env=env)

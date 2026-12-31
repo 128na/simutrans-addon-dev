@@ -8,7 +8,7 @@
     python -X utf8 checks/sweep_overlay.py --report              # 出力をまとめて、一覧の画像を作る
     python -X utf8 checks/sweep_overlay.py --self-test
 
---size 256 は src256/ のシートを読む（手元に描いた分だけ。無いシートの場面は「絵が無い」に数える）。出力は --out（既定 work/sweep<size>/）:
+出力は --out（既定 work/sweep128/）:
 hits_<区分>_<waytype>_<i>of<n>.tsv（拾った物）、groups.tsv（形の近い物をまとめた代表）、contactNN.png（代表を 4 倍で並べた一覧。左上の番号が groups.tsv の行）。
 拾った物は崩れとは限らない（意図した白線・目地も掛かる）。一覧と等倍のゲーム画面で確かめる。前に「変えない」と決めた形は sweep_overlay.allow.tsv で除く。
 """
@@ -39,13 +39,7 @@ CLEAR = (231, 255, 255)
 REF = re.compile(r"^>?\s*([A-Za-z0-9_\-]+)\.(\d+)\.(\d+)\s*(?:,\s*(-?\d+)\s*,\s*(-?\d+))?")
 THRESH = 30  # 両側の色との差（RGB の距離）
 PER_SHARD = 2500  # 1 本の場面の数の目安（1 分ほど）
-SIZE, K, SRC = 128, 1, os.path.join(AMI, "src")
-
-
-def set_size(size):
-    global SIZE, K, SRC
-    SIZE, K = size, size // 128
-    SRC = os.path.join(AMI, "src" if K == 1 else "src256")
+SRC = os.path.join(AMI, "src")
 
 
 def read_objs():
@@ -94,17 +88,17 @@ def seasons(name, category):
 
 
 def render(tiles, season, bg=None):
-    """場面を重ねて (rgb, 層の番号) を返す。絵が無ければ None。画面は真ん中のタイルの周りだけ（144x148。256 は 2 倍）。
+    """場面を重ねて (rgb, 層の番号) を返す。絵が無ければ None。画面は真ん中のタイルの周りだけ（144x148）。
     番号は描いた順（0 は地面）で、大きいほど手前。不透明度が半分以上の画素を、その層の画素とする"""
-    w, h = 144 * K, 148 * K
+    w, h = 144, 148
     z0 = next((z for i, j, z, _ in tiles if i == 0 and j == 0), 0)
     draws = []
     ordered = sorted(tiles, key=lambda t: (t[0] + t[1], t[2], t[0]))
     # 本体は先に全タイルの地面と way を描き、次にタイルごとに物と手前の絵を描く（display/simview.cc。橋の下などの切り抜きは再現しない）
     for ground, passes in ((True, ("way",)), (False, ("way", "back", "front"))):
       for i, j, z, layers in ordered:
-        x = 8 * K + (i - j) * 64 * K
-        y = 8 * K + ((i + j) * 32 - (z - z0) * 16) * K
+        x = 8 + (i - j) * 64
+        y = 8 + ((i + j) * 32 - (z - z0) * 16)
         diagonal = set()  # way-object の斜めの絵（backdiagonal）があるときは、角の絵（backimage）を重ねない
         for phase in passes:
             # 手前の絵は、本体は物の並びの後ろから描く（way-object が先、way が最後で上。dataobj/objlist.cc の display_obj_fg）
@@ -126,12 +120,12 @@ def render(tiles, season, bg=None):
     rgb = np.empty((h, w, 3), np.uint8)
     rgb[:] = bg or BG[season]
     lay = np.zeros((h, w), np.int16)
-    cell = 256 * K
+    cell = 256
     for n, ((s, r, c, ox, oy), x, y) in enumerate(draws, 1):
         a = sheet(s)
         if a is None:
             return None
-        px, py = x + ox * K, y + oy * K
+        px, py = x + ox, y + oy
         x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + cell, w), min(py + cell, h)
         if x1 <= x0 or y1 <= y0:
             continue
@@ -147,11 +141,11 @@ def render(tiles, season, bg=None):
 
 
 def strips(rgb, lay):
-    """縦に 1〜2px（256 は 4px まで）の長さで、上下が別の層で色も違う画素の強さ。横は転置して呼ぶ"""
+    """縦に 1〜2pxの長さで、上下が別の層で色も違う画素の強さ。横は転置して呼ぶ"""
     c = rgb.astype(np.int32)
     out = np.zeros(lay.shape, np.float32)
     n = lay.shape[0]
-    for length in (1, 2 * K):
+    for length in (1, 2):
         for off in range(length):
             up, dn = off + 1, length - off
             sl = slice(up, n - dn)
@@ -177,17 +171,17 @@ def strips(rgb, lay):
 
 
 @functools.lru_cache(maxsize=2)
-def inside_mask(k):
+def inside_mask():
     """真ん中のタイルの地面と、その上の範囲"""
-    yy, xx = np.mgrid[0:148 * k, 0:144 * k]
-    u, v = (xx - 72 * k) / (64.0 * k), (yy - 104 * k) / (32.0 * k)
+    yy, xx = np.mgrid[0:148, 0:144]
+    u, v = (xx - 72) / 64.0, (yy - 104) / 32.0
     return (np.abs(u) <= 1.05) & (v <= 1.1 - np.abs(u)) & (v >= -2.5 + np.abs(u))
 
 
 def judge(rgb, lay):
     """拾った画素を近い物どうしまとめて、点線・線の大きさの物だけを (強さ, 画素数, x0, y0, x1, y1) で返す"""
     sc = np.maximum(strips(rgb, lay), strips(rgb.transpose(1, 0, 2), lay.T).T)
-    sc[~inside_mask(K)] = 0
+    sc[~inside_mask()] = 0
     pts = set(zip(*(v.tolist() for v in np.nonzero(sc))))
     res = []
     while pts:
@@ -204,7 +198,7 @@ def judge(rgb, lay):
                         stack.append(q)
         ys, xs = [p[0] for p in comp], [p[1] for p in comp]
         x0, y0, x1, y1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
-        if len(comp) >= 8 * K and max(x1 - x0, y1 - y0) >= 14 * K:
+        if len(comp) >= 8 and max(x1 - x0, y1 - y0) >= 14:
             res.append((float(sum(sc[p] for p in comp)), len(comp), x0, y0, x1, y1))
     return sorted(res, reverse=True)
 
@@ -287,7 +281,7 @@ def run_all(args):
         n = shards(len(ts))
         for i in range(1, n + 1):
             cmd = [sys.executable, "-X", "utf8", os.path.abspath(__file__), "--group", g, "--shard", "%d/%d" % (i, n),
-                   "--size", str(SIZE), "--out", args.out]
+                   "--out", args.out]
             cmds.append(cmd + (["--only", args.only] if args.only else []))
     os.makedirs(args.out, exist_ok=True)
     for old in glob.glob(os.path.join(args.out, "hits_*.tsv")):
@@ -317,7 +311,7 @@ def report(args):
     rows.sort(key=lambda r: (-float(r[0]), r[2:6]))
     groups = collections.OrderedDict()
     for r in rows:
-        x0, y0, x1, y1 = (int(v) // (24 * K) for v in r[6:10])
+        x0, y0, x1, y1 = (int(v) // (24) for v in r[6:10])
         groups.setdefault((family(r[2]), x0, y0, x1, y1), []).append(r)
     with open(os.path.join(args.out, "groups.tsv"), "w", encoding="utf-8", newline="") as f:
         for i, g in enumerate(groups.values()):
@@ -332,7 +326,7 @@ def report(args):
         category, tiles = scenes[(r[2], r[3], r[4])]
         rgb = render(tiles, int(r[5]), background(r[2], category, int(r[5])))[0]
         cx, cy = (int(r[6]) + int(r[8])) // 2, (int(r[7]) + int(r[9])) // 2
-        im = Image.fromarray(rgb).crop((cx - 48 * K, cy - 32 * K, cx + 48 * K, cy + 32 * K)).resize((384, 256), Image.NEAREST)
+        im = Image.fromarray(rgb).crop((cx - 48, cy - 32, cx + 48, cy + 32)).resize((384, 256), Image.NEAREST)
         d = ImageDraw.Draw(im)
         d.rectangle((0, 0, 383, 22), fill=(0, 0, 0))
         d.text((2, 0), "#%d x%d %s" % (i, len(g), r[2][4:]), fill=(255, 255, 0))
@@ -373,7 +367,7 @@ def check_order():
     global sheet
     real = sheet
     try:
-        sheet = lambda name: np.dstack([np.full((256 * K, 256 * K), {"way": 10, "front": 20, "obj": 30}[name], np.uint8)] * 3 + [np.full((256 * K, 256 * K), 255, np.uint8)])
+        sheet = lambda name: np.dstack([np.full((256, 256), {"way": 10, "front": 20, "obj": 30}[name], np.uint8)] * 3 + [np.full((256, 256), 255, np.uint8)])
         way = {"obj": "way", "image[ns]": "way.0.0", "frontimage[ns]": "front.0.0"}
         obj = {"obj": "way-object", "frontimage[ns]": "obj.0.0"}
         layers = [(way, "way", "image[ns]"), (way, "front", "frontimage[ns]"), (obj, "front", "frontimage[ns]")]
@@ -414,11 +408,9 @@ def main():
     ap.add_argument("--shard", default="1/1")
     ap.add_argument("--jobs", type=int, default=2, help="--all で並べる本数（既定 2。描画と一緒に動かしても重くならない数）")
     ap.add_argument("--only", help="物の名前の正規表現")
-    ap.add_argument("--size", type=int, choices=(128, 256), default=128)
     ap.add_argument("--out")
     args = ap.parse_args()
-    set_size(args.size)
-    args.out = os.path.abspath(args.out or os.path.join(AMI, "work", "sweep%d" % SIZE))
+    args.out = os.path.abspath(args.out or os.path.join(AMI, "work", "sweep128"))
     if args.self_test:
         self_test()
     elif args.list:

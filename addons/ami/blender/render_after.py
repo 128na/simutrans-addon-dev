@@ -17,7 +17,7 @@ def _after(target, *before):
 # 印（render_done）の読んだ PNG の sha256 が合わなくなって、次の回に描き直しになる（#611。pak256 #415 の front_divider）。
 # 読む先は、描いた後の印（work/render_done/<大きさ>/<対象>.files）から拾った（tools/blender/render_done.cross_reads。
 # render_parallel.py が、ここに無い読む先を最後に知らせる）
-_targets = set(catalog.SCALED_TARGETS)
+_targets = set(catalog.PICTURED_TARGETS)
 for _t in sorted(_targets):
     _src = catalog.catenary_track(_t)  # 架線・電化のアイコン: 下に見せる軌道のシート
     if _src:
@@ -86,7 +86,7 @@ for _n, _w in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）:
     AFTER[_n] = (catalog.SIDEWALK if _w == catalog.SIDEWALK_CROSSING_ROAD else _w.way,)
 AFTER[catalog.NARROW_CROSSING_RAIL_SHEET] = tuple(_t.way for _t in catalog.TRACKS if _t.crossing)  # 雪の絵に線路の雪のセルを写す（#1414）。踏切のシートはすべてここに載せる（tools/ci/test_render_order.py）
 # 3×3 の格納庫（#1046）: 車庫のアイコンは、建物のシートの 8 升と組んだ 3×3 の全体（icons.py の hangar_tiles。建物のアイコンは車庫のシートを読まない）
-# pak128 だけに描く物（catalog.SCALED_EXCLUDED）なので、ほかの大きさの回には足さない
+# pak128 だけに描く物なので、ほかの大きさ（pak256 の描画）の回には足さない
 if sheet_settings.SCALE == 1:
     _after(catalog.AIRPORT_HANGAR_BAY, catalog.AIRPORT_HANGAR)
 # 斜めの誘導路の路肩の道（#1865）のアイコン: 誘導路・滑走路と隣の路肩を薄く敷く

@@ -13,7 +13,7 @@ def read(folder, name):
 
 class PlazaItemDatTest(unittest.TestCase):
     def test_values(self):
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for kind, cost in COSTS.items():
                 name = f"ami_sign_plaza_{kind}"
                 with self.subTest(folder=folder, name=name):

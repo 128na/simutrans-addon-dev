@@ -27,7 +27,6 @@ for f in ${FAIL:-}; do
   if [ "$f" != "$name" ]; then case " $* " in *" ${f#*:} "*) ;; *) continue ;; esac; fi
   echo "代わりの python: $f が失敗"; exit 3
 done
-case " $* " in *" --stage-sheeted "*) mkdir -p "${@: -1}" ;; esac
 exit 0
 """
 OK = "#!/usr/bin/env bash\nexit 0\n"
@@ -54,8 +53,7 @@ class CheckShTest(unittest.TestCase):
         for path in (AMI / "ingame").iterdir():
             if path.suffix in (".sh", ".nut"):
                 self.copy(path, ami / "ingame" / path.name)
-        for name in ("src", "src256"):
-            (ami / name).mkdir()
+        (ami / "src").mkdir()
         # beta_check.sh の確かめは、代わりの python が返す名前の dat を読む
         self.copy(AMI / "src" / "ami_rail_ballast.dat", ami / "src" / "ami_rail_ballast.dat")
         for name in ("setup-dat-linter.sh", "setup-makeobj.sh"):
@@ -81,7 +79,7 @@ class CheckShTest(unittest.TestCase):
         return path
 
     def run_check(self, fail="", **env):
-        drop = ("GITHUB_ACTIONS", "CHECK_PART", "SKIP_BUILD", "CHECK_256_FULL", "CHECK_JOBS", "GAME_DIR", "OX", "SNOW")
+        drop = ("GITHUB_ACTIONS", "CHECK_PART", "SKIP_BUILD", "CHECK_JOBS", "GAME_DIR", "OX", "SNOW")
         full = {k: v for k, v in os.environ.items() if k not in drop}
         full.update(
             PYTHON=self.python.as_posix(),
@@ -138,13 +136,13 @@ class CheckShTest(unittest.TestCase):
         self.assertEqual(sorted(x.strip() for x in line.split("[")[1].split("]")[0].split(",")), sorted(PARTS))
 
     def test_local_lists_every_failure(self):
-        # 裏で並べる検査（check_depot.py）、直列の検査（check_scaled.py）、2 行の段の 1 行目だけ（lineup.py の --self-test。2 行目は通る）
-        rc, out = self.run_check(fail="check_depot.py check_scaled.py lineup.py:--self-test", CHECK_PART="checks")
+        # 裏で並べる検査（check_depot.py）、直列の検査（check_ground_mask.py）、2 行の段の 1 行目だけ（lineup.py の --self-test。2 行目は通る）
+        rc, out = self.run_check(fail="check_depot.py check_ground_mask.py lineup.py:--self-test", CHECK_PART="checks")
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(ALL_OK, out)
         failed = self.summary(out, "失敗した検査")
         self.assertEqual(len(failed), 3, out)
-        for name in ("check_depot.py", "check_scaled.py", "lineup.py"):
+        for name in ("check_depot.py", "check_ground_mask.py", "lineup.py"):
             self.assertTrue(any(name in f for f in failed), out)
 
     def test_local_lists_dat_linter_failure(self):
@@ -153,7 +151,7 @@ class CheckShTest(unittest.TestCase):
         self.assertNotEqual(rc, 0, out)
         self.assertNotIn(ALL_OK, out)
         failed = self.summary(out, "失敗した検査")
-        self.assertTrue(any(f.startswith("dat_linter（128 の dat）") for f in failed), out)
+        self.assertTrue(any(f.startswith("dat_linter（終了コード") for f in failed), out)
 
     def test_local_skips_load_when_pak_build_fails(self):
         rc, out = self.run_check(fail="build.py", CHECK_PART="pak")
@@ -181,13 +179,6 @@ class CheckShTest(unittest.TestCase):
         self.assertEqual(len(failed), 3, out)  # 種類別の pak・ami.pak・自己テスト
         self.assertTrue(all("欠けと参照先" in x or "check_pak_refs.py" in x for x in failed), out)
 
-    def test_local_skips_256_build_when_256_dat_is_stale(self):
-        rc, out = self.run_check(fail="dat_check.py:256", CHECK_PART="pak")
-        self.assertNotEqual(rc, 0, out)
-        skipped = self.summary(out, "飛ばした検査")
-        self.assertEqual(len(skipped), 1, out)
-        self.assertTrue(skipped[0].startswith("256 の pak を作る"), out)
-
     def test_local_skips_build_and_load_when_dat_is_stale(self):
         rc, out = self.run_check(fail="dat_check.py:128", CHECK_PART="pak")
         self.assertNotEqual(rc, 0, out)
@@ -196,9 +187,9 @@ class CheckShTest(unittest.TestCase):
         self.assertTrue(skipped[0].startswith("pak を作る"), out)
 
     def test_ci_stops_at_first_failure(self):
-        rc, out = self.run_check(fail="check_scaled.py check_tram_band.py", GITHUB_ACTIONS="true", CHECK_PART="checks")
+        rc, out = self.run_check(fail="check_ground_mask.py check_tram_band.py", GITHUB_ACTIONS="true", CHECK_PART="checks")
         self.assertNotEqual(rc, 0, out)
-        self.assertIn("落ちた検査: 256 の dat の名前", out)
+        self.assertIn("落ちた検査: 256 の持ち分マスク", out)
         self.assertNotIn("check_tram_band.py が失敗", out)
         self.assertNotIn("== 失敗した検査", out)
 

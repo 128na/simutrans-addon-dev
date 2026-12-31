@@ -23,10 +23,7 @@ work/ex/donors.pak に作り、ex_graft.py で dist/ の各 pak の対象の物�
 pak128 の dist/ には、compat.tab と、1 クリックで置くスクリプトツール dist/tool/<名前>/（script_tools/build_tools.py。#1923）も作る。
 dat は先に blender/ami_dat.py で書き出す。画像（シート）は blender/render.py で描く。
 dat が今の ami_dat.py の出力と違えば、組まずに止める（blender/dat_check.py。#952。SHEET_LAYOUT=1 は render.py が書く dat なので見ない）。
-環境変数 SHEET_PAK_SIZE=256 を付けると、256 の pak を src256/ の dat・シートから dist256/ に作る（#266。makeobj の大きさは pak512。
-catalog.SCALED_EXCLUDED の物を除く。分岐の追加画像は、提供用の dat が指すシートが全部ある（BUILD_SKIP_MISSING で欠けていない）ときだけ継ぎ足す）。pak128 の src/・dist/ には触れない。
-BUILD_SKIP_MISSING=1 を付けると、絵のシート（PNG）が無い dat を組まない（256 の PNG は生活道路だけをコミットするので、CI はこれで絵のある物だけを組む。#261）。
---stage-sheeted <フォルダ> は、絵のシートが全部ある dat とそのシートをフォルダにコピーして終わる（check.sh の 256 の dat_linter 用）。
+AMI は pak128 専用（ADR 0067）。SHEET_PAK_SIZE=128 以外では組まずに止まる。
 SHEET_LAYOUT=1 を付けると、work/layout/ のシートと dat から work/layout/dist/ に作る（レイアウト検証用モード。ADR 0005）。
 """
 import collections
@@ -52,9 +49,9 @@ import src_lock  # noqa: E402  check.sh・ami_dat.py と同時に走らないた
 # SHEET_LAYOUT=1 のときは、レイアウト検証用モードのシートと dat（render.py が work/layout/ に書く）から、
 # work/layout/dist/ に pak を作る（ゲームで部品の配置と接合を見るため。src/・dist/ は変えない）
 LAYOUT = os.environ.get("SHEET_LAYOUT") == "1"
-SRC = os.path.join(HERE, "work", "layout") if LAYOUT else os.path.join(HERE, "src" + sheet_settings.SUFFIX)
-DIST = os.path.join(SRC, "dist") if LAYOUT else os.path.join(HERE, "dist" + sheet_settings.SUFFIX)
-PAKSET = sheet_settings.PAKSET  # セルの一辺（pak128 のゲームは 256px のセルとして切り出す = pak256。iss・blender-poc と同じ。256 の pak は pak512）
+SRC = os.path.join(HERE, "work", "layout") if LAYOUT else os.path.join(HERE, "src")
+DIST = os.path.join(SRC, "dist") if LAYOUT else os.path.join(HERE, "dist")
+PAKSET = sheet_settings.PAKSET  # セルの一辺（pak128 のゲームは 256px のセルとして切り出す = pak256。iss・blender-poc と同じ）
 
 KINDS = {
     "ami_rail.pak": ("ami_rail_",),
@@ -140,30 +137,6 @@ def assemble(out, parts, dats, dist=DIST):
     print(f"[build] {out}: {len(dats)} dat（種類別の pak を並べ直してまとめた）")
 
 
-def sheet_names(dat):
-    """dat が指す絵のシートの名前（`<シート>.<行>.<列>` の <シート>）"""
-    with open(dat, encoding="utf8") as f:
-        return set(re.findall(r"=\s*>?\s*([A-Za-z0-9_\-]+)\.\d+\.\d+", f.read()))
-
-
-def has_sheets(dat):
-    """dat が指す絵のシート（<シート>.png）が、全部 SRC にあるか"""
-    return all(os.path.exists(os.path.join(SRC, n + ".png")) for n in sheet_names(dat))
-
-
-def stage_sheeted(dest):
-    """絵のシートが全部ある dat と、そのシートを dest にコピーする（check.sh が 256 の dat_linter を絵のある物だけに掛けるため。#261）"""
-    os.makedirs(dest, exist_ok=True)
-    n = 0
-    for dat in sorted(glob.glob(os.path.join(SRC, "ami_*.dat"))):
-        if not has_sheets(dat):
-            continue
-        for src in [dat] + [os.path.join(SRC, n + ".png") for n in sheet_names(dat)]:
-            shutil.copy(src, os.path.join(dest, os.path.basename(src)))
-        n += 1
-    print(f"[build] シートのある dat {n} 個を {dest} にコピーした")
-
-
 def stop_on_stale_dat():
     """SRC の dat が今の ami_dat.py の出力と違えば、流すコマンドを出して止まる（古い dat の pak を組まない。#952）"""
     try:
@@ -174,29 +147,21 @@ def stop_on_stale_dat():
         print("\n".join(report[:40] + ([f"（ほか {len(report) - 40} 行）"] if len(report) > 40 else [])))
         # ami_dat.py は dat を消さないので、名前を変えた・消した物の dat は手で消す
         extra = "（「あるが生成されない」の dat は、ami_dat.py では消えないので消す）" if any("生成されない" in l for l in report) else ""
-        env = f"SHEET_PAK_SIZE={sheet_settings.PAK_SIZE} " if sheet_settings.SCALE != 1 else ""
         sys.exit(f"[build] {os.path.basename(SRC)}/ の dat が今の blender/ami_dat.py の出力と違う。アドオンのディレクトリで "
-                 f"{env}python -X utf8 blender/ami_dat.py を流してから組む{extra}"
-                 + (f"（PowerShell は $env:SHEET_PAK_SIZE=\"{sheet_settings.PAK_SIZE}\" を付ける）" if env else ""))
+                 f"python -X utf8 blender/ami_dat.py を流してから組む{extra}")
 
 
 def main():
-    if len(sys.argv) == 3 and sys.argv[1] == "--stage-sheeted":
-        stage_sheeted(sys.argv[2])
-        return
+    if sheet_settings.SCALE != 1:
+        sys.exit("[build] AMI は pak128 専用（ADR 0067）。SHEET_PAK_SIZE を外して流す")
     if not LAYOUT:
         stop_on_stale_dat()
     os.makedirs(DIST, exist_ok=True)
     with open(os.path.join(DIST, "compat.tab"), "w", encoding="ascii", newline="") as f:
         f.write(landmark_names.compat_tab())  # CI の成果物 ami-pak に入れる（配る zip の分は release.py が作る。#1823）
-    if not LAYOUT and sheet_settings.SCALE == 1:  # スクリプトツールも成果物 ami-pak に入れる（中身は release.py --check-tools で照らす。#1923）
+    if not LAYOUT:  # スクリプトツールも成果物 ami-pak に入れる（中身は release.py --check-tools で照らす。#1923）
         subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "script_tools", "build_tools.py"), "--out", os.path.join(DIST, "tool")], check=True)
     dats = sorted(glob.glob(os.path.join(SRC, "ami_*.dat")))
-    if os.environ.get("BUILD_SKIP_MISSING"):
-        # 256 の PNG は dat と生活道路だけをコミットする（#261）ので、CI は絵のある物だけを組む。全部のシートを描いた手元では付けない
-        n = len(dats)
-        dats = [d for d in dats if has_sheets(d)]
-        print(f"[build] BUILD_SKIP_MISSING: シートの無い {n - len(dats)} 個の dat は組まない")
     if not dats:
         sys.exit("[build] src/ に ami_*.dat が無い（先に blender/ami_dat.py）")
     stem = lambda d: os.path.splitext(os.path.basename(d))[0]
@@ -211,20 +176,16 @@ def main():
     if not assembled:  # どの種類の pak にも入らない dat があるときは、ami.pak も makeobj で作る
         jobs.insert(0, ("ami.pak", everything))
     outs = ["ami.pak"] + [job[0] for job in jobs if job[0] != "ami.pak"]
-    # 分岐の追加画像は線路・路面軌道・道路の物の継ぎ足し。256 の PNG をコミットしない CI（BUILD_SKIP_MISSING）は、
-    # 提供用の dat が指すシートが欠けているので継ぎ足さない（全部のシートを描いた手元では継ぎ足す。#261）
-    ex_ok = not os.environ.get("BUILD_SKIP_MISSING") or has_sheets(os.path.join(SRC, EX_DONORS))
-    if ex_ok:
-        donors_dat = os.path.join(SRC, EX_DONORS)
-        if not os.path.exists(donors_dat):
-            sys.exit(f"[build] {donors_dat} が無い（先に blender/ami_dat.py）")
-        os.makedirs(EX_WORK, exist_ok=True)
-        jobs.insert(0, ("donors.pak", [donors_dat], EX_WORK))  # 時間のかかる物から始める
+    # 分岐の追加画像は線路・路面軌道・道路の物の継ぎ足し
+    donors_dat = os.path.join(SRC, EX_DONORS)
+    if not os.path.exists(donors_dat):
+        sys.exit(f"[build] {donors_dat} が無い（先に blender/ami_dat.py）")
+    os.makedirs(EX_WORK, exist_ok=True)
+    jobs.insert(0, ("donors.pak", [donors_dat], EX_WORK))  # 時間のかかる物から始める
     makeobj_all(jobs)
     if assembled:
         assemble("ami.pak", [job[0] for job in kinds], everything)
-    if ex_ok:
-        graft_ex(outs)
+    graft_ex(outs)
 
 
 def graft_ex(outs):

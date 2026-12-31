@@ -211,8 +211,7 @@ def _check_picks(mod, n):
     text = os.environ.get("AMI_PICKS")
     if text is None or n != getattr(mod, "ROUND", None) or not getattr(mod, "LEAVES", None):
         return
-    suffix = "256" if os.environ.get("SHEET_PAK_SIZE") == "256" else ""
-    path = os.path.join(round_dir(n), f"picks{suffix}.txt")
+    path = os.path.join(round_dir(n), "picks.txt")
     if os.path.isfile(path):
         with open(path, encoding="utf8") as f:
             drawn = f.read().strip()
@@ -240,12 +239,11 @@ def _run(n, R, render, targets):
     import sheetlib.sheetlib as S  # noqa: E402
     import sheetlib.cells as C  # noqa: E402
     import sheetlib.core as K  # noqa: E402
-    import sheet_settings  # noqa: E402
-    S.SRC = os.path.join(round_dir(n), "src" + sheet_settings.SUFFIX)
+    S.SRC = os.path.join(round_dir(n), "src")
     # 一時ファイルもラウンドごとに分ける（同じ対象を別のラウンドで同時に描くと、work/ の同じ名前の一時ファイルを取り合う）
     # R.WORK は、車庫などの建物のシートを入口（render.py）が描くときに引く
     for m in (K, C, S, R):
-        m.WORK = K.cell_dir(os.path.join(round_dir(n), "tmp" + sheet_settings.SUFFIX))
+        m.WORK = K.cell_dir(os.path.join(round_dir(n), "tmp"))
     os.makedirs(K.WORK, exist_ok=True)
     R.run_targets({k: v for k, v in render.SHEETS.items() if k in targets}, list(targets))
 

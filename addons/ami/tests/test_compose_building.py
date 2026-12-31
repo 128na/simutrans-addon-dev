@@ -23,7 +23,6 @@ def dot(rows):
 
 class ComposeTest(unittest.TestCase):
     def setUp(self):
-        B.S.set_size(128)
         sheet = dot([(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0)])
         patcher = mock.patch.object(B.S, "sheet", lambda name: sheet)
         patcher.start()
@@ -55,19 +54,6 @@ class ComposeTest(unittest.TestCase):
         a = np.array(B.compose(d, 0, 0))
         self.assertEqual(a.shape[:2], (1, 1))
         self.assertEqual(a[0, 0, 0], 2)
-
-    def test_256_offsets_are_used_as_written(self):
-        """256 の dat の位置の値は 2 倍で書かれているので、そのまま足す（(1,0) は (128,64)）"""
-        B.S.set_size(256)
-        self.addCleanup(B.S.set_size, 128)
-        sheet = np.zeros((1024, 512, 4), np.uint8)
-        sheet[0, 0], sheet[512, 0] = (1, 0, 0, 255), (2, 0, 0, 255)
-        d = {"dims": "2,1", "backimage[0][0][0][0][0][0]": "s.0.0,-10,0", "backimage[0][0][1][0][0][0]": "s.1.0"}
-        with mock.patch.object(B.S, "sheet", lambda name: sheet):
-            a = np.array(B.compose(d, 0, 0))
-        self.assertEqual(a.shape[:2], (65, 139))
-        self.assertEqual((a[0, 0, 0], a[64, 138, 0]), (1, 2))
-
     def test_upper_levels_are_refused(self):
         d = {"backimage[0][0][0][0][0][0]": "s.0.0", "backimage[0][0][0][1][0][0]": "s.1.0"}
         with self.assertRaisesRegex(ValueError, "2 段"):

@@ -31,7 +31,7 @@ class RopewayTest(unittest.TestCase):
             self.assertFalse(build.belongs("ami.pak", name), name)
 
     def test_tower_direction(self):
-        for src in ("src", "src256"):
+        for src in ("src",):
             for name in TOWERS:
                 with self.subTest(src=src, name=name):
                     d = keys(src, name)
@@ -45,7 +45,7 @@ class RopewayTest(unittest.TestCase):
 
     def test_menu(self):
         # 道具に出すのは支柱の way と重ねる索。旧い支柱の way-object はアイコンとカーソルを持たない（道具に出ない。#1675）
-        for src in ("src", "src256"):
+        for src in ("src",):
             for name in TOWERS:
                 self.assertFalse({"icon", "cursor"} & set(keys(src, name)), (src, name))
             for name in (*MASTS, "ami_ropeway_rope"):
@@ -53,7 +53,7 @@ class RopewayTest(unittest.TestCase):
 
     def test_rope_over_vehicle(self):
         # 重ねる索は手前の絵だけ。旧い支柱を置き換えられる速さにする。支柱の無い形は支柱の way も索の way の絵と同じ並び
-        for src in ("src", "src256"):
+        for src in ("src",):
             d = keys(src, "ami_ropeway_rope")
             self.assertGreater(int(d["topspeed"]), int(keys(src, TOWERS[0])["topspeed"]))
             for k, v in d.items():

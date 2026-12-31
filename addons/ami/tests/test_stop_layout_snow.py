@@ -24,7 +24,7 @@ def objects(path):
 
 class StopLayoutSnowTest(unittest.TestCase):
     def test_layout_16_has_a_snow_row(self):
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             checked = 0
             for path in sorted((ADDON / folder).glob("*.dat")):
                 for dat in objects(path):

@@ -26,7 +26,7 @@ def read(folder, name):
 
 class FishingDat(unittest.TestCase):
     def test_images(self):
-        for folder, offset in (("src", (-64, -32)), ("src256", (-128, -64))):
+        for folder, offset in (("src", (-64, -32)),):
             for name in NAMES:
                 got = {(int(m[0]), int(m[1])): (m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6])) for m in LINE.findall(read(folder, name))}
                 self.assertEqual(got, {(d, s): (name, s, d, *offset) for d in range(4) for s in (0, 1)}, f"{folder}/{name}")
