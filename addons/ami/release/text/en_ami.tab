@@ -923,6 +923,8 @@ ami_sidewalk_gravel
 Sidewalk (grey gravel) (AMI)
 ami_sidewalk_gravel_white
 Sidewalk (white sand) (AMI)
+ami_sidewalk_path
+Sidewalk (park earth path) (AMI)
 ami_sidewalk_concrete
 Sidewalk (light concrete) (AMI)
 ami_sidewalk_concrete_road
@@ -1499,6 +1501,8 @@ ami_nature_grove_deep
 Mixed evergreen grove\n\n(AMI, nature)
 ami_nature_grove_open
 Open grove\n\n(AMI, nature)
+ami_nature_grove_sakura
+Cherry blossom row\n\n(AMI, nature)
 ami_nature_cedar_plantation
 Cedar plantation\n\n(AMI, nature)
 ami_nature_cedar_shrine

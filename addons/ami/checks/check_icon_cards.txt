@@ -454,6 +454,7 @@ ami_sidewalk_light_center_road road wall 灯 - - 中道 灯中道
 ami_sidewalk_light_front road wall 灯 - - 前 灯前
 ami_sidewalk_light_front_road road wall 灯 - - 前道 灯前道
 ami_sidewalk_light_quay road wall 灯 - - - 灯
+ami_sidewalk_path road sidewalk 歩 - - - 歩
 ami_sidewalk_pole_back road wall 柱 - - 後 柱後
 ami_sidewalk_pole_front road wall 柱 - - 前 柱前
 ami_sidewalk_road road sidewalk 歩 - - 道 歩道

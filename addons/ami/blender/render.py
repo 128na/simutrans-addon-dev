@@ -156,6 +156,7 @@ import sidewalk_lights  # noqa: E402  歩道の街灯の way-object（#1182）
 import tunnel_walls  # noqa: E402  トンネルの内壁の way-object（#688）
 import wa_lamps  # noqa: E402  和風の歩道の灯の way-object（#1506）
 import wa_railings  # noqa: E402  和風の歩道の柵の way-object（#1507）
+import park_path  # noqa: E402  公園の土の園路（#2064）
 import temple_ground  # noqa: E402  寺社の玉砂利の地面（#1715）
 import temple_gate  # noqa: E402  楼門の標識（#1822）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
@@ -2011,9 +2012,11 @@ for _n, (_k, _v) in catalog.SIDEWALK_WA_RAILS.items():
 for _n, (_k, _v) in catalog.TEMPLE_WALLS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: temple_wall.sheet(n, k, v))(_n, _k, _v)
 # 寺社の玉砂利の地面（#1715。temple_ground.py）
-for _g in catalog.SIDEWALK_GROUNDS:
+for _g in temple_ground.KINDS:
     SHEETS[catalog.sidewalk(_g)] = (lambda g: lambda: temple_ground.sheet(catalog.sidewalk(g), g, SIDEWALK_LABEL, ROAD_SNOW,
                                                                          SIDEWALK_SNOW_SLOPE, SIDEWALK_SNOW_SIDE))(_g)
+# 公園の土の園路（#2064。park_path.py）
+SHEETS[catalog.sidewalk("path")] = lambda: park_path.sheet(catalog.sidewalk("path"))
 # 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じ並びのシート（road_guards.py）
 for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
     SHEETS[_n] = (lambda n, sides, curve: lambda: road_guards.sheet(n, sides, curve))(_n, (_b, _f), _s)

@@ -539,7 +539,8 @@ GREENERY_BUILDINGS = {**{f"{PREFIX}flowerbed_{_s}_{_c}": (_s, _c) for _s in ("mi
 GREENERY_LAYOUTS = 4
 GREENERY_SEASONS = 5   # 本体の並び: 夏・秋・冬・春・雪
 # 木立（雑木と下草。#1462。ADR 0049）: type=cur の 1x1。名前 → sheetlib の grove.py の style。向き・季節の並びは植え込みと同じ
-GROVE_BUILDINGS = {f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")}
+GROVE_BUILDINGS = {**{f"{PREFIX}grove_{_k}": _k for _k in ("bright", "deep", "open")},
+                   "ami_nature_grove_sakura": "sakura"}  # 桜の並木（#2066）。新しい物なので群の語を初めから付ける
 # 杉林（#1800）: type=cur の 1x1。名前 → blender/cedar.py の style（plantation = 植林、shrine = 社寺林）。向き・季節の並びは木立と同じ
 CEDAR_BUILDINGS = {f"{PREFIX}cedar_{_k}": _k for _k in ("plantation", "shrine")}
 # 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
@@ -608,7 +609,7 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
-SIDEWALK_GROUNDS = ("gravel", "gravel_white")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）。道路の属性の版は作らない
+SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）と、公園の土の園路（#2064。絵は park_path.py）。道路の属性の版は作らない
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 
@@ -1070,6 +1071,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）
+    ("nature_grove_", NameKind("rail", "木立", speed=False)),  # 群の語を初めから付けた木立（桜の並木。#2066）
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
     ("field_", NameKind("rail", "畑", speed=False)),  # 季節で替わる畑（#1786）
