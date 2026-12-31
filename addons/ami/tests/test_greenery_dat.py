@@ -15,6 +15,7 @@ NAMES = [f"ami_flowerbed_{s}_{c}" for s in ("mix", "block", "tall") for c in ("p
 NAMES += [f"ami_grove_{k}" for k in ("bright", "deep", "open")]
 NAMES += ["ami_nature_grove_sakura"]  # 桜の並木（#2066）
 NAMES += ["ami_cedar_plantation", "ami_cedar_shrine"]  # 杉林（#1800）
+NAMES += ["ami_nature_bench_tree_zelkova", "ami_nature_bench_tree_camphor"]  # ベンチを囲む大きな木（#2065）
 PADDY = ["ami_paddy", "ami_paddy_end", "ami_paddy_hasa"]  # 田んぼ（#1761）。シートの並びと dat の形は同じ
 PADDY += ["ami_field_leaf", "ami_field_negi", "ami_field_soil", "ami_tea_field"]  # 畑と茶畑（#1786）も同じ形
 NAMES += PADDY
