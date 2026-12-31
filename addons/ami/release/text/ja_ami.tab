@@ -1339,6 +1339,8 @@ ami_airport_terminal_hall
 空港の大型ターミナル（中央棟 4×3。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_control_tower
 管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_control_tower_tall
+大型空港の高い管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge
 空港の搭乗待合と固定橋（固定橋つきの駐機場の隣。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge_stop

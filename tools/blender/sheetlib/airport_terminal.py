@@ -455,6 +455,166 @@ def build_tower(k, shaft=20):
     planter(k, -4.4, -2.6, 3.3, 3.95, 13)
 
 
+# ---------------------------------------------------------------- 大型空港の高い管制塔（#2008）
+# 屋根の頂 60m、頂の灯の上端 63.5m（1 枚のセルに入る高さの上限に近い。これより上げると灯が切れる）。向きを変えても見え方がそろうように、軸と頂は 90 度ごとに同じ形、入口は南北の両方に置く
+SB.TONES.update({
+    "tt_conc": ("#dfddd5", 0.20), "tt_conc_b": ("#d5d3cb", 0.20), "tt_joint": ("#b9b7af", 0.18), "tt_streak": ("#c9c7be", 0.18),
+    "tt_under": ("#a7aaab", 0.26), "tt_louvre": ("#7f888f", 0.18), "tt_deck": ("#9aa1a6", 0.18),
+    "tt_glass": ("#4b626e", 0.22), "tt_glass_l": ("#86a9b7", 0.32), "tt_glass_h": ("#b9d2dc", 0.36),
+    "tt_roof_b": ("#9aa5b0", 0.0), "tt_roof_c": ("#b0bbc5", 0.0),
+})
+TALL_SHAFT = ((7.6, 3.75), (20, 3.05), (32, 2.6), (39, 2.5), (42, 2.75), (44.5, 3.3), (46.5, 4.05), (48, 4.85), (49, 5.45))   # 軸の (高さ, 面までの半径)。m
+TALL_LAMP_Z = 29.8                 # 軸の中ほどの航空障害灯の高さ（m）
+
+
+def _ring_pts(n, a):
+    """n 角形の頂点（単位）。a は面までの半径（m）"""
+    r = a * M / math.cos(math.pi / n)
+    return [(r * math.cos(math.pi / n * (2 * i + 1)), r * math.sin(math.pi / n * (2 * i + 1))) for i in range(n)]
+
+
+def _ngon(k, role, n, a0, z0, a1, z1):
+    """n 角の錐台（m）"""
+    k.add(role, _prism([(x, y, z0 * M) for x, y in _ring_pts(n, a0)], [(x, y, z1 * M) for x, y in _ring_pts(n, a1)]))
+
+
+def _hoop(k, role, n, a, t, z0, z1):
+    """外の面が a、厚さ t の輪（m）"""
+    p, q = _ring_pts(n, a), _ring_pts(n, a - t)
+    for i in range(n):
+        j = (i + 1) % n
+        quad = (q[i], p[i], p[j], q[j])
+        k.add(role, _prism([(x, y, z0 * M) for x, y in quad], [(x, y, z1 * M) for x, y in quad]))
+
+
+def _panel(k, role, n, i, a0, z0, a1, z1, u0, u1, out=0.06, frac=False):
+    """n 角の錐台の面 i に貼る板（m）。u は面の中心から（frac なら面の半幅に対する比）。面 0 が東、反時計回り"""
+    t = 2 * math.pi * i / n
+    c, s, rings = math.cos(t), math.sin(t), []
+    for a, z in ((a0, z0), (a1, z1)):
+        h = a * math.tan(math.pi / n) if frac else 1.0
+        rings.append([((c * d - s * u) * M, (s * d + c * u) * M, z * M) for d, u in ((a - 0.12, u0 * h), (a + out, u0 * h), (a + out, u1 * h), (a - 0.12, u1 * h))])
+    k.add(role, _prism(*rings))
+
+
+def _tall_mast(k, x, y, z0, z1, w=0.2, bars=()):
+    k.box("at_mast", (x - w) * M, (x + w) * M, (y - w) * M, (y + w) * M, z0 * M, z1 * M)
+    for z, h in bars:
+        k.box("at_mast", (x - h) * M, (x + h) * M, (y - 0.14) * M, (y + 0.14) * M, z * M, (z + 0.26) * M)
+
+
+def _tall_office(k):
+    """2 階建て 8m の事務所。入口と庇は道の側と駐機場の側の両方（どの向きでも 1 つが手前に見える）。屋根の面の高さを返す"""
+    x1, y0, y1, h, zt = 7.4 * M, -7.6 * M, 5 * M, 4 * M, 8 * M
+    doors = {"n": (-1.9, 0.5), "s": (-0.5, 1.9)}       # 外から見て同じ位置（北の面は u が右から左へ増える）
+    k.box("at_wall", -x1, x1, y0, y1, 0, zt - 0.15)
+    for side, plane, a, b, up, low in (("s", -y0, -x1, x1, "wdwwow", "wd"), ("n", y1, -x1, x1, "wowwdw", "dw"), ("e", x1, y0, y1, "wwdow", "dwwow"), ("w", x1, y0, y1, "wodww", "wowwd")):
+        k.face("at_plinth", side, plane, a, b, 0, 0.2, 0.06)
+        k.face("st_white", side, plane, a - 0.1, b + 0.1, h - 0.08, h + 0.12, 0.1)
+        curtain(k, side, plane, a + 0.3, b - 0.3, h + 0.42, zt - 0.34, len(up), sky=zt - 0.6, rooms=up)
+        if side not in doors:
+            curtain(k, side, plane, a + 0.3, b - 0.3, 0.42, h - 0.34, len(low), sky=h - 0.6, rooms=low)
+            continue
+        u0, u1 = doors[side]
+        for s0, s1 in ((a + 0.3, u0 - 0.45), (u1 + 0.45, b - 0.3)):
+            if s1 - s0 > 0.7:
+                curtain(k, side, plane, s0, s1, 0.42, h - 0.34, max(1, round(s1 - s0)), sky=h - 0.6, rooms=low)
+        entrance(k, side, plane, u0, u1, 1.1, 1, head=0.32)
+        k.face("st_white", side, plane, u0 - 0.4, u1 + 0.4, 1.24, 1.42, 0.75)
+        k.face("st_canopy_snow" if k.snow else "at_roof", side, plane, u0 - 0.3, u1 + 0.3, 1.40, 1.52 if k.snow else 1.44, 0.65)
+    roof(k, -x1 - 0.1, x1 + 0.1, y0 - 0.1, y1 + 0.1, zt - 0.14, zt, sides="snew", ribs=6)
+    return zt - 0.14
+
+
+def _tall_shaft(k):
+    """打ち放しの軸とラッパの形の持ち送り。縁に段が出ないように、目地は面と同じ半径の輪にし、窓と灯は輪郭に来ない東西南北の面だけに置く"""
+    n, prof = 16, TALL_SHAFT
+
+    def at(z):
+        for (za, a), (zb, b) in zip(prof, prof[1:]):
+            if z <= zb:
+                return a + (b - a) * (z - za) / (zb - za)
+        return prof[-1][1]
+    lifts = [7.6 + 3.2 * j for j in range(11)] + [42]              # 打ち継ぎ 1 回ごとの、わずかな濃淡
+    for j, (za, zb) in enumerate(zip(lifts, lifts[1:])):
+        z = za + (0.26 if j else 0)
+        if j:
+            _ngon(k, "tt_joint", n, at(za), za, at(z), z)
+        cuts = [z, *(q for q, _ in prof if z < q < zb), zb]
+        for a, b in zip(cuts, cuts[1:]):
+            _ngon(k, "tt_conc_b" if j % 3 == 1 else "tt_conc", n, at(a), a, at(b), b)
+    for (za, a), (zb, b) in zip(prof[4:], prof[5:]):
+        _ngon(k, "tt_conc", n, a, za, b, zb)
+    for i in range(0, n, 2):                                       # ラッパの下の細い筋
+        for za, zb in ((39, 42), (42, 44.5), (44.5, 46.5), (46.5, 48), (48, 49)):
+            _panel(k, "tt_streak", n, i, at(za), za, at(zb), zb, -0.14, 0.14, 0.05)
+    _ngon(k, "st_white", n, 4.05, 7.6, 4.05, 8.3)                  # 屋根との取り合いの白い輪
+    for j in (0, 1, 2, 3, 4, 5, 7, 8, 9):                          # らせん階段の小窓: 1 段ごとに、南北の面と東西の面を替える（6 は、すぐ上の灯と重なるので空ける）
+        z = lifts[j] + 1.0
+        for i in ((12, 4) if j % 2 else (0, 8)):
+            _panel(k, "st_frame", n, i, at(z), z - 0.2, at(z + 1.7), z + 1.7, -0.52, 0.52, 0.05)
+            _panel(k, "at_dim" if j == 3 else "win", n, i, at(z), z, at(z + 1.5), z + 1.5, -0.34, 0.34, 0.09)
+    z = TALL_LAMP_Z
+    for i in (0, 4, 8, 12):                                        # 航空障害灯（四方。どの向きからも 2 つ見える）
+        _panel(k, "at_metal", n, i, at(z), z - 0.3, at(z), z, -0.42, 0.42, 0.42)
+        _panel(k, "red_lamp", n, i, at(z), z, at(z), z + 0.66, -0.36, 0.36, 0.36)
+
+
+def _tall_cab(k):
+    """機器室・点検の通路・八角の管制室・屋根・アンテナ。管制室のガラスは、下の段が夜に帯で灯り（win）、上の段が空を映して灯らない"""
+    n = 8
+    _ngon(k, "st_white", n, 5.5, 49, 5.5, 49.6)
+    _ngon(k, "at_panel", n, 5.3, 49.6, 5.3, 52.6)
+    for i in range(n):
+        for j in range(4):
+            u = -0.72 + 0.48 * j
+            _panel(k, "win" if j == 1 + i % 2 else "tt_louvre", n, i, 5.3, 50.3, 5.3, 52.0, u - 0.17, u + 0.17, 0.07, True)
+    _ngon(k, "st_white", n, 5.75, 52.45, 5.75, 52.9)               # 点検の通路と手すり
+    _ngon(k, "roof_snow" if k.snow else "tt_deck", n, 5.5, 52.9, 5.5, 52.96)
+    _hoop(k, "at_rail", n, 5.75, 0.16, 52.9, 53.65)
+    _hoop(k, "st_white", n, 5.75, 0.2, 53.65, 54.0)
+    a0, a1, g, z1 = 4.1, 5.4, 53.7, 58.2                           # 外へ傾くガラス
+    _ngon(k, "st_white", n, a0 + 0.12, 52.9, a0 + 0.12, g)
+    _ngon(k, "tt_glass", n, a0, g, a1, z1)
+
+    def at(z):
+        return a0 + (a1 - a0) * (z - g) / (z1 - g)
+    low, top = g + 0.9, z1 - 1.35                                  # 計器の卓（暗い）・灯る帯・空を映す段の境
+    for i in range(n):
+        for j in range(3):
+            u0, u1 = -1 + 2 * j / 3, -1 + 2 * (j + 1) / 3
+            _panel(k, "win", n, i, at(low), low, at(top), top, u0, u1, 0.03, True)
+            _panel(k, "tt_glass_h" if j == 2 * (i % 2) else "tt_glass_l", n, i, at(top), top, a1, z1, u0, u1, 0.03, True)
+        for j in range(4):
+            u, w = -1 + 2 * j / 3, 0.05 if 0 < j < 3 else 0.07
+            _panel(k, "st_frame", n, i, a0, g, a1, z1, max(-1, u - w), min(1, u + w), 0.05, True)
+    a = 5.7                                                        # 屋根: 白い厚い縁と、一段内の金物の勾配
+    _ngon(k, "tt_under", n, a - 0.5, 58.08, a - 0.1, 58.2)
+    _ngon(k, "st_white", n, a, 58.2, a, 59.0)
+    if k.snow:
+        _ngon(k, "at_rim", n, a - 0.3, 59.0, a - 0.3, 59.12)
+    _ngon(k, "roof_snow" if k.snow else "at_roof", n, a - 0.55, 59.0, 1.5, 60.0)
+    if not k.snow:
+        for i in range(1, n, 2):
+            _panel(k, "tt_roof_b" if i % 4 == 1 else "tt_roof_c", n, i, a - 0.55, 59.02, 1.5, 60.02, -0.96, 0.96, 0.0, True)
+    _ngon(k, "at_panel", n, 1.4, 59.6, 1.4, 60.0)
+    _tall_mast(k, 0, 0, 60, 63.2, bars=((61.3, 1.4), (62.3, 0.9)))
+    k.box("red_lamp", -0.27 * M, 0.27 * M, -0.27 * M, 0.27 * M, 62.95 * M, 63.55 * M)
+    for x, y, h in ((-2.9, 0.4, 62.0), (0.4, 2.9, 61.5), (2.7, -1.5, 61.7)):
+        _tall_mast(k, x, y, 59, h, 0.13)
+
+
+def build_tower_tall(k):
+    """大型空港の高い管制塔: 2 階の事務所・打ち放しの丸い軸・ラッパの形の持ち送り・八角の機器室と管制室"""
+    z = _tall_office(k)
+    units(k, ((-2.05, -1.9, 0.9, 1.1, 0.42), (-2.05, -0.5, 0.9, 1.1, 0.42)), z)
+    SB.skylights(k, 1.75, 2.45, -2.3, 0.6, z, 1)
+    _tall_shaft(k)
+    _tall_cab(k)
+    planter(k, 1.15, 2.75, 2.2, 2.75, 7)                           # 壁ぎわの植え込み（地面は升いっぱいのエプロンの舗装で、縁石は無い）
+    planter(k, -2.75, -1.15, -3.75, -3.2, 13)
+
+
 # ---------------------------------------------------------------- 搭乗待合
 LOUNGE_X1, LOUNGE_Y0, LOUNGE_H = -E + 14 * M, E - 12 * M, 7 * M
 
@@ -513,7 +673,7 @@ def side_walkway(k, side_to, x0, x1, zf, h):
 STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 72, 48
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
-    "tower": build_tower, "lounge": build_lounge, "lounge_stop": build_lounge,
+    "tower": build_tower, "tower_tall": build_tower_tall, "lounge": build_lounge, "lounge_stop": build_lounge,
     "lounge_stop_right": lambda k: build_lounge(k, "right"), "lounge_stop_left": lambda k: build_lounge(k, "left"),   # _stop は舗装を持たない（下のエプロンの way を見せる）
 }                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
 DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）
@@ -615,7 +775,7 @@ def _draw(name, kind, layout, snow):
     else:
         im = np.where(ground[..., None], im, out)
     mask = SB._read_mask(path)
-    if kind.startswith("concourse"):
+    if kind.startswith("concourse") or kind == "tower_tall":
         close_upper(im)
     im[:, :CELL // 2 - 64 * SCALE] = 0                 # 升の幅の外は出さない
     im[:, CELL // 2 + 64 * SCALE:] = 0

@@ -668,6 +668,8 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
+    if info["name"] == f"{catalog.PREFIX}control_tower_tall":  # 大型空港の高い管制塔（#2008）: 1/4 の切り取りでは軸しか入らないので、全体を縮めて細く高い形を見せる
+        return down(fit_square(layers(d, keys), ICON * SCALE), SCALE)
     if info["kind"] == "station" and len(station_tiles(d)) > 1 and info["name"] not in catalog.RAIL_STATION_BUILDINGS:
         return down(fit_square(extension_whole(d), ICON * SCALE), SCALE)
     if info["kind"] == "station" and len(tiles := station_tiles(d)) > 1:  # 2 マス以上の駅の建物は、全体の幅が入る大きさに縮める

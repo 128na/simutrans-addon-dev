@@ -1339,6 +1339,8 @@ ami_airport_terminal_hall
 Large airport terminal: main hall, 4x3 (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_control_tower
 Airport control tower (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_control_tower_tall
+Tall airport control tower (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_lounge
 Airport boarding lounge with fixed bridge (next to a stand with fixed bridge; hold Ctrl to set the direction) (AMI)
 ami_airport_lounge_stop

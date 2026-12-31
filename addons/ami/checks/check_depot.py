@@ -44,6 +44,7 @@ TALL = {"ami_hangar_3x3", "ami_hangar_3x3_bay", "ami_rail_station_glass", "ami_r
         "ami_rail_station_block", "ami_rail_station_slab", "ami_rail_station_tower",
         "ami_ropeway_base", "ami_ropeway_summit", "ami_ropeway_hall",  # ロープウェイの駅（#1513）は索の滑車を掛ける背の高い 1 つの建物で、箱を積まない
         "ami_control_tower",  # 地方空港の管制塔（#1692。屋根の頂 25m の 1 つの建物）も同じ
+        "ami_control_tower_tall",  # 大型空港の高い管制塔（#2008。屋根の頂 約 60m）も同じ
         "ami_airport_terminal_hall",  # 大型空港の中央棟（#1768。屋根の頂 22.8m の 4×3 升の 1 つの建物を升で切る）も同じ
         # 新交通の駅の橋と階段（#1766）は、地面の 2 段上の床と屋根が道路をまたぐ 1 つの建物で、箱を積まない（ゲームの画面で隣との欠けは無かった）
         "ami_guideway_footbridge", "ami_guideway_footbridge_stairs_right", "ami_guideway_footbridge_stairs_left"}

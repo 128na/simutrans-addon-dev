@@ -18,6 +18,7 @@ SHEETS = (
     "ami_chozuya_red",
     "ami_chozuya_wood",
     "ami_control_tower",
+    "ami_control_tower_tall",
     "ami_footbath_gable",
     "ami_footbath_pavilion",
     "ami_machiya_board",

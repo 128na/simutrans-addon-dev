@@ -443,6 +443,7 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}airport_terminal_annex_solar": "annex_solar", f"{PREFIX}airport_terminal_deck": "deck",
                      f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
                      f"{PREFIX}control_tower": "tower", f"{PREFIX}airport_lounge": "lounge",
+                     f"{PREFIX}control_tower_tall": "tower_tall",   # 大型空港の高い管制塔（60m。#2008）
                      # 大型空港の、両側が駐機場の棟（#1768。ADR 0064。sheetlib の airport_concourse.py）
                      f"{PREFIX}airport_concourse": "concourse", f"{PREFIX}airport_concourse_end": "concourse_end",
                      f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
@@ -1158,6 +1159,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_concourse_diagonal_end$", NameKind("air", "空港の建物", speed=False, icon="station", mark="先")),
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
+    ("control_tower_tall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="高")),
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
     ("airport_lounge_stop$", NameKind("air", "空港の建物", speed=False, icon="station", mark="駅")),  # #1795
     ("airport_lounge_stop_right$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),  # #1934

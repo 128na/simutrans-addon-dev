@@ -44,6 +44,7 @@ ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_ditch canal way 61 - - - 61
 ami_canal_scenic canal way 60 - - - 60
 ami_control_tower air station 塔 - - - 塔
+ami_control_tower_tall air station 高 - - - 高
 ami_embankment_back tram embankment 盛 - - 後 盛後
 ami_embankment_back_closed tram embankment 盛 - - 閉 盛
 ami_embankment_back_pyramid tram embankment 盛 - - 錐 盛
