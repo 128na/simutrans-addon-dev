@@ -1,5 +1,5 @@
 // 大型空港の組み合わせの場面（#2033）。airport_international_sample.nut の空港に、過走帯・進入灯・高い管制塔・車寄せ・貨物地区（747-8F と 757 の駐機場、上屋 2 棟、積み込み車、コンテナの置き場）・
-// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラックを足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
+// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラック・外周の柵（#2083）を足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,500) に敷く。SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<pak_dev などの検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 1600x1000" NUT=ingame/airport_scene_sample.nut bash ingame/game.sh
@@ -223,7 +223,21 @@ function cargoplanes() {
   start(-7, 8, wt_air, "SAC-Boeing_747-8F_Cooled_128_set", [[37, 5, 100], [70, 40, 0]], "747");
   start(-7, 8, wt_air, "SAC-Boeing_757-200f_cooled_128_set", [[46, 5, 100], [70, 46, 0]], "757");
 }
-local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["verify", verify]];
+// 外周の柵（#2083）。北の辺はターミナルの建物で切り、x = 33 の道は開き口にして両脇を端にする。向き: 直線 0 = 東西・1 = 南北、角 3 = 北西・2 = 北東・1 = 南東・0 = 南西、端 1 = 西へ・3 = 東へ
+function fence(kind, rot, x, y) { tr("fence " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + "ami_civic_airport_fence_" + kind)); }
+function perimeter() {
+  local W = -12, E = 53, N = 0, S = 21;
+  for (local x = W + 1; x < E; x++) {
+    fence("straight", 0, x, S);
+    if (x < 8 || (x > 19 && x < 32) || x > 34) fence("straight", 0, x, N);
+  }
+  // 東の辺の y = 18 は進入灯が通るので開け、両脇を端にする（端 0 = 北へ・2 = 南へ）
+  for (local y = N + 1; y < S; y++) { fence("straight", 1, W, y); if (y < 17 || y > 19) fence("straight", 1, E, y); }
+  fence("end", 0, E, 17); fence("end", 2, E, 19);
+  fence("corner", 3, W, N); fence("corner", 2, E, N); fence("corner", 1, E, S); fence("corner", 0, W, S);
+  fence("end", 1, 8, N); fence("end", 3, 19, N); fence("end", 1, 32, N); fence("end", 3, 34, N);
+}
+local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["perimeter", perimeter], ["verify", verify]];
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;

@@ -1213,6 +1213,10 @@ ami_wall_road_rockfall_back
 Rockfall fence (back) (AMI)
 ami_wall_road_rockfall_front
 Rockfall fence (front) (AMI)
+ami_wall_road_rockfall_single_arc
+Rockfall fence (both sides, arc curve for general road) (AMI)
+ami_wall_road_rockfall_single_ell
+Rockfall fence (both sides, L-shaped curve for local street) (AMI)
 ami_wall_road_rockfall_guardrail_back
 Rockfall fence and guardrail (fence at the back) (AMI)
 ami_wall_road_rockfall_guardrail_front
@@ -1761,6 +1765,12 @@ ami_civic_fire_station
 Fire station\n\n(AMI, civic)
 ami_civic_airport_fuel_farm
 Airport fuel tanks\n\n(AMI, civic)
+ami_civic_airport_fence_straight
+Airport perimeter fence (straight)\n\n(AMI, civic)
+ami_civic_airport_fence_corner
+Airport perimeter fence (corner)\n\n(AMI, civic)
+ami_civic_airport_fence_end
+Airport perimeter fence (end)\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front
