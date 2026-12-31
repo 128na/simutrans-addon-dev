@@ -5,7 +5,7 @@
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 1600x1000" NUT=ingame/station_front_sample.nut bash ingame/game.sh
 //   PORT=<ポート> SNOW=1 NUT=ingame/station_front_sample.nut bash ingame/game.sh RUN      … 降雪側
 //   PORT=<ポート> OUT=work/x ZOOM=4 SPOTS="all:209:210" bash ingame/game.sh CAPTURE        … 全体
-//   寄りは ZOOM=3 で、ロータリー 209:207、高架下・ホーム 208:202、交差点 209:216
+//   寄りは ZOOM=3 で、ロータリー 209:207、立体駐車場 214:206、高架下・ホーム 208:202、交差点 209:216
 // 建てた直後の建物は建設中の絵になるので、少し時間を進めてから撮る。
 // house() は公共事業者で、気候と高架の下の高さを確かめない指定（引数の先頭の 1）で建てる。高架下に建てる物の見本に使い回すときは、高さの超過は返り値に出ない。
 // 返り値の先頭が ok なら全部敷けた。違えば check で、敷けなかった所が「名前=[本体のメッセージ]」で続く。[車] の行は出庫した列車とバス。
@@ -135,11 +135,14 @@ function island() {
 local LOW = ["COM_05_05", "COM_05_06", "COM_00_07", "COM_05_04", "P", "COM_00_06", "COM_01_15", "P", "COM_00_12", "COM_05_05", "P", "COM_05_03", "COM_00_16", "COM_05_06", "COM_05_12", "P", "COM_00_17"];
 local MID = ["COM_00_22", "COM_01_19", "COM_05_21", "COM_00_23", "COM_01_21", "COM_01_29", "COM_05_19", "COM_05_20", "COM_01_17", "COM_01_36"];
 local kn = 0;
+// 駅前の東の立体駐車場（鉄骨・2×1、出入口は西の歩道の側）。town() より先に建てる
+function garage() { house("ami_plaza_parking_tower_steel", 14, 5, 3); }
 function block(L, x0, y0, x1, y1) {
   for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) {
     // 2 列ごとに 1 列の路地
     if ((x - x0) % 3 == 2 || (y - y0) % 3 == 2) { way("ami_sidewalk_asphalt", x, y, x, y); continue; }
     local n = L[kn++ % L.len()];
+    if (square_x(OX + x, OY + y).get_ground_tile().find_object(mo_building) != null) continue; // 立体駐車場の下
     house(n == "P" ? "COM_05_02" : n, x, y);
   }
 }
@@ -189,7 +192,7 @@ function cars() {
 local STAGE = "";
 local nc = 0; foreach (k in city_list_x()) nc++;
 if (nc == 0) report += r("city", command_x(tool_add_city).work(pub, coord3d(400, 300, 0), ""));
-foreach (q in [["rail", rail], ["roads", roads], ["piers", piers], ["under", under], ["walks", walks], ["trees", trees], ["lights", lights], ["stops", stops], ["names", names], ["island", island], ["town", town], ["cars", cars]])
+foreach (q in [["rail", rail], ["roads", roads], ["piers", piers], ["under", under], ["walks", walks], ["trees", trees], ["lights", lights], ["stops", stops], ["names", names], ["island", island], ["garage", garage], ["town", town], ["cars", cars]])
   if (STAGE == "" || STAGE == q[0]) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return (report == "" ? "ok\n" : "check\n" + report) + checks;
