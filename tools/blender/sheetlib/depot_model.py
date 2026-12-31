@@ -156,8 +156,9 @@ SNOW_GROUND = flat("snow_ground", shared_parts.SITE_SNOW["trodden"], 0.9)   # �
 SNOW_OPEN = flat("snow_open", shared_parts.SITE_SNOW["open"], 0.9)           # 踏まれていない敷地の雪
 SNOW_LOW = flat("snow_low", (0.66, 0.73, 0.83), 0.9)         # 雪の屋根の筋
 # 広い屋根の雪（面, 筋。#2045）。SNOW だと陰の面が瓦の灰色に沈む。照り返しを弱くし、足りない分を青紫の発光で足して、
-# 陰の面を (184,192,208) の辺りに上げ、日なたの面は白く飛ばさない。使う物は snow_roof に入れて選ぶ（wa_parts の Builder・ropeway_models の Parts）
-ROOF_SNOW = (flat("roof_snow", (0.42, 0.435, 0.385), 0.9), flat("roof_snow_low", (0.285, 0.33, 0.345), 0.9))
+# 陰の面を (184,192,208) の辺りに上げ、日なたの面は白く飛ばさない。使う物は snow_roof に入れて選ぶ（wa_parts の Builder・ropeway_models の Parts。guideway_footbridge は直に使う）。
+# 名前は depot.py の depot_roof_snow と重ねない（core.material は同じ名前があると先の物を返し、発光が消える）
+ROOF_SNOW = (flat("wide_snow", (0.42, 0.435, 0.385), 0.9), flat("wide_snow_low", (0.285, 0.33, 0.345), 0.9))
 ROOF_SNOW_GLOW = {ROOF_SNOW[0]: (0.39, 0.425, 0.54), ROOF_SNOW[1]: (0.345, 0.36, 0.455)}      # 発光の色（強さは 1）
 GLASS = flat("glass", (0.055, 0.085, 0.115), 0.25)           # 灯らない窓
 SKY = flat("glass_sky", (0.20, 0.29, 0.36), 0.25)            # 窓の上の、空を映した明るい所
