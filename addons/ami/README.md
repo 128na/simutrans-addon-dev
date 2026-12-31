@@ -462,7 +462,7 @@ python -X utf8 pack/build.py                                                    
     3. 下書きの説明を [ひな形](docs/release-notes-template.md) から書く（SHA-256 は残す）。**公開の前に、主の zip・旧描画位置の `-old.zip`・検証マップの `-checkmap.zip` の 3 つが下書きにそろったのを見る**（検証マップはゲームの検査が全部合格した後にだけ添わるので、抜けやすい）。そろってから公開する。このリポジトリはリリースの改ざん防止（immutable releases）が有効で（2026-12-28 に有効にした。`gh api repos/128na/simutrans-addon-dev/immutable-releases` が `enabled: true`）、**公開した版の zip とタグは変えられない**。zip の中身の直しは、版の番号を上げて出す。説明文の直しと、プレリリース（確認中の版）から正式版への切り替えは公開の後もできる
   - **ゲームを動かす検査を CI で流す**（[#1369](https://github.com/128na/simutrans-addon-dev/issues/1369)。`.github/workflows/addon-ami-game-check.yml`）: `beta`・`beta-old`・`save`・`save-old`・`checkmap` の 5 段を、Linux の OTRP（Xvfb の仮想の画面）で流す
     - 流れるのは、手で押したとき（GitHub の Actions の画面の「Run workflow」に、公開済みの版（例 `v1.10`）を入れる。前の版は、空なら 1 つ前の公開済みの版）と、版のタグを push したとき（組んだ zip で流す）だけ。PR ごと・main への push ごとには流さない
-    - 時間は約 4 分半（v1.10、2026-12-25）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
+    - 時間は約 6 分（v1.22、2026-12-31）。本体と pak128 はキャッシュし、無いときは用意に約 2 分足される
     - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py`・`checkmap_figures.py`・`checkmap_lay.nut`・`crossing_select.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
     - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
     - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
