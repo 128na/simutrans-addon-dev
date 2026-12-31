@@ -195,6 +195,8 @@ function signs() {
   sign("ami_sign_speed_40", 10, -2); sign("ami_sign_speed_40", 58, -5); sign("ami_sign_speed_40", 74, 5); sign("ami_sign_speed_80", 46, 0);
   foreach (y in [-3, -5, -8, -11]) sign("ami_sign_crosswalk", 24, y);
   sign("ami_sign_traffic_light", 66, -22);
+  // 出入りの道と料金所への道が交わる十字は、ランプの側で止まる
+  foreach (x in [65, 67]) sign("ami_sign_stop", x, -9);
 }
 // 照明 1 基ぶんの舗装と 3 灯の街灯
 function lamp(x, y) { way(SA, x, y, x, y); obj(LAMP, x, y, x, y); }
@@ -228,16 +230,18 @@ function plaza() {
   foreach (x in [13, 23, 25, 35]) obj(LAMP, x, -12, x, -12);
 }
 function shops() {
-  // トイレの代わりの、白い平屋
-  front(["COM_05_05"], 12, -15, 12);
+  // トイレの代わり（AMI にトイレ棟が無い）
+  front(["ami_civic_airport_guardhouse"], 12, -15, 12);
   // 売店・食堂。名前の先頭が無ければ次の物
-  local SHOP = [["ami_plaza_viaduct_shop_a"], ["ami_plaza_viaduct_shop_b"], ["Restrant_A1", "COM_00_16"], ["Restrant_A2", "COM_00_08"], ["COM_05_06"], ["ami_town_shop_souvenir"],
-    ["COM_00_17"], ["ami_town_shop_teahouse"], ["COM_05_03"], ["Restrant_B1", "COM_01_01"], ["Restrant_B2", "COM_00_03"], ["ami_plaza_viaduct_shop_b"], ["ami_plaza_viaduct_shop_a"]];
+  local A = "ami_plaza_viaduct_shop_a", B = "ami_plaza_viaduct_shop_b", S = "ami_town_shop_souvenir", T = "ami_town_shop_teahouse";
+  local SHOP = [[A], [B], ["Restrant_A1", S], ["Restrant_A2", T], [B], [S], [A], [T], [B], ["Restrant_B1", S], ["Restrant_B2", A], [B], [A]];
   local x = 14;
   foreach (l in SHOP) x += front(l, x, -15, 35);
   for (; x <= 35; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
   // 給油所と立体駐車場（出入口が西の x=38 の道）
-  if (desc(building_desc_x, "JGS-ENEOS-L-cur") != null) house("JGS-ENEOS-L-cur", 39, -11); else house("COM_05_04", 39, -10);
+  // 給油所は AMI に無いので、他の作者の物が無ければ舗装だけになる
+  if (desc(building_desc_x, "JGS-ENEOS-L-cur") != null) house("JGS-ENEOS-L-cur", 39, -11);
+  else foreach (y in [-11, -10, -9]) foreach (x in [39, 40, 41]) way(SA, x, y, x, y);
   foreach (y in [-7, -5]) way(SA, 39, y, 40, y);
   house("ami_plaza_parking_tower_steel", 39, -13, 3);
   put("ami_civic_airport_guardhouse", 39, -16);
@@ -254,7 +258,7 @@ function shops() {
 }
 function office() {
   // 管理棟の代わりと職員の駐車場（奥が東 = 向き 3、奥が西 = 向き 1）
-  house("COM_05_12", 62, -15); put("ami_civic_airport_guardhouse", 63, -15);
+  put("ami_civic_airport_guardhouse", 63, -15);
   foreach (y in [-18, -17, -16]) put("ami_plaza_parking_car_" + ["a", "c", "b"][y + 18], 60, y, 1);
   foreach (y in [-17, -16]) put("ami_plaza_parking_car_" + (y == -17 ? "b" : "empty"), 62, y, 3);
   foreach (x in [63, 68]) foreach (y in [-17, -13]) lamp(x, y);
