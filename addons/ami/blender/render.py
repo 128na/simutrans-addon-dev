@@ -907,7 +907,8 @@ for _t in catalog.ALL_TRACKS:
     for _v in BASE_VARIANTS:
         R.TRACK_PROFILES[_p(_t.elev(_v))] = dict(
             R.TRACK_PROFILES[_p(_t.base(_v))], sheet=_t.elev(_v), write_walls=False, elev_body=True,
-            lower=R.ELEV_BODY_LOWER, band="elevated")
+            lower=R.ELEV_BODY_LOWER, band="elevated",
+            trim_base_ends=True)  # 角の縁の外に基盤の切り口が点に見えた（#2003）。リニアの高架は 1〜2 画素なので切らない
 
 # 橋脚の way（ami_pier_rail）: 高架の真下の地面のタイルに敷く。柱の上端は高架の躯体の下面に合わせる（sheetlib の pier_sheet）。
 # 基準面は在来線と同じ（高架の床と同じ動かし方）
@@ -937,7 +938,7 @@ BRIDGE_CELLS = ("ns", "ew", "up12", "up9", "up3", "up6", "up2_12", "up2_9", "up2
 for _t in catalog.ALL_TRACKS:
     _bridge_base = R.TRACK_PROFILES[_p(_t.elev("single"))]
     R.TRACK_PROFILES[_p(_t.bridge)] = dict(
-        _bridge_base, sheet=_t.bridge, write_walls=False,
+        _bridge_base, sheet=_t.bridge, write_walls=False, trim_base_ends=False,  # 橋は高架の版の絵の直しを引き継がない
         groups=_bridge_base["groups"] + ("ramp",), only=BRIDGE_CELLS, starts=True, piers=True, solid=True,
         pier_box=BRIDGE_PIER, band="bridge", badge=None,
         # 端の坂の躯体の上面を基盤の下へ（低い端の角に躯体がのぞき、雪の絵で灰色の小片になった。#44）

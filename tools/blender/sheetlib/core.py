@@ -91,6 +91,7 @@ TRACK_PROFILE_KEYS = frozenset("""
     switch_wires_all
     tall_pad
     track_parts
+    trim_base_ends
     wall_icon_keep
     wall_label
     wall_only

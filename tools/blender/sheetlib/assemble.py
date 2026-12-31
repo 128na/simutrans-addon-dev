@@ -598,6 +598,30 @@ def build_base(walls, paths, k, datum, slope, div, mat, clip=True, extra_cut=Non
     return plate
 
 
+# trim_base_ends で切らずに残す上の面の厚み
+BASE_END_LIP = 0.03
+
+
+def trim_base_ends(ob, path, mat):
+    """基盤 ob の、経路が抜ける 2 辺（path の始点と終点がある辺）の切り口を、上の面の下だけタイルの境ちょうどで切る。
+    build_base はタイルより CLIP_PAD だけ大きく切るので、切り口の暗い面が角の縁の外へ 2〜5 画素の点に見えた（AMI #2003）。
+    上の面（厚み BASE_END_LIP）は残す（上の面まで切ると、升の継ぎ目に 1 画素の点線が出た）。ほかの 2 辺も切らない
+    （壁の無い版の床の側の辺。切ると並べた線の継ぎ目に点線が出た）"""
+    top = max(v.co.z for v in ob.data.vertices) - BASE_END_LIP
+    cut = []
+    for end in (path[0], path[-1]):
+        axis = 0 if abs(end.x) > abs(end.y) else 1
+        center = [0.0, 0.0, top - 30]
+        center[axis] = math.copysign(TILE / 2 + 20, end[axis])
+        size = [TILE * 3, TILE * 3, 60]
+        size[axis] = 40
+        cut.append(box(*center, *size))
+    cutter = mesh_object("endcut", *merge(cut), material(*mat))
+    recalc_normals(cutter)
+    boolean(ob, cutter)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
 def build_start_body(path, ground, datum, mat, u=None):
     """坂のタイルから始まる橋の端（Start）の躯体: 平らな基盤の下を、坂の地面まで埋める。
     ground(x, y) は基盤の面から見た地面の高さ（0 以下）。経路（タイルの辺から辺へ、軸に平行）に沿って一次式であること
