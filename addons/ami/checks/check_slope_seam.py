@@ -8,7 +8,7 @@
 塗っている所を数える。1 セルで MIN_HOLES 画素以上あれば失敗にする。
 直す前は、4 車線 15〜16・6 車線 20〜24・色の舗装 8〜9、直した後はどれも 0〜2（菱形の頂点と、板の側面の角）だった（2026-12-22、128）。
 黄色の中央線（center_yellow）は線が細く、直す前でも 0〜1 なので、この数え方では見つからない。
-傷んだ路面と路肩の草（catalog.ROAD_WEARS。#1517）は、傷みの画素だけを塗って残りを透明にする絵なので見ない。
+傷んだ路面と路肩の草（catalog.ROAD_WEARS。#1517）は、傷みの画素だけを塗って残りを透明にする絵なので見ない。滑り止め舗装（catalog.ANTISLIP。#2105）も道の中だけを覆うので見ない。
 見るのは 128 だけ（256 の路面表示の絵はコミットしないので、しきい値を確かめていない）。
 """
 import os
@@ -64,7 +64,7 @@ def main(src):
 
     objs = [(o["file"], slope_cells(o)) for o in read_dats(src) if o["file"].startswith(("ami_mark_", ROAD + "."))]
     roads = [cells for name, cells in objs if name == ROAD + ".dat"]
-    marks = [(name, cells) for name, cells in objs if name.startswith("ami_mark_") and cells and name[:-len(".dat")] not in catalog.ROAD_WEARS]
+    marks = [(name, cells) for name, cells in objs if name.startswith("ami_mark_") and cells and name[:-len(".dat")] not in (*catalog.ROAD_WEARS, catalog.ANTISLIP)]
     if not roads or not marks:
         raise SystemExit(f"{ROAD} か、坂の絵のある路面表示の dat が無い: {src}")
     errors, checked = [], 0

@@ -1,0 +1,2 @@
+# 物 icon|cursor 絵のシート 行 列 sha256（blender/icons.py が書き、check_icons.py が今のシートと比べる。#141）
+ami_mark_antislip icon ami_road_general 1 5 cb62b56ada08ece856d770a2db5e060e759da5b65883c976280529f3565e53e7

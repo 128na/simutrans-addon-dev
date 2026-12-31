@@ -1589,6 +1589,14 @@ def _road_wear_sheet(name, wear):
 
 for _name, _wear in catalog.ROAD_WEARS.items():
     SHEETS[_name] = (lambda n, w: lambda: _road_wear_sheet(n, w))(_name, _wear)
+# 急な坂の滑り止め舗装（#2105）: 傷んだ路面と同じく、一般道路のシートを下地に描く（antislip.py）
+def _antislip_sheet():
+    import antislip  # numpy で描くので、描くときに読む（_road_wear_sheet と同じ）
+    ref = R.load_rgba8(R.sheet_path(catalog.ROAD_WEAR_SOURCE + ".png"))
+    R.save_rgba(R.sheet_path(catalog.ANTISLIP + ".png"), antislip.make_sheet(ref, set(R.SPECIAL_COLORS)))
+
+
+SHEETS[catalog.ANTISLIP] = _antislip_sheet
 # 草の生えた歩道（#1517）: 敷石の歩道のシートに草を重ねる（weeds_walk.py）。敷石の歩道の後に描く（render_after.py）
 def _sidewalk_weeds_sheet(name, look):
     import weeds_walk  # numpy で模様を作るので、描くときに読む

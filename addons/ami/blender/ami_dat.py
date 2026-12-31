@@ -1314,6 +1314,23 @@ def road_wear_dat_text(name):
     return NL.join(out) + NL
 
 
+# 急な坂の滑り止め舗装（#2105）: 速さは、本物の路面軌道を敷くと置き換わるように低くする（速い way は、Ctrl を押さないと残る。ADR 0077）
+ANTISLIP_VALUES = dict(MARKING_VALUES, cost=3000, maintenance=0, topspeed=10)
+
+
+def antislip_dat_text(name):
+    """滑り止め舗装の dat。絵は 2 段の坂の 4 向き（imageup2）だけで、ほかは全部 - を書く（キーを省くと欄が詰まり、1 段の坂にも出る。#2105）"""
+    v = ANTISLIP_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。急な坂の道路に重ねて敷く滑り止め舗装（#2105）。シートは blender/render.py が描く（antislip.py）",
+                "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    for season in (0, 1):
+        for key, idx, row, col in IMAGES:
+            cell = f"{name}.{row + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},{OFFSET}" if key == "imageup2" else "-"
+            out.append(f"{key}{idx}[{season}]={cell}")
+    return NL.join(out) + NL
+
+
 def road_wall_clear_dat_text(name):
     """絵の無い道路の壁（#706）。値は道路の壁と同じ。どの向きの絵も空（-）で、アイコンとカーソルだけを持つ"""
     v = WALL_VALUES
@@ -2999,6 +3016,7 @@ def write_all():
         put(name, marking_dat_text(name, kind))
     for name in catalog.ROAD_WEARS:
         put(name, road_wear_dat_text(name))
+    put(catalog.ANTISLIP, antislip_dat_text(catalog.ANTISLIP))
     for name in (*catalog.EMBANKMENT_BUILDINGS, *catalog.EMBANKMENT_BUILDING_SETS):
         put(name, embankment_building_dat_text(name))
     for name in catalog.VIADUCT_BUILDINGS:

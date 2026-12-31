@@ -98,7 +98,7 @@ if sheet_settings.SCALE == 1:
     _after(catalog.GUIDEWAY_TUNNEL, catalog.GUIDEWAY_GROUND)
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に塗る（アイコンも読む）。これも pak128 だけに描く
 if sheet_settings.SCALE == 1:
-    for _n in catalog.ROAD_WEARS:
+    for _n in (*catalog.ROAD_WEARS, catalog.ANTISLIP):
         _after(_n, catalog.ROAD_WEAR_SOURCE)
 # 草の生えた歩道（#1517）: 敷石の歩道のシートを下地に読む。これも pak128 だけに描く
 if sheet_settings.SCALE == 1:
