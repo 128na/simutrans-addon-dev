@@ -11,7 +11,7 @@
 #   game_stop                                           … 写しの中のゲームだけ閉じて、写しを消す（STOP=1 の呼び出しでも使う）。
 #                                                         ジャンクションが外せないときは消さずに 1（game_start も同じ。game_remove）
 # 環境変数（既定は v64_3_1 の検証。親の AGENTS.md の「Simutrans 本体の検証環境の使い分け」）:
-#   GAME_DIR  … 必須（検証用のフォルダ。addon_check）。絶対パスは既定に書かない
+#   GAME_DIR  … 必須（検証用のフォルダ。pak_dev）。絶対パスは既定に書かない
 #   EXE       … 既定 sim-WinGDI64-OTRPv64_3_1.exe（保存形式は v64 と同じ。フォークの試し版 OTRPv64_3.exe は別の物）
 #   SAVE      … 既定 flat_1024_left_3（1024 四方・左側通行。x=0〜507 は温暖で高さ 0、x=512〜1022 は降雪の高さの台地で高さ 8、
 #                間の x=508〜511 と y=0 は坂。#696）。カタログの保存データは SAVE=ami_catalog
@@ -48,7 +48,7 @@ source "$_GL_DIR/mcp_client.sh" || return 1
 [ -n "${PORT:-}" ] && M="python -X utf8 $MCP_CLIENT --port $PORT"
 
 game_defaults() {
-  GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（addon_check の場所は親の AGENTS.md）}
+  GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する（pak_dev の場所は親の AGENTS.md）}
   if game_linux; then EXE=${EXE:-sim}; else EXE=${EXE:-sim-WinGDI64-OTRPv64_3_1.exe}; fi
   SAVE=${SAVE:-flat_1024_left_3}
   SETTINGS=${SETTINGS:-settings.xml.v64}
