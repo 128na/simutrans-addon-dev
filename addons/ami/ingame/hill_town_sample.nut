@@ -11,7 +11,7 @@ local OX = 200;
 local OY = 300;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
-local report = "", notes = "";
+local report = "";
 local DX = 0;   // 場面の原点のずれ（A は 0、B は 60）
 function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r((DX == 0 ? "A " : "B ") + n, e); }
@@ -57,7 +57,6 @@ function hB(x, y) {
   if (y >= -14) return 4;
   return 5;
 }
-function sea(x, y) { return DX == 0 && y >= 2; }
 function raise(h) {
   for (local k = 0; k < 6; k++) for (local y = Y0; y <= -3; y++) for (local x = X0; x <= X1; x++)
     if (h(x, y) > k) tr("grid " + x + "," + y, @() command_x.grid_raise(pl, g(x, y)));
@@ -186,4 +185,4 @@ foreach (q in [["A", 0, sceneA], ["B", 60, sceneB]]) {
   try { q[2](); green(); } catch (z) { report += q[0] + " で止まった=[" + z + "]\n"; }
 }
 gui.close_all_windows();
-return (report == "" ? "ok\n" : "check\n" + report) + notes;
+return report == "" ? "ok\n" : "check\n" + report;
