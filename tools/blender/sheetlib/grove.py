@@ -8,6 +8,8 @@
 - 冬の小枝は約 1px の幅。ALPHA_MIN で捨てられて点線にならない太さ（TWIG_W）を下回らせない。隣り合う小枝の明暗を変える（同じ色だと、重なった所が板に見える）
 - 木は升の菱形の中に立て、樹冠も中へ寄せる。上へは高さの分だけ奥の升に重なる
 - 種類を足すとき（桜など）は、色を COLORS、形を FORMS に足し、GROVES の版に置く。落葉樹は BARE_BARK・AUTUMN_MIX にも足す（冬に枯れ葉を残すなら KEPT も）
+- 桜（sakura_*。#2066）は Sakura・Weeping が枝から作る（枝ぶりは BOUGHS）。横に広がる太く暗い枝を先に決め、その先に平たい房を置く。
+  房の間を空けて、花の季節も枝と向こうが見えるようにする（房を詰めると、花が塗りつぶした塊に見える）
 """
 import math
 import os
@@ -71,10 +73,27 @@ COLORS = {
         "spring": ((50, 84, 34), (106, 140, 50), (170, 182, 82)),
         "snow": ((36, 60, 42), (66, 94, 60), (102, 126, 90)),
     },
+    "somei": {                                                  # ソメイヨシノ: 花は白に近い薄桃。影を赤紫に寄せて、芝の上で白く抜けないようにする
+        "bark": ((104, 84, 74), (46, 36, 36)),
+        "summer": ((22, 58, 30), (52, 104, 44), (110, 160, 70)),
+        "autumn": ((88, 36, 30), (162, 66, 42), (212, 118, 64)),
+        "spring": ((164, 98, 128), (228, 168, 192), (254, 232, 240)),
+        "winter": None, "snow": None,
+    },
+    "shidare": {                                                # 紅しだれ: 花はソメイヨシノより濃い桃
+        "bark": ((104, 84, 74), (46, 36, 36)),
+        "summer": ((26, 64, 32), (62, 114, 48), (126, 172, 78)),
+        "autumn": ((100, 46, 30), (176, 86, 42), (222, 142, 70)),
+        "spring": ((150, 70, 108), (220, 128, 164), (250, 206, 222)),
+        "winter": None, "snow": None,
+    },
 }
+COLORS["hanami"] = COLORS["somei"]                              # 色は同じで、枝ぶり（BOUGHS）だけが違う
 # 秋の色づきのむらに混ぜる 2 色目（黄・茶）。1 本が 1 色のべた塗りに見えないようにする
 AUTUMN_MIX = {"konara": ((84, 58, 36), (138, 98, 50), (180, 138, 74)), "kunugi": ((100, 72, 36), (160, 116, 56), (200, 158, 88)),
               "maple": ((110, 72, 34), (176, 120, 54), (214, 166, 88)), "keyaki": ((106, 66, 34), (172, 114, 54), (212, 162, 86))}
+AUTUMN_MIX.update({"somei": ((108, 62, 30), (184, 112, 46), (222, 164, 80)), "shidare": ((126, 88, 34), (204, 150, 56), (236, 196, 98))})
+AUTUMN_MIX["hanami"] = AUTUMN_MIX["somei"]
 # 案ごとの秋の色の差し替え。open は黄が主（赤はくすんだ橙まで）、bright・deep は黄・茶・くすんだ赤の混じり
 AUTUMN_STYLE = {"open": {"maple": ((104, 56, 32), (176, 98, 48), (218, 148, 78)), "konara": ((104, 78, 36), (170, 132, 58), (214, 182, 96))}}
 # 案ごとの春の色の差し替え。雑木林（bright）と疎らな木立（open）は、白っぽく浮かないように黄緑の若葉を少し暗くする。
@@ -84,6 +103,7 @@ _YOUNG = {"konara": ((57, 104, 39), (116, 164, 57), (178, 210, 101)), "kunugi": 
 SPRING_STYLE = {"bright": _YOUNG, "open": _YOUNG}
 # 葉の落ちた木の幹・枝 (日なた, 日かげ)。芝・枯れ草より暗い、灰色寄りの茶にする（明るくすると白茶けた枯死木に、茶色を強めると枯れ葉の残る晩秋に見える）
 BARE_BARK = {"konara": ((108, 91, 68), (54, 44, 33)), "kunugi": ((101, 85, 63), (50, 41, 31)), "maple": ((110, 92, 68), (57, 46, 35)), "keyaki": ((119, 102, 78), (61, 50, 38))}
+BARE_BARK.update({k: ((108, 88, 78), (42, 33, 32)) for k in ("somei", "hanami", "shidare")})      # 桜の幹は、ほかの木より暗く、少し赤紫
 # 冬の枝に残る枯れ葉: 葉の (暗, 中, 明) と、残る割合。コナラ・クヌギは葉を落としきらない
 KEPT = {"konara": (((78, 60, 44), (114, 90, 64), (146, 118, 86)), 0.20), "kunugi": (((82, 66, 44), (120, 98, 68), (152, 128, 92)), 0.24)}
 FALLEN = {"autumn": [(190, 144, 70), (158, 100, 56), (206, 174, 88), (138, 98, 58)], "winter": [(134, 98, 58), (150, 114, 68), (118, 86, 52)]}
@@ -108,6 +128,21 @@ FORMS = {
     "kashi": Form(0.18, 17, 0.42, 0.74, 0.40, 0.36, 1, 0.48, 0.140, 0.02, 0.0, 0.0),
     "kusu": Form(0.22, 19, 0.38, 0.72, 0.50, 0.44, 1, 0.56, 0.145, 0.03, 0.0, 0.0),
 }
+# 桜。split は枝から作る印（masses を呼ぶ）だけで、値は使わない。low・top・peak・stems・fan も使わない
+FORMS.update({
+    "somei": Form(0.27, 0, 0.165, 1, 1, 0.5, 1, 0.80, 0.125, 0.16, 1.0, 0.0),
+    "hanami": Form(0.27, 0, 0.215, 1, 1, 0.5, 1, 0.56, 0.125, 0.16, 1.0, 0.0),
+    "shidare": Form(0.44, 0, 0.15, 1, 1, 0.5, 1, 0.66, 0.125, 0.14, 1.0, 0.0),
+})
+# 桜の枝ぶり。n = 横へ出る太い枝の数、top = 中ほどで立つ枝の数、rise = 枝先の高さ（樹冠の高さに対する割合の範囲）、arch = 途中が枝先より上へ張る度合い、
+# lean = 幹の傾き（根元から分かれ目までの横のずれの範囲）、flat = 房の平たさ、dome = 樹冠の縁を中ほどより下げる割合（0 だと、上が平らに切れて見える）、
+# wide = 奥行きの枝を縮め、手前の枝を上げる割合（横長の傘形にして、手前の房で幹を隠さない）
+Boughs = namedtuple("Boughs", "n top rise arch lean flat dome wide")
+BOUGHS = {
+    "somei": Boughs(8, 3, (0.30, 0.56), 0.16, (0.15, 0.45), 0.58, 0.44, 0.30),
+    "hanami": Boughs(5, 2, (0.40, 0.80), 0.04, (0.45, 0.85), 0.66, 0.36, 0.0),
+    "shidare": Boughs(8, 2, (0.46, 0.76), 0.50, (0.10, 0.40), 0.60, 0.0, 0.0),
+}
 TWIG_W = 0.105                                                  # 小枝の幅（約 1px）
 
 # 版ごとの木 (x, y, 種類, 高さ, 樹冠の半径)。高さ 1 は画面で約 7.8px、半径 1 は約 9px。画面の右 = x + y、手前 = x - y
@@ -131,6 +166,29 @@ GROVES = {
         ((2.2, 3.0, "konara", 7.4, 2.3), (3.2, 0.9, "keyaki", 5.7, 1.7), (-2.6, -1.6, "maple", 5.2, 2.0)),
     ),
 }
+GROVES.update({                                                 # 桜（#2066 の案）。大きい木は升の幅の 7 割ほどに枝を張る
+    "sakura_a": (                                               # 堤の並木: 大きい 1 本。幹は升の中ほどに置き、続けて並べると列になる
+        ((0.2, 0.3, "somei", 6.9, 5.1),),
+        ((-0.5, 0.8, "somei", 6.4, 4.6), (2.9, -2.9, "somei", 3.9, 1.7)),
+        ((0.6, -0.2, "somei", 7.2, 5.0),),
+        ((0.5, 0.9, "somei", 6.6, 4.8), (-3.3, -2.7, "somei", 3.6, 1.5)),
+    ),
+    "sakura_b": (                                               # 花見の林: 中くらいの 2〜3 本。升の縁に寄せて、隣の升の枝と重ねる
+        ((-2.5, 2.6, "hanami", 6.0, 2.8), (2.5, 1.7, "hanami", 5.4, 2.7), (-0.9, -2.9, "hanami", 5.0, 2.5)),
+        ((0.9, 2.6, "hanami", 6.2, 3.1), (-1.9, -1.5, "hanami", 5.3, 2.9)),
+        ((-3.0, 1.0, "hanami", 5.5, 2.6), (2.7, 2.9, "hanami", 5.9, 2.6), (1.7, -2.4, "hanami", 4.9, 2.6)),
+        ((-1.0, 2.9, "hanami", 5.7, 2.9), (2.3, -0.9, "hanami", 5.6, 3.0)),
+    ),
+    "sakura_c": (                                               # しだれ桜: 1〜2 本
+        ((0.1, 0.4, "shidare", 7.6, 4.3),),
+        ((-1.5, 1.7, "shidare", 7.0, 3.5), (2.4, -1.9, "shidare", 4.6, 2.2)),
+        ((0.8, 0.2, "shidare", 7.2, 4.4),),
+        ((1.6, 1.5, "shidare", 7.3, 3.6), (-2.5, -1.7, "shidare", 4.9, 2.4)),
+    ),
+})
+SAKURA = ("sakura_a", "sakura_b", "sakura_c")
+LAWN_STYLES = ("open",) + SAKURA                                # 下草が低い芝の案
+PETALS = [(246, 212, 224), (234, 186, 204), (252, 232, 238)]    # 春の地面に落ちた花びら
 OPEN_BASE = 0.08                                                # open は枝下を上げて、幹を見せる
 
 # 低木 (x, y, 半径, 高さ, 葉の色の番号)
@@ -140,6 +198,7 @@ SHRUBS = {
              ((0.4, 0.2, 1.0, 0.85, 2), (-1.0, -3.6, 0.9, 0.65, 0)), ((3.2, -0.9, 1.05, 0.85, 2), (-1.0, -1.0, 0.8, 0.65, 0), (-3.8, 0.0, 0.8, 0.6, 2))),
     "open": ((), ((-1.4, -2.9, 0.8, 0.55, 1),), ((2.9, -1.9, 0.75, 0.55, 1),), ()),
 }
+SHRUBS.update({k: ((), (), (), ()) for k in SAKURA})
 # 下草。h = 丈、step = 間隔、bare = 土と落ち葉の見える割合、shade = 木陰の濃さ、cols = 夏の葉の色
 Floor = namedtuple("Floor", "h step bare shade cols flower")
 FLOORS = {
@@ -147,6 +206,7 @@ FLOORS = {
     "deep": Floor(0.62, 0.42, 0.10, 1.00, [(54, 98, 46), (68, 114, 50), (46, 86, 44)], 0.0),
     "open": Floor(0.24, 0.42, -0.6, 0.62, [(92, 150, 54), (106, 162, 62), (82, 138, 50)], 0.045),
 }
+FLOORS.update({k: FLOORS["open"]._replace(shade=0.50, flower=0.012) for k in SAKURA})
 
 
 def ramp(cols, k):
@@ -189,6 +249,7 @@ class Tree:
 
     def __init__(self, seed, x, y, kind, h, rad, lift=0.0, style=""):
         self.seed, self.kind, self.h, self.rad = seed, kind, h, rad
+        self.litter = rad                                       # 落ち葉の広がり
         self.cols = dict(COLORS[kind])
         for season, table in (("autumn", AUTUMN_STYLE), ("spring", SPRING_STYLE)):
             self.cols[season] = table.get(style, {}).get(kind, self.cols[season])
@@ -378,6 +439,217 @@ class Tree:
         flat.add(vs, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(m) for i in range(n)] + [tuple(range(m * n, m * n + n)), tuple(range(n))], [col] * len(vs))
 
 
+def arc(a, b, c, d, n=9):
+    """4 点の 3 次の曲線"""
+    return [a * (1 - u) ** 3 + b * (3 * u * (1 - u) ** 2) + c * (3 * u * u * (1 - u)) + d * u ** 3 for u in (i / (n - 1) for i in range(n))]
+
+
+def spin(d, w):
+    """横の向き d を w ラジアン回す"""
+    return Vector((d.x * math.cos(w) - d.y * math.sin(w), d.x * math.sin(w) + d.y * math.cos(w), 0))
+
+
+class Airy:
+    """花の間を空ける。画面の同じ所の花を、手前の房も奥の房もまとめて抜くので、暗い枝と向こうの地面が見える（房ごとに抜くと、奥の房の花が覗くだけで塊に見える）。
+    太い枝に沿った所を多めに抜く。芯（add）は描かない"""
+
+    def __init__(self, flat, tree):
+        self.flat, self.seed = flat, tree.seed
+        self.lines = [self.screen(a.lerp(b, u)) for pts, _ in tree.boughs for a, b in zip(pts[1:7], pts[2:8]) for u in (0.0, 0.5)]
+
+    @staticmethod
+    def screen(p):
+        return p.dot(RIGHT), p.dot(G.CAM_UP)
+
+    def add(self, *_):
+        pass
+
+    def dab(self, p, *args, **kw):
+        x, y = self.screen(p)
+        near = min(math.hypot(x - a, y - b) for a, b in self.lines)
+        hole = noise.noise(Vector((x * 0.95, y * 1.25, self.seed * 1.37))) + 0.35 * noise.noise(Vector((x * 2.6, y * 3.0, self.seed * 2.11)))
+        if hole + BLOOM_ALONG * (1 - smooth(near / 0.42)) < BLOOM_GAP:
+            self.flat.dab(p, *args, **kw)
+
+
+BLOOM_GAP, BLOOM_ALONG = 0.17, 0.20                             # 花を抜くしきい値（小さいほど空く）と、太い枝に沿った所で抜きやすくする量
+
+
+class Sakura(Tree):
+    """桜。低い所で分かれた太い枝が横へ長く伸び、枝先と途中の小枝に平たい房（花・葉）が段になって付く"""
+
+    airy = True                                                  # 春の花の間を空ける（Airy）
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self.litter = self.rad * 0.62                           # 樹冠が広いので、そのままだと落ち葉が升の全部を覆い、菱形が見える
+
+    def fork(self, r):
+        """幹を立てて、分かれ目の位置を返す"""
+        lean = RIGHT * r.choice((-1, 1)) * r.uniform(*BOUGHS[self.kind].lean) + TOWARD * r.uniform(-0.2, 0.2)
+        fork = self.foot + lean + UP * self.zb
+        self.stems.append(bend(self.foot, fork, -0.12, 6))
+        self.mid = self.foot + lean * 0.5 + UP * (self.zb + (self.h - self.zb) * 0.46)
+        return fork
+
+    def tuft(self, a, tip, q, w):
+        """a から tip への小枝と、その先の房。房は樹冠の半径と高さの中へ寄せる"""
+        g = tip - self.foot
+        far, most = math.hypot(g.x, g.y), self.rad * 1.04 - q
+        if far > most:
+            tip = self.foot + Vector((g.x * most / far, g.y * most / far, g.z))
+        flat = q * BOUGHS[self.kind].flat
+        edge = min(1.0, math.hypot(tip.x - self.foot.x, tip.y - self.foot.y) / self.rad)
+        tip.z = min(tip.z, self.h - flat - BOUGHS[self.kind].dome * (self.h - self.zb) * edge ** 2)
+        self.lumps.append((tip + UP * flat * 0.35, q, flat))
+        self.limbs.append((bend(a, tip, 0.10 * (tip - a).length), w))
+
+    def masses(self, r):
+        f, s, rad, fork, crown = self.form, BOUGHS[self.kind], self.rad, self.fork(r), self.h - self.zb
+        turn = r.uniform(0, 6.28)
+        for b in range(s.n + s.top):
+            up = b >= s.n                                        # 中ほどで立つ枝
+            a = turn + (2 * math.pi * (b + r.uniform(-0.24, 0.24)) / s.n if not up else r.uniform(0, 6.28))
+            d = Vector((math.cos(a), math.sin(a), 0))
+            reach = rad * (r.uniform(0.18, 0.34) if up else r.uniform(0.66, 0.90))
+            rise = crown * (r.uniform(0.80, 0.92) if up else r.uniform(*s.rise))
+            deep = d.dot(TOWARD)
+            reach *= 1 - s.wide * abs(deep)
+            rise += crown * s.wide * 0.8 * max(0.0, deep) * (not up)
+            bow = spin(d, math.pi / 2) * reach * r.uniform(-0.22, 0.22)      # 横へのうねり
+            pts = arc(fork, fork + d * reach * 0.30 + UP * rise * 0.42 - bow * 0.5, fork + d * reach * 0.66 + UP * rise * (1 + s.arch) + bow, fork + d * reach + UP * rise)
+            thick = f.trunk * (0.46 if up else r.uniform(0.46, 0.60))
+            self.boughs.append((pts, thick))
+            flip = r.choice((-1, 1))
+            for i, side in ((3, -1), (4, 1), (5, -1), (6, 1), (7, -1)):
+                e = spin(d, side * flip * r.uniform(0.45, 1.20))
+                far = rad * r.uniform(0.16, 0.36)
+                self.tuft(pts[i], pts[i] + e * far + UP * far * r.uniform(0.10, 0.55), f.lump * rad * r.uniform(0.72, 1.12), thick * 0.42)
+            self.tuft(pts[6], pts[8].copy(), f.lump * rad * r.uniform(0.80, 1.15), thick * 0.42)
+
+    def wood(self, flat, season):
+        bare, snow = COLORS[self.kind][season] is None, season == "snow"
+        bark = BARE_BARK[self.kind] if bare else COLORS[self.kind]["bark"]
+        w = self.form.trunk * (0.55 + 0.45 * self.h / 6.5)
+        for s in self.stems:
+            limb(flat, [s[0], s[0] + UP * 0.18, s[0].lerp(s[1], 0.9) + UP * 0.1], w * 1.34, w, bark, 0.88)     # 根元の張り
+            limb(flat, s, w, w * 0.86, bark)
+        for pts, k in self.boughs:
+            k *= w / self.form.trunk
+            limb(flat, pts, k, k * 0.42, bark, 1.0, snow)
+            if not bare:                                         # 房の間から枝が見えるように、手前へ少し出した細い枝を重ねる（房の厚い所では隠れる）
+                out = CAM * self.form.lump * self.rad * 0.72
+                limb(flat, [p + out for p in pts[2:8]], k * 0.55, k * 0.26, bark, 0.92)
+        thin = 0.13 if self.airy and season == "spring" else 0   # 花の間に見える小枝は、1px を下回らせない
+        for pts, k in self.limbs:
+            limb(flat, pts, max(thin, k * 0.9), max(thin, k * 0.45), bark, 0.94, snow)
+        if bare:
+            self.twigs(flat, bark, snow)
+
+    def leaves(self, flat, season):
+        super().leaves(Airy(flat, self) if self.airy and season == "spring" else flat, season)
+
+    @staticmethod
+    def core(flat, c, q, qz, col):
+        """芯を小さくして、房の縁と房の間に空きを残す"""
+        Tree.core(flat, c, q * 0.72, qz * 0.62, col)
+
+    def twigs(self, flat, bark, snow):
+        """葉の落ちた枝。房のあった所に、外へ低く広がる細かい小枝（上へ立てると雑木に見える）"""
+        r = random.Random(self.seed * 401 + 9)
+        for (c, q, qz), (pts, _) in zip(self.lumps, self.limbs):
+            out = (c - self.mid) * 1.0
+            out.z = 0
+            out = out.normalized() if out.length > 0.1 else RIGHT
+            for j in range(4):
+                d = (spin(out, (j - 1.5) * 0.75 + r.uniform(-0.3, 0.3)) + UP * r.uniform(0.0, 0.80)).normalized()
+                a = pts[-1 - (j % 3)]
+                b = a + d * q * r.uniform(1.0, 1.55)
+                lit = 0.5 + 0.5 * (b - self.mid).normalized().dot(SUN)
+                near = max(-1.0, min(1.0, (b - self.mid).dot(CAM) / self.rad))
+                col = mul(mix(mix(*bark, 0.70), mul(bark[0], 1.18), smooth((lit - 0.15) / 0.75)), (0.80, 1.16, 0.92, 1.24)[j] * (1 + 0.16 * near))
+                line = bend(a, b, -0.10 * q, 4)                 # 上へ張って、先が少し下がる
+                limb(flat, line, TWIG_W * 1.25, TWIG_W, (col, mul(col, 0.88)))
+                if j % 2:
+                    s = (spin(d, r.choice((-0.8, 0.8))) + UP * r.uniform(-0.1, 0.4)).normalized()
+                    limb(flat, [line[2], line[2] + s * q * r.uniform(0.35, 0.55)], TWIG_W * 1.1, TWIG_W, (mul(col, 1.05), mul(col, 0.94)))
+                if snow and r.random() < 0.62:
+                    flat.ribbon([p + UP * 0.10 + CAM * 0.05 for p in line[1:]], [0.10, 0.17, 0.10], [SNOW_DIM, SNOW_LIT, SNOW_LIT])
+
+
+class Weeping(Sakura):
+    """しだれ桜。高く上がって外へ垂れる枝から、細い枝が束になって地面の近くまで下がる。束の間から幹が見える"""
+    airy = False
+
+    def masses(self, r):
+        f, s, rad, fork, crown = self.form, BOUGHS[self.kind], self.rad, self.fork(r), self.h - self.zb
+        self.strands = []                                       # (垂れる枝の曲線, 束の外の向き, 束の明るさ)
+        turn = r.uniform(0, 6.28)
+        for b in range(s.n + s.top):
+            up = b >= s.n
+            a = turn + 2 * math.pi * (b + r.uniform(-0.26, 0.26)) / s.n
+            d = Vector((math.cos(a), math.sin(a), 0))
+            reach = rad * (0.24 if up else r.uniform(0.52, 0.86))
+            rise = crown * (0.82 if up else r.uniform(*s.rise))
+            top = min(rise * (1 + s.arch), crown * 1.12)
+            pts = arc(fork, fork + d * reach * 0.12 + UP * top * 0.85, fork + d * reach * 0.62 + UP * top * 1.06, fork + d * reach + UP * rise * 0.80)
+            thick = f.trunk * r.uniform(0.42, 0.54)
+            self.boughs.append((pts, thick))
+            for i in (4, 6, 8):
+                q = f.lump * rad * r.uniform(0.85, 1.20) * (0.8 if i == 8 else 1)
+                self.tuft(pts[i - 1], pts[i] + UP * 0.05, q, thick * 0.45)
+            for i in (5, 7, 8):
+                low, tone = self.h * r.uniform(0.08, 0.40), r.uniform(-0.14, 0.14)
+                for _ in range(4 if i < 8 else 6):
+                    e = spin(d, r.uniform(-1.4, 1.4))
+                    o = pts[i] + e * r.uniform(0.02, 0.12) * rad
+                    far = rad * r.uniform(0.06, 0.22)
+                    z = max(0.35, low + self.h * r.uniform(-0.06, 0.24))
+                    end = Vector((o.x + e.x * far, o.y + e.y * far, min(z, o.z - 0.6)))
+                    self.strands.append((arc(o, o + e * far * 0.8 + UP * 0.15, Vector((end.x + e.x * 0.12, end.y + e.y * 0.12, o.z * 0.6 + end.z * 0.4)), end, 8), e, tone))
+
+    def twigs(self, flat, bark, snow):
+        """垂れた細い枝。束の中で明暗を変え、向こう側を暗くする"""
+        r = random.Random(self.seed * 401 + 9)
+        for j, (pts, e, _) in enumerate(self.strands):
+            near = max(-1.0, min(1.0, (pts[-1] - self.mid).dot(TOWARD) / self.rad))
+            if r.random() < 0.34 - 0.40 * near:                  # 向こう側は間引く（重なると、葉の無い季節に茶色の板に見える）
+                continue
+            col = mul(mix(mix(*bark, 0.60), mul(bark[0], 1.25), 0.5 - 0.5 * e.dot(RIGHT)), (0.74, 1.20, 0.94, 1.38, 0.84)[j % 5] * (1 + 0.18 * near))
+            limb(flat, pts, TWIG_W * 1.05, TWIG_W * 0.92, (col, mul(col, 0.88)))
+            if snow:
+                for i in (0, 1, 3):                          # 枝の上の側と、途中の小さな塊だけ（続けて載せると縦の白い筋に見える）
+                    if r.random() < (0.8 if i < 2 else 0.2):
+                        flat.dab(pts[i].lerp(pts[i + 1], r.random()), r.uniform(0.10, 0.15), mix(SNOW_DIM, SNOW_LIT, r.random()), 1.0, 0.95, flat=0.9, lift=0.08)
+
+    def leaves(self, flat, season):
+        super().leaves(flat, season)
+        cols = self.cols[season]
+        if cols is None:
+            return
+        r = random.Random(self.seed * 733 + 1)
+        for pts, e, tone in self.strands:
+            near = max(-1.0, min(1.0, (pts[-1] - self.mid).dot(TOWARD) / self.rad))
+            lit = 0.52 - 0.34 * e.dot(RIGHT) + 0.20 * near + tone
+            long = sum((b - a).length for a, b in zip(pts, pts[1:]))
+            n = int(long / 0.17)
+            for j in range(n):
+                u = (j + r.random()) / n
+                k = min(len(pts) - 2, int(u * (len(pts) - 1)))
+                p = pts[k].lerp(pts[k + 1], u * (len(pts) - 1) - k) + RIGHT * r.uniform(-0.09, 0.09)
+                size, shade, pick, mixed = r.uniform(0.10, 0.155) * (1.12 - 0.35 * u), r.uniform(-0.20, 0.20), r.random(), r.random()
+                if pick < 0.10 + 0.22 * u:                       # 先ほどまばら
+                    continue
+                v = lit + shade - 0.16 * u + 0.35 * noise.noise(p * 1.5 + Vector((self.seed, 0, 0)))
+                col = ramp(cols, v)
+                if season == "autumn":
+                    col = mix(col, ramp(AUTUMN_MIX[self.kind], v), 0.8 if mixed < 0.35 else 0.0)
+                flat.dab(p, size, col, 1.10, 0.84, flat=1.05)
+
+
+KINDS = {"somei": Sakura, "hanami": Sakura, "shidare": Weeping}  # 種類 → 作り（無い物は Tree）
+
+
 def canopy(trees, season):
     """木陰の濃さ 0〜1（光は左上からなので、右へ寄る）。葉の無い木の影は薄い"""
     def f(x, y):
@@ -466,9 +738,9 @@ def floor(t, flat, style, trees):
         G.snowbed(t, flat)
         keep = G.mask_keep(t)
         t.ground(flat, 0.01, lambda x, y: mix(G.SNOW_BED, SNOW_SHADE, 0.9 * F.shade * shade(x, y)), lambda x, y: shade(x, y) > 0.08 and t.cover(x, y) > 0.3 and keep(x, y))
-        G.straw(t, flat, 0.60, lambda x, y: (0.30 if style != "open" else 0.10) * smooth(fbm(x, y, t.seed + 3, 0.5) * 1.6 + 0.4), 0.50, inner=0.5, cap=0.2)
+        G.straw(t, flat, 0.60, lambda x, y: (0.30 if style not in LAWN_STYLES else 0.10) * smooth(fbm(x, y, t.seed + 3, 0.5) * 1.6 + 0.4), 0.50, inner=0.5, cap=0.2)
         return
-    board(t, flat, lambda x, y: F.shade * shade(x, y), F.bare, ((70, 122, 46), (88, 142, 52)) if style == "open" else ((56, 100, 40), (78, 124, 48)))
+    board(t, flat, lambda x, y: F.shade * shade(x, y), F.bare, ((70, 122, 46), (88, 142, 52)) if style in LAWN_STYLES else ((56, 100, 40), (78, 124, 48)))
     edging(t, flat, B.GRASS if style != "deep" else G.LEAF)
     tall = lambda x, y: fbm(x, y, t.seed + 3, 0.42) + 0.4 * fbm(x, y, t.seed + 5, 1.0)
     for x, y in t.points(F.step):
@@ -477,7 +749,7 @@ def floor(t, flat, style, trees):
             continue
         s = shade(x, y)
         near = min((Vector((x, y, 0)) - q.foot).length for q in trees)
-        if style == "open":
+        if style in LAWN_STYLES:
             h = F.h * (1 + 1.6 * smooth((0.95 - near) / 0.5)) * (0.85 + 0.4 * max(0, d))      # 芝。幹の根元だけ草が立つ
         else:
             h = F.h * (0.62 + 0.75 * smooth(0.5 + d)) * smooth(0.45 + c / 2)
@@ -496,18 +768,24 @@ def floor(t, flat, style, trees):
     if t.season in FALLEN:                                      # 落ち葉: 木の下に多い
         bare = [q for q in trees if COLORS[q.kind]["winter"] is None]
         for x, y in (B.Tile(t.seed + 500, t.var).points(0.27) if bare else ()):
-            near = min(bare, key=lambda q: math.hypot(x - q.foot.x, y - q.foot.y) / q.rad)
-            v = 1 - smooth((math.hypot(x - near.foot.x, y - near.foot.y) / near.rad - 0.5) / 1.1)
+            near = min(bare, key=lambda q: math.hypot(x - q.foot.x, y - q.foot.y) / q.litter)
+            v = 1 - smooth((math.hypot(x - near.foot.x, y - near.foot.y) / near.litter - 0.5) / 1.1)
             if alt.random() > ((0.10 + 0.62 * v) if t.season == "autumn" else (0.03 + 0.50 * v) * WINTER_FALLEN * fade(t, x, y)) or t.cover(x, y) < 0.22:
                 continue
             col = alt.choice(FALLEN[t.season])
             if t.season == "autumn":
                 col = mix(col, ramp(near.cols["autumn"], alt.uniform(0.35, 0.9)), 0.65)
             flat.dab(Vector((x, y, alt.uniform(0.12, 0.34))), alt.uniform(0.10, 0.155), mul(col, alt.uniform(0.86, 1.06) * (1 - 0.22 * shade(x, y))), 1.05, 0.88, flat=0.6)
+    if t.season == "spring" and style in SAKURA:                # 落ちた花びら: 木の下に、まだらに寄る
+        for x, y in B.Tile(t.seed + 600, t.var).points(0.27):
+            v = max(1 - smooth((math.hypot(x - q.foot.x, y - q.foot.y) / q.rad - 0.35) / 0.75) for q in trees)
+            go, col, size = alt.random(), alt.choice(PETALS), alt.uniform(0.08, 0.13)
+            if go < 0.60 * v * smooth(0.45 + 1.1 * fbm(x, y, t.seed + 95, 0.6)) and t.cover(x, y) > 0.35:
+                flat.dab(Vector((x, y, alt.uniform(0.12, 0.30))), size, mul(col, 1 - 0.16 * shade(x, y)), 1.03, 0.90, flat=0.6)
 
 
 def draw_grove(t, flat, style):
-    trees = [Tree(t.seed * 10 + i, *q, lift=OPEN_BASE if style == "open" else 0.0, style=style) for i, q in enumerate(GROVES[style][t.var])]
+    trees = [KINDS.get(q[2], Tree)(t.seed * 10 + i, *q, lift=OPEN_BASE if style == "open" else 0.0, style=style) for i, q in enumerate(GROVES[style][t.var])]
     floor(t, flat, style, trees)
     if SHRUBS[style][t.var]:
         G.shrubs(t, flat, SHRUBS[style][t.var])
@@ -516,7 +794,7 @@ def draw_grove(t, flat, style):
         q.leaves(flat, t.season)
 
 
-STYLES = {"bright": 1700, "deep": 1800, "open": 1900}            # 案 → 乱数の種の始め
+STYLES = {"bright": 1700, "deep": 1800, "open": 1900, "sakura_a": 2000, "sakura_b": 2100, "sakura_c": 2200}            # 案 → 乱数の種の始め
 
 
 def grove_sheet(sheet, work, style):
