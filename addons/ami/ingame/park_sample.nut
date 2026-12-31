@@ -31,7 +31,7 @@ function house(n, x, y, rot = 0) {
 local SIGNS = {}; foreach (d in sign_desc_x.get_available_signs(wt_water)) SIGNS[d.get_name()] <- d;
 function free(x, y) { local t = tile(x, y); return !t.has_ways() && t.find_object(mo_building) == null; }
 
-local GD = "ami_nature_grove_deep", GB = "ami_nature_grove_bright", GO = "ami_nature_grove_open";
+local GD = "ami_nature_grove_deep", GB = "ami_nature_grove_bright", GO = "ami_nature_grove_open", SK = "ami_nature_grove_sakura";
 
 // 公園 1 つ。dx は原点からのずれ
 function park(path, dx) {
@@ -48,12 +48,12 @@ function park(path, dx) {
   // 園路に重ねる街灯とベンチ
   tr("light " + dx, @() command_x.build_wayobj(pl, g(dx + 3, 8), g(dx + 6, 8), wayobj_desc_x("ami_sidewalk_light_back")));
   tr("bench " + dx, @() command_x.build_sign_at(pl, g(dx + 9, 5), SIGNS["ami_sign_plaza_bench"]));
-  // 外周は木立
+  // 外周は木立（西の辺は桜の並木。#2066）
   for (local x = 0; x <= 14; x++) foreach (y in [0, 1]) if (free(dx + x, y)) house(y == 0 || x % 3 == 0 ? GD : GB, dx + x, y, (x + y) % 4);
-  for (local y = 2; y <= 9; y++) foreach (x in [0, 14]) if (free(dx + x, y)) house(y % 3 == 0 ? GB : GD, dx + x, y, (x + y) % 4);
+  for (local y = 2; y <= 9; y++) foreach (x in [0, 14]) if (free(dx + x, y)) house(x == 0 ? SK : (y % 3 == 0 ? GB : GD), dx + x, y, (x + y) % 4);
   foreach (q in [[1, 3], [1, 6], [13, 4], [13, 7], [1, 9], [3, 9], [11, 9], [13, 9]]) if (free(dx + q[0], q[1])) house(GO, dx + q[0], q[1], q[0] % 4);
-  // 内側: 雑木林・花壇・低木・草地。残りは芝
-  foreach (q in [[3, 3], [4, 3], [3, 4]]) house(GO, dx + q[0], q[1], (q[0] + q[1]) % 4);
+  // 内側: 桜・雑木林・花壇・低木・草地。残りは芝
+  foreach (q in [[3, 3], [4, 3], [3, 4]]) house(SK, dx + q[0], q[1], (q[0] + q[1]) % 4);
   house(GB, dx + 8, 3, 1); house(GB, dx + 11, 3, 2); house(GO, dx + 11, 4, 0);
   foreach (x in [5, 6]) house("ami_flora_flowerbed_mix_pink", dx + x, 4, x % 4);
   foreach (x in [8, 9]) house("ami_flora_flowerbed_mix_yellow", dx + x, 6, x % 4);
