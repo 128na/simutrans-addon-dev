@@ -64,9 +64,57 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 
 ## シートのセルと雪の行（絵を自分で切り出すとき）
 
-- セルは、pak128 向けの描画が 256px、256 版（環境変数 `SHEET_PAK_SIZE=256`）が 512px（`blender/sheetlib/core.py` の `CELL`）。dat の参照は `シート名.行.列`。
-- 雪の絵の行は、dat で探すのが確か。季節の番号が `[1]` のキーが指す行が雪の絵（way は `image[ns][1]`、橋は `backimage[ns][1]`、踏切は `openimage[ns][1]`、建物は `backimage[…]` の最後の `[1]`）。
-- 夏の行から雪の行までのずらしは種類で違う。定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW`。
+アドオンの `src/` のシートを読む台本を書くときは、行を決め打ちせず、dat の参照から引く。下の例の大きさと行は AMI の pak128 の物を 2026-12-31 に確かめた（[#2048](https://github.com/128na/simutrans-addon-dev/issues/2048)）。
+
+- セルは、pak128 向けの描画が 256px、256 版（環境変数 `SHEET_PAK_SIZE=256`。シートは `src256/`）が 512px（`blender/sheetlib/core.py` の `CELL`）。
+- dat の参照は `シート名.行.列,x,y`（行と列は 0 から。`x,y` は置く位置のずれで、切り出しには使わない）。
+- 透明は色 (231, 255, 255)。RGBA のシートもある。
+- 季節の番号は、way・橋・トンネル・踏切は 2 つ目の角括弧（`image[ns][1]`・`backimage[ns][1]`・`openimage[ns][1]`）、建物は 6 つ並ぶ角括弧の最後（`backimage[layout][y][x][高さ][コマ][季節]`）。
+- 標識（`image[n]`）と車両（`emptyimage[n]`）の番号、角括弧が 1 つの `imageup[3]` などは季節ではない。
+
+| 季節の数 | 番号の並び | 例（シートの行） |
+|---|---|---|
+| 1 | 季節の番号が無い。雪の絵は無い | `ami_apron_lane`・`ami_maglev_guide`（way-object）、`ami_guideway_car`（車両） |
+| 2 | 0 夏、1 雪 | `ami_rail_ballast`（行 0〜3 が夏、4〜7 が雪）、`ami_airport_terminal_hall`（行 0〜3 が夏、4〜7 が雪。行は南北の升） |
+| 5 | 0 夏、1 秋、2 冬、3 春、4 雪 | `ami_farmhouse_tsushi`（行がそのまま季節の番号。雪は行 4） |
+
+建物の番号と季節の対応は、本体の `obj/gebaeude.cc` の `effective_season`（OTRP の 5826c4586）。
+
+- **行は季節だけで決まらない。** 手前の絵・升・向き・夜の灯・コマで行を分ける物があり、夏の行から雪の行までのずらしは種類で違う。way などの定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW`。
+- **雪のキーが夏と同じセルを指すことがある**（橋の手前の空のセルなど）。雪だけの絵を見るときは、夏のキーが指すセルを引く。
+
+### dat を読む共通の関数
+
+AMI の [`check_lib.py`](../addons/ami/blender/check_lib.py)（Blender を使わない）の `read_dats(src)`（物ごとの `obj`・`file`・`keys`）、`cell_of(値)`（`(シート名, 行, 列)`。参照でなければ `None`）、`CELL`（今の `SHEET_PAK_SIZE` のセルの画素数）、`SRC` を使う。セルの画素を配列で返す共通の関数は無いので、Pillow で切り出す。雪のセルだけを取り出す例（`addons/ami` で流す）:
+
+```python
+import re
+import sys
+
+sys.path.insert(0, "blender")
+import check_lib as C
+from PIL import Image
+
+
+def snow_cells(name):
+    """dat のファイル名（拡張子なし）の、雪の絵だけのセル (シート名, 行, 列)。雪の絵が無ければ空"""
+    cells = {}  # 季節の番号 → セルの集まり
+    for obj in C.read_dats(C.SRC):
+        if obj["file"] != name + ".dat":
+            continue
+        for key, value in obj["keys"].items():
+            index = re.findall(r"\[([^\]]*)\]", key)
+            if len(index) == (6 if obj["obj"] == "building" else 2) and C.cell_of(value):
+                cells.setdefault(int(index[-1]), set()).add(C.cell_of(value))
+    last = max(cells, default=0)
+    return sorted(cells[last] - cells[0]) if last else []
+
+
+for sheet, row, col in snow_cells("ami_farmhouse_tsushi"):
+    im = Image.open(f"{C.SRC}/{sheet}.png")
+    cell = im.crop((col * C.CELL, row * C.CELL, (col + 1) * C.CELL, (row + 1) * C.CELL))
+    print(sheet, row, col, cell.getbbox())
+```
 
 ## ゲームでの見え方の下見（`zoom_preview.py`）
 
