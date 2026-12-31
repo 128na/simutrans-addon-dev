@@ -234,6 +234,18 @@ OTRP v65 の垂直離着陸で使う、見た目だけのヘリポート。描�
 - ゲームの確かめ（2026-12-28、OTRP v64）: 3 つの作業車が駅につながり、消防車庫が建つ。昼・雪・夜・4 向き・道具の列を撮った（画像: [昼](../1693_ingame/day_stands.jpg)・[夜](../1693_ingame/night_stands.jpg)・[雪](../1693_ingame/snow_stands.jpg)・[4 向き](../1693_ingame/day_lineup.jpg)）。確かめていない: 地図を回したとき、飛行機を走らせたときの重なり。
 - タラップ車の向き 0・3 は、段の面が画面の裏になり、斜めの側板と踊り場で階段と分かる形。
 
+## 空港の燃料タンク（#2022）
+
+`ami_civic_airport_fuel_farm`。防油堤の中のタンク 3 基（大 2・小 1）とポンプの上屋、給油車の積み込み場の屋根。2×2・4 向き・夏と雪の `type=cur`（`chance=0`・`passengers=0`）。描くのは `blender/fuel_farm.py`。
+
+- 名前は名所の建物の決まり（`ami_<群>_…`。#1823・ADR 0066）で、消防車庫と同じ公共の施設の群。
+- 寸法は推測（公開の資料で地方空港のタンクの寸法は見つからなかった）: 大きいタンク直径 13.5m・高さ 9.4m、小さいタンク 9.2m・7.8m、防油堤の高さ 1.2m、上屋 11.4×5.5×3.8m、積み込み場の屋根 18.2×8.7m・高さ 5.7m。
+- シートの列は `layout*4 + y*2 + x`（`x` は東、`y` は南の升）、行は夏・雪。layout は積み込み場のある辺が 0 = 南・1 = 東・2 = 北・3 = 西。
+- 足元は、エプロンのシート（`ami_apron.png`）の十字のセルに描き足す（エプロンの絵を変えたら描き直す。`render_after.py`）。
+- 案は、1×1 の閉じた堤と、端と中で 1 列につなぐ組も作って比べ、2×2 の 1 物にした（進捗管理、2026-12-31）。1×1 は並べると堤と柵が升ごとに 2 重になり、列の組は端の向き合わせが要る。
+- 範囲は空港の貨物地区の 4 物の 1 つ（[ADR 0072](../../../../docs/adr/0072-ami-include-airport-cargo-area.md)）。
+- 画面（2026-12-31、OTRP v64_3_1 の `addon_check`）: [4 向きの昼・雪・夜](../2022_ingame/dirs.jpg)・[3 倍](../2022_ingame/zoom_3x.jpg)・[格納庫・貨物上屋と並べた場面](../2022_ingame/scene.jpg)
+
 ## 大型の駐機場と 3×3 の格納庫の作り（#1046）
 
 pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay`（`objects/airport/draw_airport_large.py` の `stand_*`・`hangar_*`。pak256 main の `docs/airport.md` の「大型の駐機場」「3×3 の格納庫」）を写した。駐機場の形と寸法（m）は pak256 と同じで、AMI の描画の仕組み（Blender の立体）で描き直した。描くのは `sheetlib/airport_large.py` の `airport_stand_sheet`・`airport_hangar_sheet`・`airport_hangar_bay_sheet`（#1046 の時点の絵はユーザーが見本で承認した。2026-12-21）。格納庫はその後、かまぼこ屋根に描き直した（#1222。[ADR 0037](../../../../docs/adr/0037-ami-hangar-barrel-roof.md)。2026-12-24、ユーザーから見た目の判断を任された進捗管理の判断）。
