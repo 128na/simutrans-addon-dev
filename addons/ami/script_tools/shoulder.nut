@@ -604,6 +604,21 @@ function ami_shoulders(taxi, rw) {
   foreach (q in acutes)
     foreach (j in jogs)
       if (abs(j[0] % 16384 - q % 16384) <= 2 && abs(j[0] / 16384 - q / 16384) <= 2) { if (out[q][0] == "AB" || out[q][0] == "AF") out[q][0] = "B" + out[q][0]; }
+  // 曲がりから出る、横へ 1 升だけずれる斜め（#2030）: 斜めの升が 3 つ続くと上の条件（lone）に当たらない。斜めの升の、舗装の無い側の 2 升がどちらも
+  // 鈍い角のまっすぐの路肩で、まわりに斜めの路肩が無ければ、2 升とも帯を重ねた版にする（舗装の角を塗る部品が無くなるため）
+  foreach (n in taxi) {
+    if (!(n in diag)) continue;
+    local o = 15 & ~ami_cell(n).r, pair = [];
+    foreach (d in ami_D) {
+      local q = n + ami_DK[d];
+      if ((o & d) && q in inner && o in inner[q] && inner[q][o] == "obtuse" && q in out && !(q in rwg) && (out[q][0] == "SB" || out[q][0] == "SF")) pair.append(q);
+    }
+    if (pair.len() != 2) continue;
+    local covered = false;
+    foreach (q in pair) foreach (e in [1, -1, 16384, -16384, 16385, 16383, -16383, -16385]) if (q + e in out && out[q + e][0] in AMI_DIAGNAME) covered = true;
+    if (covered) continue;
+    foreach (q in pair) { local name = "J" + out[q][0].slice(1) + dirname[ami_screen(o)]; if (name in AMI_SH) out[q][0] = name; }
+  }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
