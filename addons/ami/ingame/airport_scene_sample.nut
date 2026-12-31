@@ -226,14 +226,13 @@ function cargoplanes() {
 // 外周の柵（#2083）。北の辺はターミナルの建物で切り、x = 33 の道は開き口にして両脇を端にする。向き: 直線 0 = 東西・1 = 南北、角 3 = 北西・2 = 北東・1 = 南東・0 = 南西、端 1 = 西へ・3 = 東へ
 function fence(kind, rot, x, y) { tr("fence " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + "ami_civic_airport_fence_" + kind)); }
 function perimeter() {
-  local W = -12, E = 53, N = 0, S = 21;
+  // 東の辺は進入灯（x = 51 から東へ 4 升）の外に置き、灯火は柵の内側に入れる
+  local W = -12, E = 56, N = 0, S = 21;
   for (local x = W + 1; x < E; x++) {
     fence("straight", 0, x, S);
     if (x < 8 || (x > 19 && x < 32) || x > 34) fence("straight", 0, x, N);
   }
-  // 東の辺の y = 18 は進入灯が通るので開け、両脇を端にする（端 0 = 北へ・2 = 南へ）
-  for (local y = N + 1; y < S; y++) { fence("straight", 1, W, y); if (y < 17 || y > 19) fence("straight", 1, E, y); }
-  fence("end", 0, E, 17); fence("end", 2, E, 19);
+  for (local y = N + 1; y < S; y++) { fence("straight", 1, W, y); fence("straight", 1, E, y); }
   fence("corner", 3, W, N); fence("corner", 2, E, N); fence("corner", 1, E, S); fence("corner", 0, W, S);
   fence("end", 1, 8, N); fence("end", 3, 19, N); fence("end", 1, 32, N); fence("end", 3, 34, N);
   // 門と守衛所（#2090）は貨物地区へ入る道だけに置く。旅客の道（車寄せと中央棟の前）には置かない。守衛所の向き 1 = 道が東
