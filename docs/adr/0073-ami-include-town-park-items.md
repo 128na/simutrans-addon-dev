@@ -16,7 +16,7 @@ AMI の木立・草花・低木と、歩道の舗装で公園を作ると、園�
 | 物 | issue | 状態 |
 |---|---|---|
 | 土の園路（`ami_sidewalk_path`） | [#2064](https://github.com/128na/simutrans-addon-dev/issues/2064) | 足した |
-| 大きめの木と、幹を囲む円いベンチ | [#2065](https://github.com/128na/simutrans-addon-dev/issues/2065) | これから |
+| 大きめの木と、幹を囲む円いベンチ | [#2065](https://github.com/128na/simutrans-addon-dev/issues/2065) | 足した（`ami_nature_bench_tree_zelkova`・`_camphor`） |
 | 桜の木立 | [#2066](https://github.com/128na/simutrans-addon-dev/issues/2066) | これから |
 | 児童遊園（砂場・すべり台・ブランコ） | [#2067](https://github.com/128na/simutrans-addon-dev/issues/2067) | これから |
 
