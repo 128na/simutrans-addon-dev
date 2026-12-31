@@ -429,11 +429,17 @@ function ami_shoulders(taxi, rw) {
     }
     out[q] <- [name, ribi];
   }
-  // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
-  foreach (q, v in beside) {
-    if (!(q in out) || q in rwg || out[q][0] == "D") continue;
+  // 2 本の道の脇になる角の升（直線 1 升の脇や、短い枝の付け根）は、つながる向きと同じ向きの道の側の版を選ぶ
+  // （違うと、舗装から離れた板になる。地図を回すと奥と手前が入れ替わるので、回した向きでも同じ）
+  foreach (q, v in out) {
+    if (q in rwg || out[q][0] == "D" || (!(q in beside) && !(out[q][0] == "SB" || out[q][0] == "SF" || out[q][0] == "OB" || out[q][0] == "OF"))) continue;
     local short = out[q][0].find("SA") != null;   // 短い端の部品も、道の側の版を選び直す（部品の種類は変えない）
-    local r = out[q][1];
+    // つながる向きは、敷かない升（エプロン版だけに接する升・建物の升など）の分を除いて数える
+    local r = 0;
+    foreach (d in ami_D) {
+      local n = q + ami_DK[d];
+      if ((out[q][1] & d) != 0 && n in out && ami_free(n) && (n in rwg || !ami_apronly(n))) r = r | d;
+    }
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
       local p = q + ami_DK[ami_opp(side)];

@@ -49,7 +49,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "size", "edge"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "stub", "size", "edge"]
 TOOL_OUT = os.path.join(ADDON, "work", "script_tools_v_" + v.PORT)
 EDGE_CENTER = (0, 104)   # 飛んだ先の升の中心が、画面の中央からずれる画素
 
@@ -175,6 +175,7 @@ PLACES = {
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
     "side": ((37, 527, 140, 548), lambda k: (40 + 20 * k, 530)),
+    "stub": ((37, 993, 130, 1015), lambda k: (50 + 20 * k, 1004)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -737,6 +738,21 @@ def stage_side(g):
     g.check("side エプロン版の脇", bad)
 
 
+def stage_stub(g):
+    """エプロン版の短い枝の付け根（#2030）。角の升はつながる道の側の版にする（同じ列の先の升と同じ名前。違うと舗装から離れた板になる）。
+    4 向きの形を回していない地図に敷く（奥と手前の版は画面の向きで決まるので、地図を回した所と同じ形になる）"""
+    for k in range(4):
+        ox, oy = spot("stub", k)
+        turn = lambda p: edge_rot(p, k)
+        code = "".join(lay(n, ox, oy, [turn(a), turn(b)]) for n, a, b in
+                       ((LARGE, (-6, 0), (6, 0)), (LARGE + "_apron", (0, 0), (0, -3))))
+        x, y = turn((-6, 0))
+        got = g.run(code + click([(x, y)], ox, oy), ox, oy, 8, 8)
+        bad = [(c, got.get(c), got.get(f)) for c, f in ((turn((-1, -1)), turn((-3, -1))), (turn((1, -1)), turn((3, -1))))
+               if got.get(c, ("",))[0] != got.get(f, ("なし",))[0]]
+        g.check(f"stub {k}", bad)
+
+
 def two_ways(ox, oy, x0, y0, x1, y1):
     """同じ升に道が 2 本ある升（路肩の敷き方の失敗。曲がりへ後から向きを足すとできる）"""
     r = v.mcp(f"""local s = ""; for (local y = {oy + y0}; y <= {oy + y1}; y++) for (local x = {ox + x0}; x <= {ox + x1}; x++)
@@ -1152,6 +1168,8 @@ def main():
             stage_gap(g)
         if "side" in stages:
             stage_side(g)
+        if "stub" in stages:
+            stage_stub(g)
         if "size" in stages:
             stage_size(g)
         if "edge" in stages:
