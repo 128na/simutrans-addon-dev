@@ -191,7 +191,8 @@ class PictureTest(unittest.TestCase):
                     if not season:
                         self.assertFalse((on & grey(after)).any())       # 路肩の色は描かない
                     self.assertTrue((after[on].min(1) >= 200).any())     # 縁の線が続く
-                    # 飛行機より後に描かれるので、広げない。雪は、白線の近くまで食い込む雪を路肩の角で塗り直す分だけ広い（#2087）
+                    # 飛行機より後に描かれるので、広げない。雪だけは、手前の絵が角まで路肩の灰色を描いて、白線の近くまで食い込む雪を塗り直すので、
+                    # 灰色を許し、その分だけ広い（#2087）
                     self.assertLess(int(on.sum()), 220 if season else 100)
 
 
