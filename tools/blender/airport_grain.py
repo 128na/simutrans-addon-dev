@@ -6,7 +6,7 @@ sheetlib/airport.py が、1 升の色を画素に写した後（影を塗った�
 - どの段に替えるかは、いちばん暗い夜（本体の色の変換）に赤が緑より明るくならない段から選ぶ（NIGHT_NOTE）。
 
 何の面か（kind）と、帯・タイヤの跡の濃さ（dark）は、描く側が渡す。画素の色だけでは、路肩とエプロンの目地、滑走路の継ぎ目と帯を見分けられない。
-替える先は元の段と表の順位だけで決まるので、もう 1 度掛けても変わらない。
+替える先は元の段（路肩の雪は地の色）と表の順位だけで決まり、替えた色は元の条件に当たらないので、もう 1 度掛けても変わらない。
 """
 import functools
 
@@ -14,7 +14,7 @@ import numpy as np
 
 import road_grain
 
-NONE, ASPHALT, CONCRETE, SHOULDER = 0, 1, 2, 3
+NONE, ASPHALT, CONCRETE, SHOULDER, SNOW = 0, 1, 2, 3, 4
 
 SEED = 11
 SHARP = 0.5        # 表の白いノイズから、周りの平均を引く割合。大きいほど粒が 1 画素ずつに離れる
@@ -27,6 +27,9 @@ DARK_TO_LIGHT = (0.24, 0.13)   # 帯・跡で、段 9 にする割合
 CONCRETE_UP, CONCRETE_DOWN = (0.080, 0.040), (0.035, 0.018)
 SHOULDER_DOWN = (0.060, 0.030)
 SHADOW_DOWN = (0.060, 0.030)     # 影の中のコンクリート（段 15）を段 14 にする割合
+# 路肩の雪（地の色 SNOW_BASE）は、地面の雪にある色を薄く混ぜる: (割合, 地の色に足す値)（#2039）
+SNOW_BASE = (224, 224, 240)
+SNOW_FLECKS = ((0.10, (0, 0, -8)), (0.20, (8, 8, 0)), (0.20, (8, 8, 8)))
 
 # NIGHT_NOTE: 段 9・8・22 は、いちばん暗い夜に緑が赤より明るい（airport.py の GREY_STEPS と同じ条件）。段 20・17 は緑が 1 段（4）下がって赤と並ぶ。
 # コンクリートと路肩には、隣の段だけで条件に合う暗い段が無いので、少ない割合だけ使う（面の平均では緑が赤より明るいまま。test_airport_grain.py）。
@@ -70,4 +73,9 @@ def apply(rgb, kind, dark, snow, origin, scale=1):
     new[(kind == CONCRETE) & (step == 21) & (u < CONCRETE_DOWN[s])] = 20
     new[(kind == CONCRETE) & (step == 15) & (u < SHADOW_DOWN[s])] = 14  # 影の中
     new[(kind == SHOULDER) & (step == 18) & (u < SHOULDER_DOWN[s])] = 17
-    return rgb + (new - step)[..., None] * 8
+    out = rgb + (new - step)[..., None] * 8
+    flat, low = (kind == SNOW) & np.all(np.floor(rgb / 8) * 8 == SNOW_BASE, axis=-1), 0.0
+    for share, add in SNOW_FLECKS:
+        out[flat & (u >= low) & (u < low + share)] += add
+        low += share
+    return out
