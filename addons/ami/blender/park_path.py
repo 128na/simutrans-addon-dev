@@ -22,10 +22,9 @@ FRAY, SNOW_FRAY = 0.24, 0.42                     # 縁の 1px ごとの崩れ。
 SOIL = (195, 173, 135)                           # 真砂土
 GRAIN, BLOTCH, TREAD, RIM, HUE = 0.050, 0.016, 0.03, 0.07, 0.006   # 粒・むら・踏まれた中央の明るさ・縁の暗さ・粒の色の振れ
 # 雪: 踏み固めた雪の地に、土ののぞく粒を散らす。粒の割合は縁の 0 から中央へ増やす。大きな濃淡は升ごとの繰り返しに見えるので付けない。
-# 土の 2 色はゲームの 8 段きざみの真ん中の値（区切りの近くだと、坂の明るさだけで赤や緑へ転ぶ）
-SNOW_PACKED, SNOW_LOOSE = (204, 204, 206), (218, 220, 230)         # 踏まれた雪（中）・踏まれていない雪（縁）
-SNOW_SOIL, SNOW_THIN = (180, 164, 140), (196, 188, 172)            # のぞいた土・薄く雪をかぶった土
-SOIL_SHARE = 0.26                                # 土の粒の割合（中央。縁では 0）
+# 色はゲームの 8 段きざみの真ん中の値（区切りの近くだと、坂の明るさだけで赤や緑へ転ぶ）。
+# (踏まれた雪, 縁の雪, のぞいた土, 薄く雪をかぶった土, 中央の粒の割合, 割合を中央へ寄せる強さ, 粒のうち濃い土の割合)。踏まれた雪は歩道の雪とほぼ同じ明るさ
+SNOW_LOOK = ((220, 220, 230), (223, 223, 234), (204, 188, 156), (212, 204, 188), 0.13, 1.5, 0.45)
 SNOW_GRAIN = 0.018
 SNOW_MAX = (231, 231, 239)
 
@@ -132,7 +131,7 @@ def _blend(a, b, t):
 
 
 def _draw(fields, exits, slope, light, snow):
-    """1 セル → WINDOW の大きさの色（0〜255）と、描く画素"""
+    """1 セル → WINDOW の大きさの色（0〜255）と、描く画素。snow は SNOW_LOOK の値（夏は None）"""
     (y0, y1), (x0, x1) = WINDOW
     ys, xs = (np.mgrid[y0 * SS:y1 * SS, x0 * SS:x1 * SS] + 0.5) / SS / S
     x, y = _to_ground(xs, ys, slope)
@@ -148,10 +147,11 @@ def _draw(fields, exits, slope, light, snow):
     tread = np.clip((np.clip(-center / HALF_WIDTH, 0, 1) - 0.10) / 0.8, 0, 1)
     tread = tread * tread * (3 - 2 * tread)                                # 中心線で 1、縁で 0
     if snow:
-        rgb = _blend(SNOW_PACKED, SNOW_LOOSE, rim) * (1 + SNOW_GRAIN * fields.grain[..., None])
-        share = SOIL_SHARE * np.sqrt(tread)
-        rgb[fields.bare > 1 - share] = SNOW_THIN
-        rgb[fields.bare > 1 - share * 0.4] = SNOW_SOIL
+        packed, loose, soil, thin, share, power, dark = snow
+        rgb = _blend(packed, loose, rim) * (1 + SNOW_GRAIN * fields.grain[..., None])
+        share = share * tread ** power
+        rgb[fields.bare > 1 - share] = thin
+        rgb[fields.bare > 1 - share * dark] = soil
         rgb = np.minimum(rgb * (1 + (light - 1) * 0.45), SNOW_MAX)
     else:
         k = (1 + GRAIN * fields.grain + BLOTCH * small(_sample(fields.blotch, x, y)) + TREAD * tread - RIM * rim) * light
@@ -170,7 +170,7 @@ def sheet(name):
     (y0, y1), (x0, x1) = WINDOW
     for (r, c), job in jobs.items():
         for snow in (False, True):
-            rgb, on = _draw(fields, *job, snow)
+            rgb, on = _draw(fields, *job, SNOW_LOOK if snow else None)
             y, x = (r + rows * snow) * CELL, c * CELL
             out[y + y0:y + y1, x + x0:x + x1] = np.dstack([rgb, on * np.uint8(255)])
     out[:CELL, CELL:2 * CELL] = out[:CELL, 2 * CELL:3 * CELL]
