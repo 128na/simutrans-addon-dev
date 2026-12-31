@@ -48,6 +48,10 @@ class AntislipDatTest(unittest.TestCase):
         self.assertEqual(pictured, {f"imageup2[{d}][{s}]" for d in (3, 6, 9, 12) for s in (0, 1)})
         self.assertEqual(len([k for k in lines if k.startswith("imageup[")]), 8)
         self.assertLess(int(lines["topspeed"]), ami_dat.VALUES[catalog.TRAM]["speed"])
+        for d, col in ((12, 5), (9, 6), (3, 7), (6, 8)):              # 夏は 1 行目、雪は ROAD_WEAR_SNOW_ROWS 行下
+            for season in (0, 1):
+                want = f"{catalog.ANTISLIP}.{1 + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},-64,-32"
+                self.assertEqual(lines[f"imageup2[{d}][{season}]"], want)
 
 
 class RoadWearDatTest(unittest.TestCase):

@@ -44,11 +44,11 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0045](../../docs/adr/0045-ami-include-city-station-buildings.md): 都市の駅の建物（駅の隣に建てる付属の建物）を足す。ADR 0038 の「大きい駅舎は入れない」をこの 3 物だけ変える
 - [ADR 0051](../../docs/adr/0051-ami-include-pickup-parking.md): 送迎の駐車場とタクシー待機場（名所の建物）を足す
 - [ADR 0075](../../docs/adr/0075-ami-include-parking-tower.md): 自走式の立体駐車場（名所の建物 2 物）を足す
+- [ADR 0077](../../docs/adr/0077-ami-include-antislip-paving.md): 急な坂の滑り止め舗装を足す
 - [ADR 0052](../../docs/adr/0052-ami-include-large-station-buildings.md): 4〜6 階建ての大きい駅の建物 3 物を足す
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
 - [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
 - [ADR 0057](../../docs/adr/0057-ami-include-worn-roads.md): 一般道路に重ねる傷んだ路面と路肩の草を足す
-- [ADR 0077](../../docs/adr/0077-ami-include-antislip-paving.md): 急な坂の滑り止め舗装を足す
 - [ADR 0058](../../docs/adr/0058-ami-include-harbor-items.md): 港・漁港の景観の物（護岸・舗装・網干し場など）を範囲に入れる
 
 ## 目的と中身
