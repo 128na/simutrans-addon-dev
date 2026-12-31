@@ -36,8 +36,7 @@ class WindsockTest(unittest.TestCase):
                 centers.append((sum(x for x, _ in orange) / len(orange), sum(y for _, y in orange) / len(orange)))
             south, east, north, west = centers
             self.assertEqual([True, False, False, True], [x < CELL / 2 for x, _ in centers], season)    # 南・西は左
-            self.assertGreater(south[1], north[1], season)                                              # 南・東は下
-            self.assertGreater(east[1], west[1], season)
+            self.assertGreater(min(south[1], east[1]), max(north[1], west[1]), season)                  # 南・東は下
 
 
 if __name__ == "__main__":
