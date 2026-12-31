@@ -128,8 +128,10 @@ function finishing() {
   way("ami_taxiway_shoulder_diag_nw", 4, 16, 4, 15, false); way("ami_taxiway_shoulder_diag_se", 7, 16, 8, 16, false);
   // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-7, -3], [-1, 4], [8, 17], [19, 60]]) way(SF, s[0], 15, s[1], 15);
-  way(SB, -8, 9, -8, 14);   // 角の升 (-8, 15) には置かない（角の絵が 1 升外へ離れて出る）
+  foreach (s in [[-6, -3], [-1, 4], [8, 17], [19, 60]]) way(SF, s[0], 15, s[1], 15);
+  way(SB, -8, 9, -8, 13);
+  // 格納庫の誘導路の西の曲がり: 外側は路肩の端の 2 升で弧にする（airport_sample.nut と同じ。角の升 (-8, 15) は空ける）
+  way("ami_taxiway_shoulder_outer_back", -8, 13, -8, 14); way("ami_taxiway_shoulder_outer_front", -6, 15, -7, 15);
   way(SB, 36, 13, 60, 13);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 30, 13);
@@ -220,7 +222,7 @@ function markings() {
   lay("cross", cross, 10, 11, 10, 13); lay("cross", cross, 20, 11, 20, 13);
   lay("lane", lane, CX - 3, 8, CX - 1, 8); lay("lane", lane, CX + 1, 8, CX + 3, 8);
   lay("cross", cross, CX, 7, CX, 9);
-  foreach (q in [[CX - 4, 4], [CX + 1, 12]])
+  foreach (q in [[CX - 4, 4], [CX + 2, 12]])
     tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
 }
 function car_desc(n, wt) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; return null; }
