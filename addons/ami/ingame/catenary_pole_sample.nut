@@ -168,8 +168,9 @@ function widen(x, y) {   // 高架の way は真下の地面の座標で敷き�
   local s = x + 6;
   foreach (l in [[y, y - 1, "back"], [y + 1, y + 2, "front"]]) {
     way(K + "single", s, l[0], s, l[1]); way(K + "single", s, l[1], s + 1, l[1]);
-    way(K + l[2], s + 1, l[1], x + 14, l[1]);
-    way(K + "center", s + 1, l[0], x + 14, l[0]);
+    if (l[2] == "back") way(K + "back", s, l[1], x + 14, l[1]);
+    else { way(K + "back", s, l[1], s + 1, l[1]); way(K + "front", s + 1, l[1], x + 14, l[1]); }   // 横のマスは（奥）で残す（#1979）
+    way(K + "center", s, l[0], x + 14, l[0]);
     obj(W + "center_catenary", s, l[0], x + 14, l[0], 2);
     obj(W + l[2] + "_catenary", s + 1, l[1], x + 14, l[1], 2);
     // 横の 1 マス: 柱の無い線だけの架線を、両隣の壁のマスまで引く。壁つき（1100）は柱なし（1060）より速いので残り、向きだけ足される
