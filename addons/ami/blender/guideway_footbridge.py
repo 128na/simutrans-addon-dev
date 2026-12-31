@@ -20,7 +20,7 @@ import guideway_station as S
 import ropeway
 import ropeway_models as M
 from sheetlib import core
-from sheetlib.depot_model import SNOW, SNOW_LOW, box, ex_x, flat
+from sheetlib.depot_model import ROOF_SNOW, SNOW, box, ex_x, flat
 
 STEP_H = 2.04                                   # 地面の 1 段（16px）
 DECK = G.GROUND_STEPS * STEP_H + S.FLOOR        # 床の上面 = 高架駅のホームの床
@@ -49,6 +49,7 @@ SHADOW_SOFT = 0.9                               # 陰の縁のぼかしの半幅
 STEEL, FRAME, FROST, PAVE, CONC, FASCIA = S.STEEL, S.FRAME, S.FROST, S.PAVE, S.CONC, S.FASCIA
 ROOF, RIB, EDGE, EDGE_SNOW, DARK, LIT = S.ROOF, S.ROOF_RIB, S.ROOF_EDGE, S.ROOF_EDGE_SNOW, S.EDGE_SHADOW, S.LIT
 RISER = flat("gfb_riser", (0.27, 0.275, 0.27), 0.9)
+SNOW_RIB = 0.11                                 # 雪の屋根の継ぎ目の筋の半幅（夏の幅のままだと、明るい雪に混ざって消える）
 NOSE = flat("gfb_nose", (0.72, 0.72, 0.69), 0.8)
 
 
@@ -85,7 +86,7 @@ def _span(m, o):
     add(ROOF, -END, END, -ROOF_W, ROOF_W, ROOF_Z, top)
     edge, lip = (EDGE_SNOW, 0.15) if m.snow else (EDGE, 0.1)
     if m.snow:
-        add(SNOW, -END, END, -ROOF_W + lip, ROOF_W - lip, top, top + S.ROOF_SNOW)
+        add(ROOF_SNOW[0], -END, END, -ROOF_W + lip, ROOF_W - lip, top, top + S.ROOF_SNOW)
     for y in (-ROOF_W, ROOF_W - lip):
         add(edge, -END, END, y, y + lip, ROOF_Z - 0.03, top + (S.ROOF_SNOW if m.snow else 0.02))
     if not m.snow:
@@ -93,7 +94,8 @@ def _span(m, o):
     for i in range(4 if m.snow else 8):                                                 # 屋根の板の継ぎ目
         u = -5 + (i + 0.5) * 10 / (4 if m.snow else 8)
         z = top + (S.ROOF_SNOW if m.snow else 0)
-        add(SNOW_LOW if m.snow else RIB, u - 0.07, u + 0.07, -ROOF_W + lip, ROOF_W - lip, z, z + 0.012)
+        w = SNOW_RIB if m.snow else 0.07
+        add(ROOF_SNOW[1] if m.snow else RIB, u - w, u + w, -ROOF_W + lip, ROOF_W - lip, z, z + 0.012)
     for u, y in ((-4.8, W - 0.12), (0.0, W - 0.12), (4.8, W - 0.12), (-4.8, -W + 0.12), (4.8, -W + 0.12)):
         add(STEEL, u - 0.085, u + 0.085, y - 0.085, y + 0.085, DECK, ROOF_Z)
     for u in (-2.3, 2.3):                                                               # 屋根の下の灯（駅と同じ色。奥の側は屋根に隠れるので手前の軒下に下げる）
@@ -180,24 +182,25 @@ def _stairs(m, s, hand, ew):
     over = 0.16
     add(ROOF, ROAD, WD + over, r0 - over, r1, ROOF_Z, ROOF_Z + ROOF_T)
     if m.snow:
-        add(SNOW, ROAD, WD + over - lip, r0 - over + lip, r1, ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
+        add(ROOF_SNOW[0], ROAD, WD + over - lip, r0 - over + lip, r1, ROOF_Z + ROOF_T, ROOF_Z + ROOF_T + S.ROOF_SNOW)
     sloped(ROOF, r1, ROOF_Z + ROOF_T, r_roof, z_roof + ROOF_T, 0.0, WD + over, ROOF_T)
     if m.snow:
-        sloped(SNOW, r1, ROOF_Z + ROOF_T + S.ROOF_SNOW, r_roof, z_roof + ROOF_T + S.ROOF_SNOW, lip, WD + over - lip, S.ROOF_SNOW)
+        sloped(ROOF_SNOW[0], r1, ROOF_Z + ROOF_T + S.ROOF_SNOW, r_roof, z_roof + ROOF_T + S.ROOF_SNOW, lip, WD + over - lip, S.ROOF_SNOW)
     z0, z1 = ROOF_Z - 0.03, ROOF_Z + lift
     add(edge, ROAD, WD + over, r0 - over, r0 - over + lip, z0, z1)        # 橋の先の端
     add(edge, WD + over - lip, WD + over, r0 - over, r1, z0, z1)            # 歩道の側
     sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, WD + over - lip, WD + over, lift + 0.03)
     sloped(edge, r1, ROOF_Z + lift, r_roof, z_roof + lift, 0.0, lip, lift + 0.03)
     add(edge, 0.0, WD + over, r_roof - 0.07, r_roof + 0.07, z_roof - 0.03, z_roof + ROOF_T + 0.02)
-    rib, zt = (SNOW_LOW if m.snow else RIB), ROOF_Z + ROOF_T + (S.ROOF_SNOW if m.snow else 0)     # 屋根の板の継ぎ目
+    rib, zt = (ROOF_SNOW[1] if m.snow else RIB), ROOF_Z + ROOF_T + (S.ROOF_SNOW if m.snow else 0)     # 屋根の板の継ぎ目
+    w = SNOW_RIB if m.snow else 0.06
     for i in range(1, 3):
         r = r0 + (r1 - r0) * i / 3
-        add(rib, -IN, WD + over - lip, r - 0.06, r + 0.06, zt, zt + 0.012)
+        add(rib, -IN, WD + over - lip, r - w, r + w, zt, zt + 0.012)
     for i in range(1, 3):
         r = r1 + run * ROOF_REACH * i / 3
         z = zt - (DECK - FOOT_Z) * ROOF_REACH * i / 3
-        add(rib, 0.0, WD + over - lip, r - 0.06, r + 0.06, z, z + 0.02)
+        add(rib, 0.0, WD + over - lip, r - w, r + w, z, z + 0.02)
     # 屋根の柱
     for d, r in ((0.12, r0 + 0.1), (WD - 0.12, r0 + 0.1), (0.12, r1 - 0.12), (WD - 0.12, r1 - 0.12)):
         add(STEEL, d - 0.085, d + 0.085, r - 0.085, r + 0.085, DECK, ROOF_Z)

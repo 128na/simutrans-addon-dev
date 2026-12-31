@@ -6,7 +6,7 @@
 import wa_materials
 import wa_parts
 from sheetlib import station_house as H
-from sheetlib.depot_model import box, fbox
+from sheetlib.depot_model import ROOF_SNOW, box, fbox
 from wa_parts import (BENGARA, BOARD, COPPER, CREAM, CRIMSON, FLOOR, GRAVEL, INDIGO, KAWARA, MOSS, OCHRE, SASH, STOREY, TIMBER, WATER, WATER_HI,
                       Builder)
 
@@ -17,6 +17,7 @@ SIZES = {"a": (1, 1), "b": (1, 1), "c": (2, 1), "d": (1, 1)}
 def ryokan_a(m, layout):
     """A: 木造 2 階。瓦の入母屋（棟は通りと平行）、下屋の庇、切妻の車寄せに藍ののれんと提灯"""
     k = Builder(m, layout, KAWARA, CREAM)
+    k.snow_roof = ROOF_SNOW
     k.yard(GRAVEL)
     x0, x1, y0, y1 = -4.0, 3.5, -1.3, 4.1
     k.patch(MOSS, -5, -2.7, -5, -1.8)
@@ -64,6 +65,7 @@ def ryokan_a(m, layout):
 def ryokan_b(m, layout):
     """B: 木造 3 階。階ごとに縁側と手すりが回り、障子が並ぶ。入母屋の妻を通りに向け、玄関は唐破風"""
     k = Builder(m, layout, KAWARA, CREAM)
+    k.snow_roof = ROOF_SNOW
     k.yard(GRAVEL)
     k.path(0.0, 1.35, -5, -2.3)
     k.patch(MOSS, -5, -2.5, -5, -2.7)
@@ -116,6 +118,7 @@ def ryokan_b(m, layout):
 def ryokan_c(m, layout):
     """C: 1×2。望楼を載せた入母屋の本館と、妻を通りに向けた離れを、渡り廊下でつなぎ、間を池と松の庭にする"""
     k = Builder(m, layout, KAWARA, CREAM)
+    k.snow_roof = ROOF_SNOW
     k.yard(GRAVEL, -10, 10)
     k.patch(MOSS, -3.4, 10, -5, 0.8)
     k.patch(MOSS, -10, -7.6, -5, -1.9)
@@ -220,6 +223,7 @@ def ryokan_c(m, layout):
 def ryokan_d(m, layout):
     """D: A と並べる色違い。切妻の妻を通りに向け、銅板の緑の屋根と、べんがら色の壁。玄関は片側に寄せる"""
     k = Builder(m, layout, COPPER, BENGARA)
+    k.snow_roof = ROOF_SNOW
     k.yard(GRAVEL)
     c = 1.35
     k.path(c, 1.30, -5, -1.7)
