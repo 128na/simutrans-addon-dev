@@ -384,20 +384,88 @@ MEADOW_H = {"low": 0.45, "mid": 0.72, "tall": 1.02}
 MEADOW_FLOWERS = {0: (220, 196, 74), 2: (222, 220, 204)}   # 小さな花のある版 → 色
 
 
+SNOWY_STANDS = (0.30, 1.00)            # 雪の草むらの量: (丈の低い所, 高い所) で株の集まりを置く割合
+
+
+def draw_snowy_meadow(t, flat, f):
+    """雪の日の草むら。枯れたススキと草が数株ずつ寄り集まって立ち、根元は吹きだまりに埋まる。株のない所は雪だけ（何も描かない）"""
+    rnd = t.rnd
+    bed, lit_c, dim_c, shadow = (228, 228, 240), (236, 236, 246), (208, 210, 227), (199, 202, 222)
+    sun = (RIGHT * -0.66 + UP * 0.66 + TOWARD * 0.28).normalized()         # 植え込み・木立の雪の絵と同じ光（左上が明るい）
+    cols = [(164, 146, 114), (147, 129, 100), (186, 171, 140), (126, 111, 90), (158, 146, 124), (200, 187, 160)]
+    tufts, stands = [], []                                                 # tufts = (x, y, 大きさ, なびき)
+    for x, y in t.points(1.12):
+        d = f(x, y) + rnd.uniform(-0.30, 0.30)
+        size = (0.42 + 0.58 * smooth((d + 0.35) / 1.0)) * rnd.uniform(0.75, 1.2)
+        if t.cover(x, y) < 0.45 or rnd.random() > SNOWY_STANDS[0] + (SNOWY_STANDS[1] - SNOWY_STANDS[0]) * smooth((d + 0.45) / 0.9):
+            continue
+        if any(math.dist((x, y), q[:2]) < 0.72 * (size + q[2]) for q in stands):
+            continue
+        stands.append((x, y, size))
+        wind, turn = rnd.uniform(-0.05, 0.40), rnd.uniform(0, math.pi)
+        tufts.append((x, y, size, wind))
+        for _ in range(rnd.randint(1, 2) + int(2.6 * size)):               # 主の株のまわりに、小さい株を細長く寄せる
+            q, s = rnd.gauss(0, 0.80) * size, rnd.gauss(0, 0.34) * size
+            tufts.append((x + math.cos(turn) * q - math.sin(turn) * s, y + math.sin(turn) * q + math.cos(turn) * s, size * rnd.uniform(0.30, 0.80), wind))
+
+    def shade(x, y):
+        """株の右に落ちる、横に長い薄い影（0〜1）"""
+        v = 0.0
+        for cx, cy, size, _ in tufts:
+            p = Vector((x - cx, y - cy, 0))
+            v = max(v, size * (1 - smooth(math.hypot((p.dot(RIGHT) - 0.50 * size) / 1.15, p.dot(TOWARD) / 0.85) / (0.95 * size))))
+        return min(1.0, 1.25 * v)
+    t.ground(flat, 0.0, lambda x, y: mix(bed, shadow, shade(x, y)), lambda x, y: shade(x, y) > 0.10, step=0.12)
+
+    def drift(cx, cy, rad, h):
+        """根元を埋める低い吹きだまり。裾は地の雪の色へ溶ける"""
+        n, rings = 16, (0.0, 0.3, 0.55, 0.78, 1.0)
+        jit = [rnd.uniform(0.85, 1.12) for _ in range(n)]
+        vs, cs = [], []
+        for q in rings:
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                u = RIGHT * math.cos(a) + TOWARD * math.sin(a)
+                vs.append(Vector((cx, cy, 0.01 + h * (1 - q * q) ** 1.5)) + u * rad * q * jit[i])
+                light = (u * 3 * q * h / rad + UP).normalized().dot(sun)
+                cs.append(mix(mix(dim_c, lit_c, smooth((light - 0.25) / 0.50)), bed, q ** 3))
+        flat.add(vs, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)], cs)
+
+    def stalk(p, h, lean, side, w, col, sag, load=0.0):
+        """葉か茎 1 本。根元は雪の色へ溶け、sag のぶん先が垂れ、load の強さで先に雪が載る。先の位置を返す"""
+        pts = [p + UP * h * (k - sag * k ** 3) + (RIGHT * lean + TOWARD * side) * k ** 1.7 for k in (0.0, 0.3, 0.55, 0.8, 1.0)]
+        flat.ribbon(pts, [w, w, w * 0.95, w * 0.85, w * 0.70], [mix(mul(col, g), bed, b) for g, b in ((0.84, 0.55), (0.84, 0.15), (0.94, 0.5 * load), (1.04, load), (1.10, 0.08 + 0.9 * load))])
+        return pts[-1]
+
+    for cx, cy, size, wind in tufts:
+        c, tall = Vector((cx, cy, 0)), (0.45 + 0.95 * size) * rnd.uniform(0.80, 1.20)
+        tone = rnd.uniform(0.92, 1.06)
+        for _ in range(rnd.randint(2, 4) + int(9 * size * size)):
+            a, q = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
+            side, near = math.cos(a) * q, math.sin(a) * q
+            laden = rnd.random() < 0.22                                    # 雪の重みで寝た葉
+            stalk(c + (RIGHT * side + TOWARD * near) * 0.34 * size, tall * (1 - 0.40 * q) * rnd.uniform(0.50, 1.12), (0.80 * side + wind) * size + rnd.uniform(-0.15, 0.15), 0.25 * near * size,
+                  rnd.uniform(0.12, 0.15), mul(rnd.choice(cols), tone * (1 - 0.10 * side)), rnd.uniform(0.40, 0.60) if laden else rnd.uniform(0.0, 0.30), 0.85 if laden else 0.0)
+        for _ in range(int(size * rnd.uniform(0.6, 2.9))):                 # 抜きん出たススキの茎と、雪をかぶった穂
+            top = stalk(c + RIGHT * rnd.uniform(-0.15, 0.15), tall * rnd.uniform(1.10, 1.45), wind * rnd.uniform(0.5, 1.3) + rnd.uniform(-0.12, 0.12), 0.0, 0.12, mul(cols[0], tone), 0.05)
+            flat.ribbon([top - UP * 0.05, top + RIGHT * (0.10 + 0.2 * wind) + UP * 0.12, top + RIGHT * (0.26 + 0.4 * wind) + UP * 0.10], [0.15, 0.24, 0.15], [(160, 144, 118), (184, 171, 150), (216, 211, 210)])
+        drift(cx + TOWARD.x * 0.34 * size - RIGHT.x * 0.12 * size, cy + TOWARD.y * 0.34 * size - RIGHT.y * 0.12 * size, rnd.uniform(0.72, 1.05) * size, 0.15 + 0.17 * size)
+
+
 def draw_meadow(t, flat, lit, snow):
     rnd, look = t.rnd, t.look
     f = lambda x, y: 0.95 * fbm(x, y, t.seed + 3, 0.27) + 0.42 * fbm(x, y, t.seed + 5, 0.7)
     bare = lambda x, y: fbm(x, y, t.seed + 9, 0.32) + 0.3 * fbm(x, y, t.seed + 31, 1.6)
-    if not snow:
-        t.ground(flat, 0.0, lambda x, y: mul(t.tint([mix((62, 114, 40), (80, 126, 48), 0.5 + 0.5 * fbm(x, y, t.seed, 1.3))], "soil", x, y)[0], rnd.uniform(0.9, 1.1)),
-                 lambda x, y: fbm(x, y, t.seed + 20, 1.4) + 0.4 * f(x, y) > -0.22 and t.cover(x, y) > rnd.uniform(0.1, 1.3))
-        t.ground(flat, 0.01, lambda x, y: mul((140, 126, 86), rnd.uniform(0.86, 1.08)),
-                 lambda x, y: bare(x, y) > 0.80 and f(x, y) < 0.3 and t.cover(x, y) > 0.7)
-        pal = {"low": GRASS, "mid": [(100, 148, 56), (118, 158, 64), (90, 140, 52)], "tall": [(134, 156, 74), (150, 160, 88), (118, 146, 64), (164, 154, 96)]}
-    else:
-        pal = {"low": STRAW, "mid": STRAW, "tall": [(200, 182, 142), (170, 148, 106), (184, 163, 121)]}
-    gaps = {"low": 0.30, "mid": 0.10, "tall": 0.05} if not snow else {"low": 0.72, "mid": 0.50, "tall": 0.23}
-    for x, y in t.points(0.46 if not snow else 0.60):
+    if snow:
+        draw_snowy_meadow(t, flat, f)
+        return
+    t.ground(flat, 0.0, lambda x, y: mul(t.tint([mix((62, 114, 40), (80, 126, 48), 0.5 + 0.5 * fbm(x, y, t.seed, 1.3))], "soil", x, y)[0], rnd.uniform(0.9, 1.1)),
+             lambda x, y: fbm(x, y, t.seed + 20, 1.4) + 0.4 * f(x, y) > -0.22 and t.cover(x, y) > rnd.uniform(0.1, 1.3))
+    t.ground(flat, 0.01, lambda x, y: mul((140, 126, 86), rnd.uniform(0.86, 1.08)),
+             lambda x, y: bare(x, y) > 0.80 and f(x, y) < 0.3 and t.cover(x, y) > 0.7)
+    pal = {"low": GRASS, "mid": [(100, 148, 56), (118, 158, 64), (90, 140, 52)], "tall": [(134, 156, 74), (150, 160, 88), (118, 146, 64), (164, 154, 96)]}
+    gaps = {"low": 0.30, "mid": 0.10, "tall": 0.05}
+    for x, y in t.points(0.46):
         d = f(x, y) + rnd.uniform(-0.30, 0.30)
         c = t.cover(x, y)
         d -= 0.5 * (1 - smooth(c / 1.2))                               # 縁ほど丈を低くして、地の芝へなじませる
@@ -406,11 +474,11 @@ def draw_meadow(t, flat, lit, snow):
             continue
         tone = max(0.78, min(1.2, 1.0 + 0.24 * relief(f, x, y) + 0.06 * d))
         h = MEADOW_H[name] * rnd.uniform(0.75, 1.2)
-        root = 0.52 if not snow else 0.8
+        root = 0.52
         if look:
             h *= look.height
             root += look.root
-        flat.tuft(rnd, x, y, h, 5 if not snow else 3, [mul(q, tone) for q in t.tint(pal[name], name, x, y)], w=0.15, root=root)
+        flat.tuft(rnd, x, y, h, 5, [mul(q, tone) for q in t.tint(pal[name], name, x, y)], w=0.15, root=root)
         plume = name == "tall" and rnd.random() < 0.22                 # チガヤ・オギの白い穂
         if look:
             # plume は穂の色（None なら穂なし）、plumes > 0 なら秋の細長い穂を足す。冬は 0 で、夏の形の穂を色だけ変えて残す
@@ -424,9 +492,9 @@ def draw_meadow(t, flat, lit, snow):
             flat.ribbon([top, top + RIGHT * 0.09 + UP * 0.20, top + RIGHT * 0.26 + UP * 0.34], [0.10, 0.16, 0.08], [mul(q, 0.88), q, mul(q, 1.04)])
         elif plume:
             top = Vector((x, y, h * 1.05)) + RIGHT * 0.1
-            q = look.plume if look else (208, 202, 172) if not snow else SNOW
+            q = look.plume if look else (208, 202, 172)
             flat.ribbon([top, top + RIGHT * 0.10 + UP * 0.32], [0.16, 0.12], [mul(q, 0.94), q])
-    if not snow and t.var in MEADOW_FLOWERS and not (look and not look.flower):
+    if t.var in MEADOW_FLOWERS and not (look and not look.flower):
         q = look.flower if look else MEADOW_FLOWERS[t.var]
         cx, cy = rnd.uniform(-2.5, 2.5), rnd.uniform(-2.5, 2.5)
         for _ in range(9):
@@ -447,6 +515,33 @@ def _binary_alpha(path):
     return path
 
 
+def _drop_crumbs(path):
+    """雪の草むらの絵で、株から離れて浮いた枯れ草のかけら（茶色が 3 画素まで。ぼけた縁を入れて 7 画素まで）を消す。
+    まわりに雪の画素があればその平均の色で埋め、無ければ透明にする。描いた後の画素だけを見るので、株の位置（乱数）は変わらない"""
+    im = load_rgba8(path).copy()
+    warm = im[..., 0].astype(int) - im[..., 2]                              # 雪は青みがかって負、枯れ草は正
+    grass = (im[..., 3] > 0) & (warm > -4)
+    snow, seen, src = (im[..., 3] > 0) & ~grass, np.zeros_like(grass), im.copy()
+    for start in zip(*np.nonzero(grass)):
+        if seen[start]:
+            continue
+        seen[start], blob = True, [start]
+        for y, x in blob:                                                  # 斜めも含めてつながる画素を集める（blob は回しながら伸びる）
+            for q in ((y + j, x + i) for j in (-1, 0, 1) for i in (-1, 0, 1)):
+                if 0 <= q[0] < grass.shape[0] and 0 <= q[1] < grass.shape[1] and grass[q] and not seen[q]:
+                    seen[q] = True
+                    blob.append(q)
+        if len(blob) > 7 or sum(warm[q] > 20 for q in blob) > 3:
+            continue
+        for y, x in blob:
+            near = (slice(max(0, y - 1), y + 2), slice(max(0, x - 1), x + 2))
+            if snow[near].sum() >= 3:
+                im[y, x, :3] = src[near][snow[near]][:, :3].mean(0)
+            else:
+                im[y, x, 3] = 0
+    save_rgba(path, im)
+
+
 def riverbed_sheet(sheet, work, kind):
     """河原の建物のシート（kind は KINDS のキー）。work は途中のセルを置くディレクトリ"""
     draw, seed, edge_in, looks = KINDS[kind]
@@ -464,6 +559,8 @@ def riverbed_sheet(sheet, work, kind):
             flat.build("riverbed_flat")
             lit.build("riverbed_lit")
             cells[(row, var)] = _binary_alpha(render_cell(f"{base}_l{var}_{season}"))
+            if kind == "grass" and season == "snow":
+                _drop_crumbs(cells[(row, var)])
     scene.eevee.taa_render_samples = saved
     empty = save_empty_cell(work, base)
     cells.update({(row, LAYOUTS): empty for row in range(len(rows))})
