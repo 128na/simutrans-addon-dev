@@ -567,7 +567,9 @@ function ami_shoulders(taxi, rw) {
     if (x in out) out[x][1] = out[x][1] & ~ami_opp(r);
     delete out[q];
   }
-  // 同じ短い斜めの脇の、鋭い角の端は舌の無い版に、鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする（#2023）
+  // 横へ 1 升だけずれる斜め（#2023）: 鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする。まわりに斜めの路肩の升があれば帯はそこが描くので重ねない。
+  // 帯を重ねた所の近く（2 升以内）の鋭い角の端は、舌の無い版にする（帯の無い所で舌を除くと、細い出っ張りが残る）
+  local jogs = [], acutes = [];
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
     if ((role != "acute" && role != "obtuse") || !(q in out)) continue;
@@ -575,9 +577,18 @@ function ami_shoulders(taxi, rw) {
     foreach (d in ami_D) if ((o & d) == 0 && q + ami_DK[d] in diag && lone(q + ami_DK[d])) near = true;
     if (!near) continue;
     local v = out[q][0];
-    if (role == "acute" && (v == "AB" || v == "AF")) out[q][0] = "B" + v;
-    else if (role == "obtuse" && (v == "SB" || v == "SF") && !(q in rwg)) out[q][0] = "J" + v.slice(1) + dirname[ami_screen(o)];
+    if (role == "acute" && (v == "AB" || v == "AF")) acutes.append(q);
+    else if (role == "obtuse" && (v == "SB" || v == "SF") && !(q in rwg)) {
+      local covered = false;
+      foreach (e in [1, -1, 16384, -16384, 16385, 16383, -16383, -16385])
+        if (q + e in out && out[q + e][0] in AMI_DIAGNAME) covered = true;
+      if (!covered) jogs.append([q, o, v]);
+    }
   }
+  foreach (j in jogs) out[j[0]][0] = "J" + j[2].slice(1) + dirname[ami_screen(j[1])];
+  foreach (q in acutes)
+    foreach (j in jogs)
+      if (abs(j[0] % 16384 - q % 16384) <= 2 && abs(j[0] / 16384 - q / 16384) <= 2) { if (out[q][0] == "AB" || out[q][0] == "AF") out[q][0] = "B" + out[q][0]; }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない

@@ -78,6 +78,7 @@ class RoleTest(unittest.TestCase):
             "ami_runway_shoulder_obtuse_back": ("rw_obtuse", "back"), "ami_runway_shoulder_obtuse_front": ("rw_obtuse", "front"),
             "ami_taxiway_shoulder_short_back": ("short_acute", "back"), "ami_taxiway_shoulder_short_front": ("short_acute", "front"),
             "ami_runway_shoulder_short_back": ("rw_short_acute", "back"), "ami_runway_shoulder_short_front": ("rw_short_acute", "front"),
+            "ami_taxiway_shoulder_acute_bare_back": ("bare_acute", "back"), "ami_taxiway_shoulder_acute_bare_front": ("bare_acute", "front"),
             "ami_taxiway_shoulder_end_nw": ("end", "nw"), "ami_taxiway_shoulder_end_ne": ("end", "ne"),
             "ami_taxiway_shoulder_end_se": ("end", "se"), "ami_taxiway_shoulder_end_sw": ("end", "sw")})
 
@@ -108,7 +109,7 @@ class RoleTest(unittest.TestCase):
                 self.assertEqual({mask(c): got[mask(c)] for c in want}, {mask(c): [k] for c, k in want.items()})
 
     def test_one_tile_ends_use_every_single_direction(self):
-        for kind in ("acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute"):
+        for kind in ("acute", "rw_acute", "rw_obtuse", "short_acute", "rw_short_acute", "bare_acute"):
             for side in ("back", "front"):
                 with self.subTest(kind=kind, side=side):
                     self.assertEqual(roles(kind, side), {mask(c): [kind] for c in "nesw"})
@@ -116,7 +117,7 @@ class RoleTest(unittest.TestCase):
 
 class DatTest(unittest.TestCase):
     def test_values(self):
-        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9, "short_acute": 9, "rw_short_acute": 9, "end": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
+        speed = {"diag": 11, "acute": 9, "rw_acute": 9, "rw_obtuse": 9, "short_acute": 9, "rw_short_acute": 9, "end": 9, "bare_acute": 9}   # 直線の路肩 10 より、斜めは速く、端の 1 升は遅い（敷く順の決まり）
         for name, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items():
             with self.subTest(name=name):
                 d = dat(name)
@@ -152,7 +153,7 @@ class PictureTest(unittest.TestCase):
 
     def test_one_tile_end_pictures_are_not_empty(self):
         ends = [n for n, (kind, _) in catalog.AIRPORT_EDGE_SHOULDERS.items() if kind not in ("diag", "end")]
-        self.assertEqual(len(ends), 10)
+        self.assertEqual(len(ends), 12)
         for name in ends:
             for key in "nesw":
                 for season in (0, 1):
@@ -195,7 +196,7 @@ class FrontOverhangTest(unittest.TestCase):
         ("ami_taxiway_shoulder_diag_sw", "frontimage[n]"): {(0, -1): 60},
         # 斜めの端（#1928）は斜めの帯の上の縁と同じ余り
         **{("ami_taxiway_shoulder_end_nw", f"frontimage[{k}]"): {(-1, 1): 60} for k in ("ew", "w", "n", "ne")},
-        **{(f"ami_{way}_shoulder_acute_front", key): tiles for way in ("taxiway", "runway") for key, tiles in (
+        **{(f"ami_{way}_front", key): tiles for way in ("taxiway_shoulder_acute", "runway_shoulder_acute", "taxiway_shoulder_acute_bare") for key, tiles in (
             ("frontimage[w]", {(0, -1): 4}), ("frontimage[n]", {(-1, 0): 4, (-1, 1): 101}))},
     }
 
