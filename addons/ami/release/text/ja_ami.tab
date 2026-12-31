@@ -1483,6 +1483,10 @@ ami_plaza_parking_taxi_b
 タクシー待機場（3 台）\n\n（AMI・駅まわり）
 ami_plaza_parking_taxi_empty
 タクシー待機場（空き）\n\n（AMI・駅まわり）
+ami_plaza_parking_tower_steel
+立体駐車場\n\n（AMI・駅まわり）
+ami_plaza_parking_tower_rc
+大型立体駐車場\n\n（AMI・駅まわり）
 ami_flora_flowerbed_mix_pink
 草花の植え込み（野の花・赤紫）\n\n（AMI・植え込み）
 ami_flora_flowerbed_mix_yellow

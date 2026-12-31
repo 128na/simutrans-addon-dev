@@ -66,6 +66,7 @@
                                      荷と客を扱う停留所の版（魚箱の山）と、漁船が横付けした停留所の版（並びは ami_quay_stop と同じ。harbor_work.py。#1691）
     src/ami_quay_<形>.png            岸壁の護岸（straight・corner・inner の建物と、stop の船の停留所。水の側 4 向き、夏・雪。quay.py。#1638）
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
+    src/ami_parking_tower_<steel|rc>.png  立体駐車場（鉄骨 2×1・RC 造 2×2。列 = 向き 4 つ × マス、行 = 夏・雪と夜の光の夏・雪。sheetlib の parking_tower.py。#2097）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
@@ -2189,6 +2190,9 @@ for _name, (_kind, _cost) in catalog.ONSEN_BUILDINGS.items():
 # 送迎の駐車場とタクシー待機場（#1457）: 版ごとに 1 枚（sheetlib の parking.py。列 = 枠の向き 4 つ、行 = 夏の奥・夏の手前〔夜の白線の光〕・雪の奥・雪の手前）
 for _name, _kind in catalog.PARKING_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.parking_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 立体駐車場（#2097）: 種類ごとに 1 枚（sheetlib の parking_tower.py。列 = 向き 4 つ × マス、行 = 夏・雪の奥の絵と、夏・雪の夜の光）
+for _name, (_kind, _size, _cost) in catalog.PARKING_TOWERS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.parking_tower_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 
 # 斜張橋に見せる way（#382。ADR 0019）: 本線と側ごとに 1 枚（sheetlib の stayed_sheet）
 for _name, (_host, _side) in catalog.STAYEDS.items():

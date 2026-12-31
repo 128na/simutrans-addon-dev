@@ -535,6 +535,9 @@ ROCK_LAYOUTS = 4
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
 PARKING_LAYOUTS = 4
+# 立体駐車場（#2097。ADR 0075）: type=cur の 2 マスと 4 マス。名前 → (parking_tower.py の kind, (幅, 奥行き), 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 向きは 4 つ（出入口が南・東・北・西）。向きが奇数なら幅と奥行きが入れ替わる
+PARKING_TOWERS = {f"{PREFIX}parking_tower_steel": ("steel", (2, 1), 60000), f"{PREFIX}parking_tower_rc": ("rc", (2, 2), 90000)}
 # 草花の植え込みと低木の寄せ植え（#1461。ADR 0049）: type=cur の 1x1。名前 → (形, 色)。形と色は sheetlib の greenery.py の kind。向きは絵の版の違い
 GREENERY_BUILDINGS = {**{f"{PREFIX}flowerbed_{_s}_{_c}": (_s, _c) for _s in ("mix", "block", "tall") for _c in ("pink", "yellow")},
                       **{f"{PREFIX}shrubbery_{_s}": (_s, None) for _s in ("azalea", "grass")}}

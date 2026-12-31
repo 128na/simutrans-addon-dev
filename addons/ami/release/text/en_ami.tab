@@ -1483,6 +1483,10 @@ ami_plaza_parking_taxi_b
 Taxi waiting area (3 taxis)\n\n(AMI, plaza)
 ami_plaza_parking_taxi_empty
 Taxi waiting area (empty)\n\n(AMI, plaza)
+ami_plaza_parking_tower_steel
+Parking garage\n\n(AMI, plaza)
+ami_plaza_parking_tower_rc
+Large parking garage\n\n(AMI, plaza)
 ami_flora_flowerbed_mix_pink
 Flower bed (wild mix, pink)\n\n(AMI, flora)
 ami_flora_flowerbed_mix_yellow
