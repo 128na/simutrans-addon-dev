@@ -441,11 +441,16 @@ function ami_shoulders(taxi, rw) {
       if ((out[q][1] & d) != 0 && n in out && ami_free(n) && (n in rwg || !ami_apronly(n))) r = r | d;
     }
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
+    // 曲がりの道とまっすぐの道の両方が当たる升は、まっすぐの道の側にする（曲がりの外側は舗装が升の辺に接しない）
+    local bent = null;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
       local p = q + ami_DK[ami_opp(side)];
       if (!(p in gen && side in gen[p] && gen[p][side] == q)) continue;
+      local b = ami_bend(ami_cell(p).r);
+      if (b && bent == false) continue;
+      bent = b;
       local back = ami_back(side);
-      out[q][0] = short ? (back ? "SAB" : "SAF") : (ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
+      out[q][0] = short ? (back ? "SAB" : "SAF") : (b ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
     }
   }
   // 滑走路の脇の残りの升（全長の両脇）
