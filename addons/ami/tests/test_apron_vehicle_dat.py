@@ -9,7 +9,7 @@ import sys
 import unittest
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 ADDON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ADDON, "pack"))
@@ -84,6 +84,20 @@ class ApronVehicleDat(unittest.TestCase):
             for row, d in ((r, d) for r in range(rows) for d in range(4)):
                 got = (a[row * 256:(row + 1) * 256, d * 256:(d + 1) * 256] == LAMP).all(-1).any()
                 self.assertEqual(bool(got), want, f"{name} 行 {row} 列 {d}")
+
+    def test_uld_yard_end_sides(self):
+        # 端の形の向き: 両端を閉じた絵（6）より、片側だけ開いた絵（2 と 4）が画面のどの辺の側へ広がるか。2 と 4 を取り違えると逆になる
+        expected = {0: ("LT", "B"), 1: ("TR", "LB"), 2: ("LTR", "RB"), 3: ("T", "LB")}
+        with Image.open(os.path.join(ADDON, "src", ULD + ".png")) as f:
+            img = f.convert("RGB")
+        for col, sides in expected.items():
+            box = {}
+            for i, bits in enumerate(ULD_END_BITS):
+                cell = img.crop((col * 256, i * 512, (col + 1) * 256, i * 512 + 256))
+                diff = ImageChops.difference(cell, Image.new("RGB", cell.size, (231, 255, 255)))
+                box[bits] = diff.convert("L").point(lambda a: 255 if a else 0).getbbox()
+            got = tuple("".join(n for k, n in enumerate("LTRB") if (box[bits][k] - box[6][k]) * (1 if k >= 2 else -1) > 0) for bits in (2, 4))
+            self.assertEqual(got, sides, f"col {col}")
 
     def test_night_lamps(self):
         for name in (*VEHICLES, FIRE):
