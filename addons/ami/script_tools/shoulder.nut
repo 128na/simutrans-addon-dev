@@ -27,6 +27,11 @@ AMI_SH <- {
   GRSw = "ami_runway_shoulder_gap_ew_s_w", GRSe = "ami_runway_shoulder_gap_ew_s_e",
   GRWn = "ami_runway_shoulder_gap_ns_w_n", GRWs = "ami_runway_shoulder_gap_ns_w_s",
   GREn = "ami_runway_shoulder_gap_ns_e_n", GREs = "ami_runway_shoulder_gap_ns_e_s",
+  // 短い斜めの角の先（#2013）: TRNsw = 北側の路肩に、画面の南西の向きの斜めの角の先を重ねた版
+  TRNsw = "ami_runway_shoulder_tip_ew_n_sw", TRNse = "ami_runway_shoulder_tip_ew_n_se",
+  TRSnw = "ami_runway_shoulder_tip_ew_s_nw", TRSne = "ami_runway_shoulder_tip_ew_s_ne",
+  TRWne = "ami_runway_shoulder_tip_ns_w_ne", TRWse = "ami_runway_shoulder_tip_ns_w_se",
+  TREnw = "ami_runway_shoulder_tip_ns_e_nw", TREsw = "ami_runway_shoulder_tip_ns_e_sw",
 };
 ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
@@ -473,6 +478,23 @@ function ami_shoulders(taxi, rw) {
           out[q][1] = out[q][1] | d;
           out[x][1] = out[x][1] | ami_opp(d);
         }
+      }
+    }
+  }
+  // 短い斜めの角の先（#2013）: まっすぐの路肩の升 q（鈍い角）の、斜めの帯の側の外の升 x が滑走路の脇の路肩で、
+  // 斜めが x の先の内の升（滑走路の鋭い角）へ続くなら、x を角の先を重ねた版にする（長い斜めでは x に斜めの路肩が敷かれ、その絵が角の先を描く）
+  foreach (it in ilist) {
+    local q = it[0], o = it[1];
+    if (inner[q][o] != "obtuse" || !(q in out) || q in rwg) continue;
+    foreach (d in ami_D) {
+      if ((o & d) == 0) continue;
+      local x = q + ami_DK[d];
+      if (!(x in rwg) || !(x in out) || out[x][0] != rwg[x][0]) continue;
+      foreach (d2 in ami_D) {
+        local n = x + ami_DK[d2];
+        if ((o & d2) != 0 || n == q || !(n in inner && o in inner[n]) || inner[n][o] != "acute") continue;
+        local name = "T" + rwg[x][0] + dirname[ami_screen(o)];
+        if (name in AMI_SH) out[x][0] = name;
       }
     }
   }

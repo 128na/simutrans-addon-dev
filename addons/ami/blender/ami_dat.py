@@ -1599,6 +1599,31 @@ def airport_rw_gap_dat_text(name):
     return NL.join(out)
 
 
+def airport_rw_tip_dat_text(name):
+    """短い斜めの角の先（catalog.AIRPORT_RW_TIPS。#2013）の dat。元の滑走路の路肩の dat に、斜めの路肩の角の先のセルを手前の絵として足し、メニューに出さない"""
+    base, diag, key = catalog.AIRPORT_RW_TIPS[name]
+    tip = dict(line.split("=", 1) for line in airport_edge_shoulder_dat_text(diag).split(NL) if "=" in line)
+    out, keys = [], []
+    for line in airport_dat_text(base, base).split(NL):
+        head = line.split("=", 1)[0]
+        if line.startswith(("icon=", "cursor=", "frontimage[")):
+            continue
+        if head == "name":
+            line = f"name={name}"
+        if line.startswith("#"):
+            line = f"# AMI: {name}（CC BY 4.0）。短い斜めの角の先（{base} に {diag} の角の先を重ねる。メニューには出さない）"
+        if line.startswith("image[") and head.endswith("[0]"):
+            keys.append(head[len("image["):-len("][0]")])
+        out.append(line)
+    while out and not out[-1]:
+        out.pop()
+    for k in keys:
+        for season in (0, 1):
+            front = tip.get(f"frontimage[{key}][{season}]", "-")
+            out.append(f"frontimage[{k}][{season}]={front if front != '-' else tip[f'image[{key}][{season}]']}")
+    return NL.join(out) + NL
+
+
 def airport_edge_shoulder_dat_text(name):
     """斜めの誘導路の路肩の道（#1865）の dat。手前の絵は、描く側と同じ表（sheet_rows の EDGE_SHOULDER_FRONTS）のつながり方だけ。
     斜めの帯の外の升（絵なし）も空のセルを指す"""
@@ -2663,6 +2688,8 @@ def write_all():
         put(name, airport_dat_text(name, name))
     for name in catalog.AIRPORT_RW_GAPS:  # 滑走路の端の脇の 1 マス（#1982）
         put(name, airport_rw_gap_dat_text(name))
+    for name in catalog.AIRPORT_RW_TIPS:  # 短い斜めの角の先（#2013）
+        put(name, airport_rw_tip_dat_text(name))
     for name in catalog.AIRPORT_EDGE_SHOULDERS:
         put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:
