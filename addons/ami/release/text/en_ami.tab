@@ -1487,6 +1487,16 @@ ami_plaza_parking_taxi_b
 Taxi waiting area (3 taxis)\n\n(AMI, plaza)
 ami_plaza_parking_taxi_empty
 Taxi waiting area (empty)\n\n(AMI, plaza)
+ami_plaza_parking_truck_a
+Truck parking (3 trucks)\n\n(AMI, plaza)
+ami_plaza_parking_truck_b
+Truck parking (2 trucks)\n\n(AMI, plaza)
+ami_plaza_parking_truck_c
+Truck parking (1 truck)\n\n(AMI, plaza)
+ami_plaza_parking_truck_empty
+Truck parking (empty)\n\n(AMI, plaza)
+ami_plaza_parking_truck_light
+Truck parking (lamp post)\n\n(AMI, plaza)
 ami_plaza_parking_tower_steel
 Parking garage\n\n(AMI, plaza)
 ami_plaza_parking_tower_rc
