@@ -33,8 +33,9 @@ case "$THEME" in
     CROPS="overview:0:33:2400:1290 front:500:275:1400:850 park:500:275:1400:850" ;;
   airport)
     NUT=ingame/airport_international_sample.nut; OX=100; OY=500; RECT="-30 -30 60 40"; SED='s/^local GALLERY = false;/local GALLERY = true;/'; MUST="^local GALLERY = true;"
-    VIEWS="overview:13:8:4 terminal:12:4:3 stands:6:8:3"
-    CROPS="overview:0:33:2400:1346 terminal:500:275:1400:850 stands:500:275:1400:850" ;;
+    # 2 回目の台本（AGAIN=1）で、着陸か離陸の機体が滑走路の東に写るまで時間を進める
+    SCREEN=3200x1866; AGAIN=1; RETRY=60; VIEWS="overview:16:8:4 terminal:13:0:3 stands:8:8:3 cargo:31:5:3"
+    CROPS="overview:0:44:3200:1720:2400:1290 terminal:900:508:1400:850 stands:900:508:1400:850 cargo:900:508:1400:850" ;;
   tram-town)
     NUT=ingame/tram_town_gallery_sample.nut; OX=200; OY=200; RECT="-40 -40 40 40"
     VIEWS="overview:4:3:4 station:4:1:3 oldtown:-6:-9:3"
