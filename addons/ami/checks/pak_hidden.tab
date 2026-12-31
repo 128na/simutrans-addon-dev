@@ -4,3 +4,12 @@ way	ami_sidewalk_bridge_arch	前の版の保存データの橋を読むための
 way	ami_sidewalk_bridge_arch_road	前の版の保存データの橋を読むための道。同じ名前の橋があるので、アイコンを持たせず道の一覧に出さない（#1594）
 way	ami_sidewalk_bridge_wood	前の版の保存データの橋を読むための道。同じ名前の橋があるので、アイコンを持たせず道の一覧に出さない（#1594）
 way	ami_sidewalk_bridge_wood_road	前の版の保存データの橋を読むための道。同じ名前の橋があるので、アイコンを持たせず道の一覧に出さない（#1594）
+way	ami_taxiway_large_apron_side	路肩の道具が敷き替える片側エプロン用の版。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ew_n_e	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ew_n_w	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ew_s_e	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ew_s_w	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ns_e_n	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ns_e_s	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ns_w_n	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_gap_ns_w_s	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
