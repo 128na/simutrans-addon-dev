@@ -93,7 +93,7 @@ function terminal() {
 function airfield() {
   foreach (s in STANDS) centers[s[0] + "," + s[1]] <- true;
   way(RW, -6, 18, 20, 18);
-  way(TX, -7, 14, 60, 14);
+  way(TX, -7, 14, CX, 14);
   way(TX, -2, 14, -2, 18, false); way(TX, 18, 14, 18, 18, false);
   // エプロン（建物と駐機場の真ん中を除く）
   for (local y = 2; y <= 13; y++) {
@@ -128,11 +128,13 @@ function finishing() {
   way("ami_taxiway_shoulder_diag_nw", 4, 16, 4, 15, false); way("ami_taxiway_shoulder_diag_se", 7, 16, 8, 16, false);
   // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-6, -3], [-1, 4], [8, 17], [19, 60]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-6, -3], [-1, 4], [8, 17], [19, CX - 1]]) way(SF, s[0], 15, s[1], 15);
   way(SB, -8, 9, -8, 13);
   // 格納庫の誘導路の西の曲がり: 外側は路肩の端の 2 升で弧にする（airport_sample.nut と同じ。角の升 (-8, 15) は空ける）
   way("ami_taxiway_shoulder_outer_back", -8, 13, -8, 14); way("ami_taxiway_shoulder_outer_front", -6, 15, -7, 15);
-  way(SB, 36, 13, 60, 13);
+  // 南東の端は貨物の駐機場へ曲がって終わる。外側は路肩の端の 2 升で弧にする（西の曲がりと同じ組み方）
+  way(SF, CX + 1, 12, CX + 1, 13);
+  way("ami_taxiway_shoulder_outer_front", CX - 1, 15, CX, 15); way("ami_taxiway_shoulder_outer_front", CX + 1, 13, CX + 1, 14);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 30, 13);
   way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
@@ -171,7 +173,8 @@ function cargo() {
     if (y == 4) way(AP, CX - 4, y, CX + 3, y);
     else { way(AP, CX - 4, y, CX - 1, y); way(AP, CX + 1, y, CX + 3, y); }
   }
-  foreach (y in [10, 11, 12, 13]) { way(AP, CX - 2, y, CX - 1, y); way(AP, CX + 1, y, CX + 3, y); }
+  // 誘導路の南東の曲がりの外側に路肩を置くので、東の列 (CX + 1) の南の 2 升は舗装しない
+  foreach (y in [10, 11, 12, 13]) { way(AP, CX - 2, y, CX - 1, y); way(AP, CX + (y >= 12 ? 2 : 1), y, CX + 3, y); }
   way(AP, CX - 4, 9, CX - 1, 9); way(AP, CX + 1, 9, CX + 3, 9);
   way(TX, CX, 14, CX, 9); way(AL, CX, 9, CX, 5);
   stop("ami_air_stop_large", CX, 5);
