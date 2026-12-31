@@ -114,5 +114,9 @@ AIRPORT_PAVED = (*(n for n, kind in catalog.AIRPORT_TERMINALS.items() if kind no
 SIDEWALK_PAVED = (*catalog.VIADUCT_BUILDINGS, *catalog.DECK_ELEVATORS, *catalog.RAIL_STATION_BUILDINGS, *AIRPORT_PAVED)  # この一覧の物。検査は tests/test_building_paving.py
 for _n in SIDEWALK_PAVED:
     _after(_n, catalog.sidewalk("tile"))
+# ベンチを囲む大きな木（#2065）の広場の版: 敷石は歩道の升を写す（tile_paving.lay は通さず、影も bench_tree.py が付けるので SIDEWALK_PAVED には入れない）。pak128 だけに描く
+if sheet_settings.SCALE == 1:
+    for _n in (n for n, kind in catalog.BENCH_TREE_BUILDINGS.items() if kind == "plaza"):
+        _after(_n, catalog.sidewalk("tile"))
 for _n in (*catalog.TEMPLE_BUILDINGS, *catalog.BELFRY_BUILDINGS):  # 寺の本堂（#1716）と鐘楼（#1719）: 足元に白砂の玉砂利のシートを敷く
     _after(_n, catalog.sidewalk("gravel_white"))
