@@ -227,11 +227,25 @@ def rice(season, s, t):
     return out + blades(season, s, t) + LIFT[season]
 
 
+CUT_LIFT = rgb(3.70, 3.62, 0.97)      # 面の平均を、隣の実った田（187.5, 167.4, 99.8）に置く
+
+
+def cut_rows(s, t):
+    """秋の刈った田（はさ掛けの足元）。実った田と同じ不ぞろいな列を、細く淡い刈り株の筋にする。冬の stubble より振れ幅を小さくし、
+    列に沿う向きの切れ目と、実った田の葉の粒の弱い物を足して、隣の田と粒をそろえる"""
+    c, tone = uneven(t, 850)
+    tuft = table(s, t, 30, ROWS, 45)
+    out = mix(rgb(176, 155, 90), rgb(182, 162, 97), step(c, 0.0, 0.7)) + tone[..., None] * rgb(3, 3, 2)
+    out = mix(out, rgb(224, 208, 144), 0.78 * step(c, 0.55, 0.95) * step(tuft, 0.35, 0.75))      # 刈り株の切り口
+    out = out * (1 + 0.030 * swell(s, t, 855))[..., None]
+    return out + 0.40 * blades(AUTUMN, s, t) + CUT_LIFT
+
+
 def surface(season, cut, s, t, along_u):
     """田の面。s = 株の列に沿う向き、t = 列を横切る向き"""
     low = waves(s, t, 11, 1, 3)
     if cut:
-        return stubble(s, t, low, rgb(170, 151, 86), rgb(219, 201, 129), 0.80)        # 隣の実った田と地色をそろえる（升の境に色の段を出さない。#1805）
+        return cut_rows(s, t)        # 隣の実った田と地色をそろえる（升の境に色の段を出さない。#1805）
     if season in RICE:
         return rice(season, s, t)
     if season == WINTER:
