@@ -13,6 +13,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-32$", re.M)
 NAMES = [f"ami_flowerbed_{s}_{c}" for s in ("mix", "block", "tall") for c in ("pink", "yellow")] + ["ami_shrubbery_azalea", "ami_shrubbery_grass"]
 NAMES += [f"ami_grove_{k}" for k in ("bright", "deep", "open")]
+NAMES += ["ami_nature_grove_sakura"]  # 桜の並木（#2066）
 NAMES += ["ami_cedar_plantation", "ami_cedar_shrine"]  # 杉林（#1800）
 NAMES += ["ami_nature_bench_tree_zelkova", "ami_nature_bench_tree_camphor"]  # ベンチを囲む大きな木（#2065）
 PADDY = ["ami_paddy", "ami_paddy_end", "ami_paddy_hasa"]  # 田んぼ（#1761）。シートの並びと dat の形は同じ

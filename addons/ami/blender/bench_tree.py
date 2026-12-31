@@ -71,6 +71,7 @@ class BigTree(grove.Tree):
         r = self.rnd = random.Random(self.seed)
         self.h = p["h"] + (r.uniform(-0.45, 0.25) if var else 0.0)
         self.cols = {**grove.COLORS[self.kind], **LEAVES[self.kind]}
+        self.mixed = grove.AUTUMN_MIX.get(self.kind)          # 秋の 2 色目（Tree.leaves が読む）
         self.form = grove.FORMS[self.kind]._replace(trunk=p["trunk"], lump=self.LUMP, gap=self.GAP)
         self.foot, self.crown = Vector((0, 0, 0)), self.h - self.zb
         self.mid = UP * (self.zb + self.crown * 0.46)
