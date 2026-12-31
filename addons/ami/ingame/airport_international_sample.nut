@@ -133,7 +133,7 @@ function finishing() {
   // 格納庫の誘導路の西の曲がり: 外側は路肩の端の 2 升で弧にする（airport_sample.nut と同じ。角の升 (-8, 15) は空ける）
   way("ami_taxiway_shoulder_outer_back", -8, 13, -8, 14); way("ami_taxiway_shoulder_outer_front", -6, 15, -7, 15);
   // 南東の端は貨物の駐機場へ曲がって終わる。外側は路肩の端の 2 升で弧にする（西の曲がりと同じ組み方）
-  way(SF, CX + 1, 12, CX + 1, 13);
+  way(SF, CX + 1, 10, CX + 1, 13);
   way("ami_taxiway_shoulder_outer_front", CX - 1, 15, CX, 15); way("ami_taxiway_shoulder_outer_front", CX + 1, 13, CX + 1, 14);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
   way(SB, 22, 13, 25, 13); way(SB, 27, 13, 30, 13);
@@ -173,8 +173,8 @@ function cargo() {
     if (y == 4) way(AP, CX - 4, y, CX + 3, y);
     else { way(AP, CX - 4, y, CX - 1, y); way(AP, CX + 1, y, CX + 3, y); }
   }
-  // 誘導路の南東の曲がりの外側に路肩を置くので、東の列 (CX + 1) の南の 2 升は舗装しない
-  foreach (y in [10, 11, 12, 13]) { way(AP, CX - 2, y, CX - 1, y); way(AP, CX + (y >= 12 ? 2 : 1), y, CX + 3, y); }
+  // 誘導路の南東の曲がりの外側に路肩を置くので、南の 4 升は東側を舗装しない（草の中へ張り出さず、手前の縁が y = 9 でそろう）
+  foreach (y in [10, 11, 12, 13]) way(AP, CX - 2, y, CX - 1, y);
   way(AP, CX - 4, 9, CX - 1, 9); way(AP, CX + 1, 9, CX + 3, 9);
   way(TX, CX, 14, CX, 9); way(AL, CX, 9, CX, 5);
   stop("ami_air_stop_large", CX, 5);
@@ -223,9 +223,9 @@ function markings() {
     lay("spot", wayobj_desc_x("ami_apron_spot_" + q[2]), q[0], q[1], q[0], q[1]);
   lay("lane", lane, 5, 12, 9, 12); lay("lane", lane, 14, 12, 19, 12);
   lay("cross", cross, 10, 11, 10, 13); lay("cross", cross, 20, 11, 20, 13);
-  lay("lane", lane, CX - 3, 8, CX - 1, 8); lay("lane", lane, CX + 1, 8, CX + 3, 8);
+  lay("lane", lane, CX - 3, 8, CX - 1, 8); lay("lane", lane, CX + 1, 8, CX + 2, 8);
   lay("cross", cross, CX, 7, CX, 9);
-  foreach (q in [[CX - 4, 4], [CX + 2, 12]])
+  foreach (q in [[CX - 4, 4], [CX + 2, 9]])
     tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
 }
 function car_desc(n, wt) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; return null; }
