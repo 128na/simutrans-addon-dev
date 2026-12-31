@@ -76,8 +76,9 @@ class PavingRehashTest(unittest.TestCase):
 
     def test_base_that_does_not_match_the_stored_hash_stops(self):
         self.paint(inside=False)
+        broken = {**self.read(), CHANGED: "0"}
         with open(T.HASHES, "w", encoding="utf-8") as f:
-            json.dump({CHANGED: "0", KEPT: "0"}, f)
+            json.dump(broken, f)
         with self.assertRaises(SystemExit):
             M.rehash("base", self.tmp, "--write")
 

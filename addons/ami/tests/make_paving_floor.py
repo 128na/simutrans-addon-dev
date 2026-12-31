@@ -61,8 +61,8 @@ def rehash(base, out, write=""):
             sys.exit(f"{name} のシートの大きさが {base} と違う。--rehash は使えない")
         mask = np.array(Image.open(T.mask_path(name)).convert("1"))
         outside = (old != new).any(-1) & ~mask
-        # 差が無いのに指紋が合わないのは、描き直した後のコミットを渡した
-        if T.outside_sha(old if outside.any() else new, mask) != hashes[name]:
+        # 差が無い建物も確かめる。差が無いのに指紋が合わないのは、描き直した後のコミットを渡した
+        if T.outside_sha(old, mask) != hashes[name]:
             sys.exit(f"{base} の {name} が今の指紋と合わない。指紋を最後に書き換えた後で、描き直す前のコミットを渡す")
         if not outside.any():
             continue
