@@ -9,6 +9,7 @@ import os
 from check_lib import CELL, SRC, TRANSPARENT, cell_of, offset_of, read_dats
 
 SHEETS = (
+    "ami_airport_cargo_shed",
     "ami_airport_lounge",
     "ami_airport_terminal_annex",
     "ami_airport_terminal_annex_solar",

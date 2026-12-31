@@ -96,6 +96,8 @@ OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagona
             "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
             # 棟が横に来る向きの搭乗待合（#1934）: 通路の先が、隣の升の搭乗棟の壁まで箱の斜めの辺を越えて出る（ゲームの画面で、隣の棟との重なりに欠けは無かった）
             "ami_airport_lounge_stop_right": 16, "ami_airport_lounge_stop_left": 25,
+            # 貨物上屋（#2020）: 隣と続く屋根と庇が升の辺いっぱいまで続くので、軒と庇の先が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
+            "ami_airport_cargo_shed": 68,
             # 大型空港の通路（#1768）: 棟が升の辺いっぱいまで続くので、屋根の縁が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
             **{f"ami_airport_concourse{k}": 53 for k in ("", "_end", "_t", "_corner")},
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}
