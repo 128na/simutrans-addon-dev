@@ -63,4 +63,4 @@
 
 ## 結果どうしたか
 
-進捗管理が、作る物の案を 2 → 1 → 3 の順にして全体管理に範囲の承認を頼んだ。4 は仮の絵の試しだけ、5 は今回は作らない。a〜c は敷き方の頁に書いた。見本の nut は、物を作った後の見比べに使うので残した（[#2098](https://github.com/128na/simutrans-addon-dev/issues/2098)、2027-01-01）。
+進捗管理が作る物の案を全体管理に出し、範囲が承認された。続きは [#2099](https://github.com/128na/simutrans-addon-dev/issues/2099)（番号 1・2。幅の狭い石段の路地を道路用だけで作り、手すりは way の絵に描き込む形を先に試す）と [#2100](https://github.com/128na/simutrans-addon-dev/issues/2100)（番号 3・4 の試し）にした。5 は今回は作らない。a〜c は敷き方の頁に書いた。見本の nut は、物を作った後の見比べに使うので残した（[#2098](https://github.com/128na/simutrans-addon-dev/issues/2098)、2027-01-01）。
