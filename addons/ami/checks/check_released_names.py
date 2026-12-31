@@ -163,9 +163,9 @@ def git(*args, data=None):
     return subprocess.run(["git", "-C", AMI, *args], input=data, capture_output=True, check=True).stdout
 
 
-def tag_names(tag, folders=("src", "src256")):
-    """タグの src/・src256/ の dat の {(obj, 名前): 形}"""
-    listed = git("ls-tree", "-r", "--full-tree", tag, *("addons/ami/" + f for f in folders)).decode("utf8").splitlines()
+def tag_names(tag):
+    """タグの src/ の dat の {(obj, 名前): 形}"""
+    listed = git("ls-tree", "-r", "--full-tree", tag, "addons/ami/src").decode("utf8").splitlines()
     ids = [l.split()[2] for l in listed if l.endswith(".dat") and not l.endswith("/" + check_lib.DONOR_DAT)]
     out = git("cat-file", "--batch", data="".join(i + "\n" for i in ids).encode())
     names, pos = {}, 0
@@ -216,10 +216,6 @@ def update(next_version):
     tags.sort(key=lambda t: int(git("log", "-1", "--format=%ct", t)))
     # 256 px の試し版（ami-256-*）は物の一部だけを配ったので、版の並びに入れない（入れると、ほかの物がそこで消えたことになる）
     versions = [(t, tag_names(t)) for t in tags if not t.startswith("ami-256-")]
-    known = set().union(*(n for _, n in versions))
-    for t in tags:
-        if t.startswith("ami-256-") and (extra := set(tag_names(t, ("src256",))) - known):
-            sys.exit(f"{t} にだけある名前がある（--update を直す）: {sorted(extra)}")
     with open(LIST, encoding="utf-8") as f:
         text = f.read()
     if next_version:

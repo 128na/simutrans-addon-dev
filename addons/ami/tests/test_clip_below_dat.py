@@ -23,7 +23,7 @@ def _objects(src):
 
 class ClipBelowDatTest(unittest.TestCase):
     def test_only_on_chosen_elevated_ways(self):
-        for src in ("src", "src256"):
+        for src in ("src",):
             found = set()
             for name, block in _objects(src):
                 values = re.findall(r"(?mi)^clip_below=(.*)$", block)

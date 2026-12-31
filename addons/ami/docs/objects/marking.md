@@ -317,7 +317,7 @@
 - 作り: 1 つの図のセルを各シートの (3, 0)（雪のあるシートは雪の行にも。行のずらしは `tools/blender/sheet_rows.py` の `MARKING_ROWS`・`WAY_FRONT_SNOW_ROWS` で、手前の絵を持たないシートは (7, 0)、持つシートは (11, 0)）に描き、dat の絵の無いキー（`image`・`imageup`・`imageup2`）をすべてそこへ向ける（`marking_kinds.HINT`・`sheetlib/marking.py` の `_hint_x`・`ami_dat.py` の `marking_dat_text`）。way を増やさず、種類・形ごとの描き分けもしない（判断 460）。以前の空のセル（0, 4）は使わない
 - 以前の例外（#716）: 「腕なし」（`ami_mark_roundabout_closed`）の行き止まりだけは図を出さず空にしていたが、#794 で腕なしの物ごと無くしたので、空（`-`）にする種類は無い（`ami_dat.py` の `MARKING_BLANK` も削除。`tests/test_marking_hint.py` が見る）。左折バイパスの k=1 の草地のマス（`bypass_a`・`bypass_b` の行き止まりの 2 形。#851）は、図でなく何も描かないセルを指す（使い道のある形で、草地に置くマスなので、図を出さない。`checks/check_cells.allow.txt` に控える）
 - 坂: 平らな図が斜面に載る形になる。坂の図の見え方は前後の画面を参照
-- 256: 同じコードから描かれる（`src256/` の dat は `SHEET_PAK_SIZE=256` で出し直し）。256 の PNG は生活道路だけをコミットするので、pak256 は `AMI_COMMIT` を上げるまで変わらない
+- 256（pak256）: 同じコードから描かれる。pak256 は `AMI_COMMIT` を上げるまで変わらない
 - 前後の画面: [docs/677_hint/](../677_hint/)（左が前、右が後。同じ位置・拡大率で、温暖と降雪。生活道路の車線 `W0`・4×4 の交差点 `W13`・役の少ない T字 `W11`・6 車線の交差点の `junction6_c` `W19`・腕なしの輪（当時） `W25`。各 4 形ずつ、1 タイル・直線の途中・十字の行。坂は `*_slope.png`、pak256poc は `pak256poc_junction4_in_ns.png`）。見本は `ingame/cityscape_shapes_sample.nut`（見本の `WAYS` の way ごとに 16 形の行列）と `ingame/cityscape_slope_sample.nut`（坂）。`W25` は当時の `ami_mark_roundabout_closed`（#794 で無くした）の画像で、残してある。今の見本の並びは `ami_mark_roundabout_b`（`cityscape_shapes_sample.nut`）と `ami_mark_roundabout`（`cityscape_slope_sample.nut`）
 
 ## 本線の列だけの高速道路の分岐・合流の作り（#795）

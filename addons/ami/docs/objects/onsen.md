@@ -12,8 +12,6 @@
 
 - すべて 1×1、`type=cur`・`passengers` は足湯が 2、源泉の湯小屋が 1、ほかは 0（[値の理由と測定](../../../../docs/records/2026-12-28_ami-visitor-passengers.md)。#1765）・`chance=0`。向きは 4 つ。維持費は書かない（旅館と同じ）
 - 湯気は手前の絵の 8 コマ（`animation_time=200` ミリ秒）。色は 3 段で、雪の日は青みの灰。特別な色を使わないので夜は本体が暗くする
-- 256 の絵は描いていない（`src256/` は dat だけ）
-
 ## 絵の作り
 
 - 形と湯気は `blender/onsen.py`。瓦屋根・提灯・低木は `blender/wa_parts.py`。dat は `blender/ami_dat.py` の `onsen_dat_text`

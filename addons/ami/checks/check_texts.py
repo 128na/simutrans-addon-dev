@@ -4,7 +4,7 @@
     python -X utf8 checks/check_texts.py --self-test  # 壊した訳を見つけられるかの確かめ
 
 見るもの:
-    - src/・src256/ の dat の name=（分岐の追加画像の提供用 ex_donors の物を除く）の全部が ja にある
+    - src/ の dat の name=（分岐の追加画像の提供用 ex_donors の物を除く）の全部が ja にある
     - en のキーが ja と同じで、並びも同じ。dat に無いキー・重複が無い
     - 訳のファイルの形（本体の dataobj/translator.cc の読み方）: 先頭は § （C2 A7）で始まる # の行。後は名前と訳の行が交互。
       空行は 1 つあるとそれ以降の組が 1 行ずれるので置かない。名前と同じ訳は本体が捨てる。% は書式の指定とみなされて、
@@ -28,7 +28,7 @@ import landmark_names  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 TEXTS = os.path.join(HERE, "release", "text")
-SRC_DIRS = ("src", "src256")
+SRC_DIRS = ("src",)
 MARKS = {"ja": "（AMI", "en": "(AMI"}
 NAMED_TYPE = "cur"  # 停留所の名前に訳が写る建物の type（mon は固定の名前が使われ、訳は写らない）
 NAMED_LINE2 = {"ja": "（AMI）", "en": "(AMI)"}

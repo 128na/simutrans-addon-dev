@@ -3,7 +3,7 @@
     python -X utf8 pack/release.py --version beta.<n> --paks <build.py の KINDS の種類別の pak 全部（ami_rail_old 以外）>
     旧描画位置は別の zip: --version beta.<n>-old --paks ami_rail_old --readme release/readme_old.txt --no-thumbnail
     KINDS の pak（build.py の UNRELEASED を除く）が --paks に無いと止まる（並べ忘れ。#422）。わざと減らすときは --omit <pak>... で指定する。
-    release/readme.txt の「主な中身」の pak の行が KINDS と合わないときも止まる（--check・check.sh も）。256 の zip は pak の一部だけなので見ない
+    release/readme.txt の「主な中身」の pak の行が KINDS と合わないときも止まる（--check・check.sh も）
 
 zip（work/release/ami-<版>.zip）の中身:
     pak128/<pak>.pak   --paks で選んだ dist/ の pak（名前は拡張子なし）。ゲームの addons/ に展開すると addons/pak128/ に入る
@@ -21,9 +21,7 @@ zip（work/release/ami-<版>.zip）の中身:
 pak の名前が dist/ に無いとき、--paks に ami（全部入り）と種類別を混ぜたとき（同じ物を二重に読む）は止まる。
 展開した中身を ingame/beta_check.sh の PAKS に渡すと、配る形のままゲームで確かめられる（--extract で work/release/ami-<版>/ にも展開する）。
 
-環境変数 SHEET_PAK_SIZE=256 を付けると、dist256/（build.py が作る 256 の pak）から、pak だけを入れた zip（work/release/ami-256-<版>.zip）を作る（#266）。
-pak は zip の直下に置く。readme・許諾・一覧・訳・サムネイルは入れない。
---readme・--no-thumbnail は無視する。pak128 の zip とは名前が違うので混ざらない。
+AMI は pak128 専用（ADR 0067）。SHEET_PAK_SIZE=128 以外では作らずに止まる。
 
 配る前の照合（#1193）: 作ったときと同じ引数に --verify を付けると、zip を作らず、できた zip の中の全部のファイルを、dist/ の pak・元のファイル・
 作り直した readme などと 1 バイトずつ照らす（足りない・余分・中身違い・壊れた zip は 1 で終わる）。--prev <前の版の zip> を足すと、足した・無くなった・
@@ -52,7 +50,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオ�
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "blender"))
 import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定は pak128）
 
-DIST = os.path.join(HERE, "dist" + sheet_settings.SUFFIX)
+DIST = os.path.join(HERE, "dist")
 OUT = os.path.join(HERE, "work", "release")
 TEMPLATE = os.path.join(HERE, "release")
 TEXTS = os.path.join(TEMPLATE, "text")
@@ -230,13 +228,12 @@ def self_test():
         errors.append("1 本減らした --paks を見逃す")
     if missing_paks(list(MAIN_KINDS[1:]), [MAIN_KINDS[0]]):
         errors.append("--omit で減らしたのに止まる")
-    if sheet_settings.SCALE == 1:  # main が並べ忘れの検査を呼ぶか（dist/ を探す前に止まる）
-        try:
-            main(["--version", "selftest", "--paks", *MAIN_KINDS[1:]])
-            errors.append("1 本減らした --paks で main が止まらない")
-        except SystemExit as e:
-            if "KINDS の pak が --paks に無い" not in str(e.code):
-                errors.append(f"1 本減らした --paks で main が別の理由で止まった: {e.code}")
+    try:
+        main(["--version", "selftest", "--paks", *MAIN_KINDS[1:]])
+        errors.append("1 本減らした --paks で main が止まらない")
+    except SystemExit as e:
+        if "KINDS の pak が --paks に無い" not in str(e.code):
+            errors.append(f"1 本減らした --paks で main が別の理由で止まった: {e.code}")
     # 動作確認の本体の版（#1992）
     line = "- 確かめた: Simutrans OTRP v64_3・v65（pak128）\n"
     if not (readme_confirms(line, "v64_3") and readme_confirms(line, "v65")):
@@ -282,21 +279,17 @@ def self_test():
     # 置き方の画像の行の漏れとファイルの欠け（#544）
     if guide_mismatch("guide/a.png\n", ["a.png"]) != ([], []) or guide_mismatch("guide/a.png\n", ["b.png"]) != (["b.png"], ["a.png"]):
         errors.append("置き方の画像の行とファイルの食い違いを見分けられない")
-    if sheet_settings.SCALE == 1:  # main が置き方の画像の検査を呼ぶか
-        with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "readme.txt")
-            with open(path, "w", encoding="utf8") as f:
-                f.write(full + "guide/no_such.png\n")
-            try:
-                main(["--version", "selftest", "--paks", *MAIN_KINDS, "--readme", path])
-                errors.append("画像の無い guide/ の行で main が止まらない")
-            except SystemExit as e:
-                if "guide/ の行" not in str(e.code):
-                    errors.append(f"画像の無い guide/ の行で main が別の理由で止まった: {e.code}")
-    # 組む経路: 版名入りの readme なら、pak を探す前に止まる（無い pak の名前を渡しても readme の件で止まる）。
-    # 256 の zip は readme を入れないので、この確かめは pak128 のときだけ
-    if sheet_settings.SCALE != 1:
-        sys.exit("[release] --self-test は SHEET_PAK_SIZE を付けずに流す")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "readme.txt")
+        with open(path, "w", encoding="utf8") as f:
+            f.write(full + "guide/no_such.png\n")
+        try:
+            main(["--version", "selftest", "--paks", *MAIN_KINDS, "--readme", path])
+            errors.append("画像の無い guide/ の行で main が止まらない")
+        except SystemExit as e:
+            if "guide/ の行" not in str(e.code):
+                errors.append(f"画像の無い guide/ の行で main が別の理由で止まった: {e.code}")
+    # 組む経路: 版名入りの readme なら、pak を探す前に止まる（無い pak の名前を渡しても readme の件で止まる）
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "readme.txt")
         with open(path, "w", encoding="utf8") as f:
@@ -352,9 +345,9 @@ def main(argv=None):
     if a.extract and a.verify is not None:
         ap.error("--extract と --verify は一緒に使えない")
 
-    scaled = sheet_settings.SCALE != 1  # pak128 以外の大きさ: pak だけの zip（#266）
-    if not scaled:
-        check_readme(a.readme)  # pak を作り直す前に気づけるよう、pak を探すより先に見る
+    if sheet_settings.SCALE != 1:
+        sys.exit("[release] AMI は pak128 専用（ADR 0067）。SHEET_PAK_SIZE を外して流す")
+    check_readme(a.readme)  # pak を作り直す前に気づけるよう、pak を探すより先に見る
     unreleased = [p for p in a.paks if p + ".pak" in UNRELEASED]
     if unreleased:
         sys.exit(f"[release] 配らない pak が --paks にある: {', '.join(unreleased)}（build.py の UNRELEASED。#1702）")
@@ -363,13 +356,12 @@ def main(argv=None):
     bad_omit = [p for p in a.omit if p not in MAIN_KINDS or p in a.paks]
     if bad_omit:
         sys.exit(f"[release] --omit は主の pak（{', '.join(MAIN_KINDS)}）のうち --paks に無いものだけ: {bad_omit}")
-    if not scaled:  # 256 の zip は pak の一部だけを配る（README の「256」）
-        lost = missing_paks(a.paks, a.omit)
-        if lost:
-            sys.exit(f"[release] build.py の KINDS の pak が --paks に無い: {', '.join(lost)}（わざと減らすなら --omit で指定する。旧描画位置は別の zip）")
-        if os.path.basename(a.readme) == "readme.txt":
-            check_readme_paks(a.readme)
-            check_readme_guides(a.readme)
+    lost = missing_paks(a.paks, a.omit)
+    if lost:
+        sys.exit(f"[release] build.py の KINDS の pak が --paks に無い: {', '.join(lost)}（わざと減らすなら --omit で指定する。旧描画位置は別の zip）")
+    if os.path.basename(a.readme) == "readme.txt":
+        check_readme_paks(a.readme)
+        check_readme_guides(a.readme)
     paks = []
     for p in a.paks:
         path = os.path.join(DIST, p + ".pak")
@@ -377,10 +369,10 @@ def main(argv=None):
             sys.exit(f"[release] {path} が無い（先に build.py）")
         paks.append(path)
 
-    name =f"ami-{sheet_settings.PAK_SIZE}-{a.version}" if scaled else f"ami-{a.version}"
+    name = f"ami-{a.version}"
     os.makedirs(OUT, exist_ok=True)
     zpath = os.path.join(OUT, name + ".zip")
-    entries = [(os.path.basename(path), path) for path in paks] + compat_entries(a.paks, "") if scaled else full_entries(a, paks)
+    entries = full_entries(a, paks)
     if a.verify is not None:
         verify(a.verify or zpath, entries, a.prev)
         return

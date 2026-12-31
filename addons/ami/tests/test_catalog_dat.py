@@ -170,9 +170,9 @@ class CatalogNameTest(unittest.TestCase):
     def test_scaled_targets(self):
         src = os.path.join(AMI, "src")
         pngs = {os.path.splitext(f)[0] for f in os.listdir(src) if f.startswith("ami_") and f.endswith(".png")}
-        self.assertEqual(list(catalog.SCALED_TARGETS), sorted(pngs - WALL_SINGLES - set(catalog.SCALED_EXCLUDED)))
-        self.assertEqual(set(catalog.SCALED_WALL_SINGLES), WALL_SINGLES)
-        self.assertEqual(set(catalog.SCALED_CROSSING_SHEETS),
+        self.assertEqual(list(catalog.PICTURED_TARGETS), sorted(pngs - WALL_SINGLES))
+        self.assertEqual(set(catalog.WALL_SINGLES), WALL_SINGLES)
+        self.assertEqual(set(catalog.CROSSING_SHEETS),
                          {"ami_crossing_road_local", "ami_crossing_road_general", "ami_crossing_road_trunk",
                           "ami_crossing_road_expressway",
                           "ami_crossing_canal_road_local", "ami_crossing_canal_road_general",
@@ -607,7 +607,7 @@ class DatTest(unittest.TestCase):
         self.assertEqual(set(catalog.CANAL_CROSSINGS) & set(catalog.NOT_DISTRIBUTED), set())
         self.assertEqual((canal | undistributed) - set(self.dats), set())
         # ami_canal の絵は、水路の踏切（#1056）の下地に写す配らない中間物として src/ に描くので、描く対象にも入る
-        self.assertEqual((canal | undistributed) - set(catalog.SCALED_TARGETS), set())
+        self.assertEqual((canal | undistributed) - set(catalog.PICTURED_TARGETS), set())
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(ami_dat, "SRC", tmp), \
                 contextlib.redirect_stdout(io.StringIO()):
             ami_dat.write_all()

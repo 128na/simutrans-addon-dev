@@ -4,26 +4,23 @@
 3 つの手順を続けて流し、間に「絵が直したコードより新しいか」「下の way の絵が揃っているか」を確かめて、違えば止まる。
 アドオンのディレクトリ（addons/ami/）で:
 
-    # 本番のシートを直したとき（ラウンドアバウトを 128 と 256 で）
-    python -X utf8 ingame/shoot.py --size 128 --base-port 47320 --game-dir <検証用のフォルダ> \
+    # 本番のシートを直したとき
+    python -X utf8 ingame/shoot.py --base-port 47320 --game-dir <検証用のフォルダ> \
         --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot128 ami_mark_roundabout
-    python -X utf8 ingame/shoot.py --size 256 --base-port 47330 --game-dir <検証用のフォルダ> \
-        --pakset-src <pak256 の checkout>/work/pak256poc --nut ingame/scenic_sample.nut --spots RA:6:6 --out work/shoot256 ami_mark_roundabout
-
-    # ラウンドの試しの鍵を撮るとき（128 だけ。--family は blender/refine/round.py の FAMILIES）。--nut は行頭の `local SUFFIX = ` を持つ物だけ（#612）
-    python -X utf8 ingame/shoot.py --size 128 --family wave6 --round 444a --base-port 47320 --game-dir <検証用のフォルダ> \
+    # ラウンドの試しの鍵を撮るとき（--family は blender/refine/round.py の FAMILIES）。--nut は行頭の `local SUFFIX = ` を持つ物だけ（#612）
+    python -X utf8 ingame/shoot.py --family wave6 --round 444a --base-port 47320 --game-dir <検証用のフォルダ> \
         --nut ingame/scenic_sample.nut --spots RA:6:6 ami_mark_roundabout
 
     # 踏切（シート名は道路の種類ごと。dat は線路との組の名前）。crossing_sample.nut は道路 4 種 × 線路 5 種を敷くので 4 枚とも渡す。
     # 撮る区画と季節の既定は sample_spots.sh にある（全 40 区画 × 温暖・降雪。#492）。絞るときだけ --spots "H5:40:2 V5:4:52" --seasons "temperate:20:24" を足す
-    python -X utf8 ingame/shoot.py --size 128 --base-port 47350 --game-dir <検証用のフォルダ> --nut ingame/crossing_sample.nut \
+    python -X utf8 ingame/shoot.py --base-port 47350 --game-dir <検証用のフォルダ> --nut ingame/crossing_sample.nut \
         --out work/shoot128 \
         ami_crossing_road_local ami_crossing_road_general ami_crossing_road_trunk ami_crossing_road_expressway
 
 位置引数は描く対象（render.py の SHEETS の名前）。同じ名前の dat が無いシート（踏切など）は、そのシートを指す dat の全部を見る。手順:
-  1. 描く: render_parallel.py（256 は SHEET_PAK_SIZE=256 で src256/ へ）。対象に加えて、重なる下の way（--under。
+  1. 描く: render_parallel.py。対象に加えて、重なる下の way（--under。
      ami_mark_* は既定で ami_road_general、盛土は見本が使う高架・壁・橋脚の 5 つ（#621）。踏切のシートは、その踏切の dat が組にする道路・線路・運河の全部）も描く。
-     踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。256 は、下の way の絵が無いと pak に組まれず、腕の先の道路が無いまま撮れてしまう（#453）。
+     踏切のシートは下の way のセルを写すので、下の way などを描き終えてから別に描く（2 回に分ける。1 回に渡しても render_after.py の順で待つが（#539）、線路など順に書いていない下の way も先に描き終える）。
      --no-draw で描く手順を飛ばせるが、その場合も 2 へ進む前に更新時刻を確かめる。
   2. 確かめる: 対象と下の way の dat が指すシートが全部あり、更新時刻が「描くコード」（tools/blender/ と addons/ami/blender/ の *.py。
      ラウンドの系統は --family の round_<系統>.py だけ。その物が無い系統は共有の round_null.py）のいちばん新しい更新より新しいこと。.py 以外（設定の JSON など）は見ない。
@@ -37,12 +34,10 @@
      無い・古いときは止める（絵を描き直すか、コードの直しを入れ直す）。
      描かないコードだけを直した（round.py の FAMILIES の登録だけ、など）のに止まるときは、直した物を --ignore-code <パス> で名指しして確かめから外す（何度でも渡せる。外した物は出力に出る。
      外していないコードが新しければ今までどおり止まる。描く物に効く直しを外さない。#882）。
-     比べる前に ami_dat.py を流して、dat を今のコードで出し直す（128 も。古い dat のまま撮らない。#588）。
-  3. 組む: 128 は build.py、256 は SHEET_PAK_SIZE=256 で build.py（シートの無い dat は組まない BUILD_SKIP_MISSING=1。
-     2 で絵が揃っていると確かめたので、欠けのまま撮ることはない）。ラウンドの鍵は round.py <鍵>（work/rounds/ にラウンドの pak）。
+     比べる前に ami_dat.py を流して、dat を今のコードで出し直す（古い dat のまま撮らない。#588）。
+  3. 組む: build.py。ラウンドの鍵は round.py <鍵>（work/rounds/ にラウンドの pak）。
      組んだ pak が絵より新しいことも確かめる。
-  4. 撮る（--stop-vehicles <秒> で、見本の車両を止めて撮る。#614）: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。256 は pak256poc の
-     ジャンクションで起動する（--pakset-src）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
+  4. 撮る（--stop-vehicles <秒> で、見本の車両を止めて撮る。#614）: ingame/sample_parallel.sh（検証用のフォルダの写しで起動し、撮ったら閉じる。save/ の .sve は書かない）。ポートは --base-port から --jobs 個。起動の前に、そのポートが空くまで待つ（#606。
      前の回のゲームが閉じきる前に次の回を流しても「ポート使用中」で止まらない）。待っても空かないときは、使っているプロセスを出して止まる。
 最後に、各手順の時刻と撮った画像の場所を出す（PR に書く流した記録の元）。ゲームのログは work/shoot_<ポート>.log。
 Windows では、この道具が強制終了されても（道具の Python だけでも、子ごとでも）、描画・組み・撮影の bash・ゲームは一緒に止まる
@@ -75,9 +70,9 @@ from donor_dat import DONOR_DAT  # noqa: E402
 import mcp_result  # noqa: E402  見本の報告の読み方（このスクリプトと同じ ingame/）
 # 重なる下の way（対象の名前 glob → 名前）。ラウンドアバウトは一般道路の上に重ねる（ingame/scenic_sample.nut）
 # 盛土の見本（ingame/embankment_sample.nut）は、盛土のほかに高架・壁・橋脚の desc が全部そろわないと何も敷かない（#621）。
-# 下の way を描いて組まないと pak に入らず（256 はシートの無い dat を組まない）、見本は「desc=[missing]」で空のまま地面だけが写る。
-# 名前は nut の RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。線路の壁 RAIL_WALL（ami_wall_rail_single）は 256 の描く対象ではなく（catalog.SCALED_WALL_SINGLES）、
-# 基盤の版 ami_rail_ballast_base_single と一緒に描かれる。地面の線路・道路は見本が敷かないので挙げない。128 でも同じ下の way を描き、絵の新しさを確かめる
+# 下の way を描いて組まないと pak に入らず、見本は「desc=[missing]」で空のまま地面だけが写る。
+# 名前は nut の RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。線路の壁 RAIL_WALL（ami_wall_rail_single）は描く対象ではなく（catalog.WALL_SINGLES）、
+# 基盤の版 ami_rail_ballast_base_single と一緒に描かれる。地面の線路・道路は見本が敷かないので挙げない
 _EMBANKMENT_UNDER = ["ami_rail_ballast_elev_single", "ami_rail_ballast_base_single", "ami_road_general_elev_single", "ami_wall_road_single_arc", "ami_pier_rail"]
 DEFAULT_UNDER = {"ami_mark_*": ["ami_road_general"], "ami_embankment_front": _EMBANKMENT_UNDER, "ami_embankment_back": _EMBANKMENT_UNDER}
 START = time.time()
@@ -370,16 +365,16 @@ def self_test():
     for name, want in (("marking_sample", True), ("scenic_sample", True), ("surface_sample", False), ("embankment_sample", False)):
         if has_suffix_line(os.path.join(HERE, "ingame", name + ".nut")) != want:
             sys.exit(f"shoot.py --self-test: has_suffix_line({name}.nut) != {want}")
-    # 盛土のシートの下の way（#621）: 盛土の見本が引く desc の名前（RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。RAIL_WALL は基盤の版と一緒に描かれる）が全部入り、256 で描ける対象であること
+    # 盛土のシートの下の way（#621）: 盛土の見本が引く desc の名前（RAIL_ELEV・ROAD_ELEV・ROAD_WALL・PIER。RAIL_WALL は基盤の版と一緒に描かれる）が全部入り、描く対象であること
     nut_text = open(os.path.join(HERE, "ingame", "embankment_sample.nut"), encoding="utf8").read()
     want = {m.group(1) for m in re.finditer(r'^local (?:RAIL_ELEV|ROAD_ELEV|ROAD_WALL|PIER) = "([a-z0-9_]+)"', nut_text, re.M)}
     want = {"ami_rail_ballast_base_single" if n == "ami_wall_rail_single" else n for n in want} | {"ami_rail_ballast_base_single"}
     got = default_under(["ami_embankment_front"])
     if len(want) != 5 or set(got) != want or got != default_under(["ami_embankment_back"]):
         sys.exit(f"shoot.py --self-test: 盛土の下の way が nut と合わない（nut {sorted(want)}、下の way {got}）")
-    scaled = set(catalog.SCALED_TARGETS)
-    if any(n not in scaled for n in got + ["ami_embankment_front", "ami_embankment_back"]):
-        sys.exit("shoot.py --self-test: 盛土の下の way に 256 で描けない対象がある")
+    pictured = set(catalog.PICTURED_TARGETS)
+    if any(n not in pictured for n in got + ["ami_embankment_front", "ami_embankment_back"]):
+        sys.exit("shoot.py --self-test: 盛土の下の way に絵の無い対象がある")
     if default_under(["ami_mark_x"]) != ["ami_road_general"] or default_under(["ami_rail_ballast"]):
         sys.exit("shoot.py --self-test: DEFAULT_UNDER の当たり方が違う")
     # ポートが使用中かの読み方（#606）。UDP・別の状態・ポートの前方一致（47200 に 147200・472001）は数えない
@@ -502,7 +497,7 @@ def git_lines(repo, *args):
 def git_state(repo=REPO):
     """(origin/main との分かれ目, 未コミット・未追跡のコード, コミットしたままの絵)。パスはリポジトリからの / 区切り。
     git で確かめられなければ None（#588）"""
-    sheets = ("addons/ami/src", "addons/ami/src256")
+    sheets = ("addons/ami/src",)
     try:
         base = git_lines(repo, "merge-base", "origin/main", "HEAD")[0].strip()
         loose = git_lines(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD", "--", *GIT_CODE)
@@ -630,10 +625,9 @@ def git_bash():
 def main():
     ap = argparse.ArgumentParser(prog="shoot.py", allow_abbrev=False, description="描く → 組む → 撮るを 1 本で流す（#455）。docstring 参照")
     ap.add_argument("targets", nargs="+", help="描く対象（render.py の SHEETS の名前）")
-    ap.add_argument("--size", type=int, choices=(128, 256), default=128, help="pak の大きさ（SHEET_PAK_SIZE）")
     ap.add_argument("--under", nargs="*", default=None, help="重なる下の way の名前。既定は DEFAULT_UNDER（ami_mark_* → ami_road_general、盛土 → 高架・壁・橋脚）と、踏切のシートは組の way の全部。渡すと既定の代わりになる（挙げない way は描かず、確かめもしない）。無いなら --under だけ渡す")
     ap.add_argument("--family", help="ラウンドの系統（AMI_FAMILY）。--round と一緒に渡す")
-    ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵（128 だけ）")
+    ap.add_argument("--round", dest="round_key", help="ラウンドの試しの鍵")
     ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
     ap.add_argument("--ignore-code", action="append", default=[], metavar="パス",
                     help="絵の新しさの確かめから外すコード（tools/blender/・addons/ami/blender/ の .py。何度でも渡せる）。描かないコードだけを直した（round.py の FAMILIES の登録だけ、など）のに古いと止まるときに、直した物を名指しで外す。外した物と理由は PR に書く。ほかのコードが絵より新しければ今までどおり止まる（#882）")
@@ -643,16 +637,13 @@ def main():
     ap.add_argument("--nut", default="ingame/sample.nut")
     ap.add_argument("--spots", help="撮る区画（sample_spots.sh の SPOTS。例 RA:6:6）")
     ap.add_argument("--seasons", help="SEASONS（例 temperate:20:20 snow:532:20）")
-    ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak か dist256/ami.pak）")
-    ap.add_argument("--pakset-src", help="256: pak256poc の場所（ジャンクションにする）")
+    ap.add_argument("--pak", help="ゲームに入れる pak（既定は dist/ami.pak）")
     ap.add_argument("--stop-vehicles", type=float, metavar="秒", help="車両を止めて撮る（#614）。見本を敷いて SETTLE（5 秒）の後、さらにこの秒数走らせてから debug.set_game_speed(0) で（本体は 0 を 1 にするので等速の 1/16 に）落とし、撮り終えたら等速に戻す。前後で同じ秒数なら車両はほぼ同じ位置に止まる")
-    ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot<大きさ>）")
+    ap.add_argument("--out", help="撮った画像の場所（既定 work/shoot128）")
     a = ap.parse_args()
 
     if bool(a.family) != bool(a.round_key):
         ap.error("--family と --round は一緒に渡す")
-    if a.round_key and a.size != 128:
-        ap.error("ラウンドの試し（round.py）は 128 だけ。256 は本番のシートで流す")
     if a.round_key:   # 描く前に止める（SUFFIX の行が無い nut では、ラウンドの名前に置き換わらない。#612）
         nut_path = os.path.join(HERE, a.nut)
         if not os.path.isfile(nut_path):
@@ -661,8 +652,6 @@ def main():
             ap.error(f"--round は、行頭に `local SUFFIX = \"\";` を持つ見本の nut だけで使える（{a.nut} には無い）。"
                      "SUFFIX が効かず、前の回と同じ名前のまま撮れてしまうため止める。nut に SUFFIX の行を足して名前の引き方に使うか（例: ingame/marking_sample.nut）、"
                      "--family・--round を外して本番の絵で撮る")
-    if a.size == 256 and not a.pakset_src:
-        ap.error("256 は --pakset-src（pak256poc の場所）が要る")
     if a.jobs < 1:
         ap.error("--jobs は 1 以上")
     err = stop_vehicles_error(a.stop_vehicles)
@@ -675,9 +664,8 @@ def main():
     # この道具が強制終了されても、起こした bash とゲームを残さない（起動役が先に終わったゲームも Job には入っている）。ほかの OS では何もしない
     if not render_slots.kill_children_with_parent() and os.name == "nt":
         say("警告: Job に入れられない。この道具を強制終了すると、ゲームが残りうる")
-    src = "src" if a.size == 128 else "src256"
-    dist = "dist" if a.size == 128 else "dist256"
-    out = a.out or f"work/shoot{a.size}"
+    src, dist = "src", "dist"
+    out = a.out or "work/shoot128"
     under = a.under
     if under is None:
         under = default_under(a.targets)
@@ -687,11 +675,7 @@ def main():
     os.makedirs(os.path.join(HERE, "work"), exist_ok=True)
     env = dict(os.environ)
     env["PYTHONUTF8"] = "1"
-    if a.size == 256:
-        env["SHEET_PAK_SIZE"] = "256"
-    else:
-        env.pop("SHEET_PAK_SIZE", None)
-    env.pop("BUILD_SKIP_MISSING", None)
+    env.pop("SHEET_PAK_SIZE", None)   # AMI は pak128 専用（ADR 0067）
     if a.round_key:
         env["AMI_FAMILY"] = a.family
         env["AMI_ROUND"] = a.round_key
@@ -701,7 +685,7 @@ def main():
             a.no_draw = True
     else:
         sheet_dir = os.path.join(HERE, src)
-    say(f"大きさ {a.size}、対象 {' '.join(a.targets)}、下の way {' '.join(under) or '-'}"
+    say(f"対象 {' '.join(a.targets)}、下の way {' '.join(under) or '-'}"
         + (f"、ラウンド {a.family}/{a.round_key}" if a.round_key else ""))
 
     # 1. 描く
@@ -739,7 +723,7 @@ def main():
         check.append((t, sheet_dir))
     for u in under:
         check.append((u, os.path.join(HERE, src)))   # 下の way は本番のシート
-    # dat は今のコードで出し直してから読む（組む手順と同じ大きさ。128 も流さないと古い dat のまま撮る。#588）
+    # dat は今のコードで出し直してから読む（流さないと古い dat のまま撮る。#588）
     if run([sys.executable, "-X", "utf8", os.path.join("blender", "ami_dat.py")], env, 600, os.path.join(HERE, "work", "shoot_dat.log")) != 0:
         tail(os.path.join(HERE, "work", "shoot_dat.log"))
         die("ami_dat.py が失敗")
@@ -767,8 +751,6 @@ def main():
 
     # 3. 組む
     t1 = time.time()
-    if a.size == 256:
-        env["BUILD_SKIP_MISSING"] = "1"   # 絵が揃っていると確かめた。ほかの物（描いていない 256 の物）は組まない
     if run([sys.executable, "-X", "utf8", os.path.join("pack", "build.py")], env, 1800, os.path.join(HERE, "work", "shoot_build.log")) != 0:
         tail(os.path.join(HERE, "work", "shoot_build.log"))
         die("build.py が失敗")
@@ -793,7 +775,6 @@ def main():
 
     # 4. 撮る
     t2 = time.time()
-    env.pop("BUILD_SKIP_MISSING", None)
     fwd = lambda s: s.replace("\\", "/")   # bash に渡すパスは / 区切り
     pak_arg = rel_here(base_pak)   # 別のドライブの絶対パスなら絶対パスのまま
     # 前の回のゲームが閉じきるのを待つ（#606）。止まったときに前の画像が残るよう、画像を消す前に
@@ -814,9 +795,6 @@ def main():
         env["SPOTS"] = a.spots
     if a.seasons:
         env["SEASONS"] = a.seasons
-    if a.size == 256:
-        env["PAKSET"] = "pak256poc"
-        env["PAKSET_SRC"] = fwd(a.pakset_src)
     if a.round_key:
         env["SUFFIX"] = f"_round{a.round_key}"
         env["EXTRA_PAKS"] = extra.replace("\\", "/")

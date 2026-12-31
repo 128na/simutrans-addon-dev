@@ -18,7 +18,7 @@ EMPTY = (231, 255, 255)
 
 class DeckElevatorTest(unittest.TestCase):
     def test_keys_point_to_direction_column_and_season_row(self):
-        for src in ("src", "src256"):
+        for src in ("src",):
             for name in NAMES:
                 with self.subTest(src=src, name=name):
                     with open(os.path.join(ROOT, src, name + ".dat"), encoding="utf-8") as f:

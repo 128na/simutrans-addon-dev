@@ -33,13 +33,12 @@ import run_tests
 ROOT = Path(__file__).resolve().parents[2]
 AMI = "addons/ami"
 TEST_DIRS = (f"{AMI}/tests", "tools/ci")
-DATA_DIRS = ("src", "src256", "ingame", "release", "changes", "script_tools", "docs")  # AMI の直下。テストが中身に書くフォルダの名前
+DATA_DIRS = ("src", "ingame", "release", "changes", "script_tools", "docs")  # AMI の直下。テストが中身に書くフォルダの名前
 CODE_DIRS = (AMI, "tools")  # import をたどる範囲
 
 SRC = f"{AMI}/src/*"
-DATS = (f"{AMI}/src/*.dat", f"{AMI}/src256/*", f"{AMI}/blender/*.py")  # ami_dat の出力と dat を読む検査が見る物
+DATS = (f"{AMI}/src/*.dat", f"{AMI}/blender/*.py")  # ami_dat の出力と dat を読む検査が見る物
 SHEETS = (SRC,)
-SHEETS256 = (f"{AMI}/src256/*",)
 
 # 検査: 名前 -> (当たるパターン, コマンドの列, 前に自己テスト（--self-test）も流すか。check.sh と同じ)
 # コマンドの最初が検査のスクリプト（import をたどる起点。{ami} は addons/ami）
@@ -63,14 +62,11 @@ CHECKS = {
     "check_icon_cards": (SHEETS + (f"{AMI}/checks/check_icon_cards.txt",), ["{ami}/checks/check_icon_cards.py"], True),
     "check_ground_mask": (("tools/blender/sheetlib/*",), ["tools/blender/check_ground_mask.py"], False),
     "check_tram_band": ((), ["{ami}/checks/check_tram_band.py"], False),
-    "check_scaled": (DATS, ["{ami}/checks/check_scaled.py"], False),
     "check_texts": (DATS + (f"{AMI}/release/*",), ["{ami}/checks/check_texts.py"], True),
     "check_beta": (DATS + (f"{AMI}/ingame/beta_check.*",), ["{ami}/checks/check_beta.py"], True),
     "check_crossing_sample": ((f"{AMI}/ingame/crossing*", f"{AMI}/ingame/sample_spots.sh"), ["{ami}/checks/check_crossing_sample.py"], True),
     "dat の書き忘れ（128）": ((f"{AMI}/src/*.dat", f"{AMI}/blender/*", "tools/blender/*.py"), ["{ami}/blender/dat_check.py", "{ami}/src", "128"], False),
-    "dat の書き忘れ（256）": ((f"{AMI}/src256/*.dat", f"{AMI}/blender/*", "tools/blender/*.py"), ["{ami}/blender/dat_check.py", "{ami}/src256", "256"], False),
     "dat_lint_extra（src/）": ((f"{AMI}/src/*.dat", "tools/dat_lint_extra/*"), ["tools/dat_lint_extra/dat_lint_extra.py", "{ami}/src"], True),
-    "dat_lint_extra（src256/）": ((f"{AMI}/src256/*.dat", "tools/dat_lint_extra/*"), ["tools/dat_lint_extra/dat_lint_extra.py", "{ami}/src256"], False),
     "lineup": (DATS, ["{ami}/pack/lineup.py", "--check"], True),
     "lineup_page": (DATS + (f"{AMI}/release/readme.txt",), ["{ami}/pack/lineup_page.py", "--check"], False),
     "gallery_page": (DATS + (f"{AMI}/gallery/*", f"{AMI}/release/text/*"), ["{ami}/pack/gallery_page.py", "--check"], False),
@@ -90,16 +86,10 @@ CHECKS = {
     "screen_cells": ((), ["tools/blender/screen_cells.py", "--self-test"], False),
     "md_links": (("*.md", "addons/*/docs/*", "docs/*"), ["tools/ci/check_md_links.py"], False),
 }
-# check.sh が SHEET_PAK_SIZE=256 でもう一度流す検査（src256/ を見る。絵の無い物は飛ばす）
-SIZE256 = "（256）"
-for _name in ("check_icons", "check_cells", "check_snow_edge", "check_curve_join", "check_wall_foot", "check_wall_corner", "check_deck_edge"):
-    CHECKS[_name + SIZE256] = (SHEETS256, CHECKS[_name][1], False)
-CHECKS["check_cells" + SIZE256] = (SHEETS256 + (f"{AMI}/checks/check_cells.allow.txt",), CHECKS["check_cells"][1], False)
-
 # 1・2 で拾えないテスト（パターン -> テスト）
 TABLE = (
     ((f"{AMI}/blender/*.py", "tools/blender/*.py"), f"{AMI}/tests/test_module_refs.py"),
-    ((f"{AMI}/src/*", f"{AMI}/src256/*"), "tools/ci/test_render_order.py"),  # 画像の有無から描く対象を作る
+    ((f"{AMI}/src/*",), "tools/ci/test_render_order.py"),  # 画像の有無から描く対象を作る
     (("*.md", f"{AMI}/src/*.dat", f"{AMI}/checks/check_icon_cards.txt", "tools/blender/sheetlib/*.py"), "tools/ci/test_doc_lists.py"),  # 手で写した一覧（icons.md の字・README の名前の表・sheetlib の説明）
 )
 ALWAYS = ("tools/ci/test_line_endings.py",)
@@ -259,8 +249,6 @@ def command_of(check, files):
 def run_check(check, files):
     start = time.time()
     env = {k: v for k, v in os.environ.items() if k not in ("CHECK_SKIP_MISSING", "SHEET_PAK_SIZE")}
-    if check.endswith(SIZE256):
-        env.update(SHEET_PAK_SIZE="256", CHECK_SKIP_MISSING="1")
     out, ok = "", True
     for command in command_of(check, files):
         try:

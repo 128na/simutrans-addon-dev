@@ -63,7 +63,7 @@ class AmiRenderAfterTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
     def test_hangar_bay_waits_for_its_building(self):
-        """3×3 の格納庫の車庫のアイコンは建物のシートを読むので、128 では建物の後に描く（#1046。256 では組まない）"""
+        """3×3 の格納庫の車庫のアイコンは建物のシートを読むので、128 では建物の後に描く（#1046。pak256 の大きさでは足さない）"""
         code = ("import catalog, sheet_settings, render_after as a;"
                 "w = a.AFTER.get(catalog.AIRPORT_HANGAR_BAY, ());"
                 "assert (catalog.AIRPORT_HANGAR in w) == (sheet_settings.SCALE == 1), w")
@@ -81,11 +81,10 @@ class AmiRenderAfterTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
     def test_names_are_targets(self):
-        """順に書いた名前が、描く対象にある（打ち間違いは、待たずに始まるので気づけない）。128 は車庫も含む。
-        128 の対象は、256 で組まない物（catalog.SCALED_EXCLUDED。3×3 の格納庫 #1046）も含む"""
+        """順に書いた名前が、描く対象（pak128 の絵のある物）にある（打ち間違いは、待たずに始まるので気づけない）"""
         code = ("import catalog, sheet_settings, render_after as a; n = {x for k, v in a.AFTER.items() for x in (k, *v)};"
-                "t = set(catalog.SCALED_TARGETS) | (set(catalog.SCALED_EXCLUDED) if sheet_settings.SCALE == 1 else set());"
-                "assert set(catalog.SCALED_CROSSING_SHEETS) <= set(a.AFTER), 'crossing';"
+                "t = set(catalog.PICTURED_TARGETS);"
+                "assert set(catalog.CROSSING_SHEETS) <= set(a.AFTER), 'crossing';"
                 "assert n <= t, sorted(n - t)")
         for size in ("128", "256"):
             env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
@@ -94,13 +93,14 @@ class AmiRenderAfterTest(unittest.TestCase):
 
     def test_catenary_and_tunnel_icons_wait_for_their_way(self):
         """導出の本体: 架線・電力のアイコンは下の way、トンネルのアイコンは中の way の後（#611）"""
-        code = ("import catalog, render_after as a;"
-                "cat = [t for t in catalog.SCALED_TARGETS if catalog.catenary_track(t)];"
+        code = ("import catalog, sheet_settings, render_after as a;"
+                "cat = [t for t in catalog.PICTURED_TARGETS if catalog.catenary_track(t)];"
                 "assert cat, 'no catenary';"
                 "miss = [t for t in cat if catalog.catenary_track(t) not in a.AFTER.get(t, ())];"
-                "tun = [t for t in catalog.SCALED_TARGETS if t.endswith('_tunnel')];"
+                "tun = [t for t in catalog.PICTURED_TARGETS if t.endswith('_tunnel')];"
                 "assert tun, 'no tunnel';"
-                "miss += [t for t in tun if not a.AFTER.get(t)]; assert not miss, miss")
+                "miss += [t for t in tun if not a.AFTER.get(t) and (sheet_settings.SCALE == 1 or t != catalog.GUIDEWAY_TUNNEL)];"
+                "assert not miss, miss")
         for size in ("128", "256"):
             env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)

@@ -54,7 +54,7 @@ def dat_names(folder):
 
 class LandmarkNames(unittest.TestCase):
     def test_every_landmark_has_a_group(self):
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             self.assertEqual(sorted(n for n in landmarks(folder) if not L.group(n)), [], folder)
 
     def test_table_matches_the_dats(self):
@@ -88,7 +88,7 @@ class LandmarkNames(unittest.TestCase):
 
     def test_old_names_are_gone_from_every_dat(self):
         """本体は、古い名前の物がどの種類でも pak にあると読み替えない。ある物を古い名前に書くと、その物まで読み替える"""
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             self.assertEqual(sorted(set(L.compat_pairs()) & dat_names(folder)), [], folder)
 
     def test_replaced_ways_end_in_a_way_that_stays(self):

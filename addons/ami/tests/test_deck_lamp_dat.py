@@ -20,7 +20,7 @@ POOL = (0x4D, 0x4D, 0x4D)  # 夜に黄に光る光だまり（window_lit2）
 
 class DeckLampTest(unittest.TestCase):
     def test_dat(self):
-        for src in ("src", "src256"):
+        for src in ("src",):
             with self.subTest(src=src):
                 with open(os.path.join(ROOT, src, NAME + ".dat"), encoding="utf-8") as f:
                     text = f.read()
