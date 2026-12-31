@@ -414,7 +414,7 @@ AIRPORT_RW_TIPS = {f"{PREFIX}runway_shoulder_tip_{_sh}_{_d}": (f"{PREFIX}runway_
 # 舗装の三角を手前の絵として重ねた道を使う。名前 → (元の路肩, 三角の向き)。向きは、三角を出す斜めの帯の画面の向き（十字から見て、角の升のある側）
 AIRPORT_TW_CORNERS = {f"{PREFIX}taxiway_shoulder_corner_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
                       for _b in ("back", "front") for _d in ("sw", "nw", "ne", "se")}
-# 横へ 1 升だけずれる斜め（#2023）の欠けを埋める道: まっすぐの路肩の道に、斜めの路肩の帯を手前の絵として重ねた dat だけの道（絵は増やさない。
+# 横へ 1 升だけずれる斜め（#2023）の欠けを埋める道: まっすぐの路肩の道に、斜めの路肩の帯を手前の絵として重ねた dat だけの道（nw・se は斜めの路肩の絵を借り、sw・ne は端を切った専用のセルを使う。#2060。
 # メニューには出さず、手順の道具が敷く）。名前 → (元の路肩, 帯の向き)。向きの付け方は corner_* と同じ
 AIRPORT_TW_JOGS = {f"{PREFIX}taxiway_shoulder_jog_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
                    for _b, _ds in (("back", ("sw", "nw", "ne")), ("front", ("sw", "ne", "se"))) for _d in _ds}
