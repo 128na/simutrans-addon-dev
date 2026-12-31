@@ -35,7 +35,6 @@ class BlackBlobTest(unittest.TestCase):
         for name, reported in (("ami_new_thing", True), ("ami_known_body", False)):
             obj = {"name": name, "file": "x.dat", "obj": "way", "waytype": "road", "keys": {"obj": "way", "cursor": "sheet.0.0"}}
             with mock.patch.object(check_icons, "read_dats", return_value=[obj]), \
-                    mock.patch.object(check_icons, "drop_missing", return_value=([obj], 0)), \
                     mock.patch.object(check_icons, "sheet_rows", return_value=(size, size, rows)), \
                     mock.patch.object(check_icons, "size_error", return_value=None), \
                     mock.patch.object(check_icons.os.path, "exists", return_value=True), \

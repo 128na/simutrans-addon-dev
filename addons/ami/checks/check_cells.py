@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
-from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, drop_missing, fmt, png_size, read_dats, read_rows_pure, size_error  # noqa: E402
+from check_lib import CELL, SCALE, SRC, TRANSPARENT, cell_of, fmt, png_size, read_dats, read_rows_pure, size_error  # noqa: E402
 
 ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check_cells.allow.txt")
 
@@ -88,7 +88,7 @@ def scan(src, jobs=None):
 
     空の絵の種類は、同じ物の 1 つのキー（層・季節ごとに別）が、空のセルを指しているもの。
     奥の層だけ・手前の層だけを描く物（壁・架線・柱・踏切の手前の絵など）は、描かない層が空のセルを指すので、控えに入る"""
-    objs, _ = drop_missing(src, read_dats(src))  # CHECK_SKIP_MISSING=1 のときだけ、シートの無い物を除く
+    objs = read_dats(src)
     errors, refs = [], 0
     uses = {}  # セル → [(物, ファイル, キー)]
     for o in objs:
@@ -251,16 +251,8 @@ def self_test():
         write_png(os.path.join(d, "odd.png"), CELL + 1, CELL, lambda y: bytes(3 * (CELL + 1)))
         odd = run("obj=way\nname=t\nimage[ns]=odd.0.0\n")
         assert len(odd) == 1 and "倍数でない" in odd[0], odd
-        # CHECK_SKIP_MISSING=1: シートの無い物（u）だけを飛ばし、シートのある物（t）は見る。付けなければ飛ばさない
         two = "obj=way\nname=t\nimage[ns]=t.0.0\n---\nobj=way\nname=v\nimage[ns]=u.0.0\n"
         assert len(run(two)) == 1 and "シートが無い" in run(two)[0]
-        os.environ["CHECK_SKIP_MISSING"] = "1"
-        try:
-            assert run(two) == [], run(two)
-            e, empties, _, refs = scan(d, jobs=1)
-            assert refs == 1 and not e, (refs, e)  # v の参照は数えない
-        finally:
-            del os.environ["CHECK_SKIP_MISSING"]
     print("check_cells.py の自己検査は通った")
 
 
@@ -276,7 +268,7 @@ def main(src, update=False):
     allow = read_allow(ALLOW_FILE)
     if SCALE != 1:
         # pak128 以外（pak256 の描画を見るとき）は dat の無い物があるので、dat に無い物の控えは見ない（意図して空の絵の種類は大きさによらず同じ）
-        names = {o["name"] for o in drop_missing(src, read_dats(src))[0]}
+        names = {o["name"] for o in read_dats(src)}
         allow = {n: g for n, g in allow.items() if n in names}
     errors += compare(empties, allow, scale=SCALE)
     if errors:
