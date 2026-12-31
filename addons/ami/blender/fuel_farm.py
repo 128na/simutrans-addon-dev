@@ -356,6 +356,19 @@ def _draw(part, name, layout, off, snow):
     return full, F.lamp_pixels(part, full)
 
 
+def _close_edge(out, rgb, ground, item):
+    """影の中で手前の縁の画素が 1 画素おきに明るく残ると、手前の道との境が点線に見える（#2033）。
+    列ごとの一番下の地面の画素が日なたで、真上が影なら、縁の画素も影にする"""
+    dim = np.round(rgb * (1 - F.SHADOW_ALPHA / 255)).astype(np.uint8)
+    dark = ground & (item[..., 3] < 255) & (out[..., :3] == dim).all(-1)
+    n = len(ground)
+    x = np.nonzero(ground.any(0))[0]
+    y = n - 1 - ground[::-1, x].argmax(0)                                  # 列ごとの一番下
+    hit = dark[y - 1, x] & ~dark[y, x] & (item[y, x, 3] < 255)
+    out[y[hit], x[hit], :3] = dim[y[hit], x[hit]]
+    return out
+
+
 def sheet(name, snow):
     """行 0・1 = 夏・雪、列 = layout * 4 + y * 2 + x（x は東、y は南）。layout 0〜3 = 積み込み場の屋根が南・東・北・西。snow は雪の材質を返す関数"""
     C.set_anchor(F.CY)
@@ -370,7 +383,8 @@ def sheet(name, snow):
             item, lamps = _draw(f"{name}_{season}_{col}", name, layout, off, snow() if season else None)
             at = slice(season * n, (season + 1) * n), slice(col * n, (col + 1) * n)
             lit[at] = lamps
-            out[at] = A._compose(floor(layout, off, rgb, solid, season), solid, item)
+            ground = floor(layout, off, rgb, solid, season)
+            out[at] = _close_edge(A._compose(ground, solid, item), ground, solid, item)
     rgb, _ = R.finalize(out)
     rgb[lit] = F.LAMP                                                      # finalize は特殊色をずらすので、その後に塗る
     R.save_rgb(R.sheet_path(name + ".png"), rgb)
