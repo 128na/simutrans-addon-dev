@@ -277,12 +277,15 @@ class ApronLineSwitchDatTest(unittest.TestCase):
     def test_keys(self):
         dat, dup = parse_dat(ami_dat.airport_dat_text("ami_apron_line", "ami_apron_line"))
         self.assertEqual(dup, [])
+        cells = set()
         for season in (0, 1):
             extra = [dat[f"diagonal[{key}][{season}]"] for key in ("sw", "nw", "ne", "se")]
             extra += [dat[f"image[{key}{n}][{season}]"] for key in ("nse", "new", "nsw", "sew") for n in (1, 2)]
             others = {v for k, v in dat.items() if k.startswith("image[") and not re.match(r"image\[\w+[12]\]", k)}
             self.assertEqual(len(set(extra)), 12)
             self.assertFalse(set(extra) & others)
+            cells.update(extra)
+        self.assertEqual(len(cells), 24)   # 雪の絵は夏と別のセル
         self.assertEqual([k for k in dat if k.startswith("front")], [])   # 手前の絵は持たない
 
 
