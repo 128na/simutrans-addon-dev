@@ -39,6 +39,21 @@ REQUIRED = {
 }
 
 
+class AntislipDatTest(unittest.TestCase):
+    def test_only_two_level_slopes_have_pictures(self):
+        """滑り止め舗装（#2105）: 絵は 2 段の坂の 4 向き（夏と雪）だけで、ほかは - を書く（省くと欄が詰まって 1 段の坂にも出る）。
+        速さは、本物の路面軌道を後から敷くと置き換わるように低くする"""
+        lines = dict(l.split("=", 1) for l in ami_dat.antislip_dat_text(catalog.ANTISLIP).splitlines() if "=" in l)
+        pictured = {k for k, v in lines.items() if "image" in k or "diagonal" in k if v != "-"}
+        self.assertEqual(pictured, {f"imageup2[{d}][{s}]" for d in (3, 6, 9, 12) for s in (0, 1)})
+        self.assertEqual(len([k for k in lines if k.startswith("imageup[")]), 8)
+        self.assertLess(int(lines["topspeed"]), ami_dat.VALUES[catalog.TRAM]["speed"])
+        for d, col in ((12, 5), (9, 6), (3, 7), (6, 8)):              # 夏は 1 行目、雪は ROAD_WEAR_SNOW_ROWS 行下
+            for season in (0, 1):
+                want = f"{catalog.ANTISLIP}.{1 + season * catalog.ROAD_WEAR_SNOW_ROWS}.{col},-64,-32"
+                self.assertEqual(lines[f"imageup2[{d}][{season}]"], want)
+
+
 class RoadWearDatTest(unittest.TestCase):
     def test_values_and_snow_rows(self):
         """傷んだ路面と路肩の草（#1517）: 維持費 0、草だけは半分の値段、雪の絵は ROAD_WEAR_SNOW_ROWS 行下"""
@@ -510,7 +525,7 @@ class DatTest(unittest.TestCase):
                 # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。消波ブロックの停留所 #1650 も同じ。
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
                 # 旅客の付く名所の建物（#1765）も維持費なし（旅客を付ける前と同じ）。田んぼ（#1761）と畑・茶畑（#1786）は何百マスも敷くので維持費なし。土蔵（#1788）と農家の母屋（#1789。町家と同じく旅客 0）も維持費なし
-                upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
+                upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.ANTISLIP, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
                 for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:

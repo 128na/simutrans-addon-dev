@@ -94,6 +94,7 @@ def ref(v):
 # 左上の字は catalog.MARK_LABELS
 MARK_PICTURE = {_n: f"image{marking_kinds.KINDS[_k].icon}[0]" for _n, _k in catalog.MARKINGS.items()}
 MARK_PICTURE.update({_n: "image[ns][0]" for _n in catalog.ROAD_WEARS})  # 傷んだ路面と草（#1517）は直線
+MARK_PICTURE[catalog.ANTISLIP] = "imageup2[12][0]"  # 滑り止め舗装（#2105）は、手前へ下る 2 段の坂
 
 
 def describe(d):
@@ -546,6 +547,9 @@ def icon_source(d, info, dats):
     if not CFG and d["name"] in catalog.ROAD_WEARS:  # 傷みと草の画素だけの絵なので、敷く先の道路の上に重ねる（#1517）
         road = dats[catalog.ROAD_WEAR_SOURCE]
         return [(road, picture_keys(road, "way", False)), own]
+    if not CFG and d["name"] == catalog.ANTISLIP:  # 急な坂の舗装（#2105）: 同じ向きの 2 段の坂の道路の上に重ねる
+        road = dats[catalog.ROAD_WEAR_SOURCE]
+        return [(road, [[MARK_PICTURE[d["name"]]]]), own]
     track = info.get("under") if CFG else catalog.catenary_track(d["name"]) if info["kind"] == "catenary" or d["name"] in catalog.MONORAIL_PILLARS else None
     if track:
         return [(dats[track], picture_keys(dats[track], "way", False)), own]
