@@ -3002,6 +3002,8 @@ def write_all():
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
         put(name, greenery_dat_text(name, "公園や広場の木立", "sheetlib の grove.py"))
+    for name in catalog.PLAYGROUND_BUILDINGS:
+        put(name, greenery_dat_text(name, "児童遊園", "sheetlib の playground.py"))
     for name in catalog.CEDAR_BUILDINGS:
         put(name, greenery_dat_text(name, "杉林", "cedar.py"))
     for name in catalog.BENCH_TREE_BUILDINGS:

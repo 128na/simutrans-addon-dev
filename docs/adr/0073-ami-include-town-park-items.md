@@ -18,7 +18,7 @@ AMI の木立・草花・低木と、歩道の舗装で公園を作ると、園�
 | 土の園路（`ami_sidewalk_path`） | [#2064](https://github.com/128na/simutrans-addon-dev/issues/2064) | 足した |
 | 大きめの木と、幹を囲む円いベンチ | [#2065](https://github.com/128na/simutrans-addon-dev/issues/2065) | 足した（`ami_nature_bench_tree_zelkova`・`_camphor`） |
 | 桜の木立 | [#2066](https://github.com/128na/simutrans-addon-dev/issues/2066) | 足した |
-| 児童遊園（砂場・すべり台・ブランコ） | [#2067](https://github.com/128na/simutrans-addon-dev/issues/2067) | これから |
+| 児童遊園（砂場・すべり台・ブランコ） | [#2067](https://github.com/128na/simutrans-addon-dev/issues/2067) | 足した |
 
 - 足す物には全部、雪の絵を付ける。本体の way-object と標識は季節の絵を持てないので、雪の絵が要る木とベンチは建物で作る。
 - 広場のベンチ・案内板・時計（標識）と、歩道の街路樹・生け垣・街灯（way-object）が雪の日も夏のままなのは、同じ理由で変えない。

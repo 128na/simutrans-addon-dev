@@ -14,6 +14,7 @@ LINE = re.compile(r"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\
 NAMES = [f"ami_flowerbed_{s}_{c}" for s in ("mix", "block", "tall") for c in ("pink", "yellow")] + ["ami_shrubbery_azalea", "ami_shrubbery_grass"]
 NAMES += [f"ami_grove_{k}" for k in ("bright", "deep", "open")]
 NAMES += ["ami_nature_grove_sakura"]  # 桜の並木（#2066）
+NAMES += ["ami_civic_playground"]  # 児童遊園（#2067）
 NAMES += ["ami_cedar_plantation", "ami_cedar_shrine"]  # 杉林（#1800）
 NAMES += ["ami_nature_bench_tree_zelkova", "ami_nature_bench_tree_camphor"]  # ベンチを囲む大きな木（#2065）
 PADDY = ["ami_paddy", "ami_paddy_end", "ami_paddy_hasa"]  # 田んぼ（#1761）。シートの並びと dat の形は同じ
@@ -37,6 +38,12 @@ class GreeneryDat(unittest.TestCase):
                 lines = f.read().splitlines()
             for key in ("passengers=0", "maintenance=0", "chance=0"):
                 self.assertIn(key, lines, name)
+
+    def test_playground_carries_nobody_and_does_not_grow_in_towns(self):
+        with open(os.path.join(SRC, "ami_civic_playground.dat"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for key in ("passengers=0", "chance=0"):  # 維持費は passengers が 0 なら 0 になる
+            self.assertIn(key, lines)
 
     def test_packed_into_the_scenery_pak(self):
         import build
