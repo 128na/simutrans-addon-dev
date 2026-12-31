@@ -10,9 +10,11 @@ SHEETS = {_n: _n for _n in catalog.BUILT_WAYS}
 SHEETS.update({catalog.pier_rail(_g, _o): catalog.pier_rail(_g, _o) for _o in (False, True) for _g in (False, True)})
 SHEETS.update({_m: _m for _m in catalog.MARKINGS})  # 路面表示の way（#187）
 SHEETS.update({_m: _m for _m in catalog.ROAD_WEARS})  # 傷んだ路面と路肩の草（#1517）
+SHEETS[catalog.ANTISLIP] = catalog.ANTISLIP  # 急な坂の滑り止め舗装（#2105）
 SHEETS[catalog.PIER_ROAD] = catalog.PIER_ROAD
 SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
+SHEETS[catalog.STONE_ALLEY] = catalog.STONE_ALLEY  # 石段の路地（#2099）
 SHEETS.update({_s: _s for _s in catalog.SIGN_GATES})  # 楼門の標識（#1822）
 SHEETS.update({_s: _s for _s in catalog.SIGN_TORII})  # 鳥居の標識（#1595）
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_WEEDS})  # 草の生えた歩道（#1517）
