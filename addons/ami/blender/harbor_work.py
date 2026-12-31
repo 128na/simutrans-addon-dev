@@ -134,13 +134,19 @@ def forklift(k):
 
 # ---------------------------------------------------------------- 岸に横付けした漁船
 SHIP_SIZE = dict(length=8.3, width=2.55, height=1.05, sheer=0.95, rake=1.15, stern=0.86)
+DECK_BARE = 0.19                             # 雪の甲板の、舷ぎわに残す雪の無い幅
 SHIP_Y = 5 - 0.45 - SHIP_SIZE["width"] / 2   # 船の中心線。岸の辺との間は 0.45
 # 舷の高さの割合・そこの幅の割合・その下の帯の色
 SHIP_LEVELS = ((0.0, 0.84, None), (0.13, 0.88, "boot"), (0.46, 0.94, "hull"), (0.78, 0.99, "band"), (1.0, 1.0, "hull"))
 
 
-def afloat_hull(k, length, width, height, sheer, rake, stern):
-    """水面より上の船体。舳先は +x。甲板の高さ（中央）を返す"""
+def _snow(k, snow, verts, faces):
+    """船に載せる雪（材質は岸壁の雪と同じ）"""
+    k.add(verts, faces, SHIP["roof"]).data.materials[0] = snow
+
+
+def afloat_hull(k, length, width, height, sheer, rake, stern, snow=None):
+    """水面より上の船体。舳先は +x。snow（雪の材質）があれば、舷の内側の甲板に薄く積もらせる。甲板の高さ（中央）を返す"""
     n, c, fore = 22, SHIP, 16
 
     def top(t):
@@ -169,6 +175,9 @@ def afloat_hull(k, length, width, height, sheer, rake, stern):
     strip(rows[-1], inner, c["rim"])
     strip(inner, deck, c["inside"])
     k.add(deck + [(x, -y, z) for x, y, z in deck], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], c["deck"])
+    if snow:                                                                # 舷ぎわは甲板の色を残し、船べりの線を読ませる
+        lying = [(x, max(0.0, y - DECK_BARE), z + 0.05) for x, y, z in deck]
+        _snow(k, snow, lying + [(x, -y, z) for x, y, z in lying], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)])
     k.box(-length / 2 + 0.09, 0, top(0) - 0.44, 0.18, 2 * rows[-1][0][1], 0.44, c["hull"])   # 艫の舷
     x, _, z = rows[-1][-1]
     k.tube([(x - 0.42, 0, z - 0.02), (x + 0.10, 0, z + 0.16)], 0.10, c["rim"], 6)            # 舳先の先
@@ -187,11 +196,11 @@ def rope(k, a, b, sag=0.10):
     k.tube(p, 0.07, F.shade(F.ROPE, 0.82), 6)
 
 
-def moored_boat(k):
-    """白い船体に緑の帯の小さな漁船。+y の辺（岸）に沿って横付けし、舳先と艫から綱を取る"""
+def moored_boat(k, snow=None):
+    """白い船体に緑の帯の小さな漁船。+y の辺（岸）に沿って横付けし、舳先と艫から綱を取る。snow（雪の材質）があれば、操舵室の屋根と甲板に積もらせる"""
     c, before = SHIP, set(bpy.context.scene.objects)
     q = k.at(0, SHIP_Y)
-    deck = afloat_hull(q, **SHIP_SIZE)
+    deck = afloat_hull(q, snow=snow, **SHIP_SIZE)
     hull = set(bpy.context.scene.objects)
     x, a, b, h = -1.35, 2.0, 1.42, 1.50                                     # 操舵室
     zw, hw = deck + h - 0.64, 0.42
@@ -202,6 +211,8 @@ def moored_boat(k):
         for e in (-1, 1):
             q.box(x + e * a / 2, s * b / 2, zw, 0.18, 0.18, hw, c["cabin"])
     q.box(x + 0.10, 0, deck + h, a + 0.46, b + 0.28, 0.15, c["roof"])
+    if snow:
+        _snow(q, snow, *C.box(x + 0.10, 0, deck + h + 0.19, a + 0.16, b - 0.02, 0.08))      # 屋根の縁は出して、雪の地面の前でも形を読ませる
     q.box(x + 0.75, 0, deck + h + 0.15, 0.30, 0.62, 0.17, F.FLOAT_ORANGE)   # 屋根の上の救命具
     m = -2.85                                                               # マストと横木
     q.tube([(m, 0, deck), (m, 0, deck + 3.1)], 0.10, c["mast"], 8)
@@ -250,10 +261,10 @@ BOAT_OUT = 9.8   # moored_boat は升の北の辺の内側に置くので、水�
 
 
 def boat_sheet(name, snow):
-    """漁船が横付けしている岸壁の停留所の版。水の側の升へ船を張り出して描く。船には雪を積もらせない（使っている船。白くなると形が読めない）"""
+    """漁船が横付けしている岸壁の停留所の版。水の側の升へ船を張り出して描く。雪の絵では船の操舵室の屋根と甲板にだけ雪を載せる（船べりと機械は出したまま。全部が白いと形が読めない）"""
     def parts(kind, sides, zt, s):
         before = set(bpy.data.objects)
-        moored_boat(F.Kit("SENW".index(sides)).at(0, -BOAT_OUT))
+        moored_boat(F.Kit("SENW".index(sides)).at(0, -BOAT_OUT), s)
         return quay.edge_parts(sides, zt, s) + [o for o in bpy.data.objects if o not in before]
     quay.sheet(name, "stop", snow, parts=parts)
 

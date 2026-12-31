@@ -9,7 +9,7 @@
 import shared_parts
 
 from .core import ONLY
-from .depot_model import LIT, SNOW, SNOW_GROUND, SNOW_LOW, SNOW_OPEN, _make, flat, mottled  # noqa: F401
+from .depot_model import LIT, ROOF_SNOW, SNOW, SNOW_GROUND, SNOW_LOW, SNOW_OPEN, _make, flat, mottled  # noqa: F401
 
 TIN = mottled("st_tin", (0.36, 0.125, 0.075), 0.07, 1.6, 0.14)
 TIN_RIB = flat("st_tin_rib", (0.225, 0.070, 0.045), 0.7)

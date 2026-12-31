@@ -192,7 +192,7 @@ def snow_caps(k, xs, yc, top):
     """雪の日の鬼瓦の上の雪（無いと、白い棟の端に黒い点が残る）"""
     if k.snow:
         for x in xs:
-            k.add(P.SNOW, box(x - 0.20, x + 0.20, yc - 0.37, yc + 0.37, top + 0.44, top + 0.78))
+            k.add(k.snow_roof[0], box(x - 0.20, x + 0.20, yc - 0.37, yc + 0.37, top + 0.44, top + 0.78))
 
 
 def smoke_vent(k, x0, x1, yc, top):
@@ -202,7 +202,7 @@ def smoke_vent(k, x0, x1, yc, top):
     for sg in (1, -1):
         ye = yc - sg * 0.74
         k.plane([(x0 - 0.25, ye), (x1 + 0.25, ye), (x1 + 0.25, yc), (x0 - 0.25, yc)], lambda x, y: top + 0.66 - abs(y - yc) * 0.45, 1, ribs=False)
-    k.add(P.SNOW if k.snow else k.roof[2], wa_parts.beam((x0 - 0.25, yc, top + 0.66), (x1 + 0.25, yc, top + 0.66), 0.36, 0.1, 0.34))
+    k.add(k.snow_roof[0] if k.snow else k.roof[2], wa_parts.beam((x0 - 0.25, yc, top + 0.66), (x1 + 0.25, yc, top + 0.66), 0.36, 0.1, 0.34))
 
 
 def geya(k, x0, x1, y0, z, rise, under=0.0):
@@ -290,6 +290,7 @@ def gables(k, x0, x1, yc, z, half, h, g):
 
 def irimoya(k):
     """入母屋の平屋。大屋根の軒のすぐ下に、正面だけの下屋。東に庭"""
+    k.snow_roof = P.ROOF_SNOW
     yard(k, 9.75, -4.8, 3.75, 1.75, (-0.8, -3.2, 5.8, 1.05), 1.7, ((8.2, 0.7), (6.5, -2.9)))
     x0, x1, y0, y1, split = -7.3, 3.1, -0.85, 3.05, 0.75
     z, g, s1, s2 = 2.06, 0.80, 0.36, 0.74
@@ -311,6 +312,7 @@ def irimoya(k):
 
 def tsushi(k):
     """寄棟のつし二階。下屋は正面だけ（四方に回すと、二重の屋根の寺に見える）で、その上と妻・裏に白壁を見せる"""
+    k.snow_roof = P.ROOF_SNOW
     yard(k, 4.8, -4.8, 3.7, 2.0, (0.2, -3.3, 3.0, 0.95), 2.3, ((-4.0, -1.05), (3.7, -2.75)))
     x0, x1, y0, y1, split = -2.8, 3.3, -0.75, 2.80, 1.25
     z = 2.70
