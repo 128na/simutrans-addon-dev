@@ -1204,7 +1204,7 @@ def airport_fence_dat_text(name, layouts):
 
 
 def airport_windsock_dat_text(name, layouts):
-    """空港の吹き流し（#2092。ADR 0074）の dat。シートの列は筒の流れる向き（北・西・南・東。地図を回すと本体が番号を 1 つ戻す順）、行は季節（夏・雪）。
+    """空港の吹き流し（#2092。ADR 0074）の dat。シートの列は筒の流れる向き（南・東・北・西。建てる欄の「南向き…」と合う順）、行は季節（夏・雪）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     out = _head("# AMI: 空港の吹き流し（CC BY 4.0）。シートは blender/render.py が描く（airport_windsock.py）", "building", name,
@@ -1515,6 +1515,7 @@ def stairs_bridge_dat_text(name):
 
 # 鳥居と楼門の標識（catalog.SIGN_TORII・SIGN_GATES）の絵の列（列 0・1 はアイコンとカーソル）と値段（cr）
 TORII_COLUMN = 2
+AIRPORT_GATE_COST = 50  # 空港の門の値段（cr。#2090）
 TORII_SIGN_COSTS = {"red": 50, "stone": 80, "wood": 30}
 GATE_COLUMN = 2
 GATE_SIGN_COST = 200
@@ -2556,6 +2557,30 @@ def sign_torii_dat_text(name, material, road):
     return NL.join(out) + NL
 
 
+def airport_gate_dat_text(name):
+    """空港の門（#2090。ADR 0074）。道路の標識で、車の動きは変えない。絵の並びと frontimage の使い方は鳥居の標識（sign_torii_dat_text）と同じ"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。空港の門（上がった遮断機。道路に置く）。シートは blender/render.py が描く（airport_gate.py。#2090）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=road"],
+                after=[f"cost={AIRPORT_GATE_COST}", "offset_left=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    for i in range(4):
+        out += [f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}",
+                f"frontimage[{i}]={name}.0.{TORII_COLUMN + SIGN_TORII_FRONT[i]},{ROADSIGN_OFFSET}"]
+    return NL.join(out) + NL
+
+
+def airport_guard_dat_text(name):
+    """空港の守衛所（#2090。ADR 0074）。1x1 の建物。シートの列は道のある辺（南・東・北・西）で、本体は地図を回すと番号を 1 つ戻す。行は夏・雪。費用は盛土の建物と同じ"""
+    v = EMBANKMENT_BUILDING_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。空港の守衛所。シートは blender/render.py が描く（airport_guard.py。#2090）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(4):
+        for season in range(2):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def sign_gate_dat_text(name):
     """楼門の標識（#1822・#1859。catalog.SIGN_GATES）。歩道用（waytype=water）。single_way=1 で 1 方向の標識にし、もう一度押すと反対の辺へ移る。
     image[0..3] は 北・南・西・東の辺の絵。no_foreground=1 で 2 枚重ねない（T 字・十字で 2 方向になっても門は 1 つ）"""
@@ -3159,6 +3184,8 @@ def write_all():
         put(name, sign_gate_dat_text(name))
     for name, (material, road) in catalog.SIGN_TORII.items():
         put(name, sign_torii_dat_text(name, material, road))
+    put(catalog.AIRPORT_GATE_SIGN, airport_gate_dat_text(catalog.AIRPORT_GATE_SIGN))
+    put(catalog.AIRPORT_GUARDHOUSE, airport_guard_dat_text(catalog.AIRPORT_GUARDHOUSE))
 
 
 if __name__ == "__main__":

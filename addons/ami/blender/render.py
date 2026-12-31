@@ -164,6 +164,8 @@ import park_path  # noqa: E402  公園の土の園路（#2064）
 import temple_ground  # noqa: E402  寺社の玉砂利の地面（#1715）
 import temple_gate  # noqa: E402  楼門の標識（#1822）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
+import airport_gate  # noqa: E402  空港の門の標識（#2090）
+import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
@@ -2437,6 +2439,10 @@ for _n in catalog.SIGN_GATES:
 # 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
 for _n, (_k, _r) in catalog.SIGN_TORII.items():
     SHEETS[_n] = (lambda n, k, r: lambda: torii.sign_sheet(n, k, r))(_n, _k, _r)
+
+# 空港の門（上がった遮断機の標識）と守衛所（#2090。airport_gate.py・airport_guard.py）
+SHEETS[catalog.AIRPORT_GATE_SIGN] = lambda: airport_gate.sheet(R.sheet_path(catalog.AIRPORT_GATE_SIGN + ".png"))
+SHEETS[catalog.AIRPORT_GUARDHOUSE] = lambda: airport_guard.sheet(R.sheet_path(catalog.AIRPORT_GUARDHOUSE + ".png"))
 
 # 温泉街の橋（ami_sidewalk_bridge_<形>。#1505。onsen_bridge.py）。道路用は床の広い別の絵（#1564）
 for _n, _k in catalog.ONSEN_BRIDGES.items():

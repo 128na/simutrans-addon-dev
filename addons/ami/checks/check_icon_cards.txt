@@ -474,6 +474,7 @@ ami_sidewalk_tree_sweetgum_hedge_back road wall 緑 - - 後 緑後
 ami_sidewalk_tree_sweetgum_hedge_front road wall 緑 - - 前 緑前
 ami_sidewalk_weeds_dense road sidewalk 草 - - 多 草多
 ami_sidewalk_weeds_sparse road sidewalk 草 - - 少 草少
+ami_sign_airport_gate road sign 空 - - - 空
 ami_sign_crosswalk road sign - - - - -
 ami_sign_crosswalk_one_way road sign - - - - -
 ami_sign_deck_lamp road sign 灯 - - - 灯

@@ -552,7 +552,7 @@ BENCH_TREE_BUILDINGS = {f"{PREFIX}nature_bench_tree_zelkova": "plaza", f"{PREFIX
 # 空港の外周の柵（#2083。ADR 0074）: type=cur の 1x1。名前 → (blender/airport_fence.py の kind, 向きの数)。行は夏・雪の 2 つ
 AIRPORT_FENCE_BUILDINGS = {f"{PREFIX}civic_airport_fence_straight": ("straight", 2), f"{PREFIX}civic_airport_fence_corner": ("corner", 4),
                            f"{PREFIX}civic_airport_fence_end": ("end", 4)}
-# 空港の吹き流し（#2092。ADR 0074）: type=cur の 1x1。向き 4 つ（筒が北・西・南・東へ流れる）、行は夏・雪。描くのは blender/airport_windsock.py
+# 空港の吹き流し（#2092。ADR 0074）: type=cur の 1x1。向き 4 つ（筒が南・東・北・西へ流れる）、行は夏・雪。描くのは blender/airport_windsock.py
 AIRPORT_WINDSOCK = f"{PREFIX}civic_airport_windsock"
 AIRPORT_WINDSOCK_LAYOUTS = 4
 # 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
@@ -969,6 +969,9 @@ ROADSIGN_MAST_LIGHTS = {ROADSIGN_TRAFFIC_LIGHT_MAST_NW: "nw", ROADSIGN_TRAFFIC_L
                        ROADSIGN_TRAFFIC_LIGHT_MAST_T_NW: "t_nw", ROADSIGN_TRAFFIC_LIGHT_STOP: None}
 # 歩道・広場の小物（#1456）: 歩道の way（waytype=water）に置く roadsign で、もう一度押すと向きが変わる（free_route=1）。描くのは blender/plaza_items.py。名前 → 種類
 PLAZA_ITEMS = {f"{PREFIX}sign_plaza_{_k}": _k for _k in ("clock", "bench", "board")}
+# 空港の門（上がった遮断機の道路の標識）と守衛所（type=cur の 1x1。#2090、ADR 0074）。絵は blender/airport_gate.py・airport_guard.py
+AIRPORT_GATE_SIGN = f"{PREFIX}sign_airport_gate"
+AIRPORT_GUARDHOUSE = f"{PREFIX}civic_airport_guardhouse"
 # 鳥居の標識（#1595）: 下の路面を選べる版。歩道用（waytype=water）と、柱の間を広げた道路用（road）。絵は blender/torii.py。名前 → (材, 道路用か)
 SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_road") for _k in ("red", "stone", "wood")}
 # 楼門の標識（#1822・#1859）: 歩道（waytype=water）に置き、下の路面を選べる。升の 1 つの辺に二層の楼門と脇の塀が立ち、single_way なので
@@ -1291,6 +1294,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
+    ("sign_airport_gate$", NameKind("road", "空港の門", speed=False, mark="空")),  # #2090
+    ("civic_airport_guardhouse$", NameKind("air", "空港の守衛所", speed=False)),  # #2090
     ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822
     ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
     ("sign_", NameKind("road")),  # 道路標識（#122）

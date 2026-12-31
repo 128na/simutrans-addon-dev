@@ -1,6 +1,6 @@
 """空港の滑走路の脇の吹き流し（#2092）のシート。1×1 の建物 ami_civic_airport_windsock。舗装も目印の円も無く、草地に物と影だけ。
 
-- シートは列 = 向き、行 = 夏・雪。layout 0 = 筒が北（+y = 画面の右上）へ流れる、1 = 西、2 = 南、3 = 東（Kit の 90 度回転のまま。反時計回り）
+- シートは列 = 向き、行 = 夏・雪。layout 0 = 筒が南へ流れる、1 = 東、2 = 北（+y = 画面の右上）、3 = 西。建てる欄の「南向き・東向き・北向き・西向き」と、地図を回したときの番号の動きに合わせる。Kit の 90 度回転（0 = 北、1 = 西、2 = 南、3 = 東）とは 2 つずれる
 - 長さは単位（1 升 = 10）。画面では、高さ 1 = 7.8px、地面に沿う 1 = 横 6.4px・縦 3.2px
 - 柱は 3 列（明・中・暗）。升の中心は画素の境なので、全体を画面で半画素だけ右へ寄せて、柱の中心を画素の真ん中に置く
 - 筒の布は少し発光させる。北・西向きは陰の面や口の側が見えるので、発光を足して、縞の読みやすさを南・東向きにそろえる（GLOW）
@@ -8,7 +8,7 @@
 - 灯は柱の頭の赤い灯だけ（管制塔の航空障害灯と同じ特殊色）。どの向きでも同じ形になるように、画素を直に置く
 - 布・柱には雪を積もらせず、雪の行は白い縞の縁を陰の色で囲う
 
-仮の絵は、アドオンのディレクトリで次を流す（work/2092/ に書く）:
+確認用のシートは、アドオンのディレクトリで次を流す（work/2092/ に書く）:
     blender -b --factory-startup --python-exit-code 1 --python blender/airport_windsock.py
 """
 import math
@@ -26,12 +26,13 @@ from mathutils import Matrix, Vector
 from sheetlib import core as C
 from sheetlib.cells import SHADOW_ALPHA, SPECIAL, _ground_mask, render_cell, save_rgba
 
+import catalog
 import fishing as F
 import heliport as H
 import quay
 
-NAME = "ami_civic_airport_windsock"
-CELL, CY, LAYOUTS = R.CELL, F.CY, 4
+NAME, LAYOUTS = catalog.AIRPORT_WINDSOCK, catalog.AIRPORT_WINDSOCK_LAYOUTS
+CELL, CY = R.CELL, F.CY
 RED_LAMP = SPECIAL["light_red"][0]
 
 ORANGE, WHITE, INSIDE = (250, 104, 24), (250, 250, 244), (150, 56, 22)
@@ -43,7 +44,7 @@ LENGTH, MOUTH, TAIL = 4.5, 0.58, 0.32        # 筒の長さ、口と先の半径
 DROOP = (3, 25)                              # 口と先の垂れの角度
 BASE_W, BASE_H = 1.15, 0.24
 STRIPES, FINE, SIDES = 5, 4, 20              # 縞の数、縞 1 本の分割、筒の角の数
-GLOW = (0.62, 0.36, 0.30, 0.30)              # 布の発光（向きごと）
+GLOW = (0.62, 0.36, 0.30, 0.30)              # 布の発光（Kit の回転ごと）
 SHADOW = (0.37, 0.56)                        # 影を落とす形の、高さと筒の長さの倍率
 HALF_PX = 0.5 / (2 * H.KX)                   # 画面で半画素右へ寄せる x・y の量
 
@@ -82,13 +83,13 @@ def windsock(k, glow, snow=False, length=LENGTH):
         k.tube([(0, 0, z + dz * MOUTH), (0, y0, z + dz * MOUTH)], 0.07, STEEL_DK, 6)
 
 
-def shadow(part, layout):
+def shadow(part, rot):
     """升の中に収まる長さに縮めた影の画素。拾い方は fishing.draw_cell の grass と同じ"""
     C.clear_models()
     side = C.TILE + 2 * quay.PAD
     ground = C.mesh_object("ground", *C.box(0, 0, -0.5, side, side, 1.0), quay.shadow_ground())
     bare = R.load_rgba8(render_cell(part + "_bare")).copy()
-    windsock(F.Kit(layout), 0.0, length=LENGTH * SHADOW[1])
+    windsock(F.Kit(rot), 0.0, length=LENGTH * SHADOW[1])
     for ob in bpy.context.scene.objects:
         if ob.type == "MESH" and ob is not ground:
             ob.scale.z = SHADOW[0]
@@ -114,9 +115,9 @@ def outlined(cell):
 
 def draw(layout, snow):
     """1 つのセル (RGBA) と、灯の画素"""
-    part = f"{NAME}_{layout}{'_snow' if snow else ''}"
+    part, rot = f"{NAME}_{layout}{'_snow' if snow else ''}", (layout + 2) % 4    # rot = Kit の回転
     C.clear_models()
-    windsock(F.Kit(layout), GLOW[layout], snow)
+    windsock(F.Kit(rot), GLOW[rot], snow)
     cell = R.load_rgba8(render_cell(part + "_own")).copy()
     solid = cell[..., 3] >= F.OBJ_ALPHA
     cell[..., 3] = np.where(solid, 255, 0)
@@ -126,7 +127,7 @@ def draw(layout, snow):
     cell[top, cols] = (*LAMP_SEAT, 255)                                     # 灯の台と、その上の 3 × 3 の灯
     cell[top - 3:top, cols] = (*RED_LAMP, 255)
     lit[top - 3:top, cols] = True
-    cell[shadow(part, layout) & (cell[..., 3] == 0)] = (0, 0, 0, F.SNOW_SHADOW_ALPHA if snow else SHADOW_ALPHA)
+    cell[shadow(part, rot) & (cell[..., 3] == 0)] = (0, 0, 0, F.SNOW_SHADOW_ALPHA if snow else SHADOW_ALPHA)
     return cell, lit
 
 
