@@ -336,6 +336,20 @@ def shelter_stop_cell(layout, season, front):
     near = layout >> 3 & 1
     return None if front and not near else (season * SHELTER_STOP_SNOW_ROW + front, 2 + (layout & 1) + 2 * near)
 
+# 空港の車寄せの停留所（道路の停留所。AMI の ami_airport_curbside_stop。#2009）: 列 2〜5 が奥の側の南北・東西、手前の側の南北・東西。
+# 行は（端の形, 季節, 奥・手前の絵）の順。庇は車両の上に重ねるので、奥の側にも手前の絵がある。
+# 端の形はビット 1・2（本体 hausbauer.cc の build_station_extension_depot。1 = 南・東が端、2 = 北・西が端、3 = 両方。0 は途中の升）
+AIRPORT_CURBSIDE_ENDS = 4
+AIRPORT_CURBSIDE_ROWS = AIRPORT_CURBSIDE_ENDS * 4
+AIRPORT_CURBSIDE_COLS = 6
+AIRPORT_CURBSIDE_ICON_CELL = (0, 0)
+AIRPORT_CURBSIDE_CURSOR_CELL = (0, 1)
+
+
+def airport_curbside_cell(layout, season, front):
+    """配置（ビット 0 = 東西、ビット 1・2 = 端、ビット 3 = 手前の側）の絵のセル"""
+    return (((layout >> 1 & 3) * 2 + season) * 2 + front, 2 + (layout & 1) + 2 * (layout >> 3 & 1))
+
 
 # ---------------------------------------------------------------- 路面表示
 MARKING_ROWS = 4           # 路面表示のシートの、夏の絵の行数（雪の絵は MARKING_ROWS 行下）
