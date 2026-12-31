@@ -289,10 +289,16 @@ def plants(flat, p, t, season):
 
 
 # ---------------------------------------------------------------- 地面（numpy）
-_YY, _XX = np.mgrid[0:N, 0:N] + 0.5
-_U, _V = (_XX - N / 2) / (6.4 * core.SCALE), (_YY - GROUND_CY) / (3.2 * core.SCALE)
-GX, GY = (_U + _V) / 2, (_U - _V) / 2                           # 画素の中心の、地面の座標
-DIST, EDGE = np.hypot(GX, GY), 5.0 - np.maximum(abs(GX), abs(GY))   # 升の中心からの距離、升の縁から内への距離
+GX = GY = DIST = EDGE = None                                   # 画素の中心の地面の座標と、升の中心からの距離・升の縁から内への距離
+
+
+def _grid():
+    """画素ごとの座標を作る。読み込むだけのテストが numpy を差し替えるので、描くときに作る"""
+    global GX, GY, DIST, EDGE
+    yy, xx = np.mgrid[0:N, 0:N] + 0.5
+    u, v = (xx - N / 2) / (6.4 * core.SCALE), (yy - GROUND_CY) / (3.2 * core.SCALE)
+    GX, GY = (u + v) / 2, (u - v) / 2
+    DIST, EDGE = np.hypot(GX, GY), 5.0 - np.maximum(abs(GX), abs(GY))
 
 
 def ease(t):
@@ -390,6 +396,7 @@ def ground(p, t, season):
 
 def sheet(path, kind):
     """ベンチで囲んだ木のシート。kind は PLANS のキー"""
+    _grid()
     core.set_anchor(GROUND_CY)
     p, eevee, base, cells = PLANS[kind], bpy.context.scene.eevee, os.path.basename(path)[:-4], {}
     cast = np.zeros((len(SEASONS) * N, B.LAYOUTS * N), np.uint8)       # 半透明の影の濃さ

@@ -63,3 +63,20 @@
 ![草花の 5 季節](../1461_greenery/seasons_flowerbeds.jpg)
 
 ![つつじと丸刈りの 5 季節](../1461_greenery/seasons_others.jpg)
+
+## ベンチを囲む大きな木（#2065）
+
+| 名前 | 中身 |
+|---|---|
+| `ami_nature_bench_tree_zelkova` | 広場用。敷石の地面、縁石で丸く囲った芝の植え込み、ケヤキ（低い所で枝が分かれて扇に開く。高さ 13.0） |
+| `ami_nature_bench_tree_camphor` | 公園用。土の円が芝へ薄れる、クスノキ（常緑。高さ 12.6） |
+
+- 絵は `blender/bench_tree.py`。部品は `sheetlib` の `grove.py`・`greenery.py` を使い、ベンチの色と寸法は [広場のベンチ](roadside.md)（`bench_parts.py`）にそろえる。dat は `greenery_dat_text`（向き 0〜3 は絵の版の違い、行は季節）
+- ケヤキは足元の敷石を `ami_sidewalk_tile` の画素から写すので、`render_after.py` で歩道の後に描く
+- 本体は地面と道を全部描いてから建物を描くので（`display/simview.cc` の地面の後の物の描画）、隣の歩道の縁石は建物で覆える。ケヤキは縁石が見える画素だけ、敷石を升の外へ 1〜4px 広げて縁石の四角い線を隠す（2027-01-01、ゲームで確認）
+- れんが・灰色の歩道の中と芝の上では、ケヤキの足元が敷石の四角に見える。敷石の歩道の上に置く（2027-01-01、ゲームで確認）
+- クスノキは芝の上へ土の円が薄れる。歩道の中に置くと、升のまわりの縁石が見える
+
+![駅前の広場（夏）](../2065_bench_tree/plaza_summer.jpg)
+
+画面: [広場の秋](../2065_bench_tree/plaza_autumn.jpg)・[公園の秋](../2065_bench_tree/park_autumn.jpg)・[雪（版違い 4 つ）](../2065_bench_tree/snow.jpg)・[形の直しの前後](../2065_bench_tree/before_after.jpg)
