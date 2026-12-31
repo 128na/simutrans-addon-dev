@@ -27,7 +27,7 @@ AMI_SH <- {
   GRSw = "ami_runway_shoulder_gap_ew_s_w", GRSe = "ami_runway_shoulder_gap_ew_s_e",
   GRWn = "ami_runway_shoulder_gap_ns_w_n", GRWs = "ami_runway_shoulder_gap_ns_w_s",
   GREn = "ami_runway_shoulder_gap_ns_e_n", GREs = "ami_runway_shoulder_gap_ns_e_s",
-  // 1 升だけずれる斜め（#2030）の滑走路の路肩の端を丸みの絵にする版。KRNw = 北側の路肩の西の端
+  // 1 升だけずれる斜め（#2030）の滑走路の路肩の端を丸みの絵にする版。KRNw = 北側の路肩で、西だけへつながる升（帯の東の端）
   KRNw = "ami_runway_shoulder_turn_ew_n_w", KRNe = "ami_runway_shoulder_turn_ew_n_e",
   KRSw = "ami_runway_shoulder_turn_ew_s_w", KRSe = "ami_runway_shoulder_turn_ew_s_e",
   KRWn = "ami_runway_shoulder_turn_ns_w_n", KRWs = "ami_runway_shoulder_turn_ns_w_s",
@@ -609,12 +609,14 @@ function ami_shoulders(taxi, rw) {
   }
   foreach (j in jogs) out[j[0]][0] = "J" + j[2].slice(1) + dirname[ami_screen(j[1])];
   foreach (q in acutes) {
+    if (out[q][0] != "AB" && out[q][0] != "AF") continue;   // 2 つの向きで鋭い角の升は 2 回入る
     out[q][0] = "B" + out[q][0];
     foreach (d in ami_D) {
       local x = q + ami_DK[d];
       if ((d & out[q][1]) || d == ami_opp(out[q][1]) || !(x in rwg) || !(x in out) || out[x][0] != rwg[x][0]) continue;
       local r = out[x][1];
-      if (r == out[q][1]) out[x][0] = "K" + rwg[x][0] + ami_ENDLETTER[ami_screen(r)];
+      local name = "K" + rwg[x][0] + ami_ENDLETTER[ami_screen(r)];
+      if (r == out[q][1] && name in AMI_SH) out[x][0] = name;
     }
   }
   // 曲がりから出る、横へ 1 升だけずれる斜め（#2030）: 斜めの升が 3 つ続くと上の条件（lone）に当たらない。斜めの升の、舗装の無い側の 2 升がどちらも

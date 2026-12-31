@@ -1605,7 +1605,8 @@ def airport_rw_gap_dat_text(name):
             if key in (f"image[{side}][{season}]", f"image[-][{season}]"):
                 line = f"{key}={cells[f'image[{bend}][{season}]']}"
         if line.startswith("#"):
-            line = f"# AMI: {name}（CC BY 4.0）。滑走路の端の脇の 1 マス（{base} の曲がりの絵を指す。メニューには出さない）"
+            what = "滑走路の路肩の端の丸み" if "_turn_" in name else "滑走路の端の脇の 1 マス"
+            line = f"# AMI: {name}（CC BY 4.0）。{what}（{base} の曲がりの絵を指す。メニューには出さない）"
         out.append(line)
     return NL.join(out)
 

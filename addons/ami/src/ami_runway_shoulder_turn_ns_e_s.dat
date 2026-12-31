@@ -1,4 +1,4 @@
-# AMI: ami_runway_shoulder_turn_ns_e_s（CC BY 4.0）。滑走路の端の脇の 1 マス（ami_runway_shoulder_ns_e の曲がりの絵を指す。メニューには出さない）
+# AMI: ami_runway_shoulder_turn_ns_e_s（CC BY 4.0）。滑走路の路肩の端の丸み（ami_runway_shoulder_ns_e の曲がりの絵を指す。メニューには出さない）
 obj=way
 name=ami_runway_shoulder_turn_ns_e_s
 copyright=AMI (CC BY 4.0)

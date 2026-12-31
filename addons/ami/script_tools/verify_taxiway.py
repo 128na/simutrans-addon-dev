@@ -176,7 +176,7 @@ PLACES = {
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
     "side": ((37, 527, 140, 548), lambda k: (40 + 20 * k, 530)),
-    "stub": ((37, 993, 290, 1015), lambda k: (50 + 20 * k, 1004)),
+    "stub": ((37, 993, 300, 1015), lambda k: (50 + 20 * k, 1004)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -771,6 +771,12 @@ def stage_stub(g):
         want = P + ("back" if (nx, ny) in ((0, -1), (-1, 0)) else "front")
         c = turn((0, 0))
         g.check(f"stub {k} 曲がりと向かい合う", [] if got.get(c, ("",))[0] == want else [(c, got.get(c), want)])
+    # 上でつながる U 字の平行な誘導路が両側とも横へ 1 升ずれる形: 同じ角の升が 2 つの向きで鋭い角になっても道具が止まらない（#2030）
+    ox, oy = spot("stub", 12)
+    u = ((1, 4), (1, 3), (2, 3), (2, 2), (2, 1), (3, 1), (3, 0), (4, 0), (4, 4), (3, 4), (3, 5))
+    got = g.run(lay(LARGE, ox, oy, u) + click([u[0]], ox, oy), ox, oy, 8, 8)
+    n = sum("acute_bare" in v[0] for v in got.values())
+    g.check("stub 2 回入る角", [] if n else [("acute_bare", n)])
 
 
 def two_ways(ox, oy, x0, y0, x1, y1):
