@@ -72,6 +72,7 @@
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
+    src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
@@ -148,6 +149,7 @@ import machiya  # noqa: E402  町家と茶屋・土産物屋（#1718）
 import dozo  # noqa: E402  土蔵（#1788）
 import farmhouse  # noqa: E402  農家の母屋（#1789）
 import cedar  # noqa: E402  杉林（#1800）
+import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -2112,6 +2114,9 @@ for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
 # 杉林（#1800）: 種類ごとに 1 枚（cedar.py。並びは木立と同じ）
 for _name, _kind in catalog.CEDAR_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: cedar.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
+# ベンチを囲む大きな木（#2065）: kind ごとに 1 枚（bench_tree.py。並びは木立と同じ）。plaza は歩道の敷石を読むので ami_sidewalk_tile の後（render_after.py）
+for _name, _kind in catalog.BENCH_TREE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: bench_tree.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # 田んぼ（#1761）: 名前ごとに 1 枚（paddy.py。列 = 向き 4 つ、行 = 夏・秋・冬・春・雪）
 for _name, _kind in catalog.PADDY_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: paddy.sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)

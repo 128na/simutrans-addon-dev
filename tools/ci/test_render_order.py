@@ -72,6 +72,16 @@ class AmiRenderAfterTest(unittest.TestCase):
             r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
 
+    def test_bench_tree_waits_for_the_walk(self):
+        """広場のベンチの木は敷石の歩道の画素を写すので、128 では歩道の後に描く（#2065。pak256 の大きさでは足さない）"""
+        code = ("import sheet_settings, render_after as a;"
+                "w = a.AFTER.get('ami_nature_bench_tree_zelkova', ());"
+                "assert ('ami_sidewalk_tile' in w) == (sheet_settings.SCALE == 1), w")
+        for size in ("128", "256"):
+            env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], env=env, capture_output=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr.decode(errors="replace"))
+
     def test_sidewalk_road_icons_wait_for_the_walk(self):
         """道路の属性の歩道のアイコンは元の歩道のシートから作る（#1180）"""
         code = ("import catalog, render_after as a;"
