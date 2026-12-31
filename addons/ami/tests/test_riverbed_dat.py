@@ -4,8 +4,10 @@
 本体の季節の番号は、画像が 5 枚なら 0 夏・1 秋・2 冬・3 春・4 雪、2 枚なら 0 夏・1 雪。
 """
 import ast
+import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 
@@ -30,6 +32,42 @@ def sheet(name):
 
 def cell(px, row, col):
     return px[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
+
+
+# 雪の草むらの浮いたかけら消し（riverbed._drop_crumbs。#1988）を、bpy を差し替えた別のプロセスで小さい絵にかける
+CRUMBS = r"""
+import json, sys
+from unittest import mock
+sys.path.insert(0, sys.argv[1])
+for m in ("bpy", "bmesh", "mathutils", "bpy_extras", "bpy_extras.object_utils"):
+    sys.modules[m] = mock.MagicMock()
+import numpy as np
+from sheetlib import riverbed as R
+im = np.zeros((20, 40, 4), np.uint8)
+im[:10] = (230, 230, 240, 255)                                  # 上半分は雪、下半分は透明
+brown = (160, 140, 110, 255)
+for y in (4, 15):
+    im[y, 2:5] = brown                                          # 3 画素のかけら
+    im[y, 10:14] = brown                                        # 濃い茶色が 4 画素
+    im[y, 20:28] = (150, 148, 148, 255)                         # 薄い色の 8 画素
+done = []
+R.load_rgba8, R.save_rgba = lambda path: im, lambda path, out: done.append(out)
+R._drop_crumbs("x")
+out = done[0]
+print(json.dumps([[out[y, x].tolist() for x in (3, 11, 23)] for y in (4, 15)]))
+"""
+
+
+class SnowCrumbs(unittest.TestCase):
+    def test_only_small_floating_pieces_are_removed(self):
+        tools = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender")
+        out = subprocess.run([sys.executable, "-c", CRUMBS, tools], capture_output=True, check=True).stdout
+        (on_snow, in_air) = json.loads(out.decode().splitlines()[-1])
+        self.assertEqual(on_snow[0], [230, 230, 240, 255])      # 雪の上のかけらは雪の色で埋める
+        self.assertEqual(in_air[0][3], 0)                       # 宙のかけらは透明にする
+        for kept in (on_snow, in_air):
+            self.assertEqual(kept[1], [160, 140, 110, 255])
+            self.assertEqual(kept[2], [150, 148, 148, 255])
 
 
 class RiverbedDat(unittest.TestCase):

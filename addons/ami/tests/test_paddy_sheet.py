@@ -40,7 +40,12 @@ turned = [float(np.abs(paddy.rice(season, v_, u_) - paddy.rice(season, u_, v_).t
 means = {}
 for name, im in (("paddy_summer", paddy.cell("paddy", 0, 0)), ("paddy_autumn", paddy.cell("paddy", 1, 0)), ("leaf_summer", field.cell("leaf", 0, 0)), ("tea_summer", field.cell("tea", 0, 0))):
     means[name] = im[im[..., 3] > 0][:, :3].mean(0).tolist()
-print(json.dumps({"turned": turned, "means": means, "looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
+stubble = {}                      # はさ掛けの足元（刈った田）と実った田の面: 平均の色と、列を横切る明暗の列の周期の振幅
+for name, cut in (("cut", True), ("ripe", False)):
+    face = paddy.surface(paddy.AUTUMN, cut, u_, v_, False)
+    wave = face.mean(axis=2).mean(axis=1)
+    stubble[name] = [face.mean((0, 1)).tolist(), float(np.abs(np.fft.rfft(wave - wave.mean()))[paddy.ROWS] * 2 / len(wave))]
+print(json.dumps({"stubble": stubble, "turned": turned, "means": means, "looks": looks, "fields": fields, "edges": {k: list(v) for k, v in paddy.EDGES.items()}, "cells": cells, "autumn": paddy.AUTUMN}))
 """
 
 
@@ -74,6 +79,12 @@ class PaddySheetTest(unittest.TestCase):
     def test_rice_grain_turns_with_the_rows(self):
         for diff in self.data["turned"]:  # 南北の田の面は、東西の田の面を転置した物（植えた列を横切る列を出さない）
             self.assertLess(diff, 1e-6)
+
+    def test_cut_rows_stay_faint_and_match_the_ripe_face(self):
+        (cut, cut_wave), (ripe, ripe_wave) = self.data["stubble"]["cut"], self.data["stubble"]["ripe"]
+        for got, want in zip(cut, ripe):  # 升の境に色の段を出さない（#1805）
+            self.assertAlmostEqual(got, want, delta=1.0)
+        self.assertLess(cut_wave, ripe_wave * 1.3)  # 刈り株の筋が敷物に見えない（#1988）
 
     def test_edges_follow_map_rotation(self):
         turn = dict(zip("wnes", "nesw"))  # 本体は地図を 1 回回すと向きを (向き + 3) % 4 にする

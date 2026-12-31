@@ -243,11 +243,11 @@ def cut_rows(s, t):
 
 def surface(season, cut, s, t, along_u):
     """田の面。s = 株の列に沿う向き、t = 列を横切る向き"""
-    low = waves(s, t, 11, 1, 3)
     if cut:
         return cut_rows(s, t)        # 隣の実った田と地色をそろえる（升の境に色の段を出さない。#1805）
     if season in RICE:
         return rice(season, s, t)
+    low = waves(s, t, 11, 1, 3)
     if season == WINTER:
         return stubble(s, t, low, rgb(135, 124, 90), rgb(170, 158, 117), 0.8)
     if season == SPRING:
