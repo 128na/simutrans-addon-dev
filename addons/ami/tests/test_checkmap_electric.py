@@ -53,6 +53,9 @@ class ElectricChecksTest(unittest.TestCase):
         ng = {}
         checkmap.judge([(0, "a#electric", 3, 4, "x (1,2)"), (1, "a#electric", 3, 4, "x (5,6)")], ng, {}, "温暖")
         self.assertEqual(ng, {("温暖", "a"): "x (1,2)、x (5,6)"})
+        pier = {}
+        checkmap.judge([(0, "p#pier", 3, 4, "first"), (1, "p#pier", 3, 4, "second")], pier, {}, "温暖")
+        self.assertEqual(pier, {("温暖", "p"): "first"})  # 電化でない理由はつながない
 
 
 if __name__ == "__main__":
