@@ -6,7 +6,8 @@
 歩道の升を描き直したときは、描き直した後で下の SIDEWALK_SHA256 も書き換える（数が落ちない小さな違いも拾う）。
 
 舗装が屋根・壁・物に乗る誤りは数では落ちないので、舗装してよい所（data/paving_floor/ のマスク）の外は、舗装する前の絵と同じ画素（透け具合を含む）かを
-指紋で確かめる。建物の形を描き直して落ちたら、make_paving_floor.py で作り直す（舗装なしの絵が要る。下見の画像を目で見てから）。
+指紋で確かめる。屋根や壁を描き直して落ちたら（舗装の範囲は同じ）、make_paving_floor.py --rehash で指紋だけを書き換える。舗装の範囲が変わる
+描き直しは、make_paving_floor.py でマスクから作り直す（舗装なしの絵が要る）。どちらも下見の画像を目で見てから。
 """
 import hashlib
 import json
@@ -147,7 +148,9 @@ class BuildingPavingTest(unittest.TestCase):
             with self.subTest(name=name):
                 mask = np.array(Image.open(mask_path(name)).convert("1"))
                 self.assertEqual(outside_sha(rgba(name), mask), expected,
-                                 "舗装してよい所の外の画素が変わった（屋根・壁・物に舗装が乗った、または絵の形が変わった）")
+                                 "舗装してよい所の外の画素が変わった（屋根・壁・物に舗装が乗った、または絵の形が変わった）。"
+                                 "狙った描き直しなら addons/ami で python -X utf8 tests/make_paving_floor.py --rehash "
+                                 "<描き直す前のコミット> <下見の画像を置くフォルダ> を流し、赤の所を見てから --write を付ける")
 
 
 if __name__ == "__main__":
