@@ -1585,10 +1585,16 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}tip_{key}.png")
             save_rgba(path, np.where(b[..., 3:] > 0, b, a))
             cells[(row + dr, col)] = path
-        if kind == "diag" and side == EDGE_SHOULDER_STRIP[0]:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消す
+        if kind == "diag" and side == EDGE_SHOULDER_STRIP[0]:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消し、帯の行の中で上下を返す。
+            # 使うのは nw の向き（舗装が帯の下）だけなので、暗い縁と舗装を誘導路の側、雪を外の側にする（#2030）。帯の位置と左右の切り口は変わらない
             at = next(rc for rc, n in _CELLS.items() if n == "s")
             a = load_rgba8(cells[(at[0] + dr, at[1])])
             a[a[..., :3].astype(int).sum(axis=-1) < 270] = 0
+            width = (a[..., 3] > 0).sum(axis=1)
+            ys = np.flatnonzero(width > width.max() // 2)          # 帯の本体の行。帯の外に残る数画素の突起は消し、位置は変えない
+            a[ys[0]:ys[-1] + 1] = a[ys[0]:ys[-1] + 1][::-1].copy()
+            a[:ys[0]] = 0
+            a[ys[-1] + 1:] = 0
             path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}strip.png")
             save_rgba(path, a)
             row, col = EDGE_SHOULDER_STRIP[1]
