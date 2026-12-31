@@ -62,6 +62,7 @@ EXPECTED = {
     "civic_airport_fence_corner": ("air", "空港の外周の柵", None),  # #2083
     "civic_airport_guardhouse": ("air", "空港の守衛所", None),  # #2090
     "sign_airport_gate": ("road", "空港の門", "空"),  # #2090
+    "civic_airport_windsock": ("air", "空港の吹き流し", None),  # #2092
 }
 
 

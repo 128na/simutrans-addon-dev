@@ -552,6 +552,9 @@ BENCH_TREE_BUILDINGS = {f"{PREFIX}nature_bench_tree_zelkova": "plaza", f"{PREFIX
 # 空港の外周の柵（#2083。ADR 0074）: type=cur の 1x1。名前 → (blender/airport_fence.py の kind, 向きの数)。行は夏・雪の 2 つ
 AIRPORT_FENCE_BUILDINGS = {f"{PREFIX}civic_airport_fence_straight": ("straight", 2), f"{PREFIX}civic_airport_fence_corner": ("corner", 4),
                            f"{PREFIX}civic_airport_fence_end": ("end", 4)}
+# 空港の吹き流し（#2092。ADR 0074）: type=cur の 1x1。向き 4 つ（筒が南・東・北・西へ流れる）、行は夏・雪。描くのは blender/airport_windsock.py
+AIRPORT_WINDSOCK = f"{PREFIX}civic_airport_windsock"
+AIRPORT_WINDSOCK_LAYOUTS = 4
 # 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
 # end は外周の 3 辺に畦がある版（向き 0・1・2・3 で閉じる辺は 西・南・東・北）。hasa は秋だけ刈った田に稲架が立つ版。行は夏・秋・冬・春・雪
 PADDY_BUILDINGS = {f"{PREFIX}paddy": "paddy", f"{PREFIX}paddy_end": "end", f"{PREFIX}paddy_hasa": "hasa"}
@@ -1199,6 +1202,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("civic_airport_fence_", NameKind("air", "空港の外周の柵", speed=False)),  # #2083
+    ("civic_airport_windsock$", NameKind("air", "空港の吹き流し", speed=False)),  # #2092
     ("airport_curbside_stop$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="空")),  # 空港の車寄せ（#2009）
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
