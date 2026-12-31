@@ -123,7 +123,7 @@ class _Fields:
         self.blotch = _world_noise(1.7, SEED + 10)
         self.fray, self.grain, self.hue = (_screen_grain(SEED + i, soft) for i, soft in ((12, 0.30), (13, 0.40), (14, 0.40)))
         a = _screen_grain(SEED + 16, 0.30, 0.07, 1.2)  # 雪からのぞく土の粒（1〜4px の不揃いなかたまり）。順位にして、割合で切れるようにする
-        self.bare = a.ravel().argsort().argsort().reshape(a.shape) / a.size
+        self.bare = a.ravel().argsort(kind="stable").argsort().reshape(a.shape) / a.size
 
 
 def _blend(a, b, t):
