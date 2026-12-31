@@ -42,7 +42,7 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 | `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, mat_skin)` | 橋脚 |
 | `canal_sheet(sheet, label, water=None)` | 運河。`water` は水面の色（(lo, hi, ramp)。省けば `_M_WATER`。AMI は pak128 の運河の色を渡す。#1056） |
 | `crossing_sheet(sheet, road_sheet, datums, rail)` | 踏切。`road_sheet` は先に `src256/` に置いた道路のシートのファイル名、`datums` は描き分けのキーと同じ、`rail` はレールの (内側, 外側, 上面) |
-| `canal_crossing_sheet(sheet, canal_sheet, kind, datums, rail, road_sheet, cut_edges, under_grid, railing_rgb, girder_rgb)` | 水路の踏切。`canal_sheet` は先に `src256/` に置いた運河のシートのファイル名、`kind` は `"road"`（`road_sheet` の道路を床に写す）か `"rail"`（`datums`・`rail` は踏切と同じ）。後ろの 4 つは縁と桁の描き方（pak256 は跳ね橋で渡す） |
+| `canal_crossing_sheet(sheet, canal_sheet, kind, datums, rail, road_sheet, snow_rows, cut_edges, under_grid, railing_rgb, girder_rgb)` | 水路の踏切。`canal_sheet` は先に `src256/` に置いた運河のシートのファイル名、`kind` は `"road"`（`road_sheet` の道路の路面を床に写す）か `"rail"`（`datums`・`rail` は踏切と同じ。pak256 はこちらにも `road_sheet` を渡す）。`snow_rows` は夏の絵から雪の絵までの行のずらし、後ろの 4 つは縁と桁の描き方（pak256 は跳ね橋で渡す） |
 | `depot_model_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_model_sheet` の項 |
 | `run_targets(sheets, default_targets)`・`sheet_path(name)`・`WORK` | 描く入口、シートのパス、作業の場所。`run_targets` は `--` の後の対象の名前を描き（`--` が無ければ `default_targets`）、後が空・名前でない引数・知らない名前・0 件では終了コード 0 以外で止まる（[#573](https://github.com/128na/simutrans-addon-dev/issues/573)） |
 | `Datum(drop, 0)`・`FLAT` | 基準面。描き分けの `datums` は `{"bed": …, "rail": …}` |
@@ -75,13 +75,14 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | 口 | 使い方 |
 |---|---|
 | `render.R`・`render.catalog` | 上の道具の入口 |
+| `render.RAIL_IN`・`RAIL_OUT`・`RAIL_Z1` | レールの内側・外側・上面（踏切の `rail` に渡す） |
 | `render.TRACK_WALL_SKIN`・`TRACK_PIER_SKIN`・`ROAD_MAT_SKIN`・`CANAL_LABEL` | AMI と同じ材質と字（`TRACK_PIER_SKIN` は #1220 より前の橋脚の暗い灰。AMI の橋脚の way は `body` で描く） |
 | `catalog.profile(名前)` | AMI の物の名前から描き分けの名前を引く。架線の描き分けは、その後ろに `_catenary` を足した名前（路面軌道） |
 | `catalog.DEPOTS`（要素の `name`） | 車庫の一覧 |
 | `catalog.CROSSINGS`・`NARROW_RAIL_CROSSINGS`・`CANAL_CROSSINGS` | 踏切の名前 → (線路, 道路)・(狭軌, 線路)・水路と交わる way。線路の要素は `way`（way の名前）を持つ |
 | `catalog.crossing_sheet(道路)`・`canal_crossing_sheet(way)`・`NARROW_CROSSING_RAIL_SHEET` | dat の本文の中のシート名（pak256 は自分の名前に置き換える） |
 | `catalog.monorail_elev(版)` | 跨座式モノレールの高架の物の名前（pak256 は `"center"`） |
-| `catalog.BROAD_TUNNELS` | 広い坑口を持つトンネルの元の物の名前 |
+| `catalog.BROAD_TUNNELS` | 広い坑口を持つトンネルの物の名前 |
 | `ami_dat.dat_text(name, sheet, front=…)`・`bridge_dat_text(name, base, sheet)`・`tunnel_dat_text(name, base, sheet)`・`pier_dat_text(name, sheet)`・`wall_dat_text(name, sheet, catenary=…, tram=…)`・`depot_dat_text(depot)`・`crossing_dat_text(name, track_way, road, sheet)`・`narrow_rail_crossing_dat_text(name, narrow, track)`・`canal_crossing_dat_text(name, way)` | dat の本文。`SHEET_PAK_SIZE=256` で呼ぶ |
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
@@ -95,7 +96,7 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | `check_icons.py [src のディレクトリ]`（[#591](https://github.com/128na/simutrans-addon-dev/issues/591)） | アイコン・カーソルの検査。引数なしは全部を 1 本で流す。終了コードは 0 = 通った・1 = 落ちた（出力の形は変えない） |
 | `check_icons.py --shard i/n` | dat の名前（対象。`render_parallel.py` の対象の名前と同じ）を名前順に並べて連続で n 個に割り、i 番目（1 から）の物だけ検査する。割る式は `render_parallel.py --shard` と同じ（先に描く対象の並べ替えは無い）。全体にまたがる検査は見ない（`--shard` だけでは全部をそろえたことにならない） |
 | `check_icons.py --only 名前…` | dat の名前か物の名前で絞る。`--shard` と一緒なら共通部分。知らない名前は終了コード 1 で止まる |
-| `check_icons.py --cross` | 全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）。`--shard`・`--only` が無ければ、これだけを見る |
+| `check_icons.py --cross` | 全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行）。`--shard`・`--only` が無ければ、これだけを見る |
 | `check_icons.py --jobs N\|auto` | 分けた流しと全体の検査を N 本のプロセスで並べ、結果を合わせて 1 本で流したのと同じ出力にする（指摘の行は並べ替える。#1078）。`--shard`・`--only`・`--cross` とは一緒に使えない。`check.sh` は `--jobs auto` |
 | `check_icons.py --fresh シート…` | ほかの検査はせず、そのシートが `icons.py` を流した後の物かだけを見る。`render_snapshot.py snapshot --icons` が呼ぶ（#951） |
 

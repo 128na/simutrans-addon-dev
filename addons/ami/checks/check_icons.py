@@ -473,8 +473,8 @@ def cross_errors(hues, pictures):
 
 def collect(src, shard=None, only=None, cross=False, defer=False):
     """検査して、指摘の行と、最後の 1 行に要る数を返す（main が出力する。--jobs の流しは、分けた流しの結果をここで受けて合わせる）。
-    shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行・
-    飛ばした物の数）は、分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
+    shard・only で分けると、その単位（dat）の物だけを検査する。全体にまたがる検査（背景色の組・同じ絵のアイコン・dat に無い物の控えの行）は、
+    分けた流しでは見ず、cross=True（--cross）の流しだけが見る。分けた流しと --cross の流しの結果を合わせると、
     引数なしで 1 本で流した結果と同じになる（引数なしは全部）。
     defer=True は --jobs の流し用: 全部のアイコンを比べる 2 つの検査（背景色の組・同じ絵のアイコン）をここでは見ず、受け持つ物のアイコンの色相と画素を
     返して、合わせる側（main_parallel）が見る。--cross の流しも、シートを全部は読まない（#1078）"""
@@ -683,7 +683,7 @@ if __name__ == "__main__":
                          "全体にまたがる検査は見ない（--cross）")
     ap.add_argument("--only", nargs="+", metavar="名前", help="dat の名前（対象）か物の名前で、検査する物を絞る（--shard との共通部分）")
     ap.add_argument("--cross", action="store_true",
-                    help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行・飛ばした物の数）も見る。"
+                    help="全体にまたがる検査（アイコンの背景色の組・同じ絵のアイコン・dat に無い物の控えの行）も見る。"
                          "--shard・--only が無ければ、これだけを見る。分けた流しは全体の検査を見ないので、全部をそろえるなら --cross を 1 本足す")
     ap.add_argument("--jobs", metavar="N|auto", default="1",
                     help="分けた流し（--shard 1/N … N/N）と --cross を N 本のプロセスで並べ、結果を合わせて 1 本で流したのと同じ出力にする（#1078）。"
