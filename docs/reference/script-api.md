@@ -176,6 +176,7 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 |---|---|
 | 海を作る | 格子の点を 1 段下げてから、`command_x(tool_change_water_height).work(player_x(1), 位置, "1")` を当てる。下げた範囲の縁の 1 マスが海岸の坂になる。掘り残した点（2×2 点で 1 マス）は突堤・小島になる |
 | 敷けたかを確かめる | `build_way`・`build_wayobj` などは、返りが成功（空文字か `null`）でも何も置かないことがある（坂に沿う向きの歩道など）。タイルを読んで確かめる |
+| `command_x.build_way` で滑走路・エプロン（`wt_air`）を、道路のあるタイルを通る線に引く | 返りは空文字で、例外にならないまま、線の全部が敷かれない（道路の手前のタイルにも置かれない）。敷けた時の返りは `null` | ゲームで確認（2027-01-01、OTRPv64_3_1、`flat_1024_left_3.sve`。AMI の `ami_apron` と `ami_road_local`。[#2083](https://github.com/128na/simutrans-addon-dev/issues/2083)） |
 | 船揚場の斜路 | 歩道の舗装を海岸の 1 段の坂へ下ろすと、石段にならず斜路の絵になる |
 | 船の車庫 | 海岸の坂を通って海へ出る水路 1 本の行き止まり（平らなマス）に建ち、船が海へ出られる。開けた海のマスに会社 0 で置くと「Depots must be built on flat dead-end way tiles!」で断られた（1 か所。理由は調べていない） |
 | 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |

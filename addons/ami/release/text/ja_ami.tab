@@ -1765,6 +1765,12 @@ ami_civic_fire_station
 消防車庫\n\n（AMI・公共の施設）
 ami_civic_airport_fuel_farm
 空港の燃料タンク\n\n（AMI・公共の施設）
+ami_civic_airport_fence_straight
+空港の外周の柵（直線）\n\n（AMI・公共の施設）
+ami_civic_airport_fence_corner
+空港の外周の柵（角）\n\n（AMI・公共の施設）
+ami_civic_airport_fence_end
+空港の外周の柵（端）\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back
 築地塀（奥）（AMI）
 ami_wall_sidewalk_tsuiji_front
