@@ -318,6 +318,29 @@ class JogCutTest(unittest.TestCase):
             ns, ew = ami_dat.TW_JOG_BAND[d]
             with self.subTest(d=d):
                 self.assertEqual((ns[0], ns[1], ns[2] + step), ew)
+        for d, step in (("se", -128), ("nw", 128)):     # 横向きの帯の雪（#2071）: 南北の升は、東西の升の真左（se）か真右（nw）の 128 画素先
+            ns, ew = ami_dat.TW_JOG_BAND_SNOW[d]
+            with self.subTest(d=d):
+                self.assertEqual((ns[0] + step, ns[1]), ew)
+
+
+class ShortSnowTest(unittest.TestCase):
+    """直線が 1 升の鋭い角の端（short_*）の雪の絵は、その直線の舗装に接する辺（つながる向きの反対）に沿って路肩の灰色が残り、雪が舗装に直に触れない（#2071）"""
+
+    def test_no_snow_along_the_pavement(self):
+        for kind in ("taxiway", "runway"):
+            for side in ("back", "front"):
+                for key in "nesw":
+                    c = cell(f"ami_{kind}_shoulder_short_{side}", f"image[{key}][1]")
+                    day = cell(f"ami_{kind}_shoulder_short_{side}", f"image[{key}][0]")
+                    y, x = np.mgrid[0:256, 0:256] + 0.5
+                    a, b = (x - 128) / 64, (y - 128) / 32
+                    u, v = (b + a + 1) / 2, (b - a + 1) / 2
+                    gap = {"n": 1 - v, "e": u, "s": v, "w": 1 - u}[key]
+                    near = (gap > 0) & (gap < 0.05) & (c != KEY).any(2)
+                    with self.subTest(kind=kind, side=side, key=key):
+                        self.assertGreater(near.sum(), 30)
+                        self.assertEqual((near & (c.astype(int).sum(2) > 600) & (day.astype(int).sum(2) < 600)).sum(), 0)     # 夏も明るい画素は滑走路の縁の白線
 
 
 if __name__ == "__main__":

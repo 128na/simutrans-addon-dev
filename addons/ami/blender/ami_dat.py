@@ -1698,6 +1698,8 @@ def airport_tw_corner_dat_text(name):
 # 専用のセル（sheet_rows の EDGE_SHOULDER_JOGS。#2060）で、2 つの升のどちらから描いても同じ所に出る
 TW_JOG_BAND = {"se": (("s", 51, 0), ("s", -51, 0)), "nw": (("strip", -51, 35), ("strip", 51, 35)),
                "ne": (("jog", 0, 64), ("jog", 0, 0)), "sw": (("jog", 0, -64), ("jog", 0, 0))}
+# 横向きの帯（se・nw）の雪は、両端を折れ目で切った専用のセル（sheet_rows の EDGE_SHOULDER_JOGS_SNOW。#2071）。ずらす量の並びは TW_JOG_BAND と同じ
+TW_JOG_BAND_SNOW = {"se": ((64, -32), (-64, -32)), "nw": ((-64, 32), (64, 32))}
 
 
 def airport_tw_jog_dat_text(name):
@@ -1721,10 +1723,15 @@ def airport_tw_jog_dat_text(name):
         out.pop()
     for k in keys:
         for season in (0, 1):
-            key, dx, dy = TW_JOG_BAND[d][1 if set(k) <= {"e", "w"} else 0]
-            if key == "strip":     # 帯だけの絵（nw の帯は自分の絵が途切れるので、se の帯を上下に返した物を下へずらして使う）
+            at = 1 if set(k) <= {"e", "w"} else 0
+            key, dx, dy = TW_JOG_BAND[d][at]
+            if season and d in TW_JOG_BAND_SNOW:
+                dx, dy = TW_JOG_BAND_SNOW[d][at]
+                row, col = sheet_rows.EDGE_SHOULDER_JOGS_SNOW[d]
+                sheet, x, y = f"{diag}.{row}.{col}", -64, -32
+            elif key == "strip":     # 帯だけの絵（nw の帯は自分の絵が途切れるので、se の帯を上下に返した物を下へずらして使う）
                 row, col = sheet_rows.EDGE_SHOULDER_STRIP[1]
-                sheet = f"{catalog.PREFIX}taxiway_shoulder_diag_{sheet_rows.EDGE_SHOULDER_STRIP[0]}.{row + season * sheet_rows.WAY_FRONT_SNOW_ROWS}.{col}"
+                sheet = f"{catalog.PREFIX}taxiway_shoulder_diag_{sheet_rows.EDGE_SHOULDER_STRIP[0]}.{row}.{col}"
                 x, y = -64, -32
             elif key == "jog":
                 row, col = sheet_rows.EDGE_SHOULDER_JOGS[d]

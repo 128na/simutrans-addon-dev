@@ -51,6 +51,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_FRONT_ROW,
     EDGE_SHOULDER_FRONTS,
     EDGE_SHOULDER_JOGS,
+    EDGE_SHOULDER_JOGS_SNOW,
     EDGE_SHOULDER_STRIP,
     EDGE_SHOULDER_TIPS,
     RUNWAY_SWITCHES,
@@ -1449,11 +1450,13 @@ def _edge_parts(role, s, at=(0, 0)):
         c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
         return math.inf if c is None else max(pave_r - c, 0.0)
 
-    def paved(u, v):
+    def paved(u, v, snow=False):
         x, y = base(u, v)
         d = slant(x, y) if straight is None else np.minimum(1 - y - edge, slant(x, y))
         if acute:   # 股の丸みで舗装が張り出した分
             d = np.minimum(d, np.vectorize(_round_gap, otypes=[float])(x, y))
+        if snow and role in ("short_acute", "rw_short_acute"):   # 隣の 1 升の直線の舗装（升の西の辺）からも測る。測らないと、雪がその舗装に直に触れる（#2071）
+            d = np.minimum(d, x)
         return np.maximum(d, 0)
 
     out = []
@@ -1547,11 +1550,13 @@ def _edge_fallback(kind, side, r, snow):
 
 
 def _jog_pieces(side, snow):
-    """横へ 1 升だけずれる斜めの帯（EDGE_SHOULDER_JOGS。#2060）の、升ごとの絵。sw の向きで、東西の升の北の辺（v = 0）と、その南東の南北の升の東の辺（u = 2）が
+    """横へ 1 升だけずれる斜めの帯（EDGE_SHOULDER_JOGS。#2060・#2071）の、升ごとの絵。sw の向きで、東西の升の北の辺（v = 0）と、その南東の南北の升の東の辺（u = 2）が
     まっすぐの舗装の縁。斜めの縁との交点（折れ目）で帯を切り、雪の縁は 3 本の縁のいちばん近い所から測る（まっすぐの路肩の雪の縁へつながる）。
-    ne は点対称"""
+    ne は点対称、se は東西の鏡、nw は南北の鏡"""
+    su, sv = 1 if side[1] == "w" else -1, 1 if side[0] == "s" else -1
+
     def base(u, v):
-        return (u, v) if side == "sw" else (1 - u, 1 - v)
+        return u if su > 0 else 1 - u, v if sv > 0 else 1 - v
 
     def slant(x, y):
         return (y + 1 - x - _REACH) / math.sqrt(2)
@@ -1564,8 +1569,9 @@ def _jog_pieces(side, snow):
         x, y = base(u, v)
         return np.maximum(np.minimum(np.minimum(y, 2 - x), slant(x, y)), 0)
 
-    k = 1 if side == "sw" else -1
-    return [_piece(tile, colour, snow, paved=paved) for tile in ((0, 0), (k, 0), (k, k))]
+    # 横に長い帯（se・nw）は、東西の升を基準にするとセルの横へ出るので、間の舗装の升 (su, 0) を基準にする
+    at = 0 if side in EDGE_SHOULDER_JOGS else su
+    return [_piece((du - at, dv), lambda u, v: colour(u + at, v), snow, paved=lambda u, v: paved(u + at, v)) for du, dv in ((0, 0), (su, 0), (su, sv))]
 
 
 def airport_edge_shoulder_sheet(sheet, kind, side):
@@ -1590,7 +1596,7 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
                 for role, s, at in roles or ():
                     for tile, colour, paved, runs in _edge_parts(role, s, at):
                         later = tile in _DRAWN_LATER
-                        (front if later else back).append(_piece(tile, colour, snow, paved=paved, runs=runs))
+                        (front if later else back).append(_piece(tile, colour, snow, paved=functools.partial(paved, snow=snow), runs=runs))
                         if role.startswith("rw"):       # 縁の線の灯り（_lamps と同じ位置）
                             for t in (0.25, 0.75):
                                 for q in ((t, RW_IN - 0.03), (t, 1 - RW_IN + 0.03), (RW_IN - 0.03, t), (1 - RW_IN + 0.03, t)):
@@ -1612,7 +1618,7 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}tip_{key}.png")
             save_rgba(path, np.where(b[..., 3:] > 0, b, a))
             cells[(row + dr, col)] = path
-        if kind == "diag" and side == EDGE_SHOULDER_STRIP[0]:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消し、帯の行の中で上下を返す。
+        if kind == "diag" and side == EDGE_SHOULDER_STRIP[0] and not snow:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消し、帯の行の中で上下を返す。
             # 使うのは nw の向き（舗装が帯の下）だけなので、暗い縁と舗装を誘導路の側、雪を外の側にする（#2030）。帯の位置と左右の切り口は変わらない
             at = next(rc for rc, n in _CELLS.items() if n == "s")
             a = load_rgba8(cells[(at[0] + dr, at[1])])
@@ -1622,13 +1628,15 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             a[ys[0]:ys[-1] + 1] = a[ys[0]:ys[-1] + 1][::-1].copy()
             a[:ys[0]] = 0
             a[ys[-1] + 1:] = 0
-            path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}strip.png")
+            path = os.path.join(_s.WORK, f"{sheet}_strip.png")
             save_rgba(path, a)
             row, col = EDGE_SHOULDER_STRIP[1]
             cells[(row + dr, col)] = path
         if kind == "diag" and side in EDGE_SHOULDER_JOGS:
             row, col = EDGE_SHOULDER_JOGS[side]
             cells[(row + dr, col)] = _compose(f"{sheet}_{'snow_' if snow else ''}jog", _jog_pieces(side, snow))
+        if snow and kind == "diag" and side in EDGE_SHOULDER_JOGS_SNOW:
+            cells[EDGE_SHOULDER_JOGS_SNOW[side]] = _compose(f"{sheet}_snow_jog", _jog_pieces(side, snow))
     want = set(EDGE_SHOULDER_FRONTS.get((kind, side), ()))
     if fronts != want:
         raise SystemExit(f"[airport] {sheet}: 手前の絵のあるつながり方が sheet_rows の EDGE_SHOULDER_FRONTS と違う: {sorted(fronts)} / {sorted(want)}")

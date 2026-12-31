@@ -319,9 +319,13 @@ class CornerTipDatTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(dup, [])
                 self.check(name, base, dat)
-                for key, (band, dx, dy) in (("ns", ns), ("ew", ew)):
+                for at, (key, (band, dx, dy)) in enumerate((("ns", ns), ("ew", ew))):
                     for season in (0, 1):
                         value = dat[f"frontimage[{key}][{season}]"]
+                        if season and d in ami_dat.TW_JOG_BAND_SNOW:   # 横向きの帯の雪は、端を切った専用セル（#2071）
+                            dx, dy = ami_dat.TW_JOG_BAND_SNOW[d][at]
+                            self.assertEqual(value, f"ami_taxiway_shoulder_diag_{d}.9.1,{-64 + dx},{-32 + dy}")
+                            continue
                         self.assertTrue(value.endswith(f",{-64 + dx},{-32 + dy}"), (key, value))
                         self.assertIn(f"_diag_{'se' if band == 'strip' else d}.", value)
                         if d in ("sw", "ne"):  # 端を切った専用セル。夏は 1.1、雪は 9.1
