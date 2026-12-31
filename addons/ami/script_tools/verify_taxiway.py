@@ -1,7 +1,7 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,side,size,edge]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,side,stub,size,edge]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
@@ -23,6 +23,7 @@
   片側の路肩を手で敷いた所（前の版の空港）をクリックすると同じ結果になり、もう一度クリックしても変わらず、Ctrl のクリックで路肩が全部外れる。
 - cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway 端の脇の 1 升は、口が端の升の隣のときだけ端の脇の道を敷く（#1931・#1982）。
 - side: 片側がエプロンの斜めの升は片側版になり、両側・草地を 1 升残した所は替わらない。2 回押して同じで、Ctrl で戻る。草地を 1 升残した所はエプロンの升を知らせる（#1981・#1982）。
+- stub: 短い枝の付け根（#2030）。エプロン版の枝と、脇に建物のある枝の角の升が本線の側の版になり、曲がる誘導路とまっすぐの誘導路が向かい合う角の升はまっすぐの側の版になる（4 向き）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 - edge: 短い斜めの総当たり 640 場面（#2013）を撮り、舗装が草に接する画素が 6、舗装・黄線に乗った路肩の画素が 150、草への細い突き出しの画素が 0 を超えると落ちる（残る形の接する画素と突き出しの上限は verify_taxiway_edge.allow.txt）。40 分ほどかかる。
   `--edge-only <場面の名前の正規表現>` で絞る。結果は work/edge/result.txt（長い順。`EDGE_OUT` で work/ の下の置き場を変える）。
@@ -49,7 +50,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "size", "edge"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "stub", "size", "edge"]
 TOOL_OUT = os.path.join(ADDON, "work", "script_tools_v_" + v.PORT)
 EDGE_CENTER = (0, 104)   # 飛んだ先の升の中心が、画面の中央からずれる画素
 
@@ -175,6 +176,7 @@ PLACES = {
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
     "side": ((37, 527, 140, 548), lambda k: (40 + 20 * k, 530)),
+    "stub": ((37, 993, 290, 1015), lambda k: (50 + 20 * k, 1004)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -737,6 +739,40 @@ def stage_side(g):
     g.check("side エプロン版の脇", bad)
 
 
+def stage_stub(g):
+    """エプロン版の短い枝の付け根（#2030）。角の升はつながる道の側の版にする（同じ列の先の升と同じ名前。違うと舗装から離れた板になる）。
+    4 向きの形を回していない地図に敷く（奥と手前の版は画面の向きで決まるので、地図を回した所と同じ形になる）"""
+    for k in range(4):
+        ox, oy = spot("stub", k)
+        turn = lambda p: edge_rot(p, k)
+        code = "".join(lay(n, ox, oy, [turn(a), turn(b)]) for n, a, b in
+                       ((LARGE, (-6, 0), (6, 0)), (LARGE + "_apron", (0, 0), (0, -3))))
+        x, y = turn((-6, 0))
+        got = g.run(code + click([(x, y)], ox, oy), ox, oy, 8, 8)
+        bad = [(c, got.get(c), got.get(f)) for c, f in ((turn((-1, -1)), turn((-3, -1))), (turn((1, -1)), turn((3, -1))))
+               if got.get(c, ("",))[0] != got.get(f, ("なし",))[0]]
+        g.check(f"stub {k}", bad)
+        # 脇の升に建物がある枝（角の升から枝の側へのつながりが無くなる）
+        ox, oy = spot("stub", k + 4)
+        code = "".join(lay(LARGE, ox, oy, [turn(a), turn(b)]) for a, b in (((-6, 0), (6, 0)), ((0, 0), (0, -3))))
+        for q in ((-1, -2), (1, -2)):
+            bx, by = turn(q)
+            code += f'command_x(tool_build_house).work(player_x(1), g({ox + bx}, {oy + by}), "10ami_civic_fire_station");\n'
+        got = g.run(code + click([(x, y)], ox, oy), ox, oy, 8, 8)
+        bad = [(c, got.get(c), got.get(f)) for c, f in ((turn((-1, -1)), turn((-3, -1))), (turn((1, -1)), turn((3, -1))))
+               if got.get(c, ("",))[0] != got.get(f, ("なし",))[0]]
+        g.check(f"stub {k} 建物の脇", bad)
+        # 南はまっすぐの誘導路の端、北は西から来て北へ曲がる誘導路（西の端でつながる）。向かい合う角の升 (0,0) は、まっすぐの南の道の北側の版
+        ox, oy = spot("stub", k + 8)
+        code = "".join(lay(LARGE, ox, oy, [turn(a), turn(b)]) for a, b in
+                       (((-5, 1), (0, 1)), ((-5, -1), (0, -1)), ((0, -1), (0, -4)), ((-5, -1), (-5, 1))))
+        got = g.run(code + click([turn((-5, 1))], ox, oy), ox, oy, 8, 8)
+        nx, ny = turn((0, -1))
+        want = P + ("back" if (nx, ny) in ((0, -1), (-1, 0)) else "front")
+        c = turn((0, 0))
+        g.check(f"stub {k} 曲がりと向かい合う", [] if got.get(c, ("",))[0] == want else [(c, got.get(c), want)])
+
+
 def two_ways(ox, oy, x0, y0, x1, y1):
     """同じ升に道が 2 本ある升（路肩の敷き方の失敗。曲がりへ後から向きを足すとできる）"""
     r = v.mcp(f"""local s = ""; for (local y = {oy + y0}; y <= {oy + y1}; y++) for (local x = {ox + x0}; x <= {ox + x1}; x++)
@@ -1152,6 +1188,8 @@ def main():
             stage_gap(g)
         if "side" in stages:
             stage_side(g)
+        if "stub" in stages:
+            stage_stub(g)
         if "size" in stages:
             stage_size(g)
         if "edge" in stages:
