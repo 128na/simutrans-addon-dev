@@ -271,5 +271,24 @@ class RunwaySwitchPictureTest(unittest.TestCase):
                         self.assertTrue((got != tee).any())
 
 
+class JogBandTest(unittest.TestCase):
+    """nw の向きの帯（diag_se の帯を借りる。#2030）は、舗装が帯の下にあるので、暗い縁と灰色が下（誘導路の側）、雪が上（外の側）"""
+
+    def rows(self, season):
+        c = cell("ami_taxiway_shoulder_jog_back_nw", f"frontimage[ns][{season}]")
+        on = (c != KEY).any(2)
+        ys = np.nonzero(on.sum(1))[0]
+        return [c[y][on[y]].astype(float).mean(0) for y in ys]
+
+    def test_dark_edge_faces_the_taxiway(self):
+        rows = self.rows(0)
+        self.assertLess(rows[-1].sum(), rows[len(rows) // 2].sum())
+        self.assertGreaterEqual(rows[0].sum(), rows[len(rows) // 2].sum() - 3)
+
+    def test_snow_is_outside(self):
+        rows = self.rows(1)
+        self.assertGreater(rows[0].sum(), rows[-1].sum() + 150)
+
+
 if __name__ == "__main__":
     unittest.main()
