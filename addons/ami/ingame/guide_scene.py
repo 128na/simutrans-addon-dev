@@ -108,7 +108,8 @@ def groups():
               {"dozo": one((1000, 380), Shot("dozo", 108, 309, (580, 540), month=10))}),
         Group("farmhouse", "ingame/farmhouse_sample.nut", "2400x1400",
               {"farmhouse": one((1000, 380), Shot("farmhouse", 108, 309, (524, 512), month=10))}),
-        # tree083（pak128 の木）は、木を植えられない設定の地図では置けない。図に写らない区画なので、置けなくてよい
+        # tree083（pak128 の木）は、木なしの地図では公共事業者でないと植えられない（game.sh は 0 番のプレイヤーで流す）。
+        # 図に写らない区画なので、置けなくてよい
         Group("cedar", "ingame/cedar_sample.nut", "2400x1400",
               {"cedar": one((1000, 467), Shot("cedar", 50, 731, (799, 438), zoom=5, month=10)),
                "cedar_snow": one((1000, 467), Shot("cedar_snow", 562, 731, (799, 438), zoom=5, month=10, snow=True))},
@@ -177,6 +178,8 @@ def draw(shots, only):
             sheet = Image.new("RGB", img.size, img.background)
             for shot, at, size in img.parts:
                 with Image.open(os.path.join(shots, shot.sid + ".png")) as screen:
+                    if "%dx%d" % screen.size != g.screen:
+                        sys.exit("[guide] 画面の大きさが指定（%s）と違う: %s（%dx%d）" % ((g.screen, shot.sid) + screen.size))
                     x, y = shot.crop
                     if x + size[0] > screen.width or y + size[1] > screen.height:
                         sys.exit("[guide] 切り出す枠が画面の外: %s（画面 %dx%d）" % (shot.sid, screen.width, screen.height))

@@ -8,7 +8,8 @@ local OY = 760;
 local pl = player_x(0), pub = player_x(1);
 local report = "";
 function g(x, y) { return coord3d(OX + x, OY + y, square_x(OX + x, OY + y).get_ground_tile().z); }
-function r(n, v) { if (v != null && v != "") report += n + "=[" + v + "]\n"; }
+// 名前が引けないときの失敗は "" で返る（null だけが成功）
+function r(n, v) { if (v != null) report += n + "=[" + v + "]\n"; }
 function way(n, a, b, p, q) { r(n + " " + a + "," + b, command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
 function house(n, x, y, rot = 0) { r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
 function rect(n, x0, x1, y0, y1, rot = 0) { for (local y = y0; y <= y1; y++) for (local x = x0; x <= x1; x++) house(n, x, y, rot); }

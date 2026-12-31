@@ -9,6 +9,7 @@
 # 撮る間にマウスがゲームの窓の上にあると、タイルのカーソルが写り込む。撮った画像を開いて、写っていれば撮り直す。
 PORT=${PORT:?PORT を指定する}
 cd "$(dirname "$0")/.." || exit 1
+mkdir -p work/guide
 # 名前を、場面の図と手順の図に分ける。知らない名前は、手順の図の側（guide.py）が止める
 scene_names=$(python -X utf8 ingame/guide_scene.py names) || exit 1
 scene_names=${scene_names//$'\r'/}
@@ -17,12 +18,15 @@ for n in "$@"; do
   if [[ " $scene_names " == *" $n "* ]]; then scenes+=("$n"); else steps+=("$n"); fi
 done
 [ $# -eq 0 ] && scenes=($scene_names)
+# 知らない名前が混ざっていたら、場面の図を撮って上書きする前に止める
+if [ ${#steps[@]} -gt 0 ]; then
+  python -X utf8 ingame/guide.py nut work/guide/names.nut "${steps[@]}" > /dev/null || { echo "[guide] 場面の図の名前: $scene_names"; exit 1; }
+fi
 if [ ${#scenes[@]} -gt 0 ]; then
   PORT=$PORT bash -o igncr ingame/guide_scene.sh "${scenes[@]}" || exit 1
   [ $# -gt 0 ] && [ ${#steps[@]} -eq 0 ] && exit 0
 fi
 set -- "${steps[@]}"
-mkdir -p work/guide
 # パイプでつなぐと終了コードが後ろのコマンドのものになる（#775）ので、CR はシェルで落とす
 spots=$(python -X utf8 ingame/guide.py nut work/guide/guide.nut "$@") || exit 1
 spots=${spots//$'\r'/}
