@@ -1420,9 +1420,10 @@ def sidewalk_dat_text(name, sheet):
     高架の歩道（catalog.SIDEWALK_ELEV）は system_type=1 と高架の値。道路の属性の歩道（catalog.SIDEWALK_ROADS）は、
     絵の行が sheet（元の歩道のシート）を、アイコンとカーソルが自分の名前のシートを指す"""
     elevated = name == catalog.SIDEWALK_ELEV
-    road = name in catalog.SIDEWALK_ROADS
+    road = name in catalog.SIDEWALK_ROADS or name == catalog.STONE_ALLEY
     v = SIDEWALK_ELEV_VALUES if elevated else SIDEWALK_ROAD_VALUES if road else SIDEWALK_VALUES
     what = "高架の歩道の way（道路の高架の隣に敷く）" if elevated else \
+        "幅の狭い石段の路地の way（道路の属性。道につながる。#2099）" if name == catalog.STONE_ALLEY else \
         f"道路の属性の歩道の way（橋脚と同じマスに敷ける。絵は {sheet} のシート）" if road else "道路の隣のタイルに敷く歩道の way"
     own = name if road else sheet
     out = _head(
@@ -2941,6 +2942,7 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name, base in catalog.SIDEWALK_ROADS.items():
         put(name, sidewalk_dat_text(name, base))
+    put(catalog.STONE_ALLEY, sidewalk_dat_text(catalog.STONE_ALLEY, catalog.STONE_ALLEY))  # 石段の路地（#2099）
     for name in catalog.SIDEWALK_WEEDS:
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:

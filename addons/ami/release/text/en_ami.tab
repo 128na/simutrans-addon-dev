@@ -801,6 +801,8 @@ ami_road_local
 Local street (AMI)
 ami_road_narrow_paved
 Narrow country lane (AMI)
+ami_road_stone_steps
+Stone step alley (AMI)
 ami_road_narrow_dirt
 Dirt track (AMI)
 ami_road_local_base_single
