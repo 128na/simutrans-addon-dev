@@ -3,18 +3,22 @@
     python -X utf8 tools/ci/pick_tests.py                  # origin/main からの差分（未コミット・未追跡も）
     python -X utf8 tools/ci/pick_tests.py --list           # 選んだ物と理由だけを出す（流さない）
     python -X utf8 tools/ci/pick_tests.py --files a b ...  # 差分の代わりに、ファイルを名指しする
+    python -X utf8 tools/ci/pick_tests.py --all            # 長い物も CI に任せずに、選んだ物を全部流す
     オプション: --base <比べる先>（既定 origin/main）、--jobs <並べる本数>
 
 手元の早い気付きのための道具で、CI の代わりにしない。CI は check.sh と各 workflow で全部を流す。
 dat_linter・pak 作り・本体での読み込み（check_pak_load.py）・作った pak の欠けと参照先（check_pak_refs.py）と、check.sh の中に直に書いた sh の検査は、ここでは流さない。
 1 つでも落ちたら終了コード 1。
 
-選び方（下から順に直す。検査を足したときは CHECKS に 1 行足す。テストは足すだけで選ばれる）:
+選び方（下から順に直す。検査を足したときは CHECKS に 1 行足す。テストは足すだけで選ばれる。長い物は DIRECT）:
   1. テスト（test_*.py）: 変えたファイル自身、名前（foo.py → test_foo*.py）、import（間に入るモジュールもたどる）、
      中身に変えたファイルの名前か、AMI のデータのフォルダ（src・ingame など。DATA_DIRS）が書いてある。
   2. 検査: CHECKS の行。パターンに当たるか、検査のスクリプトが変えたモジュールを import していれば流す。
   3. TABLE: 1 と 2 で拾えないテスト。
   どれにも当たらないファイルは、名前を出して知らせる。
+
+長い物（DIRECT。#2068）は、選んでも、直接の対象かテスト・検査自身を変えていなければ手元では流さず、「CI で流す: …」と名前を出す。
+その変更で PR の CI が流れないとき（workflow の paths に当たらない）は、手元で流す。
 """
 
 import argparse
@@ -95,14 +99,41 @@ TABLE = (
 ALWAYS = ("tools/ci/test_line_endings.py",)
 SAMPLES = ("test_pick_tests.py",)  # 見本のファイル名が中身にあるだけのテスト（中身の一致では選ばない）
 
-# 10 秒を超える物の目安（秒。2026-12-27、手元の Windows 24 コア）。始める前に出す
-SLOW = {"test_worn_road.py": 40, "test_render_busy.py": 35, "test_sheet_dims_defaults.py": 30, "test_game_remove.py": 20,
-        "check_flat": 30, "check_wall_foot": 17, "test_render_snapshot.py": 15, "test_module_refs.py": 15, "test_station_dat.py": 15,
-        "test_sidewalk_weeds.py": 12, "check_icons": 11, "test_fixed_art.py": 11, "test_median_light_sheets.py": 11,
-        "test_round_leaves.py": 10}
+# 15 秒ほどを超える物の目安（秒。2026-12-31、手元の Windows 24 コアで 12 本並べ、ほかの作業と重なった 2〜3 回から）。始める前に出し、長い物から始める
+SLOW = {"test_paddy_sheet.py": 232, "test_check_sh.py": 210, "test_worn_road.py": 170, "test_sheet_dims_defaults.py": 160, "test_airport_marks.py": 122,
+        "test_airport_grain.py": 80, "test_render_snapshot.py": 80, "check_wall_foot": 77, "test_render_busy.py": 73, "test_check_flat.py": 70,
+        "test_old_slope_spill.py": 60, "check_icons": 55, "test_module_refs.py": 49, "test_round_leaves.py": 48, "test_station_dat.py": 40,
+        "test_game_remove.py": 40, "test_fixed_art.py": 37, "test_sidewalk_weeds.py": 36, "lineup_page": 35, "test_catenary_switch.py": 35,
+        "dat の書き忘れ（128）": 32, "check_depot": 31, "test_airport_hangar_trim.py": 30, "check_embankment": 29, "shoot": 28,
+        "test_render_parallel.py": 25, "test_median_light_sheets.py": 24, "test_catalog_dat.py": 23, "check_curve_join": 23, "check_flat": 16,
+        "check_snow_edge": 16, "check_cells": 16, "test_airport_edge_shoulders.py": 16, "check_slope_seam": 15}
 
 # 待ちに秒の上限があり、負荷がかかると落ちるテスト。ほかが終わってから 1 本ずつ流す（addons/ami/README.md の「ビルド」）
 SERIAL = ("test_render_busy.py", "test_game_remove.py")
+
+# 長いので、直接の対象を変えたときだけ手元で流す物（#2068）: 名前 -> 対象のパターン。テスト・検査自身と、テストが import する共通のテストは書かなくてよい。
+# 絵は、その検査が実際に読む物だけを書く（test_pick_tests.py が、検査の側の一覧と突き合わせる）
+DIRECT = {
+    "test_worn_road.py": (f"{AMI}/blender/worn_road.py", "tools/blender/sheetlib/narrow_road.py", "tools/blender/sheetlib/core.py",
+                          f"{AMI}/src/ami_mark_worn_*.png", f"{AMI}/src/ami_mark_cracks_*.png", f"{AMI}/src/ami_mark_weeds.png",
+                          f"{AMI}/src/ami_road_general.png"),  # catalog.py の ROAD_WEARS は CI に任せる（入れるとほとんどの回で当たる）
+    "test_sheet_dims_defaults.py": (f"{AMI}/blender/*.py", "tools/blender/*.py"),  # sheetlib/ も当たる
+    "test_check_sh.py": (f"{AMI}/check.sh", f"{AMI}/ci.env", f"{AMI}/ingame/*.sh", f"{AMI}/ingame/*.nut",
+                         ".github/workflows/addon-ami.yml", f"{AMI}/src/ami_rail_ballast.dat"),
+    "test_airport_marks.py": ("tools/blender/sheetlib/airport*.py",),
+    "test_airport_grain.py": ("tools/blender/sheetlib/airport*.py", "tools/blender/airport_grain.py"),
+    "test_old_slope_spill.py": tuple(f"{AMI}/src/ami_rail_{kind}{version}.png" for kind in ("wood", "ballast", "concrete", "ladder", "slab")
+                                     for version in ("", "_old", "_base_single", "_old_base_single")),
+    "test_paddy_sheet.py": (f"{AMI}/blender/paddy.py", f"{AMI}/blender/field.py"),  # 絵と dat は読まない
+    "check_wall_foot": (f"{AMI}/blender/check_lib.py",
+                        *(f"{AMI}/src/{name}.{ext}" for ext in ("png", "dat")
+                          for name in ("ami_wall_*", "ami_maglev_guideway_*", "ami_maglev_tube_*", "ami_rail_ballast*_base_*",
+                                       "ami_road_general_base_single", "ami_road_general_elev_single", "ami_road_expressway_lane_*"))),
+    "test_render_busy.py": ("tools/blender/render_*", "tools/blender/sheet_settings.py"),
+    "test_game_remove.py": (f"{AMI}/ingame/*.sh", f"{AMI}/ingame/game*", f"{AMI}/ingame/save_compare*"),
+}
+WORKFLOWS = {"tools/ci": ".github/workflows/md-links.yml", AMI: ".github/workflows/addon-ami.yml"}  # テスト・検査の場所 -> PR で流す workflow
+PATHS_LIMIT = 300  # GitHub は、差分の先頭のこの本数だけを paths と比べる
 
 IMPORT = re.compile(r"\bfrom[ \t]+([\w.]+)[ \t]+import[ \t]+\(?([\w \t,]+)|\bimport[ \t]+([\w.]+(?:[ \t]+as[ \t]+\w+)?(?:[ \t]*,[ \t]*[\w.]+(?:[ \t]+as[ \t]+\w+)?)*)")
 
@@ -222,6 +253,63 @@ def select(files, repo=None):
     return tests, checks, [f for f in files if f not in hit]
 
 
+def pr_paths(text):
+    """workflow の pull_request の paths の列。絞っていなければ []、読めない書き方なら None"""
+    lines = [line.split(" #")[0].rstrip() for line in text.splitlines()]
+    lines = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+    if "  pull_request:" not in lines:
+        return None
+    paths = []
+    body = lines[lines.index("  pull_request:") + 1:]
+    for i, line in enumerate(body):
+        if not line.startswith("   "):
+            break
+        item = re.fullmatch(r"""      - (["'])([^"']+)\1""", line)
+        if i == 0 and line == "    paths:":
+            continue
+        if i == 0 or not item or re.search(r"[?+\[\]\\]", item[2]):
+            return None
+        paths.append(item[2])
+    return paths
+
+
+def ci_runs(files, paths):
+    """files を変えた PR で、paths で絞った workflow が流れるか（1 つのファイルでは後ろの行が勝つ。! は外す）"""
+    if not paths:
+        return paths is not None
+    rules = []
+    for path in paths:
+        parts = re.split(r"(\*\*/|\*\*|\*)", path.lstrip("!"))
+        glob = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}
+        rules.append((re.compile("".join(glob.get(p, re.escape(p)) for p in parts)), not path.startswith("!")))
+    for f in sorted(files)[:PATHS_LIMIT]:
+        hits = [keep for rule, keep in rules if rule.fullmatch(f)]
+        if hits and hits[-1]:
+            return True
+    return False
+
+
+def leave_to_ci(files, tests, checks, repo=None):
+    """選んだ長い物のうち、直接の対象を変えていなくて、PR の CI で流れる物を tests・checks から外し、その名前を返す"""
+    repo = repo or Repo()
+    left = []
+    for table in (tests, checks):
+        for key in list(table):
+            name = Path(key).name
+            if name not in DIRECT:
+                continue
+            own = key if table is tests else CHECKS[key][1][0].format(ami=AMI)
+            folder = Path(own).parent.as_posix()
+            shared = {f"{folder}/{n}.py" for n in repo.imports.get(own, ()) if n.startswith("test_")}
+            if any(f == own or f in shared or any(fnmatch.fnmatch(f, p) for p in DIRECT[name]) for f in files):
+                continue
+            workflow = ROOT / WORKFLOWS["tools/ci" if own.startswith("tools/ci/") else AMI]
+            if ci_runs(files, pr_paths(workflow.read_text(encoding="utf-8"))):
+                del table[key]
+                left.append(name)
+    return left
+
+
 def command_of(check, files):
     """検査の名前 -> 流すコマンドの列"""
     if check == "ruff":
@@ -272,6 +360,7 @@ def main(argv=None):
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--files", nargs="+", help="差分の代わりに見るファイル（リポジトリの直下からのパス）")
     parser.add_argument("--list", action="store_true", help="選んだ物を出すだけ")
+    parser.add_argument("--all", action="store_true", help="長い物も CI に任せずに流す")
     parser.add_argument("--jobs", type=int, default=max(1, min(12, (os.cpu_count() or 2) // 2)))
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
@@ -279,7 +368,9 @@ def main(argv=None):
     if not files:
         print(f"{args.base} からの差分が無い")
         return 0
-    tests, checks, unknown = select(files)
+    repo = Repo()
+    tests, checks, unknown = select(files, repo)
+    left = [] if args.all else leave_to_ci(files, tests, checks, repo)
     # 長い物を先に始める
     jobs = [(Path(t).name, reason, lambda t=t: run_test(t)) for t, reason in tests.items()]
     jobs += [(c, reason, lambda c=c: run_check(c, files)) for c, reason in checks.items()]
@@ -287,13 +378,15 @@ def main(argv=None):
     print(f"変えたファイル {len(files)} 本 -> テスト {len(tests)} 本・検査 {len(checks)} 本")
     for name, reason, _ in sorted(jobs, key=lambda j: j[0]):
         print(f"  {name}  （{reason}）")
+    if left:
+        print(f"CI で流す: {'、'.join(left)}（長いので、直接の対象を変えたときだけ手元で流す。手元でも流すなら --all）")
     if unknown:
         print(f"テストにも検査にも当たらないファイル {len(unknown)} 本（手で確かめる）:")
         print("".join(f"  ? {f}\n" for f in unknown), end="")
     slow = [(n, SLOW[n]) for n, _, _ in jobs if n in SLOW]
     if slow:
         total = sum(s for _, s in slow)
-        print(f"長い物（目安。ほかの描画などで負荷があると 2〜3 倍。合計 {total} 秒）: " + "、".join(f"{n} {s} 秒" for n, s in slow))
+        print(f"長い物（目安。ほかの作業と重なった回の秒。合計 {total} 秒）: " + "、".join(f"{n} {s} 秒" for n, s in slow))
     if args.list:
         return 0
     sys.stdout.flush()
