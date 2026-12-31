@@ -1379,6 +1379,8 @@ ami_airport_concourse_diagonal_end
 空港の搭乗棟（斜めの先端。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_terminal_hall
 空港の大型ターミナル（中央棟 4×3。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_curbside_stop
+空港の車寄せ\n\n（AMI。大型ターミナルの中央棟の前の道に並べる停留所。浅い庇が道の建物の側に掛かる。反対の側に付いたら「建物を回転」で変える）
 ami_control_tower
 管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_control_tower_tall

@@ -469,6 +469,8 @@ AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
 # 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
 SHELTER_STOPS = {f"{PREFIX}stop_shelter_{_d}_{_k}": (_d, _k) for _d in ("flat", "vault", "wood") for _k in ("bus", "taxi")}
+# 大型空港の中央棟の前の道に置く車寄せの停留所（#2009。ADR 0071。道の上に浅い庇。描くのは sheetlib の airport_curbside.py）
+AIRPORT_CURBSIDE_STOP = f"{PREFIX}airport_curbside_stop"
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。6 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線、same_reverse = same の逆向き。#1500）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same", "staffed_same_reverse", "etc_same_reverse")
@@ -1155,6 +1157,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 屋根つきのバス停・タクシー乗り場（#1454）
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
+    ("airport_curbside_stop$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="空")),  # 空港の車寄せ（#2009）
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
     ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692

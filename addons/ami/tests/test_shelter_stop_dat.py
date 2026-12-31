@@ -2,6 +2,8 @@
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 ADDON = Path(__file__).resolve().parents[1]
 NAMES = [f"ami_stop_shelter_{design}_{kind}" for design in ("flat", "vault", "wood") for kind in ("bus", "taxi")]
 
@@ -37,6 +39,51 @@ class ShelterStopDatTest(unittest.TestCase):
                             front = dat[f"frontimage[{layout}][0][0][0][0][{season}]"]
                             self.assertEqual(back.split(",")[0], f"{name}.{season * 2}.{column}")
                             self.assertEqual(front.split(",")[0], f"{name}.{season * 2 + 1}.{column}" if layout >= 8 else "-")
+
+
+class AirportCurbsideStopDatTest(unittest.TestCase):
+    """空港の車寄せの停留所（#2009）。庇は車両の上に重ねるので、奥の側にも手前の絵がある。端のビット（1・2）で絵が変わる"""
+
+    def test_dat(self):
+        name = "ami_airport_curbside_stop"
+        dat = read("src", name)
+        for key, value in (("type", "stop"), ("waytype", "road"), ("dims", "1,1,16"), ("level", "4"), ("intro_year", "1950"),
+                           ("enables_pax", "1"), ("enables_post", "1")):
+            self.assertEqual(dat[key], value, key)
+        self.assertNotIn("cost", dat)
+        self.assertNotIn("maintenance", dat)
+        for layout in range(16):
+            column = 2 + (layout & 1) + 2 * (layout >> 3)
+            for season in (0, 1):
+                for front, key in enumerate(("backimage", "frontimage")):
+                    with self.subTest(layout=layout, season=season, key=key):
+                        row = (((layout >> 1) & 3) * 2 + season) * 2 + front
+                        self.assertEqual(dat[f"{key}[{layout}][0][0][0][0][{season}]"].split(",")[0], f"{name}.{row}.{column}")
+
+
+class AirportCurbsideStopPictureTest(unittest.TestCase):
+    """開いた端（ビット 1 = 南・東、2 = 北・西）の側だけ、庇が短い（dat の参照先だけでは、描き手が端を取り違えても分からない）"""
+
+    def test_ends(self):
+        with Image.open(ADDON / "src" / "ami_airport_curbside_stop.png") as sheet:
+            image = sheet.convert("RGBA")
+        cell = image.width // 6
+        for col in range(2, 6):
+            road_ew = col % 2
+            for season in (0, 1):
+                edges = []
+                for ends in range(4):
+                    row = (ends * 2 + season) * 2 + 1  # 手前の絵
+                    alpha = image.crop((col * cell, row * cell, (col + 1) * cell, (row + 1) * cell)).getchannel("A")
+                    left, _, right, _ = alpha.point(lambda a: 255 if a == 255 else 0).getbbox()
+                    edges.append((left, right))
+                # 画面の左の側は、南北の道では南の端（ビット 1）、東西の道では西の端（ビット 2）
+                left_bit, right_bit = (2, 1) if road_ew else (1, 2)
+                for ends in range(4):
+                    with self.subTest(col=col, season=season, ends=ends):
+                        left, right = edges[ends]
+                        self.assertEqual(left > edges[0][0], bool(ends & left_bit))
+                        self.assertEqual(right < edges[0][1], bool(ends & right_bit))
 
 
 if __name__ == "__main__":

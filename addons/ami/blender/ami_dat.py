@@ -2203,6 +2203,15 @@ SHELTER_STOP_INTRO_YEAR = 1950
 SHELTER_STOP_WORDS = {"flat": "片持ちの平屋根", "vault": "かまぼこ屋根", "wood": "木造の待合小屋", "bus": "バス停", "taxi": "タクシー乗り場"}
 
 
+def airport_curbside_dat_text(name):
+    cells = [(key, layout, 0, 0, season, sheet_rows.airport_curbside_cell(layout, season, front))
+             for front, key in enumerate(("backimage", "frontimage")) for layout in range(sheet_rows.SHELTER_STOP_LAYOUTS) for season in (0, 1)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型空港の中央棟の前の道に置く車寄せの停留所。シートは blender/render.py が描く（sheetlib の airport_curbside.py）",
+                         name, SHELTER_STOP_INTRO_YEAR, "stop", "road", SHELTER_STOP_VALUES, f"1,1,{sheet_rows.SHELTER_STOP_LAYOUTS}",
+                         sheet_rows.AIRPORT_CURBSIDE_ICON_CELL, sheet_rows.AIRPORT_CURBSIDE_CURSOR_CELL, cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)
+
+
 def shelter_stop_dat_text(name):
     design, kind = catalog.SHELTER_STOPS[name]
     cells = [(key, layout, 0, 0, season, sheet_rows.shelter_stop_cell(layout, season, front))
@@ -2958,6 +2967,7 @@ def write_all():
         put(name, rotary_stop_dat_text(name))
     for name in catalog.SHELTER_STOPS:
         put(name, shelter_stop_dat_text(name))
+    put(catalog.AIRPORT_CURBSIDE_STOP, airport_curbside_dat_text(catalog.AIRPORT_CURBSIDE_STOP))
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))

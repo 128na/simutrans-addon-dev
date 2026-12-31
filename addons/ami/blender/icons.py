@@ -161,6 +161,9 @@ def picture_keys(d, kind, for_cursor):
         return [["backimage[0][0][0][0][0][0]", "frontimage[0][0][0][0][0][0]"]]
     if kind == "rotary_stop":  # 駅前ロータリーの停留所（#1181）: 南北の直線（layout 0）の停車枠
         return [["backimage[0][0][0][0][0][0]"]]
+    if d["name"] == catalog.AIRPORT_CURBSIDE_STOP:  # 空港の車寄せ（#2009）: 庇は手前の絵なので、手前の側・1 升だけ（両端）の形の奥と手前を重ねる。アイコンは南北、カーソルは東西
+        layout = 15 if for_cursor else 14
+        return [[f"{key}[{layout}][0][0][0][0][0]" for key in ("backimage", "frontimage")]]
     if kind == "shelter_stop":  # 屋根つきのバス停・タクシー乗り場（#1454）: 奥の側の絵。アイコンは左上の字に重ならない南北（layout 0）、カーソルは札に標柱が隠れない東西（layout 1）
         return [["backimage[%d][0][0][0][0][0]" % (1 if for_cursor else 0)]]
     if kind == "marking":  # 路面表示（#187）: MARK_PICTURE のセル
@@ -290,7 +293,7 @@ def cell_rgba(sheet, r, c):
     if sheet in catalog.ROAD_WEARS and catalog.ROAD_WEARS[sheet].see_through:  # 薄いひびと縁の線は、不透明に書くカーソルで塊になるので外す（#1674）
         clear |= x[..., 3] < 0.3
     ground_shadow = (catalog.GUIDEWAY_FOOTBRIDGE, *catalog.GUIDEWAY_FOOTBRIDGE_STAIRS,  # 駅の橋と階段の地面の陰（#1811）
-                     catalog.pier_rail(), catalog.pier_rail(old=True), catalog.PIER_ROAD,  # 橋脚・街路樹と生け垣・草花の帯・花壇の壁の地面の影（#1814）
+                     catalog.pier_rail(), catalog.pier_rail(old=True), catalog.PIER_ROAD, catalog.AIRPORT_CURBSIDE_STOP,  # 車寄せの庇の影（#2009）。橋脚・街路樹と生け垣・草花の帯・花壇の壁の地面の影（#1814）
                      *catalog.SIDEWALK_TREES, *catalog.SIDEWALK_HEDGES, *catalog.SIDEWALK_FLOWERS,
                      *(f"{w}{light}" for w in catalog.ROAD_PLANTERS.values() for light in ("", "_light")),
                      *catalog.ROAD_MEDIAN_PLANTS.values(), f"{catalog.ROAD_MEDIAN_PLANTS['hedge']}_light",
