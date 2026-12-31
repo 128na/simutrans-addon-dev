@@ -51,6 +51,16 @@ ami_canal_depot
 Canal ship depot (AMI)
 ami_apron
 Apron (AMI)
+ami_apron_lane
+Apron service road (AMI)
+ami_apron_lane_cross
+Service road crossing: drag 3 tiles along the guide line (AMI)
+ami_apron_spot_11
+Stand number 11 (AMI)
+ami_apron_spot_12
+Stand number 12 (AMI)
+ami_apron_spot_13
+Stand number 13 (AMI)
 ami_apron_light
 Apron floodlight mast (AMI)
 ami_apron_line
