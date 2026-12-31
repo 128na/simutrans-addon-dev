@@ -24,7 +24,7 @@
 - cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway 端の脇の 1 升は、口が端の升の隣のときだけ端の脇の道を敷く（#1931・#1982）。
 - side: 片側がエプロンの斜めの升は片側版になり、両側・草地を 1 升残した所は替わらない。2 回押して同じで、Ctrl で戻る。草地を 1 升残した所はエプロンの升を知らせる（#1981・#1982）。
 - stub: 短い枝の付け根（#2030）。エプロン版の枝と、脇に建物のある枝の角の升が本線の側の版になり、曲がる誘導路とまっすぐの誘導路が向かい合う角の升はまっすぐの側の版になる（4 向き）。
-  直角の曲がりの片方の脇がエプロンなら、反対の脇の角の升は 1 升だけの外側の端になる（#2060。4 向き）。
+  直角の曲がりの片方の脇がエプロンか建物なら、反対の脇の角の升は 1 升だけの外側の端になり、2 回押して同じで、Ctrl で外れる（#2060。4 向き）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 - edge: 短い斜めの総当たり 640 場面（#2013）を撮り、舗装が草に接する画素が 6、舗装・黄線に乗った路肩の画素が 150、草への細い突き出しの画素が 0 を超えると落ちる（残る形の接する画素と突き出しの上限は verify_taxiway_edge.allow.txt）。40 分ほどかかる。
   `--edge-only <場面の名前の正規表現>` で絞る。結果は work/edge/result.txt（長い順。`EDGE_OUT` で work/ の下の置き場を変える）。
@@ -177,7 +177,7 @@ PLACES = {
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
     "side": ((37, 527, 140, 548), lambda k: (40 + 20 * k, 530)),
-    "stub": ((37, 993, 390, 1015), lambda k: (50 + 20 * k, 1004)),
+    "stub": ((37, 993, 470, 1015), lambda k: (50 + 20 * k, 1004)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -778,18 +778,31 @@ def stage_stub(g):
     got = g.run(lay(LARGE, ox, oy, u) + click([u[0]], ox, oy), ox, oy, 8, 8)
     n = sum("acute_bare" in v[0] for v in got.values())
     g.check("stub 2 回入る角", [] if n else [("acute_bare", n)])
-    # 直角の曲がりの片方の脇がエプロン（#2060）: 反対の脇の角の升は、どこにもつながらない 1 升だけの外側の端になる（エプロンへはつながない）
-    for k in range(4):
+    # 直角の曲がりの片方の脇がエプロンか建物（#2060）: 反対の脇の角の升は、どこにもつながらない 1 升だけの外側の端になる（エプロンへはつながない）
+    letter = {(0, -1): "n", (1, 0): "e", (0, 1): "s", (-1, 0): "w"}
+    for k in range(8):
+        r, building = k % 4, k >= 4
         ox, oy = spot("stub", 13 + k)
-        turn = lambda p: edge_rot(p, k)
+        turn = lambda p: edge_rot(p, r)
         code = lay(LARGE, ox, oy, [turn((-5, 0)), turn((0, 0)), turn((0, 5))])
-        code += "".join(lay("ami_apron", ox, oy, [turn(a), turn(b)]) for a, b in (((-4, -1), (-1, -1)),))
-        got = g.run(code + click([turn((-5, 0))], ox, oy), ox, oy, 8, 8)
+        if building:
+            bx, by = turn((-1, -1))
+            code += f'command_x(tool_build_house).work(player_x(1), g({ox + bx}, {oy + by}), "10ami_civic_fire_station");\n'
+        else:
+            code += lay("ami_apron", ox, oy, [turn((-4, -1)), turn((-1, -1))])
+        start = [turn((-5, 0))]
+        got = g.run(code + click(start, ox, oy), ox, oy, 8, 8)
         c = turn((0, -1))
-        v2 = got.get(c, ("なし", 0))
-        bad = [] if "_outer_solo_" in v2[0] and v2[1] == 0 else [(c, v2)]
-        bad += [(q, got.get(q)) for q in (turn((-3, -1)), turn((-1, -1))) if got.get(q, ("",))[0] != "ami_apron"]
-        g.check(f"stub {k} 曲がりの脇がエプロン", bad)
+        side = "back" if turn((0, -1)) in ((0, -1), (-1, 0)) else "front"
+        want = (f"{P}outer_solo_{side}_{letter[turn((-1, 0))]}", 0)
+        bad = [] if got.get(c) == want else [(c, got.get(c), want)]
+        if not building:
+            bad += [(q, got.get(q)) for q in (turn((-3, -1)), turn((-1, -1))) if got.get(q, ("",))[0] != "ami_apron"]
+        again = g.run(click(start, ox, oy), ox, oy, 8, 8)
+        bad += [("2 回目", q) for q in set(got) | set(again) if got.get(q) != again.get(q)]
+        removed = g.run(click(start, ox, oy, 2), ox, oy, 8, 8)
+        bad += [("Ctrl の残り", q, v2) for q, v2 in removed.items() if is_shoulder(v2[0])]
+        g.check(f"stub {r} 曲がりの脇が{'建物' if building else 'エプロン'}", bad)
 
 
 def two_ways(ox, oy, x0, y0, x1, y1):
