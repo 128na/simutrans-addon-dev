@@ -1,5 +1,5 @@
 // 空港の外周の場面（#2079）。滑走路の端・場周道路と柵・入口の道・車庫を、今ある AMI の物で組む。
-// 外周の柵・門と守衛所・吹き流しを作るときに、仮の絵を置いて見る場所に使う（今の柵は落石防護柵の代わりで、道の角は切れる）。
+// 外周の柵・門と守衛所・吹き流しを作るときに、仮の絵を置いて見る場所に使う（今の柵は落石防護柵で代えた物）。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,500) に敷く。SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/airport_perimeter_sample.nut bash ingame/game.sh
@@ -18,7 +18,7 @@ function fence(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wa
 // 入口の道と前の道
 way("ami_road_local", 0, -6, 30, -6);
 way("ami_road_local", 15, -6, 15, 0);
-// 場周道路と柵（西と北は奥の柵、南と東は手前の柵。角は柵が付かない）
+// 場周道路と柵（西と北は奥の柵、南と東は手前の柵。角の升には敷かない。落石防護柵は曲がりの版が無く、敷くと 2 つの角で車道を横切る。docs/objects/road.md の「山道のガードレールと落石防護柵」）
 way("ami_road_local", 0, 0, 30, 0);
 way("ami_road_local", 0, 0, 0, 20);
 way("ami_road_local", 0, 20, 30, 20);
