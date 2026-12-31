@@ -16,6 +16,7 @@ ami_air_stop_large_bridge air airport_stand 橋 - - - 橋
 ami_air_stop_large_bridge_left air airport_stand 左 - - - 左
 ami_air_stop_large_bridge_right air airport_stand 右 - - - 右
 ami_air_stop_large_diagonal air airport_stand 斜 - - - 斜
+ami_airport_cargo_shed air station 荷 - - - 荷
 ami_airport_concourse air station 直 - - - 直
 ami_airport_concourse_corner air station 曲 - - - 曲
 ami_airport_concourse_diagonal air station 斜 - - - 斜

@@ -354,6 +354,19 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - 建物の段数は絵の高さから数えるので（本体の `get_drawn_height`）、真上に高架は引けない。`checks/check_depot.py` の `TALL`。
 - 画面（2026-12-31、OTRP v64 の `addon_check`。中央棟の横と今の塔の隣・エプロンの脇）: [昼](../2008_ingame/day.jpg)・[雪](../2008_ingame/snow.jpg)・[夜](../2008_ingame/night.jpg)・[縮小](../2008_ingame/half.jpg)・[3 倍](../2008_ingame/zoom_3x.jpg)
 
+## 貨物上屋（#2020）
+
+`ami_airport_cargo_shed`。`type=extension`（`waytype=air`・1 升・向き 4・level 4・`enables_ware=1` だけ）。範囲は [ADR 0072](../../../../docs/adr/0072-ami-include-airport-cargo-area.md)。描くのは `airport_terminal.py` の `build_cargo_shed`。
+
+- ゆるい切妻の青緑の屋根に越屋根。駐機場の側は大きなシャッター、道の側はドックの口と荷受け口。同じ向きで並べると 1 棟に見え、端は閉じる。
+- 越屋根は影を落とさず、日陰の側に暗い帯を描く（影を落とすと、向き 1・3 で升の境に切れ目が出る）。
+- 貨物は、駅に `enables_ware` を持つ建物か停留所があって初めて動く。AMI の大型の駐機場は旅客と郵便だけ。pak128 の `CarStop` は貨物を受け付けるので、隣に置けば上屋が無くても貨物機が荷を運ぶ（2026-12-31、OTRP v64_3_1 で鮮魚を運んで確かめた）。
+- 工場は、駅の広がり（pak128 は 2 升）に入る駅を使う。
+- 駐機場より画面の手前側のすぐ隣に建てると、pak128 の 757・747-8F は機体の大半が隠れる。奥の側は切れない。1 升空けた手前側は、747-8F の機首の先が屋根に少し掛かる。向き 1・3 では飛行機を置いて見ていない。
+- 地面の影は、1 升だけのときと列の端で升の縁まで伸びる（並べたときに切れないことを優先した）。
+- 手で `makeobj` を流して見本の pak を作るときは、大きさを `pak256` にする。`pak128` だと、道具は成功を返すのに建物が現れない。
+- 画面（2026-12-31、OTRP v64_3_1 の `addon_check`）: [4 向きの昼](../2020_ingame/dirs_day.jpg)・[雪](../2020_ingame/dirs_snow.jpg)・[縮小](../2020_ingame/half.jpg)・[3 倍](../2020_ingame/zoom_3x.jpg)・[3 倍の夜](../2020_ingame/zoom_3x_night.jpg)・[747-8F と並べた場面](../2020_ingame/large_aircraft.jpg)・[駐機場の場面](../2020_ingame/scene.jpg)
+
 ## 大型空港の搭乗棟と中央棟（#1768）
 
 両側が駐機場の搭乗棟（`ami_airport_concourse{,_end,_t,_corner}`。1 升）と、道に面する中央棟（`ami_airport_terminal_hall`。4×3 升）。範囲は [ADR 0064](../../../../docs/adr/0064-ami-include-large-airport-terminal.md)、経緯は [記録](../../../../docs/records/2026-12-28_ami-airport-large-terminal.md)。形は `tools/blender/sheetlib/airport_concourse.py`、搭乗棟の描き方は `airport_terminal.py`。
