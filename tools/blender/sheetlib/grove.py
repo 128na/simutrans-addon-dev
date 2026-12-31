@@ -680,7 +680,8 @@ def floor(t, flat, style, trees):
             continue
         tall_h, spread = t.room(x, y, h * t.look.height)
         flat.tuft(random.Random(b), x, y, tall_h, 5, cols, w=0.15, spread=spread, root=t.root(0.56))
-        if u < F.flower and c > 0.6 and s < 0.55 and t.season in ("spring", "summer"):
+        # 桜の夏は小花を打たない。率が低い（0.012）ので 1 つだけが白い点に見える（#2087）
+        if u < F.flower and c > 0.6 and s < 0.55 and t.season in ("spring", "summer") and not (style == "sakura" and t.season == "summer"):
             flat.dab(Vector((x, y, h * t.look.height + 0.08)), a * 0.42, (240, 236, 222) if b % 3 else (238, 214, 104), 1.0, 0.86, flat=0.86, lift=0.05)
     if t.season in FALLEN:                                      # 落ち葉: 木の下に多い
         bare = [q for q in trees if COLORS[q.kind]["winter"] is None]
