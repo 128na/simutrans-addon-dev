@@ -373,6 +373,8 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - 停留所版（`ami_airport_lounge_stop` と、その `_right`・`_left`。下の「舗装を抜いた停留所版」と「棟が横に来る向きの搭乗待合」）のほかは、どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
 - 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）
 
+- 雪の白い床に立体が落とす影は、青みの無い濃い灰（約 (170,174,179)。地面の雪の影は約 (176,184,211)）になる。柱で立つ屋根の下では、影が柱とつながった壁に見える。展望デッキの日よけは、雪だけ屋根の影を落とさず、地面の影に寄せた色の薄い板（`at_shade_snow`）を床の上面より上に敷く（床より低いと、床の板にもぐって一部しか見えない。[画面](../2042_ingame/snow_3x.png)。2026-12-31、OTRP v64、#2042）。
+
 ## 大型空港の高い管制塔（#2008）
 
 `ami_control_tower_tall`。`type=extension`（`waytype=air`・1 升・向き 4・level 2）で、建て方と駅の広がりは今の管制塔と同じ。範囲は [ADR 0070](../../../../docs/adr/0070-ami-include-tall-control-tower.md)。描くのは `airport_terminal.py` の `build_tower_tall`。
