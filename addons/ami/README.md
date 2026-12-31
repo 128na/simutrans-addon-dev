@@ -465,6 +465,7 @@ python -X utf8 pack/build.py                                                    
     - 時間は、本体と pak128 のキャッシュが無いときで約 8〜9 分（v1.22、2026-12-31）。キャッシュがあれば用意の 2〜3 分が減る
     - 敷く物と台本はその版のタグの物を使う。Linux で流す道具の無いタグ（v1.11 まで）には、流す道具だけを workflow の版から足す（`release_check.py` と検証マップの敷き方の `checkmap.py`・`checkmap_figures.py`・`checkmap_lay.nut`・`crossing_select.py` も workflow の版になる）。流せるのは `checkmap.sh` がある v1.10 以降
     - 本体と pak128 は `ci.env` の `CHECK_SIM`・`CHECK_PAK128_URL`（pak128 2.10.3）。撮影用の物（2.8.1）とは別。`ci.env` は流すタグの物を読むので、v1.12〜v1.22 のタグは前の本体（`c0e87f6`）で流れる。古い組では、検証マップの日本語の札が化け、駅の見本の列車が出庫できずに `checkmap` が落ちた
+    - 本体（`CHECK_SIM`）を上げる前の試し方: 仮の枝の workflow の「道具の版と置き場」の前に、`$AMI/ci.env` の `CHECK_SIM` を書き換える手順を足し、`gh workflow run addon-ami-game-check.yml --ref <仮の枝> -f version=<版>` で公開済みの版を流す（タグの木の `ci.env` が使われ、`setup-cloud-game.sh` は環境変数でなくこのファイルを読む）。今の main の台本も見たいときは、同じ手順で `runner/addons/ami/ingame/` から写す。仮の枝は済んだら消す（2026-12-31、#2057）
     - 結果は artifact の `ami-game-check`（`result.txt`・段のログ・ゲームのログ `<段>.simu/`・検証マップの保存データと一覧）。踏切の `way/ground missing` は合否で数えず、件数だけを結果に出す
     - 手元との比べ: 手元の `work/release/check/<版>/compare/` と artifact の同じフォルダを `diff -r` で比べる（段ごとの合否と敷けた物の数・物の名前ごとの数・`index.tsv`・`missing.tsv`。どちらも同じ順で出る）
     - 手元に残る物: 本家での起動（`std`）、絵の合否、公開
