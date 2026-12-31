@@ -699,6 +699,10 @@ QUAY_LIGHT = f"{SIDEWALK}_light_quay"
 HELIPORTS = {f"{PREFIX}heliport": "a", f"{PREFIX}heliport_roof": "b1", f"{PREFIX}heliport_island": "c"}
 # 駐機場の照明塔（#1694）: 空港の道（waytype=air）に重ねる way-object。どのつながり方でも同じ、升の奥の角の 1 本。描くのは blender/apron_light.py
 APRON_LIGHT = f"{PREFIX}apron_light"
+# 駐機場の地面の表示（#2007）: 作業車の通路・通路の横断部・駐機位置の番号。空港の道に重ねる way-object。描くのは blender/apron_marking.py
+APRON_LANE = f"{PREFIX}apron_lane"
+APRON_LANE_CROSS = f"{PREFIX}apron_lane_cross"
+APRON_SPOTS = {f"{PREFIX}apron_spot_{_n}": _n for _n in ("11", "12", "13")}
 # 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
 GROUND_VEHICLES = {f"{PREFIX}ground_{_n}": _w for _n, _w in (("stairs", "タラップ車"), ("carts", "手荷物の台車"), ("fuel", "給油車と電源車"))}
 FIRE_STATION = f"{PREFIX}fire_station"
@@ -1123,6 +1127,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
+    ("apron_lane$", NameKind("air", "駐機場の地面の表示", speed=False, mark="通")),  # #2007
+    ("apron_lane_cross$", NameKind("air", "駐機場の地面の表示", speed=False, mark="横")),  # #2007
+    ("apron_spot_[0-9]+$", NameKind("air", "駐機場の地面の表示", speed=False, mark="番")),  # #2007
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
     ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
     ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),

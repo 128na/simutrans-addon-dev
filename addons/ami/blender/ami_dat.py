@@ -28,6 +28,7 @@ import re
 import sys
 
 import catalog
+import apron_marking_cells  # 駐機場の地面の表示（#2007）のシートの並び
 import landmark_names
 import src_lock
 
@@ -1649,6 +1650,44 @@ def apron_light_dat_text(name):
     return NL.join(out) + NL
 
 
+# 駐機場の地面の表示（#2007）の値。番号の topspeed が 1 大きいのは、横断部の両端の見えない升の上にも番号を置けるようにするため
+# （way-object は topspeed が高い物だけが、先に置いた物を置き換える）
+APRON_MARKING_VALUES = dict(cost=1000, maintenance=20, topspeed=1000, intro_year=1900)
+APRON_SPOT_VALUES = dict(APRON_MARKING_VALUES, topspeed=1001)
+
+
+def _apron_marking_head(name, what, v):
+    return _wayobj_head(f"# AMI: {name}（CC BY 4.0）。{what}（空港の道に重ねる way-object）。シートは blender/render.py が描く（apron_marking.py）",
+                        name, v, "air", "air", name)
+
+
+def _apron_cell(name, cells, picture):
+    row, col = cells[picture]
+    return f"{name}.{row}.{col},{OFFSET}"
+
+
+def apron_lane_dat_text(name):
+    """作業車の通路（#2007）。斜めの絵も持つ"""
+    out = _apron_marking_head(name, "駐機場の作業車の通路", APRON_MARKING_VALUES)
+    out += [f"backimage[{r}]={_apron_cell(name, apron_marking_cells.LANE_CELLS, apron_marking_cells.LANE_PICTURE_OF[r])}" for r in apron_marking_cells.RIBIS]
+    out += [f"backdiagonal[{b}]={_apron_cell(name, apron_marking_cells.LANE_CELLS, 'd_' + b)}" for b in apron_marking_cells.BENDS]
+    return NL.join(out) + NL
+
+
+def apron_lane_cross_dat_text(name):
+    """通路の横断部（#2007）: 誘導線に沿ってなぞると、南北か東西につながった升にだけ直交する通路が出る。ほかの升は空"""
+    out = _apron_marking_head(name, "通路の横断部", APRON_MARKING_VALUES)
+    out += [f"backimage[{r}]={_apron_cell(name, apron_marking_cells.CROSS_CELLS, r if r in ('ns', 'ew') else 'empty')}" for r in apron_marking_cells.RIBIS]
+    return NL.join(out) + NL
+
+
+def apron_spot_dat_text(name, text):
+    """駐機位置の番号（#2007）: どのつながり方でも同じ 1 枚"""
+    out = _apron_marking_head(name, f"駐機位置の番号 {text}", APRON_SPOT_VALUES)
+    out += [f"backimage[{r}]={_apron_cell(name, {'n': apron_marking_cells.SPOT_CELL}, 'n')}" for r in apron_marking_cells.RIBIS]
+    return NL.join(out) + NL
+
+
 def road_pole_dat_text(name, sheet, side):
     """道路の電柱の way-object（#662。waytype=road・own_waytype=road。飾りで、電化はしない）の dat。side（back・front）は柱を寄せる側。
     back の版は全部の絵を奥の絵（backimage。車両より先に描かれる）、front の版は手前の絵（frontimage。車両の上）にする。
@@ -2680,6 +2719,10 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_VALUES[variant], f"歩道の街灯（{variant}）"))
     put(catalog.QUAY_LIGHT, sidewalk_wall_dat_text(catalog.QUAY_LIGHT, catalog.QUAY_LIGHT, SIDEWALK_LIGHT_LOW_VALUES, "岸壁の照明（舗装の版）"))
     put(catalog.APRON_LIGHT, apron_light_dat_text(catalog.APRON_LIGHT))
+    put(catalog.APRON_LANE, apron_lane_dat_text(catalog.APRON_LANE))
+    put(catalog.APRON_LANE_CROSS, apron_lane_cross_dat_text(catalog.APRON_LANE_CROSS))
+    for name, text in catalog.APRON_SPOTS.items():
+        put(name, apron_spot_dat_text(name, text))
     for name, (kind, version) in catalog.SIDEWALK_WA_LAMPS.items():  # 石灯籠・行灯の街灯（#1506）: 値は歩道の低い街灯と同じ
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():

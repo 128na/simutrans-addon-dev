@@ -51,6 +51,16 @@ ami_canal_depot
 運河の船庫（AMI）
 ami_apron
 エプロン（AMI）
+ami_apron_lane
+駐機場の作業車の通路（AMI）
+ami_apron_lane_cross
+通路の横断部・誘導線に沿って3マスなぞる（AMI）
+ami_apron_spot_11
+駐機位置の番号 11（AMI）
+ami_apron_spot_12
+駐機位置の番号 12（AMI）
+ami_apron_spot_13
+駐機位置の番号 13（AMI）
 ami_apron_light
 駐機場の照明塔（AMI）
 ami_apron_line
