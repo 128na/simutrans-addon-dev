@@ -24,7 +24,7 @@
 - cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway 端の脇の 1 升は、口が端の升の隣のときだけ端の脇の道を敷く（#1931・#1982）。
 - side: 片側がエプロンの斜めの升は片側版になり、両側・草地を 1 升残した所は替わらない。2 回押して同じで、Ctrl で戻る。草地を 1 升残した所はエプロンの升を知らせる（#1981・#1982）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
-- edge: 短い斜めの総当たり 640 場面（#2013）を撮り、舗装が草に接する画素が 6（残る形は verify_taxiway_edge.allow.txt の上限）を超えると落ちる。40 分ほどかかる。
+- edge: 短い斜めの総当たり 640 場面（#2013）を撮り、舗装が草に接する画素が 6、舗装・黄線に乗った路肩の画素が 150、草への細い突き出しの画素が 0 を超えると落ちる（残る形の接する画素と突き出しの上限は verify_taxiway_edge.allow.txt）。40 分ほどかかる。
   `--edge-only <場面の名前の正規表現>` で絞る。結果は work/edge/result.txt（長い順。`EDGE_OUT` で work/ の下の置き場を変える）。
   分けて同時に流すときは、ポートと `EDGE_OUT` を変え、`--edge-only '_r0$'` などで場面を分ける。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
@@ -1040,8 +1040,8 @@ def edge_allow():
     if os.path.exists(EDGE_ALLOW):
         for line in open(EDGE_ALLOW, encoding="utf-8"):
             if line.strip() and not line.startswith("#"):
-                name, limit, _ = line.rstrip("\n").split("\t", 2)
-                out[name] = int(limit)
+                name, limit, spike, _ = line.rstrip("\n").split("\t", 3)
+                out[name] = int(limit), int(spike)
     return out
 
 
@@ -1089,7 +1089,8 @@ def stage_edge(env, only):
             counts[n] = edge_count(os.path.join(out, n + ".png"), cells, mid)
             extra[n] = edge_over(os.path.join(before, n + ".png"), os.path.join(out, n + ".png"), cells, mid)
         # 画面の移動が間に合わずに違う絵を撮ることがある（640 場面で 1 件出た）ので、上限を超えた場面は長く待って撮り直す
-        again = [s for s in spots if counts[s[0]] > allow.get(s[0], EDGE_LIMIT)]
+        again = [s for s in spots if counts[s[0]] > allow.get(s[0], (EDGE_LIMIT, 0))[0]
+                 or extra[s[0]][0] > EDGE_OVER_LIMIT or extra[s[0]][1] > allow.get(s[0], (EDGE_LIMIT, 0))[1]]
         if again:
             v.sh(["ingame/game.sh", "CAPTURE"], dict(env, OUT=out, ZOOM="3", WAIT="1.5",
                                                      SPOTS=" ".join(f"{n}:{x}:{y}" for n, x, y, _, _ in again)))
@@ -1100,11 +1101,11 @@ def stage_edge(env, only):
     order = sorted(counts, key=lambda n: (-counts[n], n))
     with open(os.path.join(out, "result.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.writelines(f"{n}\t{counts[n]}\t{extra[n][0]}\t{extra[n][1]}\n" for n in order)
-    bad = [(n, counts[n]) for n in order if counts[n] > allow.get(n, EDGE_LIMIT)]
+    bad = [(n, counts[n]) for n in order if counts[n] > allow.get(n, (EDGE_LIMIT, 0))[0]]
     g.check(f"edge {len(cases)} 場面の敷き方と道具の失敗", errors)
     g.check(f"edge {len(cases)} 場面（舗装が草に接する長さ）", bad)
     g.check(f"edge {len(cases)} 場面（舗装・黄線に乗った路肩の画素）", [(n, extra[n][0]) for n in order if extra[n][0] > EDGE_OVER_LIMIT])
-    g.check(f"edge {len(cases)} 場面（草への細い突き出しの画素）", [(n, extra[n][1]) for n in order if extra[n][1]])
+    g.check(f"edge {len(cases)} 場面（草への細い突き出しの画素）", [(n, extra[n][1]) for n in order if extra[n][1] > allow.get(n, (EDGE_LIMIT, 0))[1]])
     return g.ok
 
 

@@ -161,6 +161,16 @@ class PictureTest(unittest.TestCase):
                         cells = (cell(name, f"{part}image[{key}][{season}]") for part in ("", "front"))
                         self.assertTrue(any(c is not None and (c != KEY).any() for c in cells))
 
+    def test_bare_acute_has_no_tongue(self):
+        """舌の無い版（#2023）は、元の鋭い角の端より絵が小さい"""
+        def drawn(name, key):
+            return sum(int((c != KEY).any(2).sum()) for c in (cell(name, f"{part}image[{key}][0]") for part in ("", "front")) if c is not None)
+        for side in ("back", "front"):
+            sizes = [(drawn(f"ami_taxiway_shoulder_acute_bare_{side}", k), drawn(f"ami_taxiway_shoulder_acute_{side}", k)) for k in "nesw"]
+            with self.subTest(side=side, sizes=sizes):
+                self.assertTrue(all(b <= a for b, a in sizes))
+                self.assertTrue(any(b < a for b, a in sizes))
+
     def test_taxiway_alone_has_no_shoulder_grey(self):
         a, on = compose([(k + x, y - k, TAXI, f"diagonal[{r}][0]") for k in range(-3, 4) for r, x, y in self.LINES[0][0]])
         grey = on & (a.max(2) >= 112) & (np.ptp(a.astype(int), 2) < 25)

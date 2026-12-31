@@ -286,6 +286,21 @@ class CornerTipDatTest(unittest.TestCase):
                 else:
                     self.assertIn(snow, (tip.get(f"image[{key}][1]"), tip.get(f"frontimage[{key}][1]")))
 
+    def test_taxiway_jogs(self):
+        """横へ 1 升だけずれる斜めの欠けを埋める道（#2023）。帯の指すセルは斜めの路肩の向き、ずらす量は、つながりが東西の升か南北の升かで変わる"""
+        self.assertEqual(len(catalog.AIRPORT_TW_JOGS), 6)
+        for name, (base, d) in catalog.AIRPORT_TW_JOGS.items():
+            dat, dup = parse_dat(ami_dat.airport_tw_jog_dat_text(name))
+            ns, ew = ami_dat.TW_JOG_BAND[d]
+            with self.subTest(name=name):
+                self.assertEqual(dup, [])
+                self.check(name, base, dat)
+                for key, (band, dx, dy) in (("ns", ns), ("ew", ew)):
+                    for season in (0, 1):
+                        value = dat[f"frontimage[{key}][{season}]"]
+                        self.assertTrue(value.endswith(f",{-64 + dx},{-32 + dy}"), (key, value))
+                        self.assertIn(f"_diag_{'se' if band == 'strip' else d}.", value)
+
     def test_taxiway_corners(self):
         cells = {"sw": ("1.8", "64,-32"), "nw": ("1.9", "-64,32"), "ne": ("1.2", "-192,-32"), "se": ("1.3", "-64,-96")}
         self.assertEqual(len(catalog.AIRPORT_TW_CORNERS), 8)

@@ -120,6 +120,8 @@ function ami_isdiag(p) {
 AMI_CAP <- 150;
 AMI_MARGIN <- 8;
 ami_far <- {};
+// 短いずれで部品を置かないと決めた升と、その隣の升（Ctrl で、前の版がそこに敷いた路肩も外す。#2023）
+ami_jog <- [];
 ami_mouth <- {};
 ami_rwside <- {};
 ami_blocked <- {};
@@ -546,6 +548,7 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  ami_jog = [];
   // 横へ 1 升だけずれる斜め（斜めの升が 2 つだけ）の、曲がりの外側の 1 方向だけにつながる部品は、舗装と黄線の上に張り出すので置かない（#2023）
   local lone = function(p) {
     local n = 0, q = 0;
@@ -564,8 +567,9 @@ function ami_shoulders(taxi, rw) {
     foreach (d in ami_D) if (q + ami_DK[d] in diag && lone(q + ami_DK[d])) short = true;
     if (!short) continue;
     local x = q + ami_DK[r];
-    if (x in out) out[x][1] = out[x][1] & ~ami_opp(r);
+    if (x in out) { out[x][1] = out[x][1] & ~ami_opp(r); ami_jog.append(x); }   // x は、つながりが無くなると後で目標から外れることがある
     delete out[q];
+    ami_jog.append(q);
   }
   // 横へ 1 升だけずれる斜め（#2023）: 鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする。まわりに斜めの路肩の升があれば帯はそこが描くので重ねない。
   // 帯を重ねた所の近く（2 升以内）の鋭い角の端は、舌の無い版にする（帯の無い所で舌を除くと、細い出っ張りが残る）
@@ -803,6 +807,12 @@ function work(pl, pos, keys) {
     foreach (q, v in out) {
       local c = ami_cell(q);
       if (ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
+    }
+    // 前の版が、今は置かない升（短いずれの外側。#2023）に敷いた路肩も外す
+    foreach (q in ami_jog) {
+      if (q in out) continue;
+      local c = ami_cell(q);
+      if (c != null && c.n != null && ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
     }
     local sd = ami_sides(pl, taxi, true);
     n += sd[0];
