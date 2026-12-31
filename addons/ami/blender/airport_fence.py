@@ -26,11 +26,15 @@ REACH = 28                   # 端の支柱の、中心からの列の数（0.44
 ARMS = {"n": ("ns", 1), "e": ("we", 1), "s": ("ns", -1), "w": ("we", -1)}
 LAYOUTS = {"straight": ("we", "ns"), "corner": ("ne", "wn", "sw", "es"), "end": ("n", "w", "s", "e")}
 
-WIRE, WIRE_SNOW = (170, 180, 180), (132, 141, 144)
-VEIL = (192, 208, 192, 55)   # 網の面の半透明（31 段のうち 6 段）
-RAIL_LIT, RAIL_DARK = (218, 223, 223), (126, 135, 138)
-POST_LIT, POST_MID, POST_DARK = (208, 214, 215), (156, 165, 168), (88, 97, 102)
-BARB, BARB_KNOT = (150, 159, 162), (212, 218, 218)
+# 金属の色は亜鉛めっきの灰色。夏の行（昼と夜）は、白い手すりに見えないように雪の行より一段暗くする（#2083）
+WIRE, WIRE_SNOW = (142, 152, 154), (132, 141, 144)
+VEIL = (160, 176, 160, 55)   # 網の面の半透明（31 段のうち 6 段）
+# (夏, 雪) の順。添え字は snow
+RAIL_LIT, RAIL_DARK = ((168, 176, 178), (218, 223, 223)), ((102, 110, 114), (126, 135, 138))
+POST_LIT = ((164, 172, 175), (208, 214, 215))
+POST_MID = ((124, 133, 137), (156, 165, 168))
+POST_DARK = ((76, 84, 89), (88, 97, 102))
+BARB, BARB_KNOT = ((124, 132, 136), (150, 159, 162)), ((166, 174, 176), (212, 218, 218))
 BASE_TOP, BASE_SIDE = (190, 191, 184), (124, 126, 121)
 SNOW, SNOW_SHADE = (240, 241, 249), (190, 197, 212)
 CONTACT = (0, 0, 0, 71)      # 基礎の手前の接地の影
@@ -65,33 +69,33 @@ def _panel(cell, slope, x0, x1, snow, grow, plain):
     _put(cell, xx[mesh], yy[mesh], WIRE_SNOW if snow else WIRE)
     if not snow:
         _put(cell, xx[~mesh], yy[~mesh], VEIL)
-    _put(cell, x, y - RAIL + 1, RAIL_DARK)
-    _put(cell, x, y - RAIL, SNOW if snow else RAIL_LIT)
+    _put(cell, x, y - RAIL + 1, RAIL_DARK[snow])
+    _put(cell, x, y - RAIL, SNOW if snow else RAIL_LIT[snow])
     for up, (left, right) in zip(STRANDS, grow):
         s = np.arange(x0 - left, x1 + right)
         row = _line(slope, s) - RAIL - up
-        _put(cell, s, row, BARB)
+        _put(cell, s, row, BARB[snow])
         knot = (s % 4 == 1) & (np.abs(s - C) >= plain)
-        _put(cell, s[knot], row[knot], SNOW_SHADE if snow else BARB_KNOT)
+        _put(cell, s[knot], row[knot], SNOW_SHADE if snow else BARB_KNOT[snow])
 
 
-def _arms(cell, slope, x, y):
+def _arms(cell, slope, x, y, snow):
     """支柱の頭の V 字の腕。線と直角の向き（画面では線と逆の傾き）へ、左右に同じだけ開く"""
     far = 1 if slope == "we" else -1
     for side, tip in ((far, STRANDS[2]), (-far, STRANDS[0])):
         k = np.arange(1, ARM + 1)
         px = x + side * k
         end = _line(slope, x + side * ARM) - RAIL - tip
-        _put(cell, px, np.round(y - RAIL + (end - (y - RAIL)) * k / ARM).astype(int), POST_MID)
+        _put(cell, px, np.round(y - RAIL + (end - (y - RAIL)) * k / ARM).astype(int), POST_MID[snow])
 
 
 def _post(cell, slope, x, snow):
     """中間の支柱（2 列）"""
     y = int(_line(slope, x))
-    _arms(cell, slope, x, y)
+    _arms(cell, slope, x, y, snow)
     rows = np.arange(y - RAIL - STRANDS[1], y + 1)
-    _put(cell, x, rows, POST_LIT)
-    _put(cell, x + 1, rows[STRANDS[1]:], POST_DARK)
+    _put(cell, x, rows, POST_LIT[snow])
+    _put(cell, x + 1, rows[STRANDS[1]:], POST_DARK[snow])
     if snow:
         _put(cell, x, rows[0] - 1, SNOW)
         _put(cell, [x, x + 1], [y - RAIL, y - RAIL], SNOW)
@@ -105,20 +109,20 @@ def _thick_post(cell, x, y, top, snow):
     _put(cell, foot, y + 1, SNOW if snow else BASE_TOP)
     _put(cell, foot[1:-1], y + 2, BASE_SIDE)
     rows = np.arange(y - top, y + 1)
-    for dx, color in ((-1, POST_LIT), (0, POST_MID), (1, POST_DARK)):
+    for dx, color in ((-1, POST_LIT[snow]), (0, POST_MID[snow]), (1, POST_DARK[snow])):
         _put(cell, x + dx, rows, color)
-    _put(cell, np.arange(x - 1, x + 2), y - top, SNOW if snow else RAIL_LIT)
+    _put(cell, np.arange(x - 1, x + 2), y - top, SNOW if snow else RAIL_LIT[snow])
     if snow:
         _put(cell, np.arange(x - 1, x + 2), y - top - 1, SNOW)
 
 
-def _brace(cell, slope, x, to):
+def _brace(cell, slope, x, to, snow):
     """端の支柱の控え: 支柱の上の方から、隣の支柱の根元へ下りる斜材"""
     xs = np.arange(min(x, to), max(x, to) + 1)
     up = np.abs(xs - to) * (RAIL - 4) / abs(x - to)
     y = _line(slope, xs) - np.round(up).astype(int)
-    _put(cell, xs, y, POST_LIT)
-    _put(cell, xs, y + 1, POST_DARK)
+    _put(cell, xs, y, POST_LIT[snow])
+    _put(cell, xs, y + 1, POST_DARK[snow])
 
 
 def draw(kind, edges, snow):
@@ -142,14 +146,14 @@ def draw(kind, edges, snow):
     slope, side = arms[0]
     if kind == "end":
         x = C - side * REACH
-        _brace(cell, slope, x, C - side * POST_STEP)
+        _brace(cell, slope, x, C - side * POST_STEP, snow)
         _thick_post(cell, x, int(_line(slope, x)), RAIL + STRANDS[1], snow)
     elif kind == "corner":
         y = int(max(_line(s, C) for s, _ in arms))
         if sideways:             # 角の二等分線は画面の横向きなので、V 字は左右に開く
             k = np.arange(1, MITRE + 1)
             for d in (-1, 1):
-                _put(cell, C + d * k, y - RAIL - k * STRANDS[1] // MITRE, POST_MID)
+                _put(cell, C + d * k, y - RAIL - k * STRANDS[1] // MITRE, POST_MID[snow])
         _thick_post(cell, C, y, RAIL + (STRANDS[1] if sideways else STRANDS[2]), snow)
     return cell
 
