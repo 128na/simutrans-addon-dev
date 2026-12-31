@@ -27,6 +27,11 @@ AMI_SH <- {
   GRSw = "ami_runway_shoulder_gap_ew_s_w", GRSe = "ami_runway_shoulder_gap_ew_s_e",
   GRWn = "ami_runway_shoulder_gap_ns_w_n", GRWs = "ami_runway_shoulder_gap_ns_w_s",
   GREn = "ami_runway_shoulder_gap_ns_e_n", GREs = "ami_runway_shoulder_gap_ns_e_s",
+  // 1 升だけずれる斜め（#2030）の滑走路の路肩の端を丸みの絵にする版。KRNw = 北側の路肩の西の端
+  KRNw = "ami_runway_shoulder_turn_ew_n_w", KRNe = "ami_runway_shoulder_turn_ew_n_e",
+  KRSw = "ami_runway_shoulder_turn_ew_s_w", KRSe = "ami_runway_shoulder_turn_ew_s_e",
+  KRWn = "ami_runway_shoulder_turn_ns_w_n", KRWs = "ami_runway_shoulder_turn_ns_w_s",
+  KREn = "ami_runway_shoulder_turn_ns_e_n", KREs = "ami_runway_shoulder_turn_ns_e_s",
   // 短い斜めの角の先（#2013）: TRNsw = 北側の路肩に、画面の南西の向きの斜めの角の先を重ねた版
   TRNsw = "ami_runway_shoulder_tip_ew_n_sw", TRNse = "ami_runway_shoulder_tip_ew_n_se",
   TRSnw = "ami_runway_shoulder_tip_ew_s_nw", TRSne = "ami_runway_shoulder_tip_ew_s_ne",
@@ -579,11 +584,13 @@ function ami_shoulders(taxi, rw) {
     if (!short) continue;
     local x = q + ami_DK[r];
     if (x in out) { out[x][1] = out[x][1] & ~ami_opp(r); ami_jog.append(x); }   // x は、つながりが無くなると後で目標から外れることがある
+    // 曲がりの外側の部品を外した升には、下の端の部品を置く（直線の路肩が続く側だけ。#2030）
+    if (x in out && out[x][0] in { SB = true, SF = true }) gone[q] <- [out[q][0], r];
     delete out[q];
     ami_jog.append(q);
   }
   // 横へ 1 升だけずれる斜め（#2023）: 鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする。まわりに斜めの路肩の升があれば帯はそこが描くので重ねない。
-  // 帯を重ねた所の近く（2 升以内）の鋭い角の端は、舌の無い版にする（帯の無い所で舌を除くと、細い出っ張りが残る）
+  // 1 升だけの斜めの脇の鋭い角の端は、舌の無い版（舗装の角で折れる絵）にする。その先の滑走路の路肩が同じ向きで終わるなら、丸みの絵の版にする（#2030）
   local jogs = [], acutes = [];
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
@@ -601,9 +608,15 @@ function ami_shoulders(taxi, rw) {
     }
   }
   foreach (j in jogs) out[j[0]][0] = "J" + j[2].slice(1) + dirname[ami_screen(j[1])];
-  foreach (q in acutes)
-    foreach (j in jogs)
-      if (abs(j[0] % 16384 - q % 16384) <= 2 && abs(j[0] / 16384 - q / 16384) <= 2) { if (out[q][0] == "AB" || out[q][0] == "AF") out[q][0] = "B" + out[q][0]; }
+  foreach (q in acutes) {
+    out[q][0] = "B" + out[q][0];
+    foreach (d in ami_D) {
+      local x = q + ami_DK[d];
+      if ((d & out[q][1]) || d == ami_opp(out[q][1]) || !(x in rwg) || !(x in out) || out[x][0] != rwg[x][0]) continue;
+      local r = out[x][1];
+      if (r == out[q][1]) out[x][0] = "K" + rwg[x][0] + ami_ENDLETTER[ami_screen(r)];
+    }
+  }
   // 曲がりから出る、横へ 1 升だけずれる斜め（#2030）: 斜めの升が 3 つ続くと上の条件（lone）に当たらない。斜めの升の、舗装の無い側の 2 升がどちらも
   // 鈍い角のまっすぐの路肩で、まわりに斜めの路肩が無ければ、2 升とも帯を重ねた版にする（舗装の角を塗る部品が無くなるため）
   foreach (n in taxi) {

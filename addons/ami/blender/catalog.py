@@ -396,6 +396,9 @@ AIRPORT_RW_GAPS = {f"{PREFIX}runway_shoulder_gap_{_sh}_{_end}": (f"{PREFIX}runwa
                    for _sh, _side, _end, _bend in (
                        ("ew_n", "n", "w", "nw"), ("ew_n", "n", "e", "ne"), ("ew_s", "s", "w", "sw"), ("ew_s", "s", "e", "se"),
                        ("ns_w", "w", "n", "nw"), ("ns_w", "w", "s", "sw"), ("ns_e", "e", "n", "ne"), ("ns_e", "e", "s", "se"))}
+AIRPORT_RW_GAPS.update({f"{PREFIX}runway_shoulder_turn_{_sh}_{_key}": (f"{PREFIX}runway_shoulder_{_sh}", _key, _bend)
+                        for _sh, _key, _bend in (("ew_n", "w", "nw"), ("ew_n", "e", "ne"), ("ew_s", "w", "sw"), ("ew_s", "e", "se"),
+                                                 ("ns_w", "n", "nw"), ("ns_w", "s", "sw"), ("ns_e", "n", "ne"), ("ns_e", "s", "se"))})
 # 短い斜めの角の先（#2013）: 斜めの路肩の「外の升の端」の絵は、直線の路肩の角の先を隣の升に描く。斜めが短く、その升が滑走路の脇の路肩のときは
 # 敷けないので、滑走路の路肩の絵に、角の先だけを手前の絵として重ねた dat だけの道を使う（絵は増やさない。メニューには出さず、手順の道具が敷く）。
 # 名前 → (元の路肩, 角の先を持つ斜めの路肩, そのセルのキー)。名前の末尾は画面の側の斜めの向き
