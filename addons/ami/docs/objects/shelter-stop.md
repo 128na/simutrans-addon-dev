@@ -13,7 +13,6 @@
 - 描くのは `tools/blender/sheetlib/shelter_stop.py`。足元に歩道と同じ色の薄い乗り場の床を敷く（`SHELTER_FLOOR`）。床なしの版は、柱と標柱が路肩の黒い舗装の上に直に立って見え、手前の側では歩道との間に黒い帯が残った
 - 屋根の下と軒の灯りは高架下の店の軒と同じ `#4D4D4D`（[viaduct.md](viaduct.md) の「夜の光の色」）。標柱の白は白のまま
 - 屋根の色は駅舎・上屋と同じ値（`tools/blender/shared_parts.py` の `STATION_FOLDED`・`STATION_KAWARA`。#1617）。平屋根は都市型の上屋の折板の色、瓦は駅舎の瓦の色
-- pak256 の dat（`src256/`）は書くが、絵は描いていない
 
 ## 値
 

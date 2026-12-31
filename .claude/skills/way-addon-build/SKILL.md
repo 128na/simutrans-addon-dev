@@ -78,7 +78,6 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 
 | 追従先 | 止める検査 |
 |---|---|
-| 256 の dat（`SHEET_PAK_SIZE=256` の `ami_dat.py` で `src256/` に書いてコミット） | 256 の dat の書き忘れの比べ・`check_scaled.py` |
 | 新しい waytype: `blender/icon_info.py` の `WAY_BG`（背景色） | `check_icon_cards.py`・`check_icons.py` |
 | 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `lineup.py --check`・`check_icon_cards.py`（`icons.py` も流したときに失敗する） |
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
@@ -115,11 +114,11 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 部品の出方 | `SHEET_LAYOUT=1` で描いて `work/layout/` を見る。部品の色は `sheetlib/layout_colors.py` に足す |
 | 一部のセルだけ試す | `SHEET_ONLY=ew,nse,diag_nw` を付けて描く。シートは `work/only/` に書かれ、`src/` は変わらない |
 | 既存の絵が変わらない | `git status` の `src/` の差分と `tools/blender/sheet_diff.py` |
-| 描画の道具を直して絵が変わらない（AMI） | 基準はコミット済みの PNG にせず、変更前のコードで描いた絵にする（コミット済みの絵が今の描画とずれていることがある）。`origin/main` の別の worktree で、直す作業と並べて描いておくと待ちが減る（同じ worktree で作るなら、新しい版を一時のコミットで退避し、変更前に戻して描き、新しい版に戻して描く）。描いた後は `icons.py`（全部）まで流してから比べる（[AMI の「ビルド」](../../../addons/ami/README.md#ビルド)）。全シートの比較は `sheet_diff.py` を `xargs -P8` で 1 組ずつ回す（約 1.5 分）。「出力が変わらない」ことを確かめるときは、`src/`・`src256/` のシートはバイトで比べてよい。`work/`・`work256/` の中間の PNG は日時などのメタ情報が入ってバイトでは一致しないので、画素（`sheet_diff.py`）で比べる。変更前後 × 128・256 の 4 本は並べずに順に流す（並べると描画の枠を取り合う）。一部の対象だけを描き直して比べるときも、引数なしの `icons.py` まで流す（流さないと、アイコンとカーソルの札だけが食い違う）。比べた後は `src/` を戻す |
+| 描画の道具を直して絵が変わらない（AMI） | 基準はコミット済みの PNG にせず、変更前のコードで描いた絵にする（コミット済みの絵が今の描画とずれていることがある）。`origin/main` の別の worktree で、直す作業と並べて描いておくと待ちが減る（同じ worktree で作るなら、新しい版を一時のコミットで退避し、変更前に戻して描き、新しい版に戻して描く）。描いた後は `icons.py`（全部）まで流してから比べる（[AMI の「ビルド」](../../../addons/ami/README.md#ビルド)）。全シートの比較は `sheet_diff.py` を `xargs -P8` で 1 組ずつ回す（約 1.5 分）。「出力が変わらない」ことを確かめるときは、`src/` のシートはバイトで比べてよい。`work/` の中間の PNG は日時などのメタ情報が入ってバイトでは一致しないので、画素（`sheet_diff.py`）で比べる。変更前後の 2 本は並べずに順に流す（並べると描画の枠を取り合う）。一部の対象だけを描き直して比べるときも、引数なしの `icons.py` まで流す（流さないと、アイコンとカーソルの札だけが食い違う）。比べた後は `src/` を戻す |
 | `tools/blender/sheetlib` を直した（blender-poc） | 何もしない。[blender-poc](../../../addons/blender-poc/README.md) は凍結しているので、シートを描き直さない（#774） |
 | 描く対象の集まりの前後（AMI） | 名前の一覧は `render_parallel.py --list`（描かない。[tools の「使い方」](../../../tools/README.md#使い方)） |
 | `tools/blender/sheetlib` の共通の部分か `canal.py`・`canal_crossing.py`・`depot.py` を直した（運河） | AMI は運河（`ami_canal` と水路の踏切 7 個）を描くが、pak256 側の描き方は別なので、AMI の全対象が同じでも pak256 の運河の絵は変わりうる。[運河の絵の描き比べ](../../../tools/sheetlib-api.md#運河の絵の描き比べ)も流す |
-| ゲームでの前後（AMI） | 撮影の手順を自分で作らず、`ingame/before_after.sh` を使う（見本の全区画をまとめて撮るのは `ingame/sample_parallel.sh`。モノレールと 256 も同じ道具。[AMI の「導入と検証」](../../../addons/ami/README.md#導入と検証)）。前の pak は、`git archive <前のコミット> addons/ami tools | tar -x -C <一時の場所>`（一時の場所は先に作る。`origin/main` を指すと、後から入ったほかの変更が混ざる）の写しでビルドし（使い終えたら写しを消す。`git worktree add` はフックに断られることがある）、`before_after.sh` の `PAKDIR_BEFORE` か `sample_parallel.sh` の `PAK=` で渡す。拡大の切り抜きは座標で決める（差分から位置を探すと片方が外れる）。隠れて見えにくい差は、並べるときに出る違う画素の数（`OUT/pairs/diff.tsv`）で確かめる。車両を待つ場面は `WAIT_NUT`。`game.sh` の既定の地図（`flat_1024_left_3`）と `before_after.sh` のカタログ（`ami_catalog`）は敷いてある場所が違うので、流用するときは地図を確かめる |
+| ゲームでの前後（AMI） | 撮影の手順を自分で作らず、`ingame/before_after.sh` を使う（見本の全区画をまとめて撮るのは `ingame/sample_parallel.sh`。モノレールも同じ道具。[AMI の「導入と検証」](../../../addons/ami/README.md#導入と検証)）。前の pak は、`git archive <前のコミット> addons/ami tools | tar -x -C <一時の場所>`（一時の場所は先に作る。`origin/main` を指すと、後から入ったほかの変更が混ざる）の写しでビルドし（使い終えたら写しを消す。`git worktree add` はフックに断られることがある）、`before_after.sh` の `PAKDIR_BEFORE` か `sample_parallel.sh` の `PAK=` で渡す。拡大の切り抜きは座標で決める（差分から位置を探すと片方が外れる）。隠れて見えにくい差は、並べるときに出る違う画素の数（`OUT/pairs/diff.tsv`）で確かめる。車両を待つ場面は `WAIT_NUT`。`game.sh` の既定の地図（`flat_1024_left_3`）と `before_after.sh` のカタログ（`ami_catalog`）は敷いてある場所が違うので、流用するときは地図を確かめる |
 | AMI の全体 | README の「導入と検証」の順に `blender/ami_dat.py`・`build.py`・`ingame/sample_check.sh`・`ingame/sample_capture.sh`。全区画をまとめて撮るだけなら `ingame/sample_parallel.sh`（8 台） |
 | シート全体の欠陥の候補 | `tools/blender/sheet_audit.py`（参照先の空セル、端の切れ、小さな穴と点、つないだときのすき間）。同じ作りの軌道は `--compare` で塗りの範囲を比べる |
 | 画面の細い暗い縦の筋（前後の比べ） | `tools/blender/screen_lines.py`（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)） |
@@ -135,20 +134,19 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 
 共通の描画のコードの直しは、狙った物の外の絵も変える（#401 は車庫の所だけを撮り、way-object を重ねた行き止まりの崩れ #413 を見落とした）。シートは物ごとに別なので、重なりはシートの検査では見えない。
 
-1. 変更前のコードで描いた絵と比べ、**変わったセルを全部列挙して PR に載せる**（描き方と比べ方は上の表の「描画の道具を直して絵が変わらない」。`ALL=1` を付ける）。`sheet_diff.py` は 256px ごとに数えるので、256 の版（512px セル）は行・列を 2 で割ってセルの番号にする
+1. 変更前のコードで描いた絵と比べ、**変わったセルを全部列挙して PR に載せる**（描き方と比べ方は上の表の「描画の道具を直して絵が変わらない」。`ALL=1` を付ける）
 2. 列挙したセルを dat の絵のキーで引き、形（行き止まり・カーブ・T字・十字・坂・斜めなど）に分ける
-3. 形ごとに、**重ねる物（way-object・車庫）と隣のタイル**を付けて、**地上・高架・雪**を、**128 と 256** で前後に撮る（道具は上の表の「ゲームでの前後」。256 は [AMI の「pak の大きさ」](../../../addons/ami/README.md#pak-の大きさpak256-などで組む261266)）
+3. 形ごとに、**重ねる物（way-object・車庫）と隣のタイル**を付けて、**地上・高架・雪**を前後に撮る（道具は上の表の「ゲームでの前後」）
 4. 撮った前後は、目で見る前に `tools/blender/screen_lines.py` で新しく出た筋の候補を拾い、残った筋は `screen_cells.py` でどのコマの絵かを数える（[使い方](../../../tools/README.md#ゲームの画面を測る道具筋を拾う描いたコマを数える)）
 5. 重ねる物が無いなど撮れない組み合わせと、撮らなかった形は、PR に「見ていない」と書く
 
 ### 順番（長い所を繰り返さない。AMI）
 
-全部の描き直し、ゲームの撮影、256 の描画は時間がかかる。次の順で、形が変わるたびにやり直す範囲を小さくする。
+全部の描き直しとゲームの撮影は時間がかかる。次の順で、形が変わるたびにやり直す範囲を小さくする。
 
 1. **変えた対象だけを描いて、撮影と調整を進める。** `render_parallel.py <変えた対象>...` → `build.py` → 撮影。セルだけを見る `SHEET_ONLY` は `work/only/` に書くので、ゲームの撮影には使えない。撮影は `ingame/sample_parallel.sh`・`before_after.sh` を使い、1 台ずつ撮る手順を自分で作らない
 2. **変えていない物の確かめは、形が決まった後に 1 回。** 全部の描き直しと比べ（上の表の「描画の道具を直して絵が変わらない」）は、共通の描画のコードを触ったときに要る。方針が変わるうちに流さない
-3. **256 は、128 で形が決まってから 1 回。**
-4. **`check.sh` は撮影の後に 1 回。** `check.sh` は中で `build.py` を呼ぶので、直後に `build.py` を流さない
+3. **`check.sh` は撮影の後に 1 回。** `check.sh` は中で `build.py` を呼ぶので、直後に `build.py` を流さない
 
 ### 分岐（switch・ex）の絵を直すとき
 

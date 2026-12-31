@@ -2,7 +2,6 @@
 
     python -X utf8 checks/check_cells.py [src のディレクトリ]
     python -X utf8 checks/check_cells.py --self-test
-    SHEET_PAK_SIZE=256 python -X utf8 checks/check_cells.py   # 256 のシート（src256/）。控えは dat のある物だけ見る（#261）
 
 dat の絵のキー（image・imageup・diagonal・frontimage・backimage・openimage など、値が `<シート>.<行>.<列>[,x,y]` の形のもの）が指すセルを、
 シートの PNG で読み、全部の画素が透明色（231,255,255）なら失敗にする。セルを描き忘れたり、dat の指すセルがずれたりすると、

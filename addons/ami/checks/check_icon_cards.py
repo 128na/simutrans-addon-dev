@@ -7,7 +7,7 @@
 src/ の dat の全部の物（icon を持つ物。icons.py と同じ）について、blender/icon_info.py（icons.py が絵にする中身と同じ関数）で札の中身を引き、
 check_icon_cards.txt と比べる。catalog.NAME_KINDS の色や字の誤り、物の足し忘れ・消し忘れは、Blender を流さずにここで落ちる。
 色の種類が icon_info.WAY_BG に無い物と、icon_font.bdf に無い字を使う物も失敗にする（icons.py はそこで止まる）。
-意図して変えた・物を足したときは --update で控えを書き直し、差分を読んでコミットする。256（src256/）は dat の名前が同じ（check_scaled.py）なので見ない。
+意図して変えた・物を足したときは --update で控えを書き直し、差分を読んでコミットする。
 控えにあるのは札の中身と絵の種類（icons.py の kind）だけ。下の絵・字の形・置く位置は見ない。控えを書き直しただけではアイコンは変わらないので、
 icons.py も流し直して PNG とセルの控え（*.icon_cells.txt。check_icons.py が見る）をコミットする。
 """

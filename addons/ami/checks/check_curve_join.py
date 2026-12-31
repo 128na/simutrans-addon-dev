@@ -2,8 +2,7 @@
 
     python -X utf8 checks/check_curve_join.py [src のディレクトリ]
     python -X utf8 checks/check_curve_join.py --self-test
-    SHEET_PAK_SIZE=256 python -X utf8 checks/check_curve_join.py   # 256 のシート（src256/）
-    CHECK_SKIP_MISSING=1 ...                                 # dat の指すシートが無い物は飛ばす（256 の CI。PNG は生活道路だけ）
+    CHECK_SKIP_MISSING=1 ...                                 # dat の指すシートが無い物は飛ばす
 
 生活道路の L 字のカーブ（sheetlib の MiterPath）の削る形が角を越えてもう一方の脚の路面を削り、雪の絵で路面の板を内へ寄せる（#360）と、
 タイルの辺に沿って 1 画素の帯が透け、256 で角のタイルと隣の直線のタイルの境に地面の色の点線が出た（#378）。
