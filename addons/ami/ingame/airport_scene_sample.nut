@@ -10,7 +10,6 @@
 // 座標は原点から（北 = y が小さい側 = 画面の右上）。
 local OX = 100;
 local OY = 500;
-local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 道を画面の外まで延ばし、周りを畑・田んぼ・林で埋める
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -101,7 +100,6 @@ function airfield() {
     }
   }
   // 東の斜めの搭乗棟の外側は、隅の半分の舗装が草へぎざぎざに出るので、まっすぐな縁（x = 28）まで敷く
-  if (GALLERY) way(AP, 24, 1, 28, 1);
   // 駐機場への取付
   way(TX, 10, 14, 10, 5); way(TX, 20, 14, 20, 5);
   way(TX, 10, 5, 9, 5); way(AL, 9, 5, 6, 5);
@@ -110,48 +108,10 @@ function airfield() {
   way(TX, 2, 14, 2, 11); way(AL, 2, 11, 2, 9);
   way(TX, 20, 5, 19, 5); way(AL, 19, 5, 17, 5);
   way(TX, 20, 9, 19, 9); way(AL, 19, 9, 17, 9);
-  finishing2();
+  finishing();
 }
-// 公開ページの見本: エプロンの中の誘導路はエプロン用（曲がりの草の三角を出さない）、路肩、過走帯と進入灯、照明塔
+// エプロンの中の誘導路はエプロン用（曲がりの草の三角を出さない）
 function finishing() {
-  local AX = "ami_taxiway_large_apron";
-  foreach (x in [10, 20]) way(AX, x, 13, x, 5);
-  way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
-  way(TX, -8, 14, 42, 14);   // 右の端は画面の外まで
-  // 滑走路から直に斜めに出て、平行誘導路に合流する取付誘導路（#1865）。滑走路の升を替えないように、最初の 1 升だけ Ctrl を押さない
-  way(TX, 4, 18, 4, 17, false); way(TX, 4, 17, 7, 14);
-  // その両脇の斜めの路肩。間が 3 升しかなく上側は 1 升だけなので、平行誘導路の路肩の升 (4, 15) へつなぐ（西へ延ばすと、口の鈍い角の絵が滑走路に重なる）。
-  // (4, 15) は、次に Ctrl（way の既定）で引く直線の路肩に替わり、つながりだけが残る
-  way("ami_taxiway_shoulder_diag_nw", 4, 16, 4, 15, false); way("ami_taxiway_shoulder_diag_se", 7, 16, 8, 16, false);
-  // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
-  local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -3], [-1, 4], [8, 17], [19, 42]]) way(SF, s[0], 15, s[1], 15);
-  // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
-  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 42, 13);
-  way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
-  way(SB, -8, 9, -8, 13); way(SB, -4, 13, -2, 13); way(SF, -4, 9, -4, 13);
-  // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
-  foreach (x in [-3, 17]) way(SB, x, 15, x, 17);
-  foreach (x in [-1, 19]) way(SF, x, 15, x, 17);
-  foreach (s in [[-6, -3], [-1, 2], [7, 17], [19, 20]]) way("ami_runway_shoulder_ew_n", s[0], 17, s[1], 17);
-  way("ami_runway_shoulder_ew_s", -6, 19, 20, 19);
-  // 斜めの取付の路肩の端（#1865）: 合流の鋭い角と、滑走路の口の鈍い角・鋭い角。隣の路肩の升から Ctrl なしで引く
-  way("ami_taxiway_shoulder_acute_front", 4, 15, 5, 15, false);
-  way("ami_runway_shoulder_obtuse_back", 2, 17, 3, 17, false); way("ami_runway_shoulder_acute_back", 7, 17, 6, 17, false);
-  // 過走帯と進入灯（停留所の隣にしか建たないので、どこにもつながない 2 升の誘導路に停留所を置く）
-  way(TX, 23, 15, 23, 16); stop("AirStop_AirportBlg", 23, 16);
-  tr("overrun", @() command_x.build_station(pl, g(21, 17), building_desc_x("ami_runway_overrun"), 8));
-  tr("lights", @() command_x.build_station(pl, g(25, 18), building_desc_x("ami_runway_approach_lights"), 8));
-  foreach (q in [[2, 3], [8, 3], [14, 7], [18, 3], [20, 4], [0, 6]]) tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
-  // 過走帯と進入灯を建てる時だけ要った停留所と誘導路は撤去する（画像に行き止まりを残さない）
-  for (local i = 0; i < 2; i++) tr("remove stub stop", @() command_x(tool_remover).work(pl, g(23, 16)));
-  tr("remove stub", @() command_x(tool_remover).work(pl, g(23, 15)));
-  way(SF, 22, 15, 24, 15);   // 停留所のために敷いた誘導路の升の路肩を戻す
-  way(AX, 26, 14, 26, 12);   // 消防車庫の出入りの舗装
-  tr("fire", @() command_x(tool_build_house).work(pub, g(26, 11), "10ami_civic_fire_station"));
-}
-
-function finishing2() {
   local AX = "ami_taxiway_large_apron";
   foreach (x in [10, 20]) way(AX, x, 13, x, 5);
   way(AX, 10, 5, 9, 5); way(AX, 10, 9, 9, 9); way(AX, 2, 13, 2, 11); way(AX, 20, 5, 19, 5); way(AX, 20, 9, 19, 9);
@@ -168,10 +128,9 @@ function finishing2() {
   way(AX, 26, 14, 26, 12);
   tr("fire", @() command_x(tool_build_house).work(pub, g(26, 11), "10ami_civic_fire_station"));
 }
-// 貨物地区: cx = 駐機場の列。並びは #2021 の見本と同じ
+// 貨物地区: cx = 駐機場の列（37 = 747-8F、46 = 757。46 は斜めの誘導線で入る）
 function cargo() {
   local LD = "ami_ground_loader_stop", ULD = "ami_ground_uld_stop", CARTS = "ami_ground_carts_stop", S = "ami_airport_cargo_shed";
-  // 西の 747-8F の列（まっすぐ）
   foreach (cx in [37, 46]) {
     foreach (y in [3, 6, 7, 8]) {
       if (y == 3) way(AP, cx - 3, y, cx + 3, y);
@@ -264,25 +223,7 @@ function cargoplanes() {
   start(-7, 8, wt_air, "SAC-Boeing_747-8F_Cooled_128_set", [[37, 5, 100], [70, 40, 0]], "747");
   start(-7, 8, wt_air, "SAC-Boeing_757-200f_cooled_128_set", [[46, 5, 100], [70, 46, 0]], "757");
 }
-// 空港の周り（公開ページの見本）。建物・道の無い平地だけに置く
-function house(n, x, y, rot) {
-  local t = tile(x, y);
-  if (t.get_slope() == 0 && !t.has_ways() && t.find_object(mo_building) == null && !t.is_water()) tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n));
-}
-function surround() {
-  way("ami_road_local", -40, -1, 64, -1);
-  local F = ["ami_farm_field_leaf", "ami_farm_field_negi", "ami_farm_field_soil"];
-  for (local y = -34; y <= 44; y++) for (local x = -34; x <= 58; x++) {
-    local north = y <= -3, south = y >= 21, side = x <= -10 || x >= 32;
-    if (!north && !south && !side) continue;
-    local k = ((x + 700) / 8 * 3 + (y + 700) / 6 * 5) % 7, rot = (x * 3 + y * 5 + 900) % 4;
-    if (k <= 1) house(k == 0 ? "ami_nature_grove_bright" : "ami_nature_grove_deep", x, y, rot);
-    else if (k == 2) house(F[((x + 700) / 8 + (y + 700) / 6) % 3], x, y, 0);
-    else house("ami_farm_paddy", x, y, 0);
-  }
-}
 local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["verify", verify]];
-if (GALLERY) STEPS.append(["surround", surround]);
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;
