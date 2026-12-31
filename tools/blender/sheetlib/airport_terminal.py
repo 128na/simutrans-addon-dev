@@ -43,6 +43,7 @@ SB.TONES.update({
     "at_roof": ("#a6b1bc", 0.0), "at_rib": ("#c0cbd6", 0.0), "at_metal": ("#8d959d", 0.16), "at_shutter": ("#a3a9ae", 0.18), "at_shutter_d": ("#81888e", 0.18),
     "at_deck": ("#b08d66", 0.12), "at_deck_d": ("#8f6f4e", 0.12), "at_rail": ("#b7cbd2", 0.34),
     "at_solar": ("#2f4566", 0.16), "at_solar_l": ("#7f93ab", 0.16), "at_cab": ("#47636f", 0.22), "at_cab_l": ("#8fb0bd", 0.32), "at_mast": ("#c9cdd0", 0.3), "at_rim": ("#aeb4c0", 0.25),      # at_rim = 雪の屋根と白い立ち上がりの境の影
+    "at_shade_snow": ("#b4bcd6", 0.25),      # at_shade_snow = 雪の床の日陰（地面の雪の影の色に寄せた、青みの薄い灰）
 })
 
 
@@ -327,9 +328,24 @@ def build_deck(k):
     for x in (-1.6, 1.6):
         for y in (-0.9, 1.1):
             k.box("st_white", x - 0.09, x + 0.09, y - 0.09, y + 0.09, Z1, t)
-    k.box("st_white", -1.95, 1.95, -1.25, 1.4, t, t + 0.16)
-    k.box("roof_snow" if k.snow else "at_roof", -1.8, 1.8, -1.1, 1.25, t + 0.15, t + (0.26 if k.snow else 0.18))
-    k.box("dim", -1.7, 1.7, -1.2, -1.0, t - 0.12, t)                          # 日よけの軒下の灯
+    # 雪では屋根の影を落とさず、日陰の色の板を床に敷く: 落とした影は濃い灰で、柱とつながった壁に見える（#2042）
+    top = Kit(k.layout, k.snow) if k.snow else k
+    top.box("st_white", -1.95, 1.95, -1.25, 1.4, t, t + 0.16)
+    top.box("roof_snow" if k.snow else "at_roof", -1.8, 1.8, -1.1, 1.25, t + 0.15, t + (0.26 if k.snow else 0.18))
+    top.box("dim", -1.7, 1.7, -1.2, -1.0, t - 0.12, t)                          # 日よけの軒下の灯
+    if k.snow:
+        dx = dy = CS_SUN * (t - Z1)                                             # 影は日の向き（世界の +x・+y）へずれる
+        for _ in range(k.layout):                                               # Kit.turn の逆
+            dx, dy = dy, -dx
+        k.box("at_shade_snow", -1.95 + dx, 1.95 + dx, -1.25 + dy, 1.4 + dy, Z1 + 0.02, Z1 + 0.04)      # 床の板（上面 Z1 + 0.03）より上に出す
+        own = k.objects
+
+        def objects():
+            obs, no_cast = own(), top.objects()
+            for ob in no_cast:
+                ob.visible_shadow = False
+            return obs + no_cast
+        k.objects = objects
     planter(k, -4.2, -1.9, 4.1, 4.75, 31)
     planter(k, 1.9, 4.2, 4.1, 4.75, 37)
 
