@@ -1132,13 +1132,19 @@ def _switch_ends(key):
     return (b, back[n1], n1) if key[-1] == "2" else (b, n1, back[n1])
 
 
+def _switch_shape(key):
+    """分岐の絵の線の形 (まっすぐの線の端 a・c, 斜めの足の弦の端 p・q, 枝から斜めへの弧の中心)"""
+    b, leg, branch = _switch_ends(key)
+    n1 = FIRST_LEG[b]
+    corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
+    return EDGE_MID[n1], EDGE_MID[leg if branch == n1 else branch], EDGE_MID[b], EDGE_MID[leg], corner
+
+
 def _switch_cells(name, kind, key, snow):
     """分岐の絵 image[key]（key は "nse1" など）の (image のセル, 手前のセル)。升の外は、枝と斜めの足の角の三角（_corner_piece）だけ（エプロン版は塗らない。
     斜めでない T 字にも同じ絵が出る。#1825・#1865）。三角の乗る升が後に描かれる向きだけ手前の絵を持つ"""
     b, leg, branch = _switch_ends(key)
-    n1 = FIRST_LEG[b]
-    a, c, p, q = EDGE_MID[n1], EDGE_MID[leg if branch == n1 else branch], EDGE_MID[b], EDGE_MID[leg]
-    corner = tuple(EDGE_MID[b][i] + EDGE_MID[branch][i] - 0.5 for i in (0, 1))
+    a, c, p, q, corner = _switch_shape(key)
 
     def junction(u, v):
         if not (0 <= u < 1 and 0 <= v < 1):
@@ -1178,6 +1184,39 @@ def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
                     raise SystemExit(f"[airport] {sheet} {prefix}{key}: 手前の絵の置き場が無い")
                 r, c = fronts[key]
                 cells[(r + dr, c)] = front
+
+
+# ---------------------------------------------------------------- 誘導線付きのエプロンの斜めと分岐（#2014）
+# 舗装は升いっぱいで目地も同じなので、黄色の線の形だけを大型の誘導路の斜め・分岐と同じにする。隣の升は塗らず、手前の絵も持たない
+
+def _apron_line_face(prefix, key):
+    """斜め（prefix = "diag_"）か分岐（"switch_"）の絵の面。エプロンの舗装に、大型の誘導路と同じ形の黄色の線を重ねる"""
+    base = _way_face("apron", None, N | S)   # 舗装と目地は、つながり方で変わらない
+    if prefix == "diag_":
+        d = np.abs(_diagonal_signed(key, U, V))
+    else:
+        a, c, p, q, corner = _switch_shape(key)
+        d = np.minimum(np.minimum(_segment_distance(U, V, a, c), _segment_distance(U, V, p, q)),
+                       np.abs(np.hypot(U - corner[0], V - corner[1]) - 0.5))
+    mat = base.mat.copy()
+    mat[d < LINE] = YELLOW
+    return Face(mat, base.runs, base.wheel, base.end, base.paved)
+
+
+def _apron_line_extra_cells(sheet, snow, dr, cells):
+    """誘導線付きのエプロンの斜めと分岐のセルを cells に足す。升の輪郭と持ち分は、先に描いた同じつながり方のセル（曲がり・T 字）の物を使う"""
+    mark = "snow_" if snow else ""
+    for table, prefix in ((TAXIWAY_DIAGONALS, "diag_"), (TAXIWAY_SWITCHES, "switch_")):
+        for key, (row, col) in table.items():
+            want = "curve_" + key if prefix == "diag_" else key[:-1]
+            source = next((rc for rc, name in _jobs().items() if name == want), None)
+            if source is None or (ONLY and prefix + key not in ONLY):
+                continue
+            cname = f"{sheet}_{mark}{prefix}{key}"
+            cells[(row + dr, col)] = path = os.path.join(_s.WORK, cname + ".png")
+            save_rgba(path, load_rgba8(cells[(source[0] + dr, source[1])]))
+            _paint_cell(path, _apron_line_face(prefix, key), snow, ROAD_CY)
+            _own(cname)
 
 
 # ---------------------------------------------------------------- 滑走路の分岐（#1865）
@@ -1264,13 +1303,15 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                 _own(cname, more)
             if kind in TAXIWAY_KINDS and not LAYOUT:
                 _taxiway_extra_cells(sheet, kind, is_snow, dr, cells)
+            if kind == "apron_line" and not LAYOUT:
+                _apron_line_extra_cells(sheet, is_snow, dr, cells)
             if kind == "runway" and not LAYOUT:
                 _runway_switch_cells(sheet, is_snow, dr, cells)
         clear_models()
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
-        columns = TAXIWAY_COLUMNS if kind in (*TAXIWAY_KINDS, "runway") else 10
+        columns = TAXIWAY_COLUMNS if kind in (*TAXIWAY_KINDS, "runway", "apron_line") else 10
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, columns, os.path.join(_s.SRC, sheet + ".png"))
 
 
