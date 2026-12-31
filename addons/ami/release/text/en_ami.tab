@@ -1765,6 +1765,12 @@ ami_civic_fire_station
 Fire station\n\n(AMI, civic)
 ami_civic_airport_fuel_farm
 Airport fuel tanks\n\n(AMI, civic)
+ami_civic_airport_fence_straight
+Airport perimeter fence (straight)\n\n(AMI, civic)
+ami_civic_airport_fence_corner
+Airport perimeter fence (corner)\n\n(AMI, civic)
+ami_civic_airport_fence_end
+Airport perimeter fence (end)\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front

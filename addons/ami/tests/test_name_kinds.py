@@ -59,6 +59,7 @@ EXPECTED = {
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
     "civic_playground": ("rail", "児童遊園", None),  # #2067
+    "civic_airport_fence_corner": ("air", "空港の外周の柵", None),  # #2083
 }
 
 

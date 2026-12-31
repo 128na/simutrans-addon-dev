@@ -1189,6 +1189,20 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="sheet
     return NL.join(out) + NL
 
 
+def airport_fence_dat_text(name, layouts):
+    """空港の外周の柵（#2083。ADR 0074）の dat。シートの列は向き（直線 = 2 つ、角と端 = 4 つ）、行は季節（夏・雪）。
+    向きは、地図を回したときに本体が番号を 1 つ戻す順に合わせる（airport_fence.py）。費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = EMBANKMENT_BUILDING_VALUES
+    out = _head("# AMI: 空港の外周の柵（CC BY 4.0）。シートは blender/render.py が描く（airport_fence.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(layouts):
+        for season in range(2):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def paddy_dat_text(name, what="季節で替わる田んぼ", module="paddy.py"):
     """田んぼ（#1761。ADR 0063）と、同じ並びの畑・茶畑（#1786）。シートの列は layout（畦の向き。paddy.py）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     人のいない土地なので passengers=0・chance=0・maintenance=0。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3002,6 +3016,8 @@ def write_all():
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
         put(name, greenery_dat_text(name, "公園や広場の木立", "sheetlib の grove.py"))
+    for name, (_kind, layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
+        put(name, airport_fence_dat_text(name, layouts))
     for name in catalog.PLAYGROUND_BUILDINGS:
         put(name, greenery_dat_text(name, "児童遊園", "sheetlib の playground.py"))
     for name in catalog.CEDAR_BUILDINGS:
