@@ -2555,7 +2555,7 @@ def airport_gate_dat_text(name):
 
 
 def airport_guard_dat_text(name):
-    """空港の守衛所（#2090。ADR 0074）。1x1 の建物。シートの列は道のある辺（北・西・南・東）で本体が地図を回すと番号を進める。行は夏・雪。費用は盛土の建物と同じ"""
+    """空港の守衛所（#2090。ADR 0074）。1x1 の建物。シートの列は道のある辺（南・東・北・西）で、本体は地図を回すと番号を 1 つ戻す。行は夏・雪。費用は盛土の建物と同じ"""
     v = EMBANKMENT_BUILDING_VALUES
     out = _head(f"# AMI: {name}（CC BY 4.0）。空港の守衛所。シートは blender/render.py が描く（airport_guard.py。#2090）", "building", name,
                 v["intro_year"], before=["type=cur"],

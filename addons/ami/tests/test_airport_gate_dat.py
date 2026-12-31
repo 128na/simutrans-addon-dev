@@ -29,11 +29,12 @@ class GateTest(unittest.TestCase):
             self.assertIn(k.get(flag, "0"), ("0",), flag)
 
     def test_four_images_with_front_halves(self):
+        # 列の並びと frontimage の組は鳥居の標識と同じ。入れ替わると車の前後の重なりが崩れる
         k = keys(read(GATE))
-        column = [int(re.match(rf"{GATE}\.0\.(\d+),", k[f"image[{i}]"]).group(1)) for i in range(4)]
-        self.assertEqual(4, len(set(column)))
-        for i in range(4):
-            self.assertIn(f"frontimage[{i}]", k)
+        self.assertEqual("0", k["offset_left"])
+        for key, columns in (("image", (2, 3, 4, 5)), ("frontimage", (6, 2, 5, 7))):
+            for i, col in enumerate(columns):
+                self.assertEqual(f"{GATE}.0.{col}", k[f"{key}[{i}]"].split(",")[0], f"{key}[{i}]")
 
 
 class GuardhouseTest(unittest.TestCase):

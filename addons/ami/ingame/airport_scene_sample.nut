@@ -236,8 +236,8 @@ function perimeter() {
   fence("end", 0, E, 17); fence("end", 2, E, 19);
   fence("corner", 3, W, N); fence("corner", 2, E, N); fence("corner", 1, E, S); fence("corner", 0, W, S);
   fence("end", 1, 8, N); fence("end", 3, 19, N); fence("end", 1, 32, N); fence("end", 3, 34, N);
-  // 門と守衛所（#2090）は貨物地区へ入る道だけに置く。旅客の道（x = 8〜19 の開き口）には置かない。守衛所の向き 3 = 道が東
-  tr("guardhouse", @() command_x(tool_build_house).work(pub, g(32, 1), "13ami_civic_airport_guardhouse"));
+  // 門と守衛所（#2090）は貨物地区へ入る道だけに置く。旅客の道（車寄せと中央棟の前）には置かない。守衛所の向き 1 = 道が東
+  tr("guardhouse", @() command_x(tool_build_house).work(pub, g(32, 1), "11ami_civic_airport_guardhouse"));
   local gate = null;
   foreach (d in sign_desc_x.get_available_signs(wt_road)) if (d.get_name() == "ami_sign_airport_gate") gate = d;
   tr("gate", @() command_x.build_sign_at(pl, g(33, N), gate));
