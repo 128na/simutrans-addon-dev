@@ -631,7 +631,7 @@ def main():
     ap.add_argument("--no-draw", action="store_true", help="描かない（絵が新しいかの確かめは行う）")
     ap.add_argument("--ignore-code", action="append", default=[], metavar="パス",
                     help="絵の新しさの確かめから外すコード（tools/blender/・addons/ami/blender/ の .py。何度でも渡せる）。描かないコードだけを直した（round.py の FAMILIES の登録だけ、など）のに古いと止まるときに、直した物を名指しで外す。外した物と理由は PR に書く。ほかのコードが絵より新しければ今までどおり止まる（#882）")
-    ap.add_argument("--game-dir", required=True, help="検証用のフォルダ（addon_check。写して使う）")
+    ap.add_argument("--game-dir", required=True, help="検証用のフォルダ（pak_dev。写して使う）")
     ap.add_argument("--base-port", type=int, required=True, help="割り当てられたポートの範囲の先頭（既定を持たない）")
     ap.add_argument("--jobs", type=int, default=2, help="同時に撮るゲームの台数（既定 2）")
     ap.add_argument("--nut", default="ingame/sample.nut")

@@ -1,6 +1,6 @@
 """版を配る前の組み立てと確かめを 1 本で流す（#1322。アドオンのディレクトリで）。
 
-    python -X utf8 pack/release_check.py --version v1.9 --prev v1.7 --game-dir <addon_check> --base-port 47300 --std-dir <本家のフォルダ>
+    python -X utf8 pack/release_check.py --version v1.9 --prev v1.7 --game-dir <pak_dev> --base-port 47300 --std-dir <本家のフォルダ>
 
 --game-dir・--base-port・--std-dir は環境変数 GAME_DIR・PORT・STD_DIR でも渡せる。ポートは base-port から 5 つ使う。
 どちらのフォルダにも書き込まない（写しで起動する）。GitHub からは前の版の zip を取るだけで、リリースの作成・公開・タグ付けはしない。
@@ -366,7 +366,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--version", required=True, help="配る版（例 v1.9）")
     ap.add_argument("--prev", help="比べる前の版（例 v1.7。タグ ami-<版> のリリースがある物）。--pack のほかは要る")
-    ap.add_argument("--game-dir", default=os.environ.get("GAME_DIR"), help="OTRP の検証用のフォルダ（addon_check）")
+    ap.add_argument("--game-dir", default=os.environ.get("GAME_DIR"), help="OTRP の検証用のフォルダ（pak_dev）")
     ap.add_argument("--base-port", type=int, default=int(os.environ.get("PORT") or 0), help="MCP のポート（ここから 5 つ）")
     ap.add_argument("--std-dir", default=os.environ.get("STD_DIR"), help="本家のフォルダ（無ければ std の段は流さない）")
     ap.add_argument("--std-wait", type=float, default=60, help="本家が落ちないことを見る秒数")
