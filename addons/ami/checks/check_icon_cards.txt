@@ -38,8 +38,13 @@ ami_airport_terminal_deck air station 展 - - - 展
 ami_airport_terminal_hall air station 中 - - - 中
 ami_airport_terminal_main air station 本 - - - 本
 ami_apron air way 15 - - - 15
+ami_apron_lane air wall 通 - - - 通
+ami_apron_lane_cross air wall 横 - - - 横
 ami_apron_light air wall 灯 - - - 灯
 ami_apron_line air way 17 - - - 17
+ami_apron_spot_11 air wall 11 - - - 11
+ami_apron_spot_12 air wall 12 - - - 12
+ami_apron_spot_13 air wall 13 - - - 13
 ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_ditch canal way 61 - - - 61
 ami_canal_scenic canal way 60 - - - 60
