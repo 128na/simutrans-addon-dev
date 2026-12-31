@@ -63,6 +63,7 @@ def is_hidden_way(keys):
     版を配る前の比べで前の版の dat（アイコンのある道）を飛ばさないよう icon も見る。keys はキーが小文字の {キー: 値}。
     新しく敷けないので、敷いて確かめる道具と、遊ぶ人向けの一覧は飛ばす"""
     hidden = {"way": ("ami_sidewalk_bridge_", "ami_taxiway_large_apron_side", "ami_runway_shoulder_gap_", "ami_runway_shoulder_turn_",
+                      "ami_taxiway_shoulder_outer_solo_",
                       "ami_runway_shoulder_tip_", "ami_taxiway_shoulder_corner_",
                       "ami_taxiway_shoulder_jog_", "ami_taxiway_shoulder_acute_bare_"),
               "way-object": "ami_ropeway_tower_"}.get(keys.get("obj"))

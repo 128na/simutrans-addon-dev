@@ -12,6 +12,11 @@ AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
   D = "ami_taxiway_shoulder_sides", DM = "ami_taxiway_shoulder_sides_mouth",
   OB = "ami_taxiway_shoulder_outer_back", OF = "ami_taxiway_shoulder_outer_front",
+  // 曲がりの片方の脇がエプロン・建物で、外側の端をつなぐ先の無い升（#2060）: OBn = 奥の脇で、画面の北の腕の側の端。どこにもつながらない 1 升だけの絵
+  OBn = "ami_taxiway_shoulder_outer_solo_back_n", OBe = "ami_taxiway_shoulder_outer_solo_back_e",
+  OBs = "ami_taxiway_shoulder_outer_solo_back_s", OBw = "ami_taxiway_shoulder_outer_solo_back_w",
+  OFn = "ami_taxiway_shoulder_outer_solo_front_n", OFe = "ami_taxiway_shoulder_outer_solo_front_e",
+  OFs = "ami_taxiway_shoulder_outer_solo_front_s", OFw = "ami_taxiway_shoulder_outer_solo_front_w",
   nw = "ami_taxiway_shoulder_diag_nw", ne = "ami_taxiway_shoulder_diag_ne",
   se = "ami_taxiway_shoulder_diag_se", sw = "ami_taxiway_shoulder_diag_sw",
   AB = "ami_taxiway_shoulder_acute_back", AF = "ami_taxiway_shoulder_acute_front",
@@ -129,6 +134,8 @@ ami_far <- {};
 ami_jog <- [];
 ami_mouth <- {};
 ami_rwside <- {};
+// 1 升だけの外側の端を置く升（#2060）
+ami_solo <- {};
 ami_blocked <- {};
 // 升 q の周り 8 升の誘導路がエプロン版だけか（路肩を敷かない升）
 function ami_apronly(q) {
@@ -704,6 +711,24 @@ function ami_shoulders(taxi, rw) {
       if (end != 0 && mouth) out[q][0] = "G" + rwg[q][0] + ami_ENDLETTER[ami_screen(end)];
     }
   }
+  // 曲がりの外側（#2060）: 路肩につながる向きが無く、腕の先がエプロンか建物の升は、1 升だけの端にする。
+  // エプロンへつなぐと、飛行機が路肩を通り抜ける
+  ami_solo = {};
+  foreach (q, v in out) {
+    if (v[0] != "OB" && v[0] != "OF") continue;
+    local r = 0;
+    foreach (d in ami_D) { local n = q + ami_DK[d]; if ((v[1] & d) != 0 && n in out && ami_free(n) && !ami_apronly(n)) r = r | d; }
+    if (r != 0) continue;
+    foreach (side in ami_D) {
+      local p = q - ami_DK[side];
+      if (!(p in gen) || !(side in gen[p]) || !ami_bend(ami_cell(p).r)) continue;
+      local arm = ami_cell(p).r & ~ami_opp(side), c = ami_cell(q + ami_DK[arm]);
+      if (c == null || !((c.n != null && c.n in AMI_APRONS) || (c.n == null && c.t.find_object(mo_building) != null))) continue;
+      ami_solo[q] <- "O" + (ami_back(side) ? "B" : "F") + ami_ENDLETTER[ami_screen(arm)];
+      break;
+    }
+  }
+  foreach (q, n in ami_solo) out[q] = [n, 0];
   ami_rwside = rwg;
   return out;
 }
@@ -934,6 +959,14 @@ function work(pl, pos, keys) {
     local two = false;
     foreach (q, v in out) if (!(q in skip)) { local c = ami_cell(q); if (c.n != null && c.t.has_two_ways()) { two = true; break; } }
     if (!two) break;
+  }
+  // 1 升だけの端（#2060）はつながる向きが無いので、道の無い升に 1 升で敷く（置いてある路肩は下の名前替えで替わる）
+  foreach (q, n in ami_solo) {
+    if (!(q in out) || q in skip || ami_cell(q).n != null) continue;
+    local a = ami_cell(q), p = coord3d(a.t.x, a.t.y, a.t.z);
+    local e = command_x.build_way(pl, p, p, desc[n], true);
+    if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
+    ami_reread(q);
   }
   // 3. 升ごとの道の名前をそろえる（1 升の敷き直し。build_road の allow_closed_diagonal=false なら、曲がりの升もつながる向きを残して名前だけ替わる。
   //    build_way の 1 升は、向きが 北と東 などの升の向きを消す）
