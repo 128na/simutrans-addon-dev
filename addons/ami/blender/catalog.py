@@ -1129,7 +1129,9 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
     ("apron_lane$", NameKind("air", "駐機場の地面の表示", speed=False, mark="通")),  # #2007
     ("apron_lane_cross$", NameKind("air", "駐機場の地面の表示", speed=False, mark="横")),  # #2007
-    ("apron_spot_[0-9]+$", NameKind("air", "駐機場の地面の表示", speed=False, mark="番")),  # #2007
+    ("apron_spot_11$", NameKind("air", "駐機場の地面の表示", speed=False, mark="11")),  # #2007
+    ("apron_spot_12$", NameKind("air", "駐機場の地面の表示", speed=False, mark="12")),  # #2007
+    ("apron_spot_13$", NameKind("air", "駐機場の地面の表示", speed=False, mark="13")),  # #2007
     ("apron", NameKind("air", "空港の道", speed=False, mark="空")),  # エプロン 2 種（#829）
     ("runway_overrun", NameKind("air", "空港の建物", speed=False, icon="airport_overrun")),  # 滑走路の端の建物 2 種（#831）
     ("runway_approach_lights", NameKind("air", "空港の建物", speed=False, icon="airport_lights")),
