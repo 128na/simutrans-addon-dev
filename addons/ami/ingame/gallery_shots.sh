@@ -1,6 +1,6 @@
 #!/bin/bash
 # 公開ページの景観の見本（#1824）を撮る。ゲームを起動して場面を敷き、撮る月まで進めて全景と寄りを撮り、使った物を集めて閉じる。
-# MONTH=<1〜12> で撮る月を替えられる（既定 6 = 夏。待つのは ingame/month_wait.py。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。
+# MONTH=<1〜12> で撮る月を替えられる（既定 6 = 夏。テーマが DEFAULT_MONTH を持てばその月。待つのは ingame/month_wait.py。MONTH_TIMEOUT 秒〔既定 900〕でならなければ失敗）。
 # 画像の名前は月で変わらないので、公開の画像を夏のまま残すなら、撮った後に gallery/<テーマ>/ を戻す。
 # 駅名の札は出さない（show_names = 0）。画像と used.json は gallery/<テーマ>/ に書く（頁は pack/gallery_page.py が作る）。
 # 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py の後）:
@@ -8,6 +8,7 @@
 # テーマを足すときは、下の case に台本・原点・撮る場所（原点からの相対）・物を集める範囲を足し、gallery/<テーマ>/scene.json を書く。
 # 夜の絵を足すテーマは NIGHT_VIEWS・NIGHT_CROPS を持つ（昼を撮った後に閉じ、DAYNIGHT_LEVEL=4 で起動し直して撮る。使った物は昼の画像から集める）。
 # SLOW は AGAIN=1 の 2 回目の台本の間に進める速さ（既定 1）。速くするとゲーム内の月が進み、撮る月を過ぎると失敗する（台本を手で流し直すと冬の絵になることがある）。
+# 秋の絵を足すテーマは AUTUMN_VIEWS・AUTUMN_CROPS を持つ（撮る月の画像を撮った後、同じゲームを 10 月まで進めて撮る。使った物は先の画像から集める）。
 # KEEP=1 は閉じずに残す（場面を直しながら撮り直すとき。閉じるのは bash ingame/game.sh STOP）。夜を撮るテーマで残るのは、夜の場面。
 PORT=${PORT:?PORT を指定する}
 GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
@@ -17,7 +18,7 @@ THEME=${1:?テーマの名前を指定する}
 source "$INGAME/nut_lib.sh"
 month_env_check || exit 1
 # MONTH は game.sh に渡さない（渡すと RUN のたびに早送りし、月が過ぎていれば翌年まで進む）
-SHOT_MONTH=${MONTH:-6}; unset MONTH
+SHOT_MONTH=${MONTH:-}; unset MONTH
 AFTER=
 case "$THEME" in
   river-station)
@@ -94,8 +95,14 @@ case "$THEME" in
     NUT=ingame/grade_separation_gallery_sample.nut; OX=200; OY=200; RECT="-36 -36 40 36"
     SCREEN=3200x1866; AGAIN=1; RETRY=40; VIEWS="overview:1:-2:3 elevated:6:1:3 underpass:-9:-7:3 river:17:1:3"
     CROPS="overview:0:44:3200:1720:2400:1290 elevated:900:508:1400:850 underpass:900:508:1400:850 river:900:508:1400:850" ;;
+  park-town)   # 2 回目の台本（AGAIN=1）で、市が建て替えた所を戻し、遊園の奥の道を車が通るのを確かめる
+    NUT=ingame/park_town_gallery_sample.nut; OX=200; OY=200; RECT="-34 -34 34 34"; DEFAULT_MONTH=4
+    AUTUMN_VIEWS="autumn:0:3:3"; AUTUMN_CROPS="autumn:500:275:1400:850"
+    AGAIN=1; RETRY=60; VIEWS="overview:-1:0:4 sakura:-7:0:3 plaza:0:3:3 playground:2:-5:3"
+    CROPS="overview:0:33:2400:1290 sakura:500:275:1400:850 plaza:500:275:1400:850 playground:500:275:1400:850" ;;
   *) echo "[gallery] 知らないテーマ: $THEME" >&2; exit 1 ;;
 esac
+SHOT_MONTH=${SHOT_MONTH:-${DEFAULT_MONTH:-6}}
 W=work/gallery/$THEME; OUT=gallery/$THEME; mkdir -p "$W" "$OUT"
 export PORT GAME_DIR GAME_ARGS="-screensize ${SCREEN:=2400x1400}" CONF_LINES="show_names = 0"
 g() { bash -o igncr ingame/game.sh "$@"; }
@@ -123,13 +130,16 @@ sleep 40
 NUT=$W/stop.nut g RUN > /dev/null
 # 時間を止めた後に台本をもう一度流すテーマ（AGAIN=1）
 # RETRY を持つテーマは、check が返る間（待つ車が足りない・煙が写る、など）、時間を 5 秒進めて止め直し、もう一度流す
-if [ "${AGAIN:-}" = 1 ]; then
+again() {   # again <ログ>
   for i in $(seq 0 "${RETRY:-0}"); do
     [ "$i" = 0 ] || { NUT=$W/slow.nut g RUN > /dev/null; sleep 5; NUT=$W/stop.nut g RUN > /dev/null; }
-    NUT=$NUT g RUN > "$W/again.log"
-    grep -q '"result":"ok' "$W/again.log" && break
+    NUT=$NUT g RUN > "$1"
+    grep -q '"result":"ok' "$1" && return 0
   done
-  grep -q '"result":"ok' "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }
+  return 1
+}
+if [ "${AGAIN:-}" = 1 ]; then
+  again "$W/again.log" || { echo "[gallery] 2 回目の台本が失敗: $W/again.log" >&2; exit 1; }
 fi
 # 撮れなくても game.sh は終了コード 0 なので、前の回の画像を消しておく（無ければ切り出しで失敗する）
 rm -f "$W"/*.png
@@ -157,6 +167,20 @@ sed -e "s/^local X0 = 0;/local X0 = $((OX + x0));/" -e "s/^local Y0 = 0;/local Y
 grep -q "^local CX = $((${SCREEN%x*} / 2)), CY = " "$W/used.nut" || { echo "[gallery] 画面の中心の置き換えが外れた" >&2; exit 1; }
 NUT=$W/used.nut g RUN > "$W/used.log" 2>&1
 python -X utf8 pack/gallery_page.py --used "$W/used.log" "$THEME" || exit 1
+if [ -n "${AUTUMN_VIEWS:-}" ]; then
+  python -X utf8 ingame/month_wait.py --port "$PORT" --month 10 --timeout "${MONTH_TIMEOUT:-900}" || exit 1
+  sleep 40
+  NUT=$W/stop.nut g RUN > /dev/null
+  # 進める間に市が建て替えた所を戻す
+  if [ "${AGAIN:-}" = 1 ]; then
+    again "$W/autumn.log" || { echo "[gallery] 秋の 2 回目の台本が失敗: $W/autumn.log" >&2; exit 1; }
+  fi
+  for v in $AUTUMN_VIEWS; do
+    IFS=: read n x y z <<< "$v"
+    OUT=$W ZOOM=$z SPOTS="$n:$((OX + x)):$((OY + y))" g CAPTURE || exit 1
+  done
+  python -X utf8 ingame/month_wait.py --port "$PORT" --month 10 --check || exit 1
+fi
 if [ -n "${NIGHT_VIEWS:-}" ]; then
   g STOP
   DAYNIGHT_LEVEL=4 NUT=$NUT g > "$W/night.log" 2>&1 || { echo "[gallery] 夜の起動に失敗: $W/night.log" >&2; exit 1; }
@@ -170,4 +194,4 @@ if [ -n "${NIGHT_VIEWS:-}" ]; then
   done
   wait_month --check || exit 1
 fi
-python -X utf8 pack/gallery_page.py --crop "$W" "$THEME" $CROPS ${NIGHT_CROPS:-} || exit 1
+python -X utf8 pack/gallery_page.py --crop "$W" "$THEME" $CROPS ${AUTUMN_CROPS:-} ${NIGHT_CROPS:-} || exit 1
