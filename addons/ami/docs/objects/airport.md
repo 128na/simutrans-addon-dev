@@ -340,7 +340,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 
 ## 大型空港の高い管制塔（#2008）
 
-`ami_control_tower_tall`。`type=extension`（`waytype=air`・1 升・向き 4・level 2）で、建て方と駅の広がりは今の管制塔と同じ。範囲は [ADR 0069](../../../../docs/adr/0069-ami-include-tall-control-tower.md)。描くのは `airport_terminal.py` の `build_tower_tall`。
+`ami_control_tower_tall`。`type=extension`（`waytype=air`・1 升・向き 4・level 2）で、建て方と駅の広がりは今の管制塔と同じ。範囲は [ADR 0070](../../../../docs/adr/0070-ami-include-tall-control-tower.md)。描くのは `airport_terminal.py` の `build_tower_tall`。
 
 - 屋根の頂 約 60m（中央棟の頂 約 23m の約 2.6 倍）。上へ細る打ち放しの軸が管制室の下でラッパ状に広がり、機器室と傾いたガラスの管制室の 2 段。今の `ami_control_tower`（25m）は変えない。
 - 絵は 1 枚の 256px のセル（高さの段 0）に収まる。地面の中心から上へ約 191px（約 64m）が上端で、アンテナの先まで収める。これより高くするには高さの段 1（`backimage[向き][0][0][1][0][季節]`。本体は 128px 上に描く）を重ねる。
