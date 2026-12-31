@@ -855,6 +855,14 @@ way	ami_taxiway_shoulder_jog_front_se	ami-v1.23	プレリリース				waytype=ai
 way	ami_taxiway_shoulder_jog_front_sw	ami-v1.23	プレリリース				waytype=air;topspeed=10
 way	ami_taxiway_shoulder_outer_back	ami-v1.2	正式版				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_outer_front	ami-v1.2	正式版				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_back_e	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_back_n	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_back_s	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_back_w	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_front_e	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_front_n	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_front_s	ami-v1.23	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_outer_solo_front_w	ami-v1.23	プレリリース				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_short_back	ami-v1.22	正式版				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_short_front	ami-v1.22	正式版				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_sides	ami-v1.22	正式版				waytype=air;topspeed=10
