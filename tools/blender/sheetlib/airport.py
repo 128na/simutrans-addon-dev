@@ -50,6 +50,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
     EDGE_SHOULDER_FRONTS,
+    EDGE_SHOULDER_JOGS,
     EDGE_SHOULDER_STRIP,
     EDGE_SHOULDER_TIPS,
     RUNWAY_SWITCHES,
@@ -1545,6 +1546,28 @@ def _edge_fallback(kind, side, r, snow):
     return _piece((0, 0), lambda u, v: fn(r, u, v), snow, paved=lambda u, v: face.paved, runs=lambda u, v: face.runs)
 
 
+def _jog_pieces(side, snow):
+    """横へ 1 升だけずれる斜めの帯（EDGE_SHOULDER_JOGS。#2060）の、升ごとの絵。sw の向きで、東西の升の北の辺（v = 0）と、その南東の南北の升の東の辺（u = 2）が
+    まっすぐの舗装の縁。斜めの縁との交点（折れ目）で帯を切り、雪の縁は 3 本の縁のいちばん近い所から測る（まっすぐの路肩の雪の縁へつながる）。
+    ne は点対称"""
+    def base(u, v):
+        return (u, v) if side == "sw" else (1 - u, 1 - v)
+
+    def slant(x, y):
+        return (y + 1 - x - _REACH) / math.sqrt(2)
+
+    def colour(u, v):
+        x, y = base(u, v)
+        return SHOULDER if 1e-5 <= slant(x, y) < TX_W and y >= 0 and x <= 2 else None
+
+    def paved(u, v):
+        x, y = base(u, v)
+        return np.maximum(np.minimum(np.minimum(y, 2 - x), slant(x, y)), 0)
+
+    k = 1 if side == "sw" else -1
+    return [_piece(tile, colour, snow, paved=paved) for tile in ((0, 0), (k, 0), (k, k))]
+
+
 def airport_edge_shoulder_sheet(sheet, kind, side):
     """斜めの誘導路の路肩の道のシート。行 0〜3 が奥の絵（セルは _CELLS）、行 WAY_FRONT_ROW 下が手前の絵、雪は行 WAY_FRONT_SNOW_ROWS 下。
     手前の絵のあるつながり方は sheet_rows の EDGE_SHOULDER_FRONTS（dat を書く側も読む）と同じでなければ止まる。アイコンは空のセル（blender/icons.py が書く）"""
@@ -1603,6 +1626,9 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             save_rgba(path, a)
             row, col = EDGE_SHOULDER_STRIP[1]
             cells[(row + dr, col)] = path
+        if kind == "diag" and side in EDGE_SHOULDER_JOGS:
+            row, col = EDGE_SHOULDER_JOGS[side]
+            cells[(row + dr, col)] = _compose(f"{sheet}_{'snow_' if snow else ''}jog", _jog_pieces(side, snow))
     want = set(EDGE_SHOULDER_FRONTS.get((kind, side), ()))
     if fronts != want:
         raise SystemExit(f"[airport] {sheet}: 手前の絵のあるつながり方が sheet_rows の EDGE_SHOULDER_FRONTS と違う: {sorted(fronts)} / {sorted(want)}")

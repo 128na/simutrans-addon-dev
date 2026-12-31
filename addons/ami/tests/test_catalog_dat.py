@@ -324,6 +324,8 @@ class CornerTipDatTest(unittest.TestCase):
                         value = dat[f"frontimage[{key}][{season}]"]
                         self.assertTrue(value.endswith(f",{-64 + dx},{-32 + dy}"), (key, value))
                         self.assertIn(f"_diag_{'se' if band == 'strip' else d}.", value)
+                        if d in ("sw", "ne"):  # 端を切った専用セル。夏は 1.1、雪は 9.1
+                            self.assertIn(f"_diag_{d}.{1 + 8 * season}.1,", value)
 
     def test_taxiway_corners(self):
         cells = {"sw": ("1.8", "64,-32"), "nw": ("1.9", "-64,32"), "ne": ("1.2", "-192,-32"), "se": ("1.3", "-64,-96")}

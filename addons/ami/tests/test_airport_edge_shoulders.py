@@ -14,6 +14,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src")
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "blender")]
+import ami_dat  # noqa: E402
 import catalog  # noqa: E402
 from test_airport_marks import A  # noqa: E402
 
@@ -288,6 +289,35 @@ class JogBandTest(unittest.TestCase):
     def test_snow_is_outside(self):
         rows = self.rows(1)
         self.assertGreater(rows[0].sum(), rows[-1].sum() + 150)
+
+
+class JogCutTest(unittest.TestCase):
+    """縦向きの帯（sw・ne。#2060）は、両端がまっすぐの舗装の縁の傾き（2 画素で 1 段）で切れ、雪の絵の切り口は路肩の灰色で、白が出ない"""
+
+    def test_ends_follow_the_pavement_edges(self):
+        for d in ("sw", "ne"):
+            for season in (0, 1):
+                c = cell(f"ami_taxiway_shoulder_jog_back_{d}", f"frontimage[ew][{season}]")
+                on = (c != KEY).any(2)
+                xs = np.nonzero(on.sum(0) > 8)[0]
+                if d == "ne":      # 舗装の側（折れ目）を右にそろえる
+                    xs = xs[::-1]
+                ys = [np.nonzero(on[:, x])[0] for x in xs[2:-2]]
+                top, bottom = [y[0] for y in ys], [y[-1] for y in ys]
+                with self.subTest(d=d, season=season):
+                    self.assertAlmostEqual(top[-1] - top[0], len(ys) / 2, delta=2)
+                    self.assertAlmostEqual(bottom[0] - bottom[-1], len(ys) / 2, delta=2)
+                    if season:
+                        for x, y in zip(xs[2:-2], ys):
+                            self.assertLess(c[y[0] + 1, x].astype(int).sum(), 600)
+                            self.assertLess(c[y[-1] - 1, x].astype(int).sum(), 600)
+
+    def test_both_tiles_draw_the_band_at_the_same_place(self):
+        """南北の升は、東西の升の画面の真下（sw）か真上（ne）の 64 画素先。ずらす量がちょうど打ち消す"""
+        for d, step in (("sw", 64), ("ne", -64)):
+            ns, ew = ami_dat.TW_JOG_BAND[d]
+            with self.subTest(d=d):
+                self.assertEqual((ns[0], ns[1], ns[2] + step), ew)
 
 
 if __name__ == "__main__":
