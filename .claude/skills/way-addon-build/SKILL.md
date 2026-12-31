@@ -100,10 +100,13 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 航空・水・道路などの停留所の建物: `addons/ami/tests/test_station_waytype.py` の `WAYTYPE_BY_HEAD`（名前の頭 → waytype） | `test_station_waytype.py`（`pick_tests.py` と CI） |
 | 升の地面いっぱいに舗装の画素を塗る建物（エプロンと同じく下の辺から 1px 出る）: `checks/check_depot.py` の `FLAT_PAVEMENT`（#1858） | `check_depot.py` |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
+| 軒や庇が 1 升の箱の外へ出る建物: `checks/check_depot.py` の `OVERHANG`（上限の画素。ゲームの画面で隣の升との重なりに欠けが無いかを見てから足す。#2020） | `check_depot.py` |
+| 屋根の奥の 2 辺を延ばして点線を消す建物: `blender/close_upper.py` の `SHEETS` と `tests/test_close_upper.py` の `EXPECTED`（#1780・#2020） | `test_close_upper.py`（`SHEETS` と `EXPECTED` の食い違いだけ。両方に足し忘れても落ちない） |
 
 手で見るもの（忘れても止まらない）:
 
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
+- 地方空港の建物で、足元がエプロンの舗装だけ（道の側の歩道を敷かない）の種類: `tools/blender/sheet_rows.py` の `AIR_BUILDING_APRON_KINDS`（描画と `render_after.py` が読む。#2008・#2020）
 - 物の名前を手で並べているテスト（`addons/ami/tests/test_*_dat.py` の `NAMES`・`WANT`・`COSTS` など。今ある系統に物を足すときは、その系統のテストの並びにも足す。足し忘れても落ちず、新しい物が確かめられないだけになる）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行
 - `lineup.py` の `WAYTYPES` と `catalog.py` の `NAME_KINDS` の `label`（種類の呼び方。名前の頭が今ある行に当たると、way-object のほかは呼び方を足し忘れても止まらない）
