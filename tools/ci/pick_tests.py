@@ -99,14 +99,14 @@ TABLE = (
 ALWAYS = ("tools/ci/test_line_endings.py",)
 SAMPLES = ("test_pick_tests.py",)  # 見本のファイル名が中身にあるだけのテスト（中身の一致では選ばない）
 
-# 10 秒を超える物の目安（秒。2026-12-31、手元の Windows 24 コアで 12 本並べ、ほかの作業と重なった回）。始める前に出し、長い物から始める
-SLOW = {"test_paddy_sheet.py": 232, "test_check_sh.py": 226, "test_worn_road.py": 158, "test_airport_marks.py": 122, "test_sheet_dims_defaults.py": 109,
-        "test_render_busy.py": 103, "test_airport_grain.py": 74, "check_wall_foot": 72, "check_icons": 54, "test_old_slope_spill.py": 52,
-        "test_game_remove.py": 51, "test_module_refs.py": 36, "test_round_leaves.py": 35, "check_depot": 31, "test_station_dat.py": 27,
-        "test_check_flat.py": 27, "check_curve_join": 23, "check_embankment": 23, "test_sidewalk_weeds.py": 23, "test_airport_hangar_trim.py": 22,
-        "test_fixed_art.py": 22, "lineup_page": 20, "check_flat": 16, "test_render_snapshot.py": 15, "shoot": 15, "test_median_light_sheets.py": 15,
-        "check_cells": 14, "dat の書き忘れ（128）": 14, "check_snow_edge": 13, "check_slope_seam": 13, "md_links": 12, "check_wall_corner": 11,
-        "vehicle_shot": 11, "test_airport_edge_shoulders.py": 11, "test_catalog_dat.py": 11}
+# 15 秒ほどを超える物の目安（秒。2026-12-31、手元の Windows 24 コアで 12 本並べ、ほかの作業と重なった 2〜3 回から）。始める前に出し、長い物から始める
+SLOW = {"test_paddy_sheet.py": 232, "test_check_sh.py": 210, "test_worn_road.py": 170, "test_sheet_dims_defaults.py": 160, "test_airport_marks.py": 122,
+        "test_airport_grain.py": 80, "test_render_snapshot.py": 80, "check_wall_foot": 77, "test_render_busy.py": 73, "test_check_flat.py": 70,
+        "test_old_slope_spill.py": 60, "check_icons": 55, "test_module_refs.py": 49, "test_round_leaves.py": 48, "test_station_dat.py": 40,
+        "test_game_remove.py": 40, "test_fixed_art.py": 37, "test_sidewalk_weeds.py": 36, "lineup_page": 35, "test_catenary_switch.py": 35,
+        "dat の書き忘れ（128）": 32, "check_depot": 31, "test_airport_hangar_trim.py": 30, "check_embankment": 29, "shoot": 28,
+        "test_render_parallel.py": 25, "test_median_light_sheets.py": 24, "test_catalog_dat.py": 23, "check_curve_join": 23, "check_flat": 16,
+        "check_snow_edge": 16, "check_cells": 16, "test_airport_edge_shoulders.py": 16, "check_slope_seam": 15}
 
 # 待ちに秒の上限があり、負荷がかかると落ちるテスト。ほかが終わってから 1 本ずつ流す（addons/ami/README.md の「ビルド」）
 SERIAL = ("test_render_busy.py", "test_game_remove.py")
