@@ -15,7 +15,7 @@ N = 128 * 2
 LANE, CROSS = "ami_apron_lane", "ami_apron_lane_cross"
 SPOTS = tuple(f"ami_apron_spot_{n}" for n in (11, 12, 13))
 RIBIS = ("-", "n", "s", "e", "w", "ns", "ew", "ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew")
-WHITE, YELLOW = (232, 232, 228), (228, 188, 52)
+WHITE, YELLOW, PLATE = (232, 232, 228), (228, 188, 52), (34, 34, 34)
 
 
 def dat(name):
@@ -61,6 +61,27 @@ class ApronMarkingTest(unittest.TestCase):
             self.assertAlmostEqual(top.min(), 0.35, delta=0.02)
             self.assertAlmostEqual(top.max(), 0.65, delta=0.02)
 
+    def test_bends_and_junctions(self):
+        d = dat(LANE)
+        edge = {"n": (1, 0.0), "s": (1, 1.0), "w": (0, 0.0), "e": (0, 1.0)}     # 辺 → (e か s の番号, 位置)
+        for ribi in ("ne", "nw", "se", "sw", "nse", "new", "nsw", "sew", "nsew"):
+            points = painted(cell(d[f"backimage[{ribi}]"]), WHITE)
+            for side, (axis, at) in edge.items():
+                near = points[1 - axis][np.abs(points[axis] - at) < 0.02]      # この辺に届く線の、辺に沿った位置
+                if side in ribi:
+                    self.assertAlmostEqual(near.min(), 0.35, delta=0.03, msg=ribi + side)
+                    self.assertAlmostEqual(near.max(), 0.65, delta=0.03, msg=ribi + side)
+                else:
+                    self.assertEqual(len(near), 0, ribi + side)
+
+    def test_every_diagonal(self):
+        d = dat(LANE)
+        for ribi, sign, centre in (("ne", -1, 0.5), ("sw", -1, -0.5), ("nw", 1, 0.5), ("se", 1, 1.5)):
+            e, s = painted(cell(d[f"backdiagonal[{ribi}]"]), WHITE)
+            v = e + sign * s                                # 斜めの線は e∓s が一定
+            self.assertAlmostEqual(v.min(), centre - 0.15, delta=0.02, msg=ribi)
+            self.assertAlmostEqual(v.max(), centre + 0.15, delta=0.02, msg=ribi)
+
     def test_cross(self):
         d = dat(CROSS)
         for ribi in RIBIS:
@@ -80,12 +101,13 @@ class ApronMarkingTest(unittest.TestCase):
             values = {d[f"backimage[{r}]"] for r in RIBIS}
             self.assertEqual(len(values), 1, name)
             c = cell(values.pop())
-            e, s = painted(c, YELLOW)
-            self.assertGreater(len(e), 0, name)
-            self.assertTrue(((e > 0.52) & (s > 0.52)).all(), name)
+            for colour in (YELLOW, PLATE):                   # 黒の板も、誘導線の帯（0.474〜0.526）と升の外に出ない
+                e, s = painted(c, colour)
+                self.assertGreater(len(e), 0, name)
+                self.assertTrue(((e > 0.526) & (e < 1) & (s > 0.526) & (s < 1)).all(), (name, colour))
             pictures.append((c == YELLOW).all(axis=2))
-        self.assertFalse(np.array_equal(pictures[0], pictures[1]))
-        self.assertFalse(np.array_equal(pictures[1], pictures[2]))
+        for i, j in ((0, 1), (0, 2), (1, 2)):
+            self.assertFalse(np.array_equal(pictures[i], pictures[j]))
 
 
 if __name__ == "__main__":
