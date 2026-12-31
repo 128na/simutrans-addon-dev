@@ -107,6 +107,17 @@ ami_far <- {};
 ami_mouth <- {};
 ami_rwside <- {};
 ami_blocked <- {};
+// 升 q の周り 8 升の誘導路がエプロン版だけか（路肩を敷かない升）
+function ami_apronly(q) {
+  local apr = false;
+  foreach (o in ami_N8) {
+    local c = ami_cell(q + o);
+    if (c == null || !ami_istaxi(c.n)) continue;
+    if (c.n != AMI_TAXI_APRON) return false;
+    apr = true;
+  }
+  return apr;
+}
 function ami_collect(starts) {
   local seen = {}, list = [], i = 0;
   foreach (p in starts) { seen[p] <- 0; list.append(p); }   // 値は上限を超えてから歩いた数
@@ -443,7 +454,7 @@ function ami_shoulders(taxi, rw) {
       local x = q + ami_DK[d];
       local xc = ami_cell(x);
       // 外の升がエプロンだと、斜めの路肩はつながらず黙って欠ける。升を控えて知らせる（#1981）
-      if (xc != null && xc.n != null && xc.n in AMI_APRONS && (role == "acute" && !(q in out) || q in out && (role == "mid" || role == "convex"))) {
+      if (xc != null && xc.n != null && xc.n in AMI_APRONS && role == "acute" && !(q in out) && !ami_apronly(q)) {
         foreach (d2 in ami_D) {
           local z = x + ami_DK[d2];
           if (d2 != ami_opp(d) && z != q && z in inner && o in inner[z] && ((15 & ~o) & d2) != 0) ami_blocked[x] <- true;
@@ -683,17 +694,7 @@ function work(pl, pos, keys) {
   if (!way_desc_x(AMI_TAXI_SIDE).is_valid()) return "AMI の pak に入っていない物がある: " + AMI_TAXI_SIDE;
   // エプロン版だけに接する升には敷かない（滑走路の脇は除く）
   local apronly = [];
-  foreach (q, v in out) {
-    if (q in ami_rwside) continue;
-    local apr = false, other = false;
-    foreach (o in ami_N8) {
-      local c = ami_cell(q + o);
-      if (c == null || !ami_istaxi(c.n)) continue;
-      if (c.n == AMI_TAXI_APRON) apr = true;
-      else other = true;
-    }
-    if (apr && !other) apronly.append(q);
-  }
+  foreach (q, v in out) if (!(q in ami_rwside) && ami_apronly(q)) apronly.append(q);
   foreach (q in apronly) delete out[q];
   local desc = {};
   foreach (role, name in AMI_SH) {

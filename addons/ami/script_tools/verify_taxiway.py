@@ -168,7 +168,7 @@ PLACES = {
     "runway_click": ((517, 728, 620, 752), lambda k: (520 + 60 * k, 740)),
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
-    "side": ((37, 527, 140, 548), lambda k: (40 + 24 * k, 530)),
+    "side": ((37, 527, 140, 548), lambda k: (40 + 20 * k, 530)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -714,6 +714,21 @@ def stage_side(g):
         press(2)
         bad += [q for q, (n, r) in g.run("", ox, oy, 16).items() if n == side or is_shoulder(n)]
         g.check(f"side {title}", bad)
+    # 草地版の直線からエプロン版の斜めへ続く所: エプロン版だけに接する升には敷かず、知らせも出さない
+    ox, oy = spot("side", 4)
+    code = "".join(f'lay("{LARGE + ("" if i == 0 else "_apron")}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, {int(i == 1)});\n'
+                   for i, ((a, b), (c, d)) in enumerate(zip(pts, pts[1:])))
+    code += "".join(f'lay("{apron}", {ox + x}, {oy + y}, {ox + 13}, {oy + y}, 1);\n' for y, x in ((5, 9), (6, 10), (7, 11), (8, 12)))
+    g.run(code, ox, oy, 16)
+    msg = v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox + 1}, {oy + 3}, square_x({ox + 1}, {oy + 3}).get_ground_tile().z), 0); return r == null ? \"\" : r;", 600)
+    got = g.run("", ox, oy, 16)
+    near = lambda q, name: any(got.get((q[0] + i, q[1] + j), ("",))[0] == name for i in (-1, 0, 1) for j in (-1, 0, 1))
+    bad = [q for q, (n, r) in got.items() if is_shoulder(n) and near(q, LARGE + "_apron") and not near(q, LARGE)]
+    if not any(is_shoulder(n) for n, r in got.values()):
+        bad.append("路肩が無い")
+    if "はエプロンなので" in msg:
+        bad.append(f"知らせ {msg!r}")
+    g.check("side エプロン版の脇", bad)
 
 
 def two_ways(ox, oy, x0, y0, x1, y1):
