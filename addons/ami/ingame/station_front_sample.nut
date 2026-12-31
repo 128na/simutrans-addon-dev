@@ -142,7 +142,7 @@ function block(L, x0, y0, x1, y1) {
     // 2 列ごとに 1 列の路地
     if ((x - x0) % 3 == 2 || (y - y0) % 3 == 2) { way("ami_sidewalk_asphalt", x, y, x, y); continue; }
     local n = L[kn++ % L.len()];
-    if (square_x(OX + x, OY + y).get_ground_tile().find_object(mo_building) != null) continue; // 立体駐車場の下
+    if (x == 14 && (y == 5 || y == 6)) continue; // 立体駐車場の 2 マス
     house(n == "P" ? "COM_05_02" : n, x, y);
   }
 }

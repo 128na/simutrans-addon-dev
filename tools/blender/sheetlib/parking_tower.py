@@ -221,11 +221,10 @@ class Paint:
         for u in us:
             self.line(*((u - w / 2, u + w / 2, v0, v1) if axis == "x" else (v0, v1, u - w / 2, u + w / 2)))
 
-    def arrow(self, cx, cy, d, n=1.2, w=.34):
+    def arrow(self, cx, cy, d, n=1.2):
         """d = (向き x, y) の矢印"""
         a, b = (self.x - cx) * d[0] + (self.y - cy) * d[1], -(self.x - cx) * d[1] + (self.y - cy) * d[0]
         shaft = np.minimum(np.minimum(a + n, .1 - a), .11 - abs(b))
-        head = np.minimum((n - a) * w / .8, a) * 1.0 - 0
         head = np.minimum(np.where(a > 0, (n - a) * .42 - abs(b), -1), 1)
         self.white = np.maximum(self.white, np.clip(np.maximum(shaft, head) / .03 + .5, 0, 1))
 

@@ -105,8 +105,6 @@ RENAMES = {
     "ami_parking_taxi_a": "ami_plaza_parking_taxi_a",
     "ami_parking_taxi_b": "ami_plaza_parking_taxi_b",
     "ami_parking_taxi_empty": "ami_plaza_parking_taxi_empty",
-    "ami_parking_tower_steel": "ami_plaza_parking_tower_steel",
-    "ami_parking_tower_rc": "ami_plaza_parking_tower_rc",
     "ami_viaduct_bicycle": "ami_plaza_viaduct_bicycle",
     "ami_viaduct_bicycle_open": "ami_plaza_viaduct_bicycle_open",
     "ami_viaduct_gate": "ami_plaza_viaduct_gate",
