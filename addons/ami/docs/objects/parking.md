@@ -10,3 +10,14 @@
 - 雪は通路を薄くしてわだちを透かし、区画の中と縁石の足もとを濃くする（#1660）
 - 持ち主は公共事業者。坂に建てると地面が平らになる（2026-12-26 に `tool_build_house` で確かめた）
 - ゲーム内の見本は `ingame/parking_sample.nut`
+
+## 立体駐車場の作り（#2097）
+
+自走式の立体駐車場の名所の建物 2 物。鉄骨の `ami_plaza_parking_tower_steel`（2×1 マス）と、RC の `ami_plaza_parking_tower_rc`（2×2 マス）。範囲と、名所の建物にした理由は [ADR 0075](../../../../docs/adr/0075-ami-include-parking-tower.md)。
+
+- 絵は `tools/blender/sheetlib/parking_tower.py`。車の形は平置きの `parking.py` を使い、同じ大きさにする。階の高さは街のビルと駅の建物に合わせる
+- dat は `blender/ami_dat.py` の `parking_tower_dat_text`。向き 4 つは出入口の向き（南・東・北・西）で、置く人が選ぶ
+- シートの列は（向き × 向きの中のマス）、行は 夏の奥・雪の奥・夏の灯り・雪の灯り
+- 字の表示は等倍で読めないので描かない（「P」の看板だけ）。満空は緑の灯り、出口は矢印
+- 停留所を先に作ってから建てると、駅名に物の名前が付かない
+

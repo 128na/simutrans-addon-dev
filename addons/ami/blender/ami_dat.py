@@ -793,6 +793,24 @@ def parking_dat_text(name):
     return NL.join(out) + NL
 
 
+def parking_tower_dat_text(name):
+    """立体駐車場（#2097。ADR 0075）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
+    行は 夏の奥・雪の奥・夏の灯り（手前の絵）・雪の灯り（sheetlib の parking_tower.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = catalog.PARKING_TOWERS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。自走式の立体駐車場。シートは blender/render.py が描く（sheetlib の parking_tower.py）", "building", name,
+                PARKING_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims={w},{h},{catalog.PARKING_LAYOUTS}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.PARKING_LAYOUTS):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 QUAY_INTRO_YEAR = 1900
 QUAY_CLIMATES = "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic"
 # 船の停留所の版の費用は、ほかの停留所と同じく level から決まる値（pak128 の cost_multiply_dock 750 cr × level 1）。維持費は 0（書かないと 18 cr が掛かる）:
@@ -2991,6 +3009,8 @@ def write_all():
         put(name, rock_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.PARKING_TOWERS:
+        put(name, parking_tower_dat_text(name))
     for name in catalog.QUAY_BUILDINGS:
         put(name, quay_dat_text(name))
     put(catalog.QUAY_STOP, quay_stop_dat_text(catalog.QUAY_STOP))
