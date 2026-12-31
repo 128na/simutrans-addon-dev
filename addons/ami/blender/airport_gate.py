@@ -59,16 +59,16 @@ def _gate_post(cell, slope, side):
     for dy, half, color in ((-1, 2, F.BASE_TOP), (0, 3, F.BASE_TOP), (1, 3, F.BASE_TOP), (2, 2, F.BASE_SIDE)):
         F._put(cell, span(half), y + dy, color)
     rows = np.arange(y - POST_H, y + 1)
-    shades = (F.POST_LIT, F.RAIL_LIT, _mix(F.POST_LIT, F.POST_MID), _mix(F.POST_MID, F.POST_DARK, .4), F.POST_DARK)
+    shades = (F.POST_LIT[0], F.RAIL_LIT[0], _mix(F.POST_LIT[0], F.POST_MID[0]), _mix(F.POST_MID[0], F.POST_DARK[0], .4), F.POST_DARK[0])
     for dx, color in zip(range(-2, 3), shades):
         F._put(cell, x + dx, rows, color)
     for z, colors in ((22, (YELLOW_TOP, YELLOW)), (21, (YELLOW, YELLOW_DARK)), (20, (YELLOW, YELLOW_DARK)), (19, (SEAM, SEAM_DARK))):
         F._put(cell, np.arange(x - 2, x + 1), y - z, colors[0])
         F._put(cell, [x + 1, x + 2], y - z, colors[1])
-    F._put(cell, span(2), y - POST_H + 1, F.POST_DARK)                # 笠の陰
-    F._put(cell, span(3), y - POST_H, F.POST_MID)
-    F._put(cell, span(3), y - POST_H - 1, F.RAIL_LIT)
-    F._put(cell, span(1), y - POST_H - 2, F.RAIL_LIT)
+    F._put(cell, span(2), y - POST_H + 1, F.POST_DARK[0])                # 笠の陰
+    F._put(cell, span(3), y - POST_H, F.POST_MID[0])
+    F._put(cell, span(3), y - POST_H - 1, F.RAIL_LIT[0])
+    F._put(cell, span(1), y - POST_H - 2, F.RAIL_LIT[0])
 
 
 class _Iso:
@@ -158,7 +158,7 @@ def _arm(cell, road, side):
         for i, color in enumerate(colors):
             F._put(cell, x - 1 + i + dx, y - z, color)
     F._put(cell, np.arange(x - 1, x + 2) - side * LEAN, y - PIVOT - ARM_LEN, RED[0])   # 先の面
-    F._put(cell, x, y - PIVOT, F.RAIL_LIT)                            # 軸のボルト
+    F._put(cell, x, y - PIVOT, F.RAIL_LIT[0])                            # 軸のボルト
 
 
 def draw(road, side):
