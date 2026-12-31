@@ -248,7 +248,7 @@ def command_of(check, files):
 
 def run_check(check, files):
     start = time.time()
-    env = {k: v for k, v in os.environ.items() if k not in ("CHECK_SKIP_MISSING", "SHEET_PAK_SIZE")}
+    env = {k: v for k, v in os.environ.items() if k != "SHEET_PAK_SIZE"}
     out, ok = "", True
     for command in command_of(check, files):
         try:

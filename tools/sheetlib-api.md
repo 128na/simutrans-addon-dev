@@ -2,7 +2,7 @@
 
 AMI の描く道具を、このリポジトリの外（pak256.LongScale の `tools/ami_way*.py`）から使うときの境を決める文書（[#553](https://github.com/128na/simutrans-addon-dev/issues/553)）。寸法のキーと描き分けのキーの意味は [README.md](README.md) にあり、ここには「どれが外に出す口か」と「変えるときの決まり」を書く。
 
-下の一覧は、pak256 の `5d66771c`（当時使っていた AMI は `caf31a43`）の `tools/ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` と `infra/` の JSON を読み、このリポジトリの `a60bfe3e` と照らしたもの（2026-12-09）。描いて確かめてはいない。「[口でない所の差し替え](#口でない所の差し替え)」の節と `icons.py` の行は、pak256 の `d3c6df7`（使っている AMI は `6a7c91f1`）の `tools/` を読んで直した（2026-12-22）。
+下の一覧は、pak256 の `5d66771c`（当時使っていた AMI は `caf31a43`）の `tools/ami_way.py`・`ami_way_blender.py`・`ami_way_hooks.py` と `infra/` の JSON を読み、このリポジトリの `a60bfe3e` と照らしたもの（2026-12-09）。描いて確かめてはいない。「[口でない所の差し替え](#口でない所の差し替え)」の節と `icons.py` の行は、pak256 の `d3c6df7`（使っている AMI は `6a7c91f1`）の `tools/` を読んで直した（2026-12-22）。踏切の行と `catalog` の踏切の表・`monorail_elev`・`BROAD_TUNNELS`・`WAY_FRONT_SNOW_ROWS` は、pak256 の `0b8115b`（使っている AMI は `f06962e0`）の `tools/` を読んで足した（2026-12-31。[#2012](https://github.com/128na/simutrans-addon-dev/issues/2012)）。
 
 ## 変えるときの決まり
 
@@ -41,6 +41,8 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 | `tunnel_sheet(kind, profile, sheet, label, road_profile, mat_skin, clearance, slope_cut, broad, dress)` | 坑口。`kind` は `"track"`・`"expressway"`、`road_profile` は名前か辞書、`clearance` は m でなく描く単位（m は `UNIT_M` で割る）、`broad` は広い坑口（`l`・`r`・`m`）の指定、`dress` は躯体に部品を足す関数（省けば何も足さない） |
 | `pier_sheet(sheet, datums, label, across, anchor, cy, top_drop, diag_k, style, mat_skin)` | 橋脚 |
 | `canal_sheet(sheet, label, water=None)` | 運河。`water` は水面の色（(lo, hi, ramp)。省けば `_M_WATER`。AMI は pak128 の運河の色を渡す。#1056） |
+| `crossing_sheet(sheet, road_sheet, datums, rail)` | 踏切。`road_sheet` は先に `src256/` に置いた道路のシートのファイル名、`datums` は描き分けのキーと同じ、`rail` はレールの (内側, 外側, 上面) |
+| `canal_crossing_sheet(sheet, canal_sheet, kind, datums, rail, road_sheet, cut_edges, under_grid, railing_rgb, girder_rgb)` | 水路の踏切。`canal_sheet` は先に `src256/` に置いた運河のシートのファイル名、`kind` は `"road"`（`road_sheet` の道路を床に写す）か `"rail"`（`datums`・`rail` は踏切と同じ）。後ろの 4 つは縁と桁の描き方（pak256 は跳ね橋で渡す） |
 | `depot_model_sheet(sheet, kind, work, way)` | 車庫。`way(layout, snow)`（`layout` は 0 = 南・1 = 東）の戻り値は [README.md の「寸法の設定」](README.md#寸法の設定) の `depot_model_sheet` の項 |
 | `run_targets(sheets, default_targets)`・`sheet_path(name)`・`WORK` | 描く入口、シートのパス、作業の場所。`run_targets` は `--` の後の対象の名前を描き（`--` が無ければ `default_targets`）、後が空・名前でない引数・知らない名前・0 件では終了コード 0 以外で止まる（[#573](https://github.com/128na/simutrans-addon-dev/issues/573)） |
 | `Datum(drop, 0)`・`FLAT` | 基準面。描き分けの `datums` は `{"bed": …, "rail": …}` |
@@ -54,6 +56,7 @@ AMI の描く道具を、このリポジトリの外（pak256.LongScale の `too
 | `sheet_settings.SLOT_DIR`・`sheet_settings.SLOTS` | 上に渡す値 |
 | `sheet_dims.UNIT_M` | 描く道具の 1 単位の長さ（m） |
 | `sheet_rows.WAY_FRONT_ROW` | 手前の絵の行（描き分けの `front_row` に渡す値。pak256 は今 `4` を直に書いている） |
+| `sheet_rows.WAY_FRONT_SNOW_ROWS` | 手前の絵を持つ way の、夏の絵から雪の絵までの行のずらし |
 
 ### 描き分けのキー
 
@@ -75,7 +78,11 @@ pak256 は AMI の物を手本にするので、`sheetlib` だけでなくここ
 | `render.TRACK_WALL_SKIN`・`TRACK_PIER_SKIN`・`ROAD_MAT_SKIN`・`CANAL_LABEL` | AMI と同じ材質と字（`TRACK_PIER_SKIN` は #1220 より前の橋脚の暗い灰。AMI の橋脚の way は `body` で描く） |
 | `catalog.profile(名前)` | AMI の物の名前から描き分けの名前を引く。架線の描き分けは、その後ろに `_catenary` を足した名前（路面軌道） |
 | `catalog.DEPOTS`（要素の `name`） | 車庫の一覧 |
-| `ami_dat.dat_text(name, sheet, front=…)`・`bridge_dat_text(name, base, sheet)`・`tunnel_dat_text(name, base, sheet)`・`pier_dat_text(name, sheet)`・`wall_dat_text(name, sheet, catenary=…, tram=…)`・`depot_dat_text(depot)` | dat の本文。`SHEET_PAK_SIZE=256` で呼ぶ |
+| `catalog.CROSSINGS`・`NARROW_RAIL_CROSSINGS`・`CANAL_CROSSINGS` | 踏切の名前 → (線路, 道路)・(狭軌, 線路)・水路と交わる way。線路の要素は `way`（way の名前）を持つ |
+| `catalog.crossing_sheet(道路)`・`canal_crossing_sheet(way)`・`NARROW_CROSSING_RAIL_SHEET` | dat の本文の中のシート名（pak256 は自分の名前に置き換える） |
+| `catalog.monorail_elev(版)` | 跨座式モノレールの高架の物の名前（pak256 は `"center"`） |
+| `catalog.BROAD_TUNNELS` | 広い坑口を持つトンネルの元の物の名前 |
+| `ami_dat.dat_text(name, sheet, front=…)`・`bridge_dat_text(name, base, sheet)`・`tunnel_dat_text(name, base, sheet)`・`pier_dat_text(name, sheet)`・`wall_dat_text(name, sheet, catenary=…, tram=…)`・`depot_dat_text(depot)`・`crossing_dat_text(name, track_way, road, sheet)`・`narrow_rail_crossing_dat_text(name, narrow, track)`・`canal_crossing_dat_text(name, way)` | dat の本文。`SHEET_PAK_SIZE=256` で呼ぶ |
 | dat の本文の形 | 1 行 1 キー。`obj=`・`name=`・`copyright=` の行と、絵の参照 `シート名.行.列`（`シート名` は渡した名前） |
 | dat のキー | pak256 が行を差し替える `intro_year`・`topspeed`・`cost`・`maintenance`・`way`・`pillar_distance`・`waytype`（行が無いと pak256 が止まる）。車庫の床に読む `image[s][0]`・`image[e][0]`（雪は `[1]`）と、値の形 `シート名.行.列,x,y` |
 | `icons.py` と `ICONS_CONFIG` | [icons.md の「ほかのアドオンから使う」](../addons/ami/docs/objects/icons.md#ほかのアドオンから使う532)（pak256 の `tools/ami_way.py`・`way_icons.py` が使う） |
@@ -129,4 +136,5 @@ pak256 が中の物を差し替えている所。ここに挙げた中の名前�
 | pak256 の差し替え | 触っている中の物 | 状態 |
 |---|---|---|
 | `shift_tram_poles`（路面軌道の架線の直線の柱をずらす） | `TRAM_CAT_DROPPER.shape` から入る `catenary_parts` の `_tram_supports`（戻り値の 5 つ組）・`_VIEWER` | 起票していない |
+| 景観の高架の運河の雪の行（`ami_dat.sheet_rows.canal_snow_rows` を置き換える） | `ami_dat.sheet_rows` の `canal_snow_rows`・`way_snow_rows` | 起票していない |
 | `canal_bank`（運河の岸の道を足す） | `canal` の `canal_build`・`_shell`・`ROAD_STYLE`・`_SNOW`・`apply_slope`・材質の関数 | 起票していない |

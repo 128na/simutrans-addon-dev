@@ -13,7 +13,7 @@
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
 # 環境に残っていると、検査がシートの無い物を黙って飛ばす・AMI に無い 256 の src256/ を見る（ADR 0067）
-unset CHECK_SKIP_MISSING SHEET_PAK_SIZE
+unset SHEET_PAK_SIZE
 PART="${CHECK_PART:-}"
 case "$PART" in "" | checks | tests | pak | lint) ;; *) echo "CHECK_PART は checks・tests・pak・lint のどれか（指定なしは全部）: $PART" >&2; exit 1 ;; esac
 want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks・tests・pak・lint のどれか 1 つに入れる

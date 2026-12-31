@@ -56,7 +56,7 @@ def main(src):
         raise SystemExit(f"シートのフォルダが無い: {src}")
     paths = [p for p in sorted(glob.glob(os.path.join(src, "ami_wall_rail_*.png"))) if SHEET.match(os.path.basename(p)[:-4])]
     errors = []
-    if len(paths) != SHEETS and not os.environ.get("CHECK_SKIP_MISSING"):
+    if len(paths) != SHEETS:
         errors.append(f"見るシートが {len(paths)} 枚（{SHEETS} 枚のはず）")
     for p in paths:
         with Image.open(p) as im:

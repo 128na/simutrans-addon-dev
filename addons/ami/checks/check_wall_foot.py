@@ -161,7 +161,6 @@ def pairs(objs):
 def main(src):
     if not os.path.isdir(src):
         raise SystemExit(f"dat のフォルダが無い: {src}")
-    skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
     errors, checked = [], 0
 
     # シートは 1 バイトのまま、使った直近の分だけ持つ（全部を int で持つと 20 GB になり、CI が落ちた）
@@ -176,7 +175,7 @@ def main(src):
 
     def ready(name, key, cells):
         missing = [c[0] for c in cells if not os.path.isfile(os.path.join(src, c[0] + ".png"))]
-        if missing and not skip:
+        if missing:
             errors.append(f"{name} {key}: シートが無い {missing}")
         return not missing
 
@@ -196,7 +195,7 @@ def main(src):
         n = corner_columns(cell(b), cell(f), cell(u), right)
         if n >= SCALE:  # pak128 の 1 列ぶん（256 の 1 列だけの残りは見逃す）
             errors.append(f"{name} {key}: 角の柱の下に路面の縁がのぞく列が {n}")
-    if not (checked and checked_corners) and not skip:
+    if not (checked and checked_corners):
         errors.append("比べた組が 0（dat の名前かキーを確かめる）")
     for e in errors:
         print("[wall_foot] " + e)
