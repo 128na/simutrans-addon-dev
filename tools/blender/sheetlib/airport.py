@@ -1619,7 +1619,7 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             save_rgba(path, np.where(b[..., 3:] > 0, b, a))
             cells[(row + dr, col)] = path
         if kind == "diag" and side == EDGE_SHOULDER_STRIP[0] and not snow:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消し、帯の行の中で上下を返す。
-            # 使うのは nw の向き（舗装が帯の下）だけなので、暗い縁と舗装を誘導路の側、雪を外の側にする（#2030）。帯の位置と左右の切り口は変わらない
+            # 使うのは nw の向き（舗装が帯の下）の夏だけなので、暗い縁と舗装を誘導路の側にする（#2030。雪は _jog_pieces の絵。#2071）。帯の位置と左右の切り口は変わらない
             at = next(rc for rc, n in _CELLS.items() if n == "s")
             a = load_rgba8(cells[(at[0] + dr, at[1])])
             a[a[..., :3].astype(int).sum(axis=-1) < 270] = 0

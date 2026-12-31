@@ -312,6 +312,29 @@ class JogCutTest(unittest.TestCase):
                             self.assertLess(c[y[0] + 1, x].astype(int).sum(), 600)
                             self.assertLess(c[y[-1] - 1, x].astype(int).sum(), 600)
 
+    def test_snow_ends_of_the_horizontal_bands(self):
+        """横向きの帯の雪（se・nw。#2071）は、舗装の側へ 1 行ごとに左右 2 画素ずつ広がる台形で、両端の切り口に雪の白が出ない"""
+        for name, d in (("front_se", "se"), ("back_nw", "nw")):
+            c = cell(f"ami_taxiway_shoulder_jog_{name}", "frontimage[ew][1]")
+            on = (c != KEY).any(2)
+            rows = [y for y in np.nonzero(on.any(1))[0] if on[y].sum() > 100][1:-1]
+            if d == "se":      # 舗装の側（長い辺）を先にそろえる
+                rows = rows[::-1]
+            ends = [np.nonzero(on[y])[0][[0, -1]] for y in rows]
+            with self.subTest(d=d):
+                self.assertGreater(len(rows), 10)
+                for i, (left, right) in enumerate(ends):
+                    self.assertAlmostEqual(left - ends[0][0], 2 * i, delta=1)
+                    self.assertAlmostEqual(ends[0][1] - right, 2 * i, delta=1)
+                # 舗装の側の 5 行だけを見る（その外は、まっすぐの路肩の雪へ続く）
+                for y, (left, right) in list(zip(rows, ends))[:5]:
+                    self.assertLess(c[y, left:left + 3].astype(int).sum(1).max(), 600)
+                    self.assertLess(c[y, right - 2:right + 1].astype(int).sum(1).max(), 600)
+
+    def test_snow_offsets_of_the_horizontal_bands(self):
+        """絵は 2 つの升の間の舗装の升を基準に描くので、そこまでの画面の差を、升ごとにずらす"""
+        self.assertEqual(ami_dat.TW_JOG_BAND_SNOW, {"se": ((64, -32), (-64, -32)), "nw": ((-64, 32), (64, 32))})
+
     def test_both_tiles_draw_the_band_at_the_same_place(self):
         """南北の升は、東西の升の画面の真下（sw）か真上（ne）の 64 画素先。ずらす量がちょうど打ち消す"""
         for d, step in (("sw", 64), ("ne", -64)):
@@ -340,6 +363,8 @@ class ShortSnowTest(unittest.TestCase):
                     near = (gap > 0) & (gap < 0.05) & (c != KEY).any(2)
                     with self.subTest(kind=kind, side=side, key=key):
                         self.assertGreater(near.sum(), 30)
+                        # 雪の絵であること: 夏は暗く雪で明るい画素（路肩の外寄りの雪）がまとまってある
+                        self.assertGreater(((c != KEY).any(2) & (c.astype(int).sum(2) > 600) & (day.astype(int).sum(2) < 600)).sum(), 100)
                         self.assertEqual((near & (c.astype(int).sum(2) > 600) & (day.astype(int).sum(2) < 600)).sum(), 0)     # 夏も明るい画素は滑走路の縁の白線
 
 
