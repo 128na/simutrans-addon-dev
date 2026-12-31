@@ -1,7 +1,7 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,side,size]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,side,size,edge]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
@@ -24,6 +24,8 @@
 - cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway 端の脇の 1 升は、口が端の升の隣のときだけ端の脇の道を敷く（#1931・#1982）。
 - side: 片側がエプロンの斜めの升は片側版になり、両側・草地を 1 升残した所は替わらない。2 回押して同じで、Ctrl で戻る。草地を 1 升残した所はエプロンの升を知らせる（#1981・#1982）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
+- edge: 短い斜めの総当たり 640 場面（#2013）を撮り、舗装が草に接する画素が 6（残る形は verify_taxiway_edge.allow.txt の上限）を超えると落ちる。40 分ほどかかる。
+  `--edge-only <場面の名前の正規表現>` で絞る。結果は work/edge/result.txt（長い順）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
 import argparse
@@ -45,7 +47,8 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "size"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "size", "edge"]
+EDGE_CENTER = (0, 104)   # 飛んだ先の升の中心が、画面の中央からずれる画素
 
 HELP = '''function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function lay(n, x0, y0, x1, y1, c) { local e = command_x.build_way(player_x(0), g(x0, y0), g(x1, y1), way_desc_x(n), c == 1); if (e != null) print("lay " + n + " " + x0 + "," + y0 + " " + e); }
@@ -854,10 +857,173 @@ return "ops " + (t1 - t0) + " " + (t2 - t1) + " " + (r == null ? "ok" : r);""", 
         print(f"[verify-taxiway] size {n}: {r}", flush=True)
 
 
+# edge: 短い斜めの仲間の総当たり（#2013）。場面の局所の座標は、分かれ目 (0, 0)、平行な誘導路が y = 0、滑走路が y = gap + 1
+EDGE_PITCH, EDGE_COLS, EDGE_BATCH = 20, 22, 40
+EDGE_ORIGIN = (30, 30)
+EDGE_JUNCTIONS = ("cross", "tee", "bend", "stem")   # 十字・T 字・横から来て曲がる・奥の幹だけから曲がる
+EDGE_LIMIT = 6   # 舗装が草に接する画素（等倍）がこれを超える場面は落とす
+EDGE_ALLOW = os.path.join(HERE, "verify_taxiway_edge.allow.txt")   # 残る欠けの場面。「名前<TAB>画素の上限<TAB>理由」
+
+
+def edge_cases():
+    out = []
+    for junction in EDGE_JUNCTIONS:
+        for side in (1, -1):
+            for first in ("s", "x"):
+                for gap in (2, 3, 4):
+                    for length in range(1, 5):
+                        if length > (gap if first == "s" else gap + 1):
+                            continue
+                        for k in range(4):
+                            out.append((junction, side, first, gap, length, k))
+    return out
+
+
+def edge_name(c):
+    return "%s_%s%s_g%d_l%d_r%d" % (c[0], "p" if c[1] > 0 else "m", c[2], c[3], c[4], c[5])
+
+
+def edge_rot(p, k):
+    for _ in range(k):
+        p = (-p[1], p[0])
+    return p
+
+
+def edge_path(side, first, gap, length):
+    """分かれ目から滑走路までの升の並び。斜めの分は縦と横を交互に進み、残りはまっすぐ縦に進む"""
+    pts, x, y, left = [(0, 0)], 0, 0, length
+    turn = first
+    while y < gap + 1:
+        if turn == "x" and left:
+            x, left = x + side, left - 1
+            turn = "s"
+        else:
+            y += 1
+            turn = "x"
+        pts.append((x, y))
+    return pts
+
+
+def edge_lay(c, ox, oy):
+    """場面の誘導路と滑走路を敷く命令と、クリックする升（局所の座標）"""
+    junction, side, first, gap, length, k = c
+    lines = []
+    if junction in ("cross", "tee"):
+        lines.append(((-8, 0), (8, 0)))
+    elif junction == "bend":
+        lines.append(((-8 * side, 0), (0, 0)))
+    if junction in ("cross", "stem"):
+        lines.append(((0, -6), (0, 0)))
+    pts = edge_path(side, first, gap, length)
+    lines += list(zip(pts, pts[1:]))
+    start = lines[0][0]
+
+    def w(p):
+        q = edge_rot(p, k)
+        return ox + q[0], oy + q[1]
+
+    code = "".join('lay("%s", %d, %d, %d, %d, 0);\n' % ((LARGE,) + w(a) + w(b)) for a, b in lines)
+    code += 'lay("ami_runway_large", %d, %d, %d, %d, 0);\n' % (w((-9, gap + 1)) + w((9, gap + 1)))
+    return code, w(start)
+
+
+def edge_cells(c):
+    """草と舗装の境を数える升（斜めの周り。滑走路と誘導路の端は入れない）"""
+    junction, side, first, gap, length, k = c
+    xs = sorted((-2 * side, (length + 2) * side))
+    return [edge_rot((x, y), k) for x in range(xs[0], xs[1] + 1) for y in range(-1, gap + 3)]
+
+
+def edge_count(path, cells, center):
+    """撮った絵で、cells の升の中の、舗装の画素のうち草の画素に接する数。center は画面の中央に出る升（局所）"""
+    from PIL import Image, ImageChops, ImageDraw
+    im = Image.open(path).convert("RGB")
+    r, g, b = im.split()
+    hi = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    grass = ImageChops.multiply(ImageChops.subtract(g, r).point(lambda a: 255 if a > 25 else 0),
+                                ImageChops.subtract(g, b).point(lambda a: 255 if a > 25 else 0))
+    gray = ImageChops.difference(r, g).point(lambda a: 255 if a < 10 else 0)
+    road = ImageChops.multiply(gray, hi.point(lambda a: 255 if a < 85 else 0))
+    mask = Image.new("L", im.size, 0)
+    d = ImageDraw.Draw(mask)
+    cx, cy = im.width // 2 + EDGE_CENTER[0], im.height // 2 + EDGE_CENTER[1]
+    for x, y in cells:
+        sx = cx + ((x - center[0]) - (y - center[1])) * 64
+        sy = cy + ((x - center[0]) + (y - center[1])) * 32
+        d.polygon([(sx - 64, sy), (sx, sy - 32), (sx + 64, sy), (sx, sy + 32)], fill=255)
+    d.rectangle((0, 0, im.width, 40), fill=0)
+    d.rectangle((0, im.height - 20, im.width, im.height), fill=0)
+    near = ImageChops.lighter(ImageChops.lighter(ImageChops.offset(grass, 1, 0), ImageChops.offset(grass, -1, 0)),
+                              ImageChops.lighter(ImageChops.offset(grass, 0, 1), ImageChops.offset(grass, 0, -1)))
+    hit = ImageChops.multiply(ImageChops.multiply(road, near), mask)
+    return hit.histogram()[255]
+
+
+def edge_allow():
+    out = {}
+    if os.path.exists(EDGE_ALLOW):
+        for line in open(EDGE_ALLOW, encoding="utf-8"):
+            if line.strip() and not line.startswith("#"):
+                name, limit, _ = line.rstrip("\n").split("\t", 2)
+                out[name] = int(limit)
+    return out
+
+
+def stage_edge(env, only):
+    """総当たりの場面を敷いて路肩の道具を 1 回押し、撮った絵で、舗装が草に接する長さを数える。長い順の一覧を work/edge/result.txt に書く"""
+    out = os.path.join(ADDON, "work", "edge")
+    os.makedirs(out, exist_ok=True)
+    cases = [c for c in edge_cases() if not only or re.search(only, edge_name(c))]
+    v.sh(["ingame/game.sh", "STOP"], dict(env))
+    v.sh(["ingame/game.sh"], dict(env, GAME_ARGS="-screensize 1920x1200"))
+    g = Game()
+    allow, counts, errors = edge_allow(), {}, []
+    for b in range(0, len(cases), EDGE_BATCH):
+        code, spots = "", []
+        for i, c in enumerate(cases[b:b + EDGE_BATCH], b):
+            ox = EDGE_ORIGIN[0] + EDGE_PITCH * (i % EDGE_COLS)
+            oy = EDGE_ORIGIN[1] + EDGE_PITCH * (i // EDGE_COLS)
+            laid, start = edge_lay(c, ox, oy)
+            code += laid + click([start], 0, 0)
+            cells = edge_cells(c)
+            mid = tuple((min(a) + max(a)) // 2 for a in zip(*cells))
+            spots.append((edge_name(c), ox + mid[0], oy + mid[1], cells, mid))
+        # lay・click の失敗は print で出るだけなので、この命令の中だけ print を集め、出た物があれば落とす
+        head = 'local errs = [];\nlocal print = function(s) { errs.append("" + s); };\n'
+        tail = 'local m = ""; foreach (e in errs) m += e + "; "; return m;'
+        msg = v.mcp(g.tool + "\n" + head + HELP + code + tail, 600)
+        if msg:
+            print(f"[verify-taxiway] edge: {msg[:300]}", flush=True)
+            errors.append(msg[:200])
+        for n, *_ in spots:
+            if os.path.exists(os.path.join(out, n + ".png")):
+                os.remove(os.path.join(out, n + ".png"))   # 撮れなかったときに前の絵を数えない
+        v.sh(["ingame/game.sh", "CAPTURE"], dict(env, OUT=out, ZOOM="3", WAIT="0.3",
+                                                 SPOTS=" ".join(f"{n}:{x}:{y}" for n, x, y, _, _ in spots)))
+        for n, _, _, cells, mid in spots:
+            counts[n] = edge_count(os.path.join(out, n + ".png"), cells, mid)
+        # 画面の移動が間に合わずに違う絵を撮ることがある（640 場面で 1 件出た）ので、上限を超えた場面は長く待って撮り直す
+        again = [s for s in spots if counts[s[0]] > allow.get(s[0], EDGE_LIMIT)]
+        if again:
+            v.sh(["ingame/game.sh", "CAPTURE"], dict(env, OUT=out, ZOOM="3", WAIT="1.5",
+                                                     SPOTS=" ".join(f"{n}:{x}:{y}" for n, x, y, _, _ in again)))
+            for n, _, _, cells, mid in again:
+                counts[n] = edge_count(os.path.join(out, n + ".png"), cells, mid)
+        print(f"[verify-taxiway] edge: {min(b + EDGE_BATCH, len(cases))} / {len(cases)}", flush=True)
+    order = sorted(counts, key=lambda n: (-counts[n], n))
+    with open(os.path.join(out, "result.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.writelines(f"{n}\t{counts[n]}\n" for n in order)
+    bad = [(n, counts[n]) for n in order if counts[n] > allow.get(n, EDGE_LIMIT)]
+    g.check(f"edge {len(cases)} 場面の敷き方と道具の失敗", errors)
+    g.check(f"edge {len(cases)} 場面（舗装が草に接する長さ）", bad)
+    return g.ok
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default=",".join(STAGES))
     ap.add_argument("--only", default="", help="場面の番号（カンマ区切り）")
+    ap.add_argument("--edge-only", default="", help="edge の場面の名前の正規表現")
     a = ap.parse_args()
     check_places()
     stages = a.stage.split(",")
@@ -867,6 +1033,12 @@ def main():
     v.sh(["ingame/game.sh"], dict(env, GAME_ARGS="-screensize 1400x900"))
     g = Game()
     sc = scenes()
+    if stages == ["edge"]:
+        ok = stage_edge(env, a.edge_only)
+        if os.environ.get("KEEP") != "1":
+            v.sh(["ingame/game.sh", "STOP"], dict(env))
+        print("[verify-taxiway] " + ("すべて一致" if ok else "違いあり"))
+        return 0 if ok else 1
     if only:
         SKIP.update(set(range(len(sc))) - only)
     try:
@@ -892,6 +1064,9 @@ def main():
             stage_side(g)
         if "size" in stages:
             stage_size(g)
+        if "edge" in stages:
+            v.sh(["ingame/game.sh", "STOP"], dict(env))
+            g.ok = stage_edge(env, a.edge_only) and g.ok
     finally:
         if os.environ.get("KEEP") != "1":
             v.sh(["ingame/game.sh", "STOP"], dict(env))

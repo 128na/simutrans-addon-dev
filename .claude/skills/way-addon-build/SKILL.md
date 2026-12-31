@@ -80,6 +80,7 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 |---|---|
 | 新しい waytype: `blender/icon_info.py` の `WAY_BG`（背景色） | `check_icon_cards.py`・`check_icons.py` |
 | 新しい名前の頭: `blender/catalog.py` の `NAME_KINDS`（アイコンの地の色・字と、一覧の種類の呼び方） | `lineup.py --check`・`check_icon_cards.py`（`icons.py` も流したときに失敗する） |
+| アイコンの無い道（メニューに出さず、道具が敷く物）: `addons/ami/checks/pak_hidden.tab` に `<種類><タブ><名前><タブ><理由>` を足す | `tools/ci/check_pak_load.py`（CI。手元の Windows では飛ばすことがある） |
 | 新しい waytype の車庫: `ami_dat.py` の `DEPOT_VALUES` | `ami_dat.py`（`KeyError`） |
 | 札の控え `checks/check_icon_cards.txt`（`check_icon_cards.py --update` で書き直し、差分を読む） | `check_icon_cards.py` |
 | 訳 `release/text/ja_ami.tab`・`en_ami.tab` | `check_texts.py` |

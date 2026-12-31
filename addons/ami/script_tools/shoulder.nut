@@ -27,6 +27,16 @@ AMI_SH <- {
   GRSw = "ami_runway_shoulder_gap_ew_s_w", GRSe = "ami_runway_shoulder_gap_ew_s_e",
   GRWn = "ami_runway_shoulder_gap_ns_w_n", GRWs = "ami_runway_shoulder_gap_ns_w_s",
   GREn = "ami_runway_shoulder_gap_ns_e_n", GREs = "ami_runway_shoulder_gap_ns_e_s",
+  // 短い斜めの角の先（#2013）: TRNsw = 北側の路肩に、画面の南西の向きの斜めの角の先を重ねた版
+  TRNsw = "ami_runway_shoulder_tip_ew_n_sw", TRNse = "ami_runway_shoulder_tip_ew_n_se",
+  TRSnw = "ami_runway_shoulder_tip_ew_s_nw", TRSne = "ami_runway_shoulder_tip_ew_s_ne",
+  TRWne = "ami_runway_shoulder_tip_ns_w_ne", TRWse = "ami_runway_shoulder_tip_ns_w_se",
+  TREnw = "ami_runway_shoulder_tip_ns_e_nw", TREsw = "ami_runway_shoulder_tip_ns_e_sw",
+  // 十字の角の先（#2013）: CBsw = 奥の路肩に、画面の南西（十字の左の升）の舗装の三角を重ねた版
+  CBsw = "ami_taxiway_shoulder_corner_back_sw", CBnw = "ami_taxiway_shoulder_corner_back_nw",
+  CBne = "ami_taxiway_shoulder_corner_back_ne", CBse = "ami_taxiway_shoulder_corner_back_se",
+  CFsw = "ami_taxiway_shoulder_corner_front_sw", CFnw = "ami_taxiway_shoulder_corner_front_nw",
+  CFne = "ami_taxiway_shoulder_corner_front_ne", CFse = "ami_taxiway_shoulder_corner_front_se",
 };
 ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
@@ -476,6 +486,41 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  // 短い斜めの角の先（#2013）: まっすぐの路肩の升 q（鈍い角）の、斜めの帯の側の外の升 x が滑走路の脇の路肩で、
+  // 斜めが x の先の内の升（滑走路の鋭い角）へ続くなら、x を角の先を重ねた版にする（長い斜めでは x に斜めの路肩が敷かれ、その絵が角の先を描く）
+  foreach (it in ilist) {
+    local q = it[0], o = it[1];
+    if (inner[q][o] != "obtuse" || !(q in out) || q in rwg) continue;
+    foreach (d in ami_D) {
+      if ((o & d) == 0) continue;
+      local x = q + ami_DK[d];
+      if (!(x in rwg) || !(x in out) || out[x][0] != rwg[x][0]) continue;
+      foreach (d2 in ami_D) {
+        local n = x + ami_DK[d2];
+        if ((o & d2) != 0 || n == q || !(n in inner && o in inner[n]) || inner[n][o] != "acute") continue;
+        local name = "T" + rwg[x][0] + dirname[ami_screen(o)];
+        if (name in AMI_SH) out[x][0] = name;
+      }
+    }
+  }
+  // 十字の角の先（#2013）: 十字 q の 2 辺 a・b の間の角の升 x が誘導路の路肩で、どちらかの辺の先が角と反対へ曲がる（斜めの階段になる）なら、
+  // 本体の十字の絵に無い舗装の三角を、x の路肩に重ねる
+  local crosses = clone taxi;
+  crosses.sort();   // 2 つの十字が同じ角の升を取り合うとき、クリックした升で形が変わらないように升の順にする
+  foreach (q in crosses) {
+    if (ami_cell(q).r != 15) continue;
+    foreach (a in ami_D) {
+      local b = ami_rot4(a), x = q + ami_DK[a] + ami_DK[b];
+      if (!(x in out) || (out[x][0] != "SB" && out[x][0] != "SF")) continue;
+      local bent = false;
+      foreach (l in [a, b]) {
+        local n = q + ami_DK[l], other = l == a ? b : a;
+        local c = ami_cell(n);
+        if (c != null && ami_istaxi(c.n) && c.r == (ami_opp(l) | ami_opp(other)) && ami_isdiag(n)) bent = true;
+      }
+      if (bent) out[x][0] = "C" + out[x][0].slice(1) + dirname[ami_screen(a) | ami_screen(b)];
+    }
+  }
   local gone = {};   // 下で置かないと決めた斜めの端の升 {升: [側, 直線の路肩へ向く向き]}（#1928）
   // 直線が 1 升の所: 路肩の升の 1 つ斜め側の斜めの升は、滑走路の脇なら路肩につなぎ（端の白い縞を増やさない）、
   // 誘導路の脇なら路肩だけにつながる端（灰色の塊になる）を置かない
@@ -762,7 +807,7 @@ function work(pl, pos, keys) {
         removed += ami_drop(pl, q, c, out);
         continue;
       }
-      if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
+      if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE" || v[0].slice(0, 1) == "T") continue;
       if ((c.r & ~v[1]) != 0) removed += ami_drop(pl, q, c, out);
     }
     if (removed > 0) ami_c = {};

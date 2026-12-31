@@ -59,10 +59,11 @@ def dat_blocks(path):
 
 
 def is_hidden_way(keys):
-    """道具の一覧に出ない道（前の版の温泉街の橋の道 #1594・ロープウェイの旧い支柱の way-object #1675・手順の道具が敷く誘導路の片側版と滑走路の端の脇の道 #1982。icon が無い）か。ほかの道のアイコンの付け忘れを飛ばさないよう名前も見て、
+    """道具の一覧に出ない道（前の版の温泉街の橋の道 #1594・ロープウェイの旧い支柱の way-object #1675・手順の道具が敷く誘導路の片側版と滑走路の端の脇の道 #1982・角の先の道 #2013。icon が無い）か。ほかの道のアイコンの付け忘れを飛ばさないよう名前も見て、
     版を配る前の比べで前の版の dat（アイコンのある道）を飛ばさないよう icon も見る。keys はキーが小文字の {キー: 値}。
     新しく敷けないので、敷いて確かめる道具と、遊ぶ人向けの一覧は飛ばす"""
-    hidden = {"way": ("ami_sidewalk_bridge_", "ami_taxiway_large_apron_side", "ami_runway_shoulder_gap_"),
+    hidden = {"way": ("ami_sidewalk_bridge_", "ami_taxiway_large_apron_side", "ami_runway_shoulder_gap_",
+                      "ami_runway_shoulder_tip_", "ami_taxiway_shoulder_corner_"),
               "way-object": "ami_ropeway_tower_"}.get(keys.get("obj"))
     return hidden is not None and "icon" not in keys and keys.get("name", "").startswith(hidden)
 

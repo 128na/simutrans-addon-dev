@@ -396,6 +396,17 @@ AIRPORT_RW_GAPS = {f"{PREFIX}runway_shoulder_gap_{_sh}_{_end}": (f"{PREFIX}runwa
                    for _sh, _side, _end, _bend in (
                        ("ew_n", "n", "w", "nw"), ("ew_n", "n", "e", "ne"), ("ew_s", "s", "w", "sw"), ("ew_s", "s", "e", "se"),
                        ("ns_w", "w", "n", "nw"), ("ns_w", "w", "s", "sw"), ("ns_e", "e", "n", "ne"), ("ns_e", "e", "s", "se"))}
+# 短い斜めの角の先（#2013）: 斜めの路肩の「外の升の端」の絵は、直線の路肩の角の先を隣の升に描く。斜めが短く、その升が滑走路の脇の路肩のときは
+# 敷けないので、滑走路の路肩の絵に、角の先だけを手前の絵として重ねた dat だけの道を使う（絵は増やさない。メニューには出さず、手順の道具が敷く）。
+# 名前 → (元の路肩, 角の先を持つ斜めの路肩, そのセルのキー)。名前の末尾は画面の側の斜めの向き
+AIRPORT_RW_TIPS = {f"{PREFIX}runway_shoulder_tip_{_sh}_{_d}": (f"{PREFIX}runway_shoulder_{_sh}", f"{PREFIX}taxiway_shoulder_diag_{_d}", _key)
+                   for _sh, _d, _key in (
+                       ("ew_n", "sw", "e"), ("ew_n", "se", "w"), ("ew_s", "nw", "e"), ("ew_s", "ne", "w"),
+                       ("ns_w", "ne", "s"), ("ns_w", "se", "n"), ("ns_e", "nw", "s"), ("ns_e", "sw", "n"))}
+# 十字の角の先（#2013）: 十字から斜めが出る角の升には、本体の十字の絵に舗装の三角が無く、路肩の端が灰色のとがりになる。角の升の路肩の道に、
+# 舗装の三角を手前の絵として重ねた道を使う。名前 → (元の路肩, 三角の向き)。向きは、三角を出す斜めの帯の画面の向き（十字から見て、角の升のある側）
+AIRPORT_TW_CORNERS = {f"{PREFIX}taxiway_shoulder_corner_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
+                      for _b in ("back", "front") for _d in ("sw", "nw", "ne", "se")}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
