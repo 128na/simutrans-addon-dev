@@ -326,6 +326,9 @@ ROAD_WEARS = {
 ROAD_WEAR_SOURCE = ROAD_GENERAL.way  # 塗りの下地を読むシート。アイコンの絵の下にも敷く
 ROAD_WEAR_SNOW_ROWS = 4
 MARK_LABELS.update({_n: _w.label for _n, _w in ROAD_WEARS.items()})
+# 急な坂の滑り止め舗装（#2105）: 道路に重ねる路面軌道の道具の way。絵は antislip.py が描き、2 段の坂の 4 向きだけに持つ（平地・1 段の坂は -）
+ANTISLIP = f"{PREFIX}mark_antislip"
+MARK_LABELS[ANTISLIP] = "滑"
 WALL_ROAD = ROAD_GENERAL  # 道路の壁のシートを描く元の道路（壁の形はどの道路も同じ。断面が同じため。カーブの形の違う壁は下の arc・ell）
 # カーブの形ごとの壁（#260）: 一般道路（円弧）・生活道路（L 字）の基盤・高架は single だけなので、カーブのセルが円弧・L 字の single の壁を別に持つ。
 # 名前 → 形（ROAD_CURVE_SHAPES の値）。直線・T字・十字・坂・端の壁は ami_wall_road_single と同じ絵で、カーブのセル（行 2 の列 5〜8）だけが違う。

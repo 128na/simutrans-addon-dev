@@ -315,6 +315,8 @@ ami_mark_cracks_light
 Road cracks for any road, light (AMI, lay on roads)
 ami_mark_cracks_heavy
 Road cracks for any road, heavy (AMI, lay on roads)
+ami_mark_antislip
+Anti-skid paving for steep slopes (AMI, lay on steep roads)
 ami_mark_center_yellow
 Road marking: yellow center line (AMI)
 ami_mark_verge

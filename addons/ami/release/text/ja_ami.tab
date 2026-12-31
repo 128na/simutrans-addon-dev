@@ -315,6 +315,8 @@ ami_mark_cracks_light
 路面のひび（どの道路にも・軽い）（AMI。道路に重ねる）
 ami_mark_cracks_heavy
 路面のひび（どの道路にも・重い）（AMI。道路に重ねる）
+ami_mark_antislip
+急坂の滑り止め舗装（AMI。急な坂の道路に重ねる）
 ami_mark_center_yellow
 路面表示・黄色の中央線（AMI）
 ami_mark_verge
