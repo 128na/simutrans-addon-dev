@@ -725,6 +725,13 @@ GROUND_VEHICLE_LAYOUTS = 4
 # エプロンの way に建てる停留所の版（#1795）: 舗装を絵に持たず、下のエプロンの way を見せる。付属の建物の版は舗装が機首と翼を切るので、新しい名前で足して残す。
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
+# 貨物地区の停留所（#2021）: 付属の建物の版は作らない。GROUND_VEHICLE_STOPS では自分の名前を指す
+GROUND_CARGO_STOPS = {f"{PREFIX}ground_loader_stop": "貨物の積み込み車", f"{PREFIX}ground_uld_stop": "航空コンテナの置き場"}
+GROUND_VEHICLE_STOPS.update({_n: _n for _n in GROUND_CARGO_STOPS})
+ULD_STOP = f"{PREFIX}ground_uld_stop"
+# 置き場の列の端（停留所の 16 向きの 2・4 の位。本体の hausbauer.cc が隣の停留所を見て立てる）: 2 = 南・東の端、4 = 北・西の端、6 = 両端（1 升だけ）。
+# この順にシートの行の組（夏・雪）を並べる
+ULD_END_BITS = (6, 2, 4, 0)
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
 AIRPORT_SIDE_LOUNGES = {f"{AIRPORT_LOUNGE_STOP}_{s}": f"lounge_stop_{s}" for s in ("right", "left")}   # #1934
 # 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す

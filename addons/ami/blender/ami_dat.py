@@ -2114,11 +2114,19 @@ def _stop_cells():
     return [("backimage", layout, 0, 0, season, (season, stop_column(layout))) for season in (0, 1) for layout in range(STOP_LAYOUTS)]
 
 
+def _uld_cells():
+    """置き場の列（#2021）: 行は端の形（catalog.ULD_END_BITS の順）× 夏・雪"""
+    return [("backimage", layout, 0, 0, season, (2 * catalog.ULD_END_BITS.index(layout & 6) + season, stop_column(layout)))
+            for season in (0, 1) for layout in range(STOP_LAYOUTS)]
+
+
 def ground_vehicle_stop_dat_text(name):
-    words = catalog.GROUND_VEHICLES[catalog.GROUND_VEHICLE_STOPS[name]]
+    base = catalog.GROUND_VEHICLE_STOPS[name]
+    words = catalog.GROUND_CARGO_STOPS[name] if name in catalog.GROUND_CARGO_STOPS else f"空港の地上の作業車（{catalog.GROUND_VEHICLES[base]}）の停留所の版"
     n = catalog.GROUND_VEHICLE_LAYOUTS
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。空港の地上の作業車（{words}）の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（apron_vehicles.py）",
-                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n), _stop_cells(), offset=OFFSET)
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{words}。エプロンの way の上に建てる。シートは blender/render.py が描く（apron_vehicles.py）",
+                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n),
+                         _uld_cells() if name == catalog.ULD_STOP else _stop_cells(), offset=OFFSET)
 
 
 def lounge_stop_dat_text(name, words="搭乗待合と固定橋の停留所の版"):
