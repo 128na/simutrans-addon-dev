@@ -77,7 +77,8 @@ def main():
     after = tracked_stamps(args.folder)
     written = sorted(name for name, stamp in before.items() if after.get(name) != stamp)
     if written:
-        print(f"追跡しているファイルに書いた（一時フォルダに書くか、保存を偽物にする）: {' '.join(written)}")
+        print(f"追跡しているファイルに書いた（テストなら一時フォルダに書くか保存を偽物にする。流している間の手直し・描画でも出る）: {' '.join(written)}")
+    print(f"書き込みを見張った追跡ファイル: {len(before)} 本" if before else "git の木でないので、書き込みは見張っていない")
     print(f"Ran {total} tests in {time.time() - start:.1f}s（{len(names)} ファイル、skipped={skipped}）")
     print(f"FAILED: {' '.join(failed)}" if failed else "FAILED: 追跡しているファイルへの書き込み" if written else "OK")
     return 1 if failed or written else 0

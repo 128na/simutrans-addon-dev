@@ -40,20 +40,25 @@ class RunTestsTest(unittest.TestCase):
                 self.assertIn("FAILED: test_b.py", out)
 
     def test_writing_tracked_file_fails(self):
-        """中身が同じ書き直しでも落ちる。追跡していないファイルに書くのは通す（#2036）"""
-        write = OK.replace("pass", "from pathlib import Path\n        Path(__file__).with_name('{}').write_bytes(b'same')")
+        """テストのフォルダの外の追跡ファイルは、中身が同じ書き直しでも落ちる。追跡していないファイルに書くのは通す（#2036）"""
+        write = OK.replace("pass", "from pathlib import Path\n        Path(__file__).parents[1].joinpath('{}').write_bytes(b'same')")
         for target, want in (("kept.txt", 1), ("new.txt", 0)):
             with self.subTest(target), tempfile.TemporaryDirectory() as tmp:
-                kept = Path(tmp) / "kept.txt"
-                kept.write_bytes(b"same")
-                os.utime(kept, (0, 0))  # 時刻の刻みより早く書いても、変わったと分かるように古くする
-                (Path(tmp) / "test_a.py").write_text(write.format(target), encoding="utf-8")
-                for cmd in (["init", "-q"], ["add", "kept.txt", "test_a.py"]):
+                for name in ("kept.txt", "new.txt", "gone.txt"):  # gone.txt は、CI で取っていない追跡ファイルの形
+                    path = Path(tmp) / name
+                    path.write_bytes(b"same")
+                    os.utime(path, (0, 0))  # 時刻の刻みより早く書いても、変わったと分かるように古くする
+                tests = Path(tmp) / "tests"
+                tests.mkdir()
+                (tests / "test_a.py").write_text(write.format(target), encoding="utf-8")
+                for cmd in (["init", "-q"], ["add", "kept.txt", "gone.txt", "tests"]):
                     subprocess.run(["git", "-C", tmp, *cmd], check=True)
-                done = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, tmp], capture_output=True, check=False)
+                (Path(tmp) / "gone.txt").unlink()
+                done = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, str(tests)], capture_output=True, check=False)
                 out = done.stdout.decode("utf-8")
                 self.assertEqual(done.returncode, want, out)
                 self.assertEqual("追跡しているファイルに書いた" in out, bool(want), out)
+                self.assertEqual("kept.txt" in out, bool(want), out)
 
     def test_nothing_to_run_fails(self):
         self.assertEqual(self.run_folder({})[0], 1)
