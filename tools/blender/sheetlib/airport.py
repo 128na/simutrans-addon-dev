@@ -506,7 +506,7 @@ PAVE = {   # 面 → 色の並び（_pavement・_snow が番号で引く）
     "concrete": [_grey(18, True), _grey(21, True)],
     "shoulder": [_grey(18, True)],
 }
-SNOW = [(172, 180, 196), (190, 196, 212), (206, 206, 220)]   # 陰から日なたへ。3 つ目は pak128 の雪の地面（平均 207,207,220）に合わせる
+SNOW = [(172, 180, 196), (190, 196, 212), (224, 224, 240)]   # 陰から日なたへ。3 つ目はゲームの画面の雪の地面に合わせる（docs/objects/airport.md の雪の色。#2039）
 YELLOW_PAINT, WHITE_PAINT, RED_PAINT = (228, 188, 52), (232, 232, 228), (220, 52, 44)
 SHADOW_K = 0.72      # 立体の影の中の舗装の色の倍率
 
@@ -673,7 +673,7 @@ def _way_face(kind, side, r):
 
 
 class Paint:
-    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪は 0）、
+    """升の面の、色の表の番号 key と、表の中の位置 val。grain は粒を入れる面の種類（airport_grain の番号。線・目地・雪の縁は 0、路肩の雪の地は SNOW）、
     dark はアスファルトの帯・跡の濃さ（粒の割合。縁は 0〜1 の間）"""
 
     def __init__(self):
@@ -747,7 +747,7 @@ def _snow(p, f):
     m = f.mat
     if f.paved is not None:
         edge = f.paved - BANK_AT - BANK_WAVE * _noise(21, 0.6, 0.6)   # 0 より大きい所が雪
-        p.put((m == SHOULDER) & (edge > 0), SNOW, np.where(edge < BANK_RIM, 0.0, 2.0))
+        p.put((m == SHOULDER) & (edge > 0), SNOW, np.where(edge < BANK_RIM, 0.0, 2.0), np.where(edge < BANK_RIM, airport_grain.NONE, airport_grain.SNOW))
     p.put(np.isin(m, (CONCRETE, JOINT)) & (_joint_distance() < JOINT_SNOW_W), SNOW, 0.0)
     p.put(m == LIGHT_BASE, PAVE["slab"], 1.0)                        # 雪の地面の上で読めるように暗く
 
@@ -821,7 +821,7 @@ def _grained(rgb, face, snow, cy, origin):
         return x[iv, iu].reshape(CELL, FACE_SS, CELL, FACE_SS).mean((1, 3))
 
     kind = np.zeros((CELL, CELL), int)
-    for k in (airport_grain.ASPHALT, airport_grain.CONCRETE, airport_grain.SHOULDER):
+    for k in (airport_grain.ASPHALT, airport_grain.CONCRETE, airport_grain.SHOULDER, airport_grain.SNOW):
         kind[shrink((p.grain == k).astype(float)) > 1 - 1e-9] = k
     return airport_grain.apply(rgb, kind, shrink(p.dark), snow, origin, SCALE)
 

@@ -32,7 +32,6 @@ from . import sheetlib as _s
 from .airport import LINE, M_PER_TILE, WHITE, YELLOW, _build, _face_rgb, _floor_material, _grained, _render_on_pavement, apron_colour, colour_face, mesh_of
 from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, save_empty_cell, save_rgba
 from .core import (
-    SNOW_RGB,
     CELL,
     LAYOUT,
     ONLY,
@@ -109,7 +108,8 @@ def _lin(rgb8):
     return tuple(out)
 
 
-_SNOW_ROOF = ("airport_snow_roof", SNOW_RGB, 0.9)
+# 屋根の雪は、ターミナルの屋根の雪（viaduct.ROOF_SNOW）に近い白で、少し自分で光る。光らせないと、光の弱い向きの面が灰色に残った（#2039）
+_SNOW_ROOF = ("airport_snow_roof", (0.84, 0.84, 0.96), 0.9, 0.0, 0.24)
 _LARGE_MATS = {  # 役 → (夏の材質, 雪の材質)。色は pak256 の GATE・GATE_ROOF・BRIDGE・BRIDGE_ROOF・DARK
     "gate": (("airport_gate", _lin((190, 184, 170)), 0.7),) * 2,
     "gate_roof": (("airport_gate_roof", _lin((120, 128, 138)), 0.7), _SNOW_ROOF),
@@ -139,8 +139,8 @@ _H_TRIM = _hmat("trim", (236, 236, 236))        # 縁・枠の白
 _H_PLINTH = _hmat("plinth", (96, 98, 102))
 _H_GAP = _hmat("gap", (34, 40, 50))             # 扉のまわりの暗い隙間
 _H_SHUTTER = _hmat("shutter", (150, 156, 162))
-_H_ROOF = (_hmat("roof", (166, 177, 188)), ("airport_snow_hangar_roof", (0.80, 0.87, 0.95), 0.9))
-_H_RIB = (_hmat("rib", (192, 203, 214)), ("airport_snow_hangar_rib", (0.63, 0.71, 0.80), 0.9))
+_H_ROOF = (_hmat("roof", (166, 177, 188)), ("airport_snow_hangar_roof", _SNOW_ROOF[1], 0.9, 0.0, 0.24))
+_H_RIB = (_hmat("rib", (192, 203, 214)), ("airport_snow_hangar_rib", (0.73, 0.73, 0.85), 0.9, 0.0, 0.24))   # 雪の下の筋の跡
 # 特殊色。大扉と通用口は会社の色（車庫 depot.py の帯と同じ player1。灰の明暗が色の段になる）。窓・灯りは夜に光る。
 # 口に近い 2 枚（_H_DOOR）の灰は、赤い会社の日なたの面が原色の赤にならない暗さ。外の 2 枚は 1 段明るくして板を分ける。特殊色どうしが隣り合うと、間の画素が別の特殊色になるので、扉の窓は白い枠で囲む
 _H_DOOR = ("airport_hangar_door", (0.27, 0.27, 0.27), 0.6, 0.0, 0.0, "player1")
@@ -598,7 +598,7 @@ def _hangar_shell(b):
         for _face, v0, v1 in ends:
             b.add(_H_TRIM, "front", a, c, v0, v1, over(-HANGAR_ROOF_T - 0.45), over(0.2), cont=True)
             if b.snow:
-                b.add(rib, "front", a, c, v0, v1, over(0.2), over(0.23), cont=True)
+                b.add(roof, "front", a, c, v0, v1, over(0.2), over(0.23), cont=True)
     for side, u0, u1 in (("w", 0, t), ("e", n - t, n)):   # 横の壁
         b.add(_H_WALL, b.layer(side), u0, u1, inset + t, n - inset - t, 0.0, HANGAR_EAVES_M)
     for face, v0, v1 in ends:                             # 縁の足
@@ -609,7 +609,7 @@ def _hangar_shell(b):
 def _hangar_roof_lights(b):
     """棟の天窓の帯（#1057 で選ばれた物）と、両肩の天窓"""
     top, mid = HANGAR_TOP_M, HANGAR_SIZE / 2
-    b.add(_H_RIB[1] if b.snow else _H_TRIM, "front", mid - 0.075, mid + 0.075, 0.18, 2.82, top - 0.3, top + 0.3)
+    b.add(_H_ROOF[1] if b.snow else _H_TRIM, "front", mid - 0.075, mid + 0.075, 0.18, 2.82, top - 0.3, top + 0.3)
     step = 2.6 / HANGAR_RIDGE_LIGHTS
     for i in range(HANGAR_RIDGE_LIGHTS):
         v = 0.2 + i * step

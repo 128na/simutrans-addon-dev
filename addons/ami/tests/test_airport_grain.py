@@ -1,7 +1,7 @@
 """空港の舗装の粒（tools/blender/airport_grain.py と sheetlib/airport.py の _grained。#1375）を、bpy を差し替えて確かめる（Blender は使わない）。
 
 check.sh が流す。手元では `python -X utf8 -m unittest discover -s addons/ami/tests -p "test_*.py"`。
-期待は決まりから直に書く: 振れは隣の段まで、割合は夏 50% 前後・雪 30% 前後、コンクリートの平均の差は 0.5 以内、線・目地・継ぎ目・雪は変わらない、升の境でつながる。
+期待は決まりから直に書く: 振れは隣の段まで、割合は夏 50% 前後・雪 30% 前後、コンクリートの平均の差は 0.5 以内、線・目地・継ぎ目は変わらない（雪は路肩の地の色にだけ地面の雪の粒）、升の境でつながる。
 """
 import os
 import sys
@@ -63,7 +63,7 @@ class AirportGrainTest(unittest.TestCase):
             for snow in (False, True):
                 with self.subTest(kind=kind, snow=snow):
                     before, after, _ = cell(kind, r, snow, side)
-                    d = after - before
+                    d = (after - before)[~is_colour(before, [A.SNOW[2]])]   # 雪の粒は下の別のテスト
                     self.assertTrue(np.isin(d, (-8, 0, 8)).all())
                     self.assertTrue((d == d[..., :1]).all(), "3 色が同じだけ動いていない")
 
@@ -73,7 +73,7 @@ class AirportGrainTest(unittest.TestCase):
             for snow in (False, True):
                 with self.subTest(kind=kind, r=r, snow=snow):
                     before, after, _ = cell(kind, r, snow, side)
-                    rest = ~is_colour(before, greys)
+                    rest = ~is_colour(before, greys + ([A.SNOW[2]] if snow else []))
                     np.testing.assert_array_equal(after[rest], before[rest])
         # エプロンの目地は、路肩と同じ色でも変わらない
         before, after, _ = cell("apron", CROSS, False)
@@ -84,6 +84,17 @@ class AirportGrainTest(unittest.TestCase):
         p = A._face_paint(A._way_face("runway", None, NS), False)
         seam = np.abs(np.abs(A.U - 0.5) - 0.335) < 0.008
         self.assertTrue((p.grain[seam] == G.NONE).all())
+
+    def test_snow_shoulder_grain_is_like_the_ground(self):
+        # 路肩の雪（#2039）は、地の色に地面の雪と同じ段の粒だけを足す
+        allowed = [np.add(G.SNOW_BASE, d) for d in ((0, 0, 0), *(d for _, d in G.SNOW_FLECKS))]
+        for kind, side, r in (("shoulder", "front", E | W), ("rw_shoulder", ("ew", "back"), E | W)):
+            with self.subTest(kind=kind):
+                before, after, ground = cell(kind, r, True, side)
+                m = ground & is_colour(before, [A.SNOW[2]])
+                self.assertGreater(m.sum(), 100)
+                self.assertTrue(is_colour(after, allowed)[m].all())
+                self.assertTrue((after[m] != before[m]).any())
 
     def test_twice_is_the_same(self):
         rng = np.random.default_rng(1)
