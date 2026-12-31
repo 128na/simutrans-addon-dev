@@ -145,7 +145,10 @@ foreach (cell in CELLS) {
     local r = null;
     try { r = read(k, ox, oy, zbase); } catch (ex) { r = "exception: " + ex; }
     per[n][1]++;
-    if (r == null) per[n][0]++; else if (per[n][2] == "") per[n][2] = k[0] + " " + k[1] + "," + k[2] + ": " + r;
+    if (r == null) per[n][0]++;
+    else if (k[0] == "electric") {  // 電化は、抜けた全部のマスを地図の絶対の座標で出す（#2051）
+      per[n][2] += (per[n][2] == "" ? "electric " + r + " at" : "") + " (" + (ox + k[1]) + "," + (oy + k[2]) + ")";
+    } else if (per[n][2] == "") per[n][2] = k[0] + " " + k[1] + "," + k[2] + ": " + r;
   }
   foreach (n in order) {
     local v = per[n];

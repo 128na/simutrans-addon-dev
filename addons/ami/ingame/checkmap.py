@@ -338,7 +338,11 @@ def figure_of(item, ctx):
             slopes = (has_key(item, "backimageup") or has_key(item, "frontimageup")) and has_key(ctx.items[carrier], "imageup")
             fig = figures.Figure()
             figures.w7(fig, carrier, ("obj",), slopes=slopes, obj=name)
-        fig.check("electric", *at, name, t["WT"][wt], item["own"] == "electrified_track")
+        # 電化する物（架線・第三軌条・ガイドなど。own_waytype=electrified_track）は、敷いた全部のマスで電化を読む（1 マスの抜けを失敗にする。#2051）。
+        # ほかの物は電化しないことを 1 マスで読む
+        electric = item["own"] == "electrified_track"
+        for x, y in [(c[1], c[2]) for c in fig.checks if c[0] == "obj"] if electric else [at]:
+            fig.check("electric", x, y, name, t["WT"][wt], electric)
         return fig
     if obj == "bridge":
         return figures.bridge(name, int(item["keys"].get("pillar_distance") or 0), has_key(item, "backimage2"),
