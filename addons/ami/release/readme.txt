@@ -29,10 +29,10 @@ https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/player-gu
 
 ■ 動作確認
 
-- 確かめた: Simutrans OTRP v64_3・v64_3_1（pak128）
+- 確かめた: Simutrans OTRP v64_3_1（pak128）
 - v65（pak128）は、前の版の保存データを開けることを確かめた
 - 本家 125.0.1（pak128）は、起動することを確かめた
-- 確かめていない: Simutrans OTRP v64・v63.3
+- 確かめていない: Simutrans OTRP v64・v64_3・v63.3
 - プラットホーム（在来線の低い旅客ホーム、上屋つきのホーム、路面電車の低床ホーム）は OTRP 専用で、本家では使えません
 - 駅前のロータリーの停車枠（バス・タクシー）も OTRP 専用で、本家では使えません
 
