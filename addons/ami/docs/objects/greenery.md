@@ -90,4 +90,4 @@
 
 ![駅前の広場（夏）](../2065_bench_tree/plaza_summer.jpg)
 
-画面: [広場の秋](../2065_bench_tree/plaza_autumn.jpg)・[公園の秋](../2065_bench_tree/park_autumn.jpg)・[雪（版違い 4 つ）](../2065_bench_tree/snow.jpg)・[形の直しの前後](../2065_bench_tree/before_after.jpg)
+画面: [広場の秋](../2065_bench_tree/plaza_autumn.jpg)・[公園の秋](../2065_bench_tree/park_autumn.jpg)・[雪（版違い 4 つ）](../2065_bench_tree/snow.jpg)・[形の直しの前後](../2065_bench_tree/before_after.jpg)・[桜の並木と並べた公園（春）](../2065_bench_tree/park_sakura_spring.jpg)
