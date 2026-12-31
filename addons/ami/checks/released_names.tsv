@@ -1,5 +1,6 @@
 # AMI の配った版にあった物の名前（#1829）。読み方と足し方は check_released_names.py の冒頭。行は消さない。
 # 種類	名前	最初の版	区分	消えた版	替わる物	理由	形
+bridge	ami_guideway_bridge	ami-v1.22	プレリリース				waytype=monorail_track;topspeed=60
 bridge	ami_power_275_bridge	ami-v1.18	正式版				waytype=power;topspeed=1275
 bridge	ami_rail_ballast_bridge	ami-beta.1	正式版				waytype=track;topspeed=160
 bridge	ami_rail_ballast_old_bridge	ami-beta.2	正式版				waytype=track;topspeed=160
@@ -11,6 +12,7 @@ bridge	ami_rail_ladder_old_bridge	ami-beta.2	正式版				waytype=track;topspeed
 bridge	ami_rail_slab_bridge	ami-beta.1	正式版				waytype=track;topspeed=480
 bridge	ami_rail_slab_old_bridge	ami-beta.2	正式版				waytype=track;topspeed=480
 bridge	ami_rail_wood_bridge	ami-v1.0	正式版				waytype=track;topspeed=120
+bridge	ami_rail_wood_old_bridge	ami-v1.22	プレリリース				waytype=track;topspeed=120
 bridge	ami_road_expressway_bridge	ami-beta.1	正式版				waytype=road;topspeed=360
 bridge	ami_road_general_bridge	ami-beta.1	正式版				waytype=road;topspeed=120
 bridge	ami_road_local_bridge	ami-beta.1	正式版				waytype=road;topspeed=40
@@ -25,11 +27,13 @@ building	ami_air_stop_large	ami-v1.3	正式版				dims=1x1;layouts=4;waytype=air
 building	ami_air_stop_large_bridge	ami-v1.20	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_air_stop_large_bridge_left	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_air_stop_large_bridge_right	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
+building	ami_air_stop_large_diagonal	ami-v1.22	プレリリース				dims=1x1;layouts=48;waytype=air
 building	ami_airport_concourse	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_corner	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_diagonal	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_diagonal_end	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_diagonal_fill	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
+building	ami_airport_concourse_diagonal_fill_bridge	ami-v1.22	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_diagonal_joint	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_diagonal_joint_left	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_airport_concourse_end	ami-v1.21	プレリリース				dims=1x1;layouts=4;waytype=air
@@ -430,6 +434,7 @@ roadsign	ami_sign_traffic_light_mast_t_nw	ami-v1.7	正式版				waytype=road
 roadsign	ami_sign_traffic_light_mast_t_se	ami-v1.7	正式版				waytype=road
 roadsign	ami_sign_traffic_light_rhd	ami-v1.2	正式版				waytype=road
 roadsign	ami_sign_traffic_light_stop	ami-v1.7	正式版				waytype=road
+tunnel	ami_guideway_tunnel	ami-v1.22	プレリリース				waytype=monorail_track;topspeed=60
 tunnel	ami_maglev_beam_tunnel	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
 tunnel	ami_maglev_guideway_tunnel	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
 tunnel	ami_maglev_tube_tunnel	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
@@ -445,6 +450,7 @@ tunnel	ami_rail_ladder_old_tunnel	ami-beta.2	正式版				waytype=track;topspeed
 tunnel	ami_rail_ladder_tunnel	ami-beta.1	正式版				waytype=track;topspeed=360
 tunnel	ami_rail_slab_old_tunnel	ami-beta.2	正式版				waytype=track;topspeed=480
 tunnel	ami_rail_slab_tunnel	ami-beta.1	正式版				waytype=track;topspeed=480
+tunnel	ami_rail_wood_old_tunnel	ami-v1.22	プレリリース				waytype=track;topspeed=120
 tunnel	ami_rail_wood_tunnel	ami-v1.0	正式版				waytype=track;topspeed=120
 tunnel	ami_road_expressway_tunnel	ami-beta.1	正式版				waytype=road;topspeed=360
 tunnel	ami_road_expressway_under_tunnel	ami-v1.0	正式版				waytype=road;topspeed=360
@@ -474,6 +480,7 @@ way	ami_embankment_back_pyramid	ami-v1.2	正式版				waytype=monorail_track;sys
 way	ami_embankment_front	ami-beta.2	正式版				waytype=monorail_track;system_type=1;topspeed=1
 way	ami_embankment_front_closed	ami-v1.2	正式版				waytype=monorail_track;system_type=1;topspeed=1
 way	ami_embankment_front_pyramid	ami-v1.2	正式版				waytype=monorail_track;system_type=1;topspeed=1
+way	ami_guideway_ground	ami-v1.22	プレリリース				waytype=monorail_track;topspeed=60
 way	ami_guideway_nopillar	ami-v1.20	プレリリース				waytype=monorail_track;system_type=1;topspeed=60
 way	ami_guideway_way	ami-v1.20	プレリリース				waytype=monorail_track;system_type=1;topspeed=60
 way	ami_maglev_beam	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
@@ -674,6 +681,15 @@ way	ami_rail_wood_elev_back	ami-v1.0	正式版				waytype=track;system_type=1;to
 way	ami_rail_wood_elev_center	ami-v1.0	正式版				waytype=track;system_type=1;topspeed=120
 way	ami_rail_wood_elev_front	ami-v1.0	正式版				waytype=track;system_type=1;topspeed=120
 way	ami_rail_wood_elev_single	ami-v1.0	正式版				waytype=track;system_type=1;topspeed=120
+way	ami_rail_wood_old	ami-v1.22	プレリリース				waytype=track;topspeed=120
+way	ami_rail_wood_old_base_back	ami-v1.22	プレリリース				waytype=track;topspeed=120
+way	ami_rail_wood_old_base_center	ami-v1.22	プレリリース				waytype=track;topspeed=120
+way	ami_rail_wood_old_base_front	ami-v1.22	プレリリース				waytype=track;topspeed=120
+way	ami_rail_wood_old_base_single	ami-v1.22	プレリリース				waytype=track;topspeed=120
+way	ami_rail_wood_old_elev_back	ami-v1.22	プレリリース				waytype=track;system_type=1;topspeed=120
+way	ami_rail_wood_old_elev_center	ami-v1.22	プレリリース				waytype=track;system_type=1;topspeed=120
+way	ami_rail_wood_old_elev_front	ami-v1.22	プレリリース				waytype=track;system_type=1;topspeed=120
+way	ami_rail_wood_old_elev_single	ami-v1.22	プレリリース				waytype=track;system_type=1;topspeed=120
 way	ami_ravine_cascade	ami-v1.18	正式版				waytype=water;topspeed=20
 way	ami_ravine_fall	ami-v1.18	正式版				waytype=water;topspeed=20
 way	ami_road_expressway	ami-beta.1	正式版				waytype=road;topspeed=360
@@ -744,6 +760,8 @@ way	ami_runway_shoulder_ns_e	ami-v1.2	正式版				waytype=air;topspeed=20
 way	ami_runway_shoulder_ns_w	ami-v1.2	正式版				waytype=air;topspeed=20
 way	ami_runway_shoulder_obtuse_back	ami-v1.21	プレリリース				waytype=air;topspeed=9
 way	ami_runway_shoulder_obtuse_front	ami-v1.21	プレリリース				waytype=air;topspeed=9
+way	ami_runway_shoulder_short_back	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_runway_shoulder_short_front	ami-v1.22	プレリリース				waytype=air;topspeed=9
 way	ami_sidewalk	ami-beta.1	正式版				waytype=water;topspeed=1
 way	ami_sidewalk_asphalt	ami-beta.2	正式版				waytype=water;topspeed=1
 way	ami_sidewalk_asphalt_road	ami-v1.9	正式版				waytype=road;topspeed=1
@@ -783,16 +801,26 @@ way	ami_taxiway_shoulder_diag_ne	ami-v1.21	プレリリース				waytype=air;top
 way	ami_taxiway_shoulder_diag_nw	ami-v1.21	プレリリース				waytype=air;topspeed=11
 way	ami_taxiway_shoulder_diag_se	ami-v1.21	プレリリース				waytype=air;topspeed=11
 way	ami_taxiway_shoulder_diag_sw	ami-v1.21	プレリリース				waytype=air;topspeed=11
+way	ami_taxiway_shoulder_end_ne	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_end_nw	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_end_se	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_end_sw	ami-v1.22	プレリリース				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_front	ami-v1.2	正式版				waytype=air;topspeed=10
 way	ami_taxiway_shoulder_outer_back	ami-v1.2	正式版				waytype=air;topspeed=9
 way	ami_taxiway_shoulder_outer_front	ami-v1.2	正式版				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_short_back	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_short_front	ami-v1.22	プレリリース				waytype=air;topspeed=9
+way	ami_taxiway_shoulder_sides	ami-v1.22	プレリリース				waytype=air;topspeed=10
+way	ami_taxiway_shoulder_sides_mouth	ami-v1.22	プレリリース				waytype=air;topspeed=10
 way	ami_tram	ami-beta.1	正式版				waytype=tram_track;topspeed=80
 way	ami_tram_stone	ami-v1.0	正式版				waytype=tram_track;topspeed=40
 way-object	ami_apron_light	ami-v1.20	プレリリース				waytype=air;own_waytype=air;topspeed=1000
 way-object	ami_maglev_guide	ami-beta.6	正式版				waytype=maglev_track;own_waytype=electrified_track;topspeed=1300
 way-object	ami_maglev_tube_cover	ami-beta.6	正式版				waytype=maglev_track;own_waytype=maglev_track;topspeed=1300
 way-object	ami_monorail_power	ami-beta.2	正式版				waytype=monorail_track;own_waytype=electrified_track;topspeed=1100
+way-object	ami_monorail_suspended_pillar	ami-v1.22	プレリリース				waytype=monorail_track;own_waytype=monorail_track;topspeed=1099
 way-object	ami_monorail_suspended_power	ami-beta.2	正式版				waytype=monorail_track;own_waytype=electrified_track;topspeed=1100
+way-object	ami_monorail_suspended_power_pillar	ami-v1.22	プレリリース				waytype=monorail_track;own_waytype=electrified_track;topspeed=1101
 way-object	ami_road_pole_back	ami-v1.2	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_road_pole_front	ami-v1.2	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_ropeway_rope	ami-v1.20	プレリリース				waytype=monorail_track;own_waytype=monorail_track;topspeed=1000
