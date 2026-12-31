@@ -5,8 +5,8 @@
 - 坂は 1 段も 2 段も石段。段の境は 10/n の間隔で、升の両端は踏面の半分にする: 踏面の高さが升の端で隣の平地とそろい（境に線が出ない）、
   坂が続くと半分どうしが 1 つの踏面になる
 - 手すりは坂の奥側（北か西）の 1 本だけで、奥の絵に描き込む。升の両端に柱を立てる（坂の端で横棒が切れて見えない）
-- 夜の光は半透明の発光色（docs/reference/pak-image-color.md の 6 章）。way の絵は 1 枚なので、光の画素の下に透けるのは石でなく地面になる。
-  地面の草と混ざって石の灰に近くなる色と段を使い、昼は石と見分けにくくする
+- 夜は坂の柱の足元の灯の点だけ。石に落ちる光は描かない: way の奥の絵は 1 枚なので、半透明の光の下に透けるのは石でなく地面になり、
+  昼の石の色が変わる（町家の足元の光は、手前の絵として石や地面の上に重ねている）
 並び・持ち分・つなぎの辺は歩道のシート（sidewalk.py の _jobs）と同じ。
 """
 import math
@@ -18,7 +18,7 @@ import numpy as np
 from sheet_rows import SIDEWALK_SNOW_ROWS
 
 from . import sheetlib as _s
-from .cells import _BAYER, ROAD_CY, _ground_mask, dither_alpha, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows, widen_columns
+from .cells import ROAD_CY, _ground_mask, load_rgba8, make_sheet, render_cell, save_rgba, spread_rows, widen_columns
 from .core import CELL, PX_PER_UNIT, SCALE, SPECIAL, TILE, TRANSPARENT, H, clear_models, set_anchor
 from .sidewalk import FENCE_RISE, STAIR_AXIS, _jobs
 
@@ -47,12 +47,8 @@ POST_W = 0.17
 POSTS = (0.10, 2.5, 5.0, 7.5, 9.90)         # 柱の位置（坂を上る向き。升の両端は必ず柱）
 LAMPS = (2.5, 7.5)                          # 足元の灯を付ける柱（坂が続いても 5 ごとに並ぶ）
 
-GLOW = SPECIAL["window_lit1"][0]            # 石に落ちる光（昼は薄い藤色。草と混ざると石の灰になる。夜は黄）
-LENS = SPECIAL["window_lit2"][0]            # 灯（昼は暗い灰、夜は黄）
+LENS= SPECIAL["window_lit2"][0]            # 灯（昼は暗い灰、夜は黄）
 LENS_LEVEL = 28                             # 灯の濃さ（31 段）
-GLOW_IN, GLOW_R = 0.70, (1.55, 2.0)         # 光の中心（手すりから内へ）と、半径（坂の向き・横）
-GLOW_SUMMER = (13, 17)                     # 夏の光の、縁と中心の段。強くすると昼に藤色、弱くすると草の緑が見える
-GLOW_SNOW = 7.4                            # 雪の光のいちばん濃い所の段
 
 UPZ = PX_PER_UNIT * math.sin(math.radians(60))   # 高さ 1 が画面で上へ何画素か
 KX = PX_PER_UNIT * math.sin(math.radians(45))    # x + y が 1 で横へ何画素か（縦は x − y が 1 でこの半分）
@@ -258,7 +254,7 @@ def _build_ground(name, exits, stair, snow):
     _quads(np.concatenate(vs), np.concatenate(cs))
 
 
-# ---------------------------------------------------------------- 手すりと夜の光
+# ---------------------------------------------------------------- 手すりと灯
 def _rail_line(stair):
     """手すりの線: 坂を上る向きの位置 t → (x, y, 縁石の上面の高さ)。奥側（南北の坂は西、東西の坂は北）"""
     (ax, ay), rise, _n = stair
@@ -290,40 +286,18 @@ def _build_rail(stair):
     _quads(np.array(vs, float), np.array(cs, float))
 
 
-def _lights(im, stone, stair, snow):
-    """足元の灯と、石に落ちる光 → [(画素の真偽, 色, アルファ)]。im には灯の笠を描き足す。stone は石の見えている画素"""
-    at, (ax, ay) = _rail_line(stair), stair[0]
-    inward = (1, 0) if ay else (0, -1)
-    yy, xx = np.mgrid[0:CELL, 0:CELL] + 0.5
-    lens, pool = np.zeros((CELL, CELL), bool), np.zeros((CELL, CELL))
-    to_px = lambda x, y, z: (CELL / 2 + KX * (x + y), ROAD_CY + KX / 2 * (x - y) - UPZ * z)
-    rise = stair[1] / TILE
+def _lamps(im, stair):
+    """足元の灯の画素（真偽の配列）。im には灯の笠を描き足す"""
+    at = _rail_line(stair)
+    dx, dy = (0.17, 0) if stair[0][1] else (0, -0.17)      # 柱から内へ
+    lens, k = np.zeros((CELL, CELL), bool), SCALE
     for t in LAMPS:
         x, y, z = at(t)
-        px, py = to_px(x + inward[0] * 0.17, y + inward[1] * 0.17, z + 0.30)
-        k, cx, cy = SCALE, int(round(px)), int(round(py))
-        box = (slice(cy, cy + 2 * k), slice(cx - k, cx + k))
-        lens[box] = True
+        x, y = x + dx, y + dy
+        cx, cy = int(round(CELL / 2 + KX * (x + y))), int(round(ROAD_CY + KX / 2 * (x - y) - UPZ * (z + 0.30)))
+        lens[cy:cy + 2 * k, cx - k:cx + k] = True
         im[cy - k:cy, cx - k:cx + k] = (*RAIL_SIDE, 255)
-        # 光の中心からのずれを、坂の面の上の (坂の向き a, 横 b) に戻す
-        gx, gy = to_px(x + inward[0] * GLOW_IN, y + inward[1] * GLOW_IN, z)
-        A = (KX * (ax + ay), KX / 2 * (ax - ay) - UPZ * rise)
-        B = (KX * (inward[0] + inward[1]), KX / 2 * (inward[0] - inward[1]))
-        det = A[0] * B[1] - A[1] * B[0]
-        dx, dy = xx - gx, yy - gy
-        a, b = (dx * B[1] - dy * B[0]) / det, (A[0] * dy - A[1] * dx) / det
-        r = np.hypot(a / GLOW_R[0], b / GLOW_R[1])
-        pool = np.maximum(pool, np.where(r < 1, 0.5 + 0.5 * np.cos(math.pi * r), 0))
-    rgb = im[..., :3].astype(float)
-    tread = stone & ~lens & (rgb.mean(-1) > (200 if snow else 120))         # 蹴上げと目地は光らせない（夜も段と読める）
-    if snow:
-        alpha = dither_alpha(pool * GLOW_SNOW)
-    else:
-        tiled = np.tile(_BAYER, (CELL // 4, CELL // 4))
-        lv = np.floor(GLOW_SUMMER[0] + (GLOW_SUMMER[1] - GLOW_SUMMER[0]) * pool + tiled).astype(int)
-        lv[lv == 16] = 15                                                   # 8・16・24 段は本体の計算が粗い
-        alpha = np.where(np.clip(pool * 1.7 - 0.12, 0, 1) > tiled, 255 - 8 * (31 - lv), 0).astype(np.uint8)
-    return [(tread & (alpha > 0), GLOW, alpha), (lens, LENS, np.full((CELL, CELL), 255 - 8 * (31 - LENS_LEVEL), np.uint8))]
+    return lens
 
 
 # ---------------------------------------------------------------- セルとシート
@@ -340,34 +314,33 @@ def _stair(name):
 
 
 def _cell(cname, name, exits, slope, snow):
-    """1 セルを描く → (PNG のパス, 夜の光)"""
+    """1 セルを描く → (PNG のパス, 灯の画素か None)"""
     stair = _stair(name) if slope else None
     own = _ground_mask(slope, None, ROAD_CY)
     clear_models()
     _build_ground(name, exits, stair, snow)
     im = _shot(cname + "_ground", spread_rows(own, up=SCALE), 128)
-    lights = []
+    lens = None
     if stair:
         clear_models()
         _build_rail(stair)
         rail = _shot(cname + "_rail", widen_columns(spread_rows(own, up=FENCE_RISE)), 105)
         on = rail[..., 3] > 0
-        stone = (im[..., 3] > 0) & ~on
         im[on] = rail[on]
-        lights = _lights(im, stone, stair, snow)
+        lens = _lamps(im, stair)
     path = os.path.join(_s.WORK, cname + ".png")
     save_rgba(path, im)
-    return path, lights
+    return path, lens
 
 
 def stone_alley_sheet(sheet, snow, label="S", style="road"):
     """石段の路地のシート。夏の絵は行 0〜3、雪の絵は SIDEWALK_SNOW_ROWS 下。アイコン（0,0）とカーソル（0,1）は仮の絵。
     snow は雪の上面の色の範囲（下限の RGB, 上限の RGB）。歩道の雪の坂（snow_slope）と同じ範囲にすると、夜の雪の色もそろう"""
     set_anchor(ROAD_CY)
-    cells, glows = {}, {}
+    cells, lamps = {}, {}
     for tint, dr in ((None, 0), (snow, SIDEWALK_SNOW_ROWS)):
         for (r, c), (name, exits, slope) in _jobs().items():
-            cells[(r + dr, c)], glows[(r + dr, c)] = _cell(f"{sheet}_{'snow_' if tint else ''}{name}", name, exits, slope, tint)
+            cells[(r + dr, c)], lamps[(r + dr, c)] = _cell(f"{sheet}_{'snow_' if tint else ''}{name}", name, exits, slope, tint)
     clear_models()
     stair = _stair("up2_12")
     _build_ground("up2_12", "ns", stair, None)
@@ -376,10 +349,9 @@ def stone_alley_sheet(sheet, snow, label="S", style="road"):
     cells[(0, 1)] = cells[(0, 2)]
     path = os.path.join(_s.SRC, sheet + ".png")
     make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, 10, path)
-    out = load_rgba8(path).copy()      # make_sheet は半透明を残さないので、夜の光は書いたシートに足す
+    out = load_rgba8(path).copy()      # make_sheet は半透明を残さないので、灯は書いたシートに足す
     out[(out[..., :3] == np.array(TRANSPARENT, np.uint8)).all(-1), 3] = 0
-    for (r, c), lights in glows.items():
-        cell = out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
-        for where, rgb, alpha in lights:
-            cell[where] = np.dstack([np.full_like(alpha, v) for v in rgb] + [alpha])[where]
+    for (r, c), lens in lamps.items():
+        if lens is not None:
+            out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL][lens] = (*LENS, 255 - 8 * (31 - LENS_LEVEL))
     save_rgba(path, out)
