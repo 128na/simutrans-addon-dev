@@ -17,7 +17,8 @@ local OY = 700;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pub = player_x(1), pl = player_x(0);
 local report = "";
-function r(n, v) { return v == null || v == "" ? "" : n + "=[" + v + "]\n"; }
+// 名前が引けないときの失敗は "" で返る（null だけが成功）
+function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function top(x, y) { local t = square_x(OX + x, OY + y).get_ground_tile(); return coord3d(OX + x, OY + y, t.z); }
 function house(n, x, y, rot) { report += r(n + " " + x + "," + y, command_x(tool_build_house).work(pub, top(x, y), "1" + rot + n)); }
 local P = "ami_nature_cedar_plantation", S = "ami_nature_cedar_shrine";
