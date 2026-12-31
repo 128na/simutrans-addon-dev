@@ -1273,6 +1273,38 @@ ami_runway_shoulder_gap_ns_e_n
 Runway shoulder at the north end, east of N-S runway (AMI)
 ami_runway_shoulder_gap_ns_e_s
 Runway shoulder at the south end, east of N-S runway (AMI)
+ami_runway_shoulder_tip_ew_n_sw
+Runway shoulder with corner tip, north of E-W runway, left diagonal (AMI)
+ami_runway_shoulder_tip_ew_n_se
+Runway shoulder with corner tip, north of E-W runway, bottom diagonal (AMI)
+ami_runway_shoulder_tip_ew_s_nw
+Runway shoulder with corner tip, south of E-W runway, top diagonal (AMI)
+ami_runway_shoulder_tip_ew_s_ne
+Runway shoulder with corner tip, south of E-W runway, right diagonal (AMI)
+ami_runway_shoulder_tip_ns_w_ne
+Runway shoulder with corner tip, west of N-S runway, right diagonal (AMI)
+ami_runway_shoulder_tip_ns_w_se
+Runway shoulder with corner tip, west of N-S runway, bottom diagonal (AMI)
+ami_runway_shoulder_tip_ns_e_nw
+Runway shoulder with corner tip, east of N-S runway, top diagonal (AMI)
+ami_runway_shoulder_tip_ns_e_sw
+Runway shoulder with corner tip, east of N-S runway, left diagonal (AMI)
+ami_taxiway_shoulder_corner_back_sw
+Taxiway shoulder at crossroads corner, back edge, left corner (AMI)
+ami_taxiway_shoulder_corner_back_nw
+Taxiway shoulder at crossroads corner, back edge, top corner (AMI)
+ami_taxiway_shoulder_corner_back_ne
+Taxiway shoulder at crossroads corner, back edge, right corner (AMI)
+ami_taxiway_shoulder_corner_back_se
+Taxiway shoulder at crossroads corner, back edge, bottom corner (AMI)
+ami_taxiway_shoulder_corner_front_sw
+Taxiway shoulder at crossroads corner, front edge, left corner (AMI)
+ami_taxiway_shoulder_corner_front_nw
+Taxiway shoulder at crossroads corner, front edge, top corner (AMI)
+ami_taxiway_shoulder_corner_front_ne
+Taxiway shoulder at crossroads corner, front edge, right corner (AMI)
+ami_taxiway_shoulder_corner_front_se
+Taxiway shoulder at crossroads corner, front edge, bottom corner (AMI)
 ami_runway_shoulder_acute_back
 Runway shoulder end at direct diagonal exit, sharp corner (north or west side) (AMI)
 ami_runway_shoulder_short_back

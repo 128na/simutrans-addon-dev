@@ -1624,6 +1624,34 @@ def airport_rw_tip_dat_text(name):
     return NL.join(out) + NL
 
 
+# 角の三角（#2013）の指すセルと位置: 向き → (誘導路のシートのセル, x, y)。三角は描いた升の隣へ出る絵なので、出る先の分だけ位置を戻す
+TW_CORNER_CELLS = {"sw": ((1, 8), 64, -32), "nw": ((1, 9), -64, 32), "ne": ((1, 2), -192, -32), "se": ((1, 3), -64, -96)}
+
+
+def airport_tw_corner_dat_text(name):
+    """十字の角の先（catalog.AIRPORT_TW_CORNERS。#2013）の dat。元の誘導路の路肩の dat に、舗装の三角を手前の絵として足し、メニューに出さない"""
+    base, d = catalog.AIRPORT_TW_CORNERS[name]
+    (row, col), x, y = TW_CORNER_CELLS[d]
+    out, keys = [], []
+    for line in airport_dat_text(base, base).split(NL):
+        head = line.split("=", 1)[0]
+        if line.startswith(("icon=", "cursor=", "frontimage[")):
+            continue
+        if head == "name":
+            line = f"name={name}"
+        if line.startswith("#"):
+            line = f"# AMI: {name}（CC BY 4.0）。十字の角の先（{base} に舗装の三角を重ねる。メニューには出さない）"
+        if line.startswith("image[") and head.endswith("[0]"):
+            keys.append(head[len("image["):-len("][0]")])
+        out.append(line)
+    while out and not out[-1]:
+        out.pop()
+    for k in keys:
+        for season in (0, 1):
+            out.append(f"frontimage[{k}][{season}]={catalog.AIRPORT_TAXIWAY}.{row + 4 * season}.{col},{x},{y}")
+    return NL.join(out) + NL
+
+
 def airport_edge_shoulder_dat_text(name):
     """斜めの誘導路の路肩の道（#1865）の dat。手前の絵は、描く側と同じ表（sheet_rows の EDGE_SHOULDER_FRONTS）のつながり方だけ。
     斜めの帯の外の升（絵なし）も空のセルを指す"""
@@ -2690,6 +2718,8 @@ def write_all():
         put(name, airport_rw_gap_dat_text(name))
     for name in catalog.AIRPORT_RW_TIPS:  # 短い斜めの角の先（#2013）
         put(name, airport_rw_tip_dat_text(name))
+    for name in catalog.AIRPORT_TW_CORNERS:  # 十字の角の先（#2013）
+        put(name, airport_tw_corner_dat_text(name))
     for name in catalog.AIRPORT_EDGE_SHOULDERS:
         put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:

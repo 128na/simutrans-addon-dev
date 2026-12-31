@@ -58,6 +58,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     TAXIWAY_DIAGONAL_FRONTS,
     TAXIWAY_DIAGONALS,
     TAXIWAY_SWITCHES,
+    TAXIWAY_TIPS,
     WAY_FRONT_ROW,
     WAY_FRONT_SNOW_ROWS,
 )
@@ -1178,6 +1179,11 @@ def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
                     raise SystemExit(f"[airport] {sheet} {prefix}{key}: 手前の絵の置き場が無い")
                 r, c = fronts[key]
                 cells[(r + dr, c)] = front
+    if kind == "taxiway":   # 十字の角の三角（#2013）。三角だけの絵。指す側が位置をずらす
+        for key, (row, col) in TAXIWAY_TIPS.items():
+            if ONLY and "tip_" + key not in ONLY:
+                continue
+            cells[(row + dr, col)] = _compose(f"{sheet}_{mark}tip_{key}", [_corner_piece(key, snow)])
 
 
 # ---------------------------------------------------------------- 滑走路の分岐（#1865）

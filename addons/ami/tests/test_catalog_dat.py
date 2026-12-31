@@ -254,6 +254,42 @@ class RunwayGapDatTest(unittest.TestCase):
                         self.assertEqual(dat[f"image[{key}][{season}]"], src[f"image[{bend}][{season}]"])
 
 
+class CornerTipDatTest(unittest.TestCase):
+    """角の先の dat（#2013）。元の路肩の image のまま、手前の絵に角の先を重ね、icon・cursor を持たない"""
+
+    def check(self, name, base, dat):
+        src, _ = parse_dat(ami_dat.airport_dat_text(base, base))
+        self.assertEqual(dat["name"], name)
+        self.assertNotIn("icon", dat)
+        self.assertNotIn("cursor", dat)
+        for key, value in src.items():
+            if key.startswith("image["):
+                self.assertEqual(dat[key], value)
+                self.assertIn("front" + key, dat)
+
+    def test_runway_tips(self):
+        self.assertEqual(len(catalog.AIRPORT_RW_TIPS), 8)
+        for name, (base, diag, key) in catalog.AIRPORT_RW_TIPS.items():
+            dat, dup = parse_dat(ami_dat.airport_rw_tip_dat_text(name))
+            tip, _ = parse_dat(ami_dat.airport_edge_shoulder_dat_text(diag))
+            with self.subTest(name=name):
+                self.assertEqual(dup, [])
+                self.check(name, base, dat)
+                value = dat["frontimage[-][0]"]
+                self.assertIn(value, (tip.get(f"image[{key}][0]"), tip.get(f"frontimage[{key}][0]")))
+
+    def test_taxiway_corners(self):
+        cells = {"sw": ("1.8", "64,-32"), "nw": ("1.9", "-64,32"), "ne": ("1.2", "-192,-32"), "se": ("1.3", "-64,-96")}
+        self.assertEqual(len(catalog.AIRPORT_TW_CORNERS), 8)
+        for name, (base, d) in catalog.AIRPORT_TW_CORNERS.items():
+            dat, dup = parse_dat(ami_dat.airport_tw_corner_dat_text(name))
+            cell, off = cells[d]
+            with self.subTest(name=name):
+                self.assertEqual(dup, [])
+                self.check(name, base, dat)
+                self.assertEqual(dat["frontimage[w][0]"], f"ami_taxiway_large.{cell},{off}")
+
+
 class RunwaySwitchDatTest(unittest.TestCase):
     """大型の滑走路の分岐の絵と斜めのキー（#1865）"""
 

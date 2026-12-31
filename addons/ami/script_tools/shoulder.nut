@@ -32,6 +32,11 @@ AMI_SH <- {
   TRSnw = "ami_runway_shoulder_tip_ew_s_nw", TRSne = "ami_runway_shoulder_tip_ew_s_ne",
   TRWne = "ami_runway_shoulder_tip_ns_w_ne", TRWse = "ami_runway_shoulder_tip_ns_w_se",
   TREnw = "ami_runway_shoulder_tip_ns_e_nw", TREsw = "ami_runway_shoulder_tip_ns_e_sw",
+  // 十字の角の先（#2013）: CBsw = 奥の路肩に、画面の南西（十字の左の升）の舗装の三角を重ねた版
+  CBsw = "ami_taxiway_shoulder_corner_back_sw", CBnw = "ami_taxiway_shoulder_corner_back_nw",
+  CBne = "ami_taxiway_shoulder_corner_back_ne", CBse = "ami_taxiway_shoulder_corner_back_se",
+  CFsw = "ami_taxiway_shoulder_corner_front_sw", CFnw = "ami_taxiway_shoulder_corner_front_nw",
+  CFne = "ami_taxiway_shoulder_corner_front_ne", CFse = "ami_taxiway_shoulder_corner_front_se",
 };
 ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
@@ -496,6 +501,22 @@ function ami_shoulders(taxi, rw) {
         local name = "T" + rwg[x][0] + dirname[ami_screen(o)];
         if (name in AMI_SH) out[x][0] = name;
       }
+    }
+  }
+  // 十字の角の先（#2013）: 十字 q の 2 辺 a・b の間の角の升 x が誘導路の路肩で、どちらかの辺の先が角と反対へ曲がる（斜めの階段になる）なら、
+  // 本体の十字の絵に無い舗装の三角を、x の路肩に重ねる
+  foreach (q in taxi) {
+    if (ami_cell(q).r != 15) continue;
+    foreach (a in ami_D) {
+      local b = ami_rot4(a), x = q + ami_DK[a] + ami_DK[b];
+      if (!(x in out) || (out[x][0] != "SB" && out[x][0] != "SF")) continue;
+      local bent = false;
+      foreach (l in [a, b]) {
+        local n = q + ami_DK[l], other = l == a ? b : a;
+        local c = ami_cell(n);
+        if (c != null && ami_istaxi(c.n) && c.r == (ami_opp(l) | ami_opp(other))) bent = true;
+      }
+      if (bent) out[x][0] = "C" + out[x][0].slice(1) + dirname[ami_screen(a) | ami_screen(b)];
     }
   }
   local gone = {};   // 下で置かないと決めた斜めの端の升 {升: [側, 直線の路肩へ向く向き]}（#1928）

@@ -32,6 +32,9 @@ TAXIWAY_SWITCHES = {f"{_s}{_n}": (_n + 1, 10 + _i) for _n in (1, 2) for _i, _s i
 TAXIWAY_CORNER_DIAGONAL_FRONTS = {"ne": (1, 2), "se": (1, 3)}
 TAXIWAY_CORNER_SWITCH_FRONTS = {_k: (1, 4 + _i) for _i, _k in enumerate(("nse1", "new1", "nse2", "sew2"))}
 TAXIWAY_COLUMNS = 14
+# 十字の角の升の路肩に重ねる舗装の三角（#2013）。画面の左（sw）と上（nw）の升へ出る向きだけ（右 ne と下 se は、斜めの手前の絵のセルがそのまま使える）。
+# 誘導路のシートの空きに持つ。dat は画像の位置をずらして指す
+TAXIWAY_TIPS = {"sw": (1, 8), "nw": (1, 9)}
 # 大型の滑走路の分岐の絵のセル（置き場は誘導路と同じ）と、斜めの絵のキーが指すセル。斜めの絵は曲がりのセルのまま（見た目は変わらない）で、キーは、
 # 隣の升の形が変わったときに本体が滑走路の升の絵を選び直すためにある（weg.cc の calc_image は、斜めの絵を持つ道だけ選び直す。#1865）
 RUNWAY_SWITCHES = TAXIWAY_SWITCHES
