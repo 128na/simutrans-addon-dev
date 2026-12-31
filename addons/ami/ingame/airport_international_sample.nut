@@ -7,13 +7,13 @@
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/airport_international_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた。違えば check で、「名前 場所=[本体のメッセージ]」が続く。
-// 飛行機は pak128 の 737-800・CRJ-900 と貨物機の追加の pak（747-8F）があるときだけ出る（無ければ「飛行機が無い」が返る）。
-// 2 回目に流すと、何も敷かず、着陸・離陸の機体が滑走路の東の空に写る位置にいなければ check を返す（gallery_shots.sh の AGAIN）。
+// 飛行機は pak128 の 737-800・CRJ-900 と貨物機の追加の pak（747-8F）があるときだけ出る（無ければ「車両が無い」が返る）。
+// 2 回目に流すと、何も敷かず、飛行機が滑走路の東寄り（x = 16〜31）にいなければ check を返す（gallery_shots.sh の AGAIN）。
 //
 // 座標は原点から（北 = y が小さい側 = 画面の右上）。建物を置く順は 中央棟 → 通路（中央棟の隣から順）→ 地方空港の建物 → 搭乗待合。駅の隣にしか建たないので、順は変えない。
 local OX = 100;
 local OY = 500;
-local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 道を画面の外まで延ばし、周りを畑・田んぼ・林で埋める
+local GALLERY = false;   // true は公開ページの見本（ingame/gallery_shots.sh が置き換える）: 周りを畑・田んぼ・林で埋める
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
 local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
@@ -313,7 +313,7 @@ function surround() {
     else house("ami_farm_paddy", x, y, 0);
   }
 }
-// 2 回目: 敷き直さず、737 が滑走路の東の端より先の列にいるかを見る
+// 2 回目: 敷き直さず、飛行機が滑走路の東寄り（滑走中も含む）にいるかを見る
 if (tile(10, 0).find_object(mo_building) != null) {
   local seen = "";
   foreach (c in world.get_convoy_list()) {
