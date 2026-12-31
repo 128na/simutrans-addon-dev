@@ -1213,6 +1213,10 @@ ami_wall_road_rockfall_back
 落石防護柵（奥）（AMI）
 ami_wall_road_rockfall_front
 落石防護柵（手前）（AMI）
+ami_wall_road_rockfall_single_arc
+落石防護柵（両側。円弧のカーブ。一般道路用）（AMI）
+ami_wall_road_rockfall_single_ell
+落石防護柵（両側。L 字のカーブ。生活道路用）（AMI）
 ami_wall_road_rockfall_guardrail_back
 落石防護柵とガードレール（落石防護柵が奥）（AMI）
 ami_wall_road_rockfall_guardrail_front
