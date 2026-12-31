@@ -407,6 +407,10 @@ AIRPORT_RW_TIPS = {f"{PREFIX}runway_shoulder_tip_{_sh}_{_d}": (f"{PREFIX}runway_
 # 舗装の三角を手前の絵として重ねた道を使う。名前 → (元の路肩, 三角の向き)。向きは、三角を出す斜めの帯の画面の向き（十字から見て、角の升のある側）
 AIRPORT_TW_CORNERS = {f"{PREFIX}taxiway_shoulder_corner_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
                       for _b in ("back", "front") for _d in ("sw", "nw", "ne", "se")}
+# 横へ 1 升だけずれる斜め（#2023）の欠けを埋める道: まっすぐの路肩の道に、斜めの路肩の帯を手前の絵として重ねた dat だけの道（絵は増やさない。
+# メニューには出さず、手順の道具が敷く）。名前 → (元の路肩, 帯の向き)。向きの付け方は corner_* と同じ
+AIRPORT_TW_JOGS = {f"{PREFIX}taxiway_shoulder_jog_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
+                   for _b, _ds in (("back", ("sw", "nw", "ne")), ("front", ("sw", "ne", "se"))) for _d in _ds}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
@@ -430,6 +434,8 @@ AIRPORT_EDGE_SHOULDERS = {
     **{f"{PREFIX}taxiway_shoulder_diag_{_s}": ("diag", _s) for _s in ("nw", "ne", "se", "sw")},
     **{f"{PREFIX}taxiway_shoulder_acute_{_s}": ("acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     **{f"{PREFIX}runway_shoulder_{_k}_{_s}": (f"rw_{_k}", _s) for _k in ("acute", "obtuse") for _s in AIRPORT_SHOULDER_SIDES},
+    # 横へ 1 升だけずれる斜めの脇の鋭い角（#2023）: 鋭い角の版から、斜めの先の升へ伸びる舌を除いたもの（手順の道具だけが敷く）
+    **{f"{PREFIX}taxiway_shoulder_acute_bare_{_s}": ("bare_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     # 直線が 1 升の所の鋭い角（#1928）
     **{f"{PREFIX}taxiway_shoulder_short_{_s}": ("short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     **{f"{PREFIX}runway_shoulder_short_{_s}": ("rw_short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
@@ -728,6 +734,13 @@ GROUND_VEHICLE_LAYOUTS = 4
 # エプロンの way に建てる停留所の版（#1795）: 舗装を絵に持たず、下のエプロンの way を見せる。付属の建物の版は舗装が機首と翼を切るので、新しい名前で足して残す。
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
+# 貨物地区の停留所（#2021）: 付属の建物の版は作らない。GROUND_VEHICLE_STOPS では自分の名前を指す
+GROUND_CARGO_STOPS = {f"{PREFIX}ground_loader_stop": "貨物の積み込み車", f"{PREFIX}ground_uld_stop": "航空コンテナの置き場"}
+GROUND_VEHICLE_STOPS.update({_n: _n for _n in GROUND_CARGO_STOPS})
+ULD_STOP = f"{PREFIX}ground_uld_stop"
+# 置き場の列の端（停留所の 16 向きの 2・4 の位。本体の hausbauer.cc が隣の停留所を見て立てる）: 2 = 南・東の端、4 = 北・西の端、6 = 両端（1 升だけ）。
+# この順にシートの行の組（夏・雪）を並べる
+ULD_END_BITS = (6, 2, 4, 0)
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
 AIRPORT_SIDE_LOUNGES = {f"{AIRPORT_LOUNGE_STOP}_{s}": f"lounge_stop_{s}" for s in ("right", "left")}   # #1934
 # 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す

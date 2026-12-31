@@ -1315,6 +1315,22 @@ ami_taxiway_shoulder_corner_front_ne
 十字の角の路肩・手前の路肩・右の角（AMI）
 ami_taxiway_shoulder_corner_front_se
 十字の角の路肩・手前の路肩・下の角（AMI）
+ami_taxiway_shoulder_acute_bare_back
+短い斜めの分かれ目の鋭い角の路肩・奥の路肩（AMI）
+ami_taxiway_shoulder_acute_bare_front
+短い斜めの分かれ目の鋭い角の路肩・手前の路肩（AMI）
+ami_taxiway_shoulder_jog_back_sw
+短い斜めの脇の路肩・奥の路肩・左の帯（AMI）
+ami_taxiway_shoulder_jog_back_nw
+短い斜めの脇の路肩・奥の路肩・上の帯（AMI）
+ami_taxiway_shoulder_jog_back_ne
+短い斜めの脇の路肩・奥の路肩・右の帯（AMI）
+ami_taxiway_shoulder_jog_front_sw
+短い斜めの脇の路肩・手前の路肩・左の帯（AMI）
+ami_taxiway_shoulder_jog_front_ne
+短い斜めの脇の路肩・手前の路肩・右の帯（AMI）
+ami_taxiway_shoulder_jog_front_se
+短い斜めの脇の路肩・手前の路肩・下の帯（AMI）
 ami_runway_shoulder_acute_back
 滑走路の路肩の端・斜めの誘導路が直に出る所の鋭い角（東西は北側・南北は西側）（AMI）
 ami_runway_shoulder_short_back
@@ -1705,6 +1721,10 @@ ami_ground_fuel
 給油車と電源車\n\n（AMI。駅の隣に置く付属の建物。向きは Ctrl を押しながら道具を選んで決める。足元はエプロンなので、先にエプロンを敷いたマスは撤去してから建てる。照明塔とは同じマスに置けない。翼の下に隠れにくい、大型の駐機場の周りの角のマスがおすすめ）
 ami_ground_fuel_stop
 給油車と電源車\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。大型の駐機場の周りの升に置く。車の置く側は「建物を回転」で変える。飛行機の予定の停車先には選ばない）
+ami_ground_loader_stop
+貨物の積み込み車\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。貨物機の扉の横に置く。車の置く側は「建物を回転」で変える。貨物は受け入れない（受け入れるのは貨物上屋）。飛行機の予定の停車先には選ばない）
+ami_ground_uld_stop
+航空コンテナの置き場\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。並べると 1 列の置き場になる。置く側は「建物を回転」で変える。貨物は受け入れない（受け入れるのは貨物上屋）。飛行機の予定の停車先には選ばない）
 ami_heliport
 ヘリポート（地上）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
 ami_heliport_roof
