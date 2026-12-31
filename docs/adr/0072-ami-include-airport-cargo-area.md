@@ -16,7 +16,7 @@ AMI の空港には、貨物を受け入れる物が無い。大型の駐機場�
 | 貨物上屋（`ami_airport_cargo_shed`） | [#2020](https://github.com/128na/simutrans-addon-dev/issues/2020) | 足した |
 | 航空コンテナの置き場 | [#2021](https://github.com/128na/simutrans-addon-dev/issues/2021) | 足した |
 | 貨物の積み込み車（ハイリフトローダー） | [#2021](https://github.com/128na/simutrans-addon-dev/issues/2021) | 足した |
-| 燃料タンクと防油堤 | [#2022](https://github.com/128na/simutrans-addon-dev/issues/2022) | 予定 |
+| 燃料タンクと防油堤 | [#2022](https://github.com/128na/simutrans-addon-dev/issues/2022) | 足した |
 
 ### 貨物上屋
 

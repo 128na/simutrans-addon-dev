@@ -136,6 +136,7 @@ import harbor_work  # noqa: E402  荷役の岸壁・漁船の着いた岸壁・�
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import heliport  # noqa: E402  ヘリポート（#1858）
+import fuel_farm  # noqa: E402  空港の燃料タンク（#2022）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
@@ -1995,6 +1996,8 @@ for _n, _k in catalog.AIRPORT_SIDE_LOUNGES.items():
     SHEETS[_n] = lambda _n=_n, _k=_k: R.airport_terminal_sheet(R.sheet_path(_n + ".png"), _k)  # #1934
 for _name in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
     SHEETS[_name] = (lambda n: lambda: apron_vehicles.sheet(n, ROAD_SNOW))(_name)
+# 空港の燃料タンク（#2022。fuel_farm.py）
+SHEETS[catalog.AIRPORT_FUEL_FARM] = lambda: fuel_farm.sheet(catalog.AIRPORT_FUEL_FARM, ROAD_SNOW)
 # ヘリポート（#1858。heliport.py）
 for _name in catalog.HELIPORTS:
     SHEETS[_name] = (lambda n: lambda: heliport.sheet(n))(_name)
