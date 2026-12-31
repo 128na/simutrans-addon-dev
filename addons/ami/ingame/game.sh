@@ -87,6 +87,9 @@ case "$MODE" in
   RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; month_to || exit 1; exit 0 ;;
   CAPTURE)
     OUT=${OUT:-work/game_shots}; ZOOM=${ZOOM:-3}; mkdir -p "$OUT"
+    # 大文字と小文字だけが違う名前（a3 と A3）は Windows で同じファイルになり、後の絵が前を上書きする（#2105）。撮る前に止める
+    dup=$(for spot in ${SPOTS:?SPOTS を指定する}; do printf '%s\n' "${spot%%:*}"; done | tr 'A-Z' 'a-z' | sort | uniq -d | tr '\n' ' ')
+    [ -z "$dup" ] || { echo "SPOTS の名前が重なる（大文字と小文字の違いは同じファイルになる）: $dup" >&2; exit 1; }
     month_to || exit 1
     for spot in ${SPOTS:?SPOTS を指定する}; do
       IFS=: read n x y <<< "$spot"
