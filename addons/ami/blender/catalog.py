@@ -373,6 +373,8 @@ SIDEWALK = "ami_sidewalk"  # 歩道の way（道路の隣のタイルに敷く�
 AIRPORT_TAXIWAY = "ami_taxiway_large"
 # エプロンの中で使う版（#1792）: 曲がりの外側を草でなくエプロンの舗装にする。ほかの形は大型の誘導路と同じ絵で、値も同じ
 AIRPORT_TAXIWAY_APRON = f"{PREFIX}taxiway_large_apron"
+# 片側版（#1982）: 斜めの誘導路の、片側だけがエプロンの升。手順の道具（ami_place_taxiway_shoulder）が選ぶ
+AIRPORT_TAXIWAY_APRON_SIDE = f"{PREFIX}taxiway_large_apron_side"
 AIRPORT_SHOULDER_SIDES = ("back", "front")
 AIRPORT_SHOULDERS = {f"{PREFIX}taxiway_shoulder_{_s}": _s for _s in AIRPORT_SHOULDER_SIDES}
 # 曲がりの外側の路肩の端（pak256 #613）: 曲がりの升の外側の脇の 2 升に 1 升ずつ引き、外側の弧に路肩をつなぐ
@@ -387,6 +389,13 @@ AIRPORT_APRON_LINE = f"{PREFIX}apron_line"
 AIRPORT_RUNWAY = f"{PREFIX}runway_large"
 AIRPORT_RW_SHOULDERS = {f"{PREFIX}runway_shoulder_{_n}": _v for _n, _v in
                         (("ew_n", ("ew", "back")), ("ew_s", ("ew", "front")), ("ns_w", ("ns", "back")), ("ns_e", ("ns", "front")))}
+# 滑走路の端の脇の 1 マス（#1931・#1982）: 誘導路の口が端のマスの隣にあると滑走路の向きにつながらず、口の丸みの絵にならないので、
+# 1 マスだけの向きのセルに、滑走路の路肩の曲がりのセルを指す dat だけの道（絵は増やさない。メニューには出さず、手順の道具が敷く）。
+# 名前 → (元の路肩, 元の路肩の脇の向き, 曲がりのセルのキー)。端の向きは名前の末尾
+AIRPORT_RW_GAPS = {f"{PREFIX}runway_shoulder_gap_{_sh}_{_end}": (f"{PREFIX}runway_shoulder_{_sh}", _side, _bend)
+                   for _sh, _side, _end, _bend in (
+                       ("ew_n", "n", "w", "nw"), ("ew_n", "n", "e", "ne"), ("ew_s", "s", "w", "sw"), ("ew_s", "s", "e", "se"),
+                       ("ns_w", "w", "n", "nw"), ("ns_w", "w", "s", "sw"), ("ns_e", "e", "n", "ne"), ("ns_e", "e", "s", "se"))}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
@@ -394,6 +403,7 @@ AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_appr
 AIRPORT_WAYS = {
     AIRPORT_TAXIWAY: ("taxiway", None),
     AIRPORT_TAXIWAY_APRON: ("taxiway_apron", None),
+    AIRPORT_TAXIWAY_APRON_SIDE: ("taxiway_apron_side", None),
     **{_n: ("shoulder", _s) for _n, _s in AIRPORT_SHOULDERS.items()},
     **{_n: ("outer", _s) for _n, _s in AIRPORT_OUTERS.items()},
     **{_n: (_k, None) for _n, _k in AIRPORT_SIDE_SHOULDERS.items()},

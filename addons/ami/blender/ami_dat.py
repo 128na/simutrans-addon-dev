@@ -1498,6 +1498,7 @@ AIRPORT_VALUES = dict(waytype="air", intro_year=1900, max_weight=20)
 AIRPORT_NAME_VALUES = {
     "taxiway": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
     "taxiway_apron": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),   # 大型の誘導路と同じ値（#1792）
+    "taxiway_apron_side": dict(AIRPORT_VALUES, cost=30000, maintenance=500, topspeed=25),
     "shoulder": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),
     "outer": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "sides": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=10),         # 間が 1 升の列の路肩（#1953）。路肩と同じ値
@@ -1533,7 +1534,7 @@ AIRPORT_KEYS = ("image",)
 
 def _taxiway_extra_images(sheet, kind):
     """大型の誘導路の斜めと分岐の絵（#1825。セルは sheet_rows の TAXIWAY_*）。草地用の手前の絵は、帯の舗装の先の三角（#1865）が後に描かれる升に乗る、北東・南東の斜めと分岐の 4 つ"""
-    corner = kind == "taxiway"
+    corner = kind != "taxiway_apron"
     diagonal_fronts = sheet_rows.TAXIWAY_CORNER_DIAGONAL_FRONTS if corner else sheet_rows.TAXIWAY_DIAGONAL_FRONTS
     out = []
     for season in (0, 1):
@@ -1556,7 +1557,7 @@ def airport_dat_text(name, sheet):
     """空港の way の dat（waytype=air・system_type=0）。カーブはシートのカーブのセル（行 2 の列 5〜8）。雪の絵（[1]）は SIDEWALK_SNOW_ROWS 下の行"""
     kind = catalog.AIRPORT_WAYS[name][0]
     v = AIRPORT_NAME_VALUES[kind]
-    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "taxiway_apron": "エプロンの中で使う大型の誘導路（曲がりの外側はエプロンの舗装）", "shoulder": "誘導路の路肩（絵のための別の道）",
+    what = {"taxiway": "大型の誘導路（中央の升。両脇に路肩を敷く）", "taxiway_apron": "エプロンの中で使う大型の誘導路（曲がりの外側はエプロンの舗装）", "taxiway_apron_side": "片側だけがエプロンの斜めの誘導路の升の絵（手順の道具が選ぶ。メニューには出さない）", "shoulder": "誘導路の路肩（絵のための別の道）",
             "outer": "誘導路の曲がりの外側の路肩の端（曲がりの外側の弧に路肩をつなぐ）",
             "sides": "誘導路の間が 1 升の所の両脇の路肩", "sides_mouth": "誘導路の間が 1 升の所の両脇の路肩の、口の側の端",
             "runway": "大型の滑走路（中央の升。system_type=1。両脇に滑走路の路肩を敷く）", "rw_shoulder": "滑走路の路肩（絵のための別の道）",
@@ -1564,9 +1565,9 @@ def airport_dat_text(name, sheet):
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{what}。形の元は pak256 の大型空港（同じ著作者）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],
-        after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])
+        after=[*_way_values(v), f"system_type={1 if kind == 'runway' else 0}", f"max_weight={v['max_weight']}", *([] if kind == "taxiway_apron_side" else [f"icon=> {sheet}.0.0", f"cursor={sheet}.0.1,{OFFSET}"])])
     out += _season_way_images(sheet, AIRPORT_KEYS, sheet_rows.SIDEWALK_SNOW_ROWS)
-    if kind in ("taxiway", "taxiway_apron"):
+    if kind in ("taxiway", "taxiway_apron", "taxiway_apron_side"):
         out += _taxiway_extra_images(sheet, kind)
     if kind == "runway":
         out += _runway_extra_images(sheet)
@@ -1575,6 +1576,27 @@ def airport_dat_text(name, sheet):
                                                  if idx in ("[n]", "[e]", "[s]", "[w]") else "-")
                 for season in (0, 1) for key, idx, row, col in IMAGES if key in AIRPORT_KEYS and idx not in SWITCH_IDX]
     return NL.join(out) + NL
+
+
+def airport_rw_gap_dat_text(name):
+    """滑走路の端の脇の 1 マス（catalog.AIRPORT_RW_GAPS。#1982）の dat。元の路肩の dat の、1 マスだけの向きの image を曲がりのセルに替え、メニューに出さない（icon= と cursor= を落とす）"""
+    base, side, bend = catalog.AIRPORT_RW_GAPS[name]
+    lines = airport_dat_text(base, base).split(NL)
+    cells = dict(line.split("=", 1) for line in lines if line.startswith("image["))
+    out = []
+    for line in lines:
+        key = line.split("=", 1)[0]
+        if line.startswith(("icon=", "cursor=")):
+            continue
+        if key == "name":
+            line = f"name={name}"
+        for season in (0, 1):
+            if key in (f"image[{side}][{season}]", f"image[-][{season}]"):
+                line = f"{key}={cells[f'image[{bend}][{season}]']}"
+        if line.startswith("#"):
+            line = f"# AMI: {name}（CC BY 4.0）。滑走路の端の脇の 1 マス（{base} の曲がりの絵を指す。メニューには出さない）"
+        out.append(line)
+    return NL.join(out)
 
 
 def airport_edge_shoulder_dat_text(name):
@@ -2639,6 +2661,8 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:
         put(name, airport_dat_text(name, name))
+    for name in catalog.AIRPORT_RW_GAPS:  # 滑走路の端の脇の 1 マス（#1982）
+        put(name, airport_rw_gap_dat_text(name))
     for name in catalog.AIRPORT_EDGE_SHOULDERS:
         put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:
