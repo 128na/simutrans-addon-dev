@@ -54,8 +54,14 @@ building	ami_airport_terminal_main	ami-v1.20	正式版				dims=1x1;layouts=4;way
 building	ami_canal_depot	ami-beta.2	正式版				dims=1x1;layouts=4;waytype=water
 building	ami_chozuya_red	ami-v1.17	正式版	ami-v1.21	ami_temple_chozuya_red	#1823 名所の建物の改名	dims=1x1;layouts=4
 building	ami_chozuya_wood	ami-v1.17	正式版	ami-v1.21	ami_temple_chozuya_wood	#1823 名所の建物の改名	dims=1x1;layouts=4
+building	ami_civic_airport_fence_corner	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_airport_fence_end	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_airport_fence_straight	ami-v1.23	プレリリース				dims=1x1;layouts=2
 building	ami_civic_airport_fuel_farm	ami-v1.23	プレリリース				dims=2x2;layouts=4
+building	ami_civic_airport_guardhouse	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_airport_windsock	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_fire_station	ami-v1.21	正式版				dims=1x1;layouts=4
+building	ami_civic_playground	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_power_substation_1x1	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_civic_power_substation_2x2	ami-v1.21	正式版				dims=2x2;layouts=4
 building	ami_control_tower	ami-v1.20	正式版				dims=1x1;layouts=4;waytype=air
@@ -160,11 +166,14 @@ building	ami_market_empty	ami-v1.19	正式版	ami-v1.21	ami_port_market_empty	#1
 building	ami_market_fish	ami-v1.19	正式版	ami-v1.21	ami_port_market_fish	#1823 名所の建物の改名	dims=1x1;layouts=4
 building	ami_monorail_depot	ami-beta.2	正式版				dims=1x1;layouts=4;waytype=monorail_track
 building	ami_narrow_depot	ami-beta.6	正式版				dims=1x1;layouts=4;waytype=narrowgauge_track
+building	ami_nature_bench_tree_camphor	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_nature_bench_tree_zelkova	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_nature_cedar_plantation	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_cedar_shrine	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_grove_bright	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_grove_deep	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_grove_open	ami-v1.21	正式版				dims=1x1;layouts=4
+building	ami_nature_grove_sakura	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_nature_riverbed_grass	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_riverbed_gravel	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_nature_riverbed_reed	ami-v1.21	正式版				dims=1x1;layouts=4
@@ -414,6 +423,7 @@ roadsign	ami_power_scenic_275_lead	ami-v1.21	正式版				waytype=monorail_track
 roadsign	ami_power_scenic_275_tower	ami-v1.21	正式版				waytype=monorail_track
 roadsign	ami_power_scenic_66_lead	ami-v1.21	正式版				waytype=monorail_track
 roadsign	ami_power_scenic_66_tower	ami-v1.21	正式版				waytype=monorail_track
+roadsign	ami_sign_airport_gate	ami-v1.23	プレリリース				waytype=road
 roadsign	ami_sign_crosswalk	ami-beta.3	正式版				waytype=road
 roadsign	ami_sign_crosswalk_one_way	ami-beta.3	正式版				waytype=road
 roadsign	ami_sign_deck_lamp	ami-v1.16	正式版				waytype=water
@@ -810,6 +820,7 @@ way	ami_sidewalk_gate_romon_s	ami-v1.20	プレリリース	ami-v1.21	ami_sidewal
 way	ami_sidewalk_gate_romon_w	ami-v1.20	プレリリース	ami-v1.21	ami_sidewalk	#1822 道の版の門と鳥居を消した	waytype=water;topspeed=2
 way	ami_sidewalk_gravel	ami-v1.20	正式版				waytype=water;topspeed=1
 way	ami_sidewalk_gravel_white	ami-v1.20	正式版				waytype=water;topspeed=1
+way	ami_sidewalk_path	ami-v1.23	プレリリース				waytype=water;topspeed=1
 way	ami_sidewalk_road	ami-v1.9	正式版				waytype=road;topspeed=1
 way	ami_sidewalk_tile	ami-beta.2	正式版				waytype=water;topspeed=1
 way	ami_sidewalk_tile_road	ami-v1.9	正式版				waytype=road;topspeed=1
@@ -994,6 +1005,8 @@ way-object	ami_wall_road_rockfall_back	ami-v1.18	正式版				waytype=road;own_w
 way-object	ami_wall_road_rockfall_front	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_rockfall_guardrail_back	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_rockfall_guardrail_front	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_rockfall_single_arc	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_rockfall_single_ell	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_single	ami-beta.1	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_single_arc	ami-beta.4	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_single_ell	ami-beta.4	正式版				waytype=road;own_waytype=road;topspeed=1000
