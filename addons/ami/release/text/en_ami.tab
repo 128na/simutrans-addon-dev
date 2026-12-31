@@ -1283,6 +1283,22 @@ ami_runway_shoulder_gap_ns_e_n
 Runway shoulder at the north end, east of N-S runway (AMI)
 ami_runway_shoulder_gap_ns_e_s
 Runway shoulder at the south end, east of N-S runway (AMI)
+ami_runway_shoulder_turn_ew_n_w
+Rounded runway shoulder end at the east end, north of E-W runway (AMI)
+ami_runway_shoulder_turn_ew_n_e
+Rounded runway shoulder end at the west end, north of E-W runway (AMI)
+ami_runway_shoulder_turn_ew_s_w
+Rounded runway shoulder end at the east end, south of E-W runway (AMI)
+ami_runway_shoulder_turn_ew_s_e
+Rounded runway shoulder end at the west end, south of E-W runway (AMI)
+ami_runway_shoulder_turn_ns_w_n
+Rounded runway shoulder end at the south end, west of N-S runway (AMI)
+ami_runway_shoulder_turn_ns_w_s
+Rounded runway shoulder end at the north end, west of N-S runway (AMI)
+ami_runway_shoulder_turn_ns_e_n
+Rounded runway shoulder end at the south end, east of N-S runway (AMI)
+ami_runway_shoulder_turn_ns_e_s
+Rounded runway shoulder end at the north end, east of N-S runway (AMI)
 ami_runway_shoulder_tip_ew_n_sw
 Runway shoulder with corner tip, north of E-W runway, left diagonal (AMI)
 ami_runway_shoulder_tip_ew_n_se

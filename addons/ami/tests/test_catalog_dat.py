@@ -238,10 +238,13 @@ class RunwayGapDatTest(unittest.TestCase):
     def test_cells(self):
         want = {"ew_n_w": ("n", "nw"), "ew_n_e": ("n", "ne"), "ew_s_w": ("s", "sw"), "ew_s_e": ("s", "se"),
                 "ns_w_n": ("w", "nw"), "ns_w_s": ("w", "sw"), "ns_e_n": ("e", "ne"), "ns_e_s": ("e", "se")}
-        self.assertEqual(set(catalog.AIRPORT_RW_GAPS), {f"ami_runway_shoulder_gap_{k}" for k in want})
-        for k, (side, bend) in want.items():
-            name = f"ami_runway_shoulder_gap_{k}"
-            base = f"ami_runway_shoulder_{k[:-2]}"
+        names = {f"ami_runway_shoulder_{kind}_{k}": v for kind in ("gap", "turn") for k, v in want.items()}
+        self.assertEqual(set(catalog.AIRPORT_RW_GAPS), set(names))
+        for name, (side, bend) in names.items():
+            base = "ami_runway_shoulder_" + name[:-2].split("_", 4)[4]
+            # turn の dat は、脇の向きでなく端の向き（w・e・n・s）の絵を曲がりのセルに替える
+            if "_turn_" in name:
+                side = name[-1]
             dat, dup = parse_dat(ami_dat.airport_rw_gap_dat_text(name))
             src, _ = parse_dat(ami_dat.airport_dat_text(base, base))
             with self.subTest(name=name):

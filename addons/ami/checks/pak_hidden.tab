@@ -13,6 +13,14 @@ way	ami_runway_shoulder_gap_ns_e_n	路肩の道具が滑走路の端の脇に敷
 way	ami_runway_shoulder_gap_ns_e_s	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
 way	ami_runway_shoulder_gap_ns_w_n	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
 way	ami_runway_shoulder_gap_ns_w_s	路肩の道具が滑走路の端の脇に敷く道。メニューから敷かないので、アイコンを持たせない（#1982）
+way	ami_runway_shoulder_turn_ew_n_e	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ew_n_w	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ew_s_e	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ew_s_w	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ns_e_n	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ns_e_s	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ns_w_n	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
+way	ami_runway_shoulder_turn_ns_w_s	路肩の道具が滑走路の路肩の端に敷く道。メニューから敷かないので、アイコンを持たせない（#2030）
 way	ami_runway_shoulder_tip_ew_n_se	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）
 way	ami_runway_shoulder_tip_ew_n_sw	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）
 way	ami_runway_shoulder_tip_ew_s_ne	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）

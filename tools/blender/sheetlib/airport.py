@@ -1397,7 +1397,7 @@ _EDGE_ROLES = {
     "rw_acute": ("rw", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
     "rw_obtuse": ("rw", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
     # 横へ 1 升だけずれる斜めの脇の版（#2023）: 鋭い角から、斜めの先の升（(0,-1)）へ伸びる舌を除く
-    "bare_acute": ("tx", _to_acute, [((0, 0), None, False), ((-1, 0), None, True)]),
+    "bare_acute": ("tx", lambda u, v: _max(u, _to_acute(u, v)), [((0, 0), None, False), ((-1, 0), None, True)]),
     # 直線が 1 升の所の版（#1928）: 鋭い角の隣の 1 升は舗装なので塗らない
     "short_acute": ("tx", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
     "rw_short_acute": ("rw", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
@@ -1438,7 +1438,7 @@ def _edge_parts(role, s, at=(0, 0)):
     straight, slant, tiles = _EDGE_ROLES[role]
     edge = RW_IN if straight == "rw" else 0.0
     width = RW_W - RW_IN if straight == "rw" else TX_W
-    acute = slant is _to_acute and straight is not None
+    acute = (slant is _to_acute or role == "bare_acute") and straight is not None
     pave_r, grass_r = (ACUTE_PAVE_R[straight], ACUTE_GRASS_R[straight]) if acute else (0, 0)
 
     def base(u, v):
@@ -1490,6 +1490,10 @@ def _edge_parts(role, s, at=(0, 0)):
                 c = _wedge(x, y, edge, 0.0, 0.0, pave_r)
                 if c is not None and c >= pave_r:
                     return ASPHALT
+                if role == "bare_acute":     # 草の角は、まっすぐの帯どうしの直角。斜めの縁は帯の中に隠し、弧を両方の帯の縁に接しさせる（#2030）
+                    x0, y0 = TX_W + GRASS_R, 1 - width - GRASS_R
+                    corner = x < x0 and y > y0 and math.hypot(x - x0, y - y0) >= GRASS_R
+                    return SHOULDER if a < width or x < TX_W or corner else None
                 c = _wedge(x, y, edge, width, TX_W, grass_r)
                 if c is not None and c >= grass_r:
                     return SHOULDER
