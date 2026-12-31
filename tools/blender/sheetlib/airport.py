@@ -1474,7 +1474,7 @@ def _edge_parts(role, s, at=(0, 0)):
                 half = None
         real = (at[0] + t[0], at[1] + t[1])
 
-        def colour(u, v, real=real, tile=tile, half=half, trim=trim, outside_only=taxi or at != (0, 0)):
+        def colour(u, v, real=real, tile=tile, half=half, trim=trim, outside_only=taxi or at != (0, 0), snow=False):
             if (math.floor(u), math.floor(v)) != real:
                 return None
             x, y = base(u, v)
@@ -1484,7 +1484,7 @@ def _edge_parts(role, s, at=(0, 0)):
                 return None          # 0 ちょうども除く（升の辺に寄せて聞いた画素だけが路肩になり、面に色が無く黒く出た）
             if at != (0, 0) and b >= TX_W:
                 return None          # 隣の直線の路肩の升には、斜めの側だけを重ねる
-            if trim and a >= 0:
+            if trim and a >= (b if snow else 0):    # 雪は、斜めの縁より滑走路の縁が近い所も塗り直す。角を受け持つ部品は滑走路の縁を知らず、雪が白線の近くまで食い込む（#2087）
                 return None
             if straight == "rw" and -0.045 <= a < -0.015 and b >= 0:
                 return WHITE         # 滑走路の縁の線（口の幅だけ切れる）
@@ -1596,7 +1596,7 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
                 for role, s, at in roles or ():
                     for tile, colour, paved, runs in _edge_parts(role, s, at):
                         later = tile in _DRAWN_LATER
-                        (front if later else back).append(_piece(tile, colour, snow, paved=functools.partial(paved, snow=snow), runs=runs))
+                        (front if later else back).append(_piece(tile, functools.partial(colour, snow=snow), snow, paved=functools.partial(paved, snow=snow), runs=runs))
                         if role.startswith("rw"):       # 縁の線の灯り（_lamps と同じ位置）
                             for t in (0.25, 0.75):
                                 for q in ((t, RW_IN - 0.03), (t, 1 - RW_IN + 0.03), (RW_IN - 0.03, t), (1 - RW_IN + 0.03, t)):
