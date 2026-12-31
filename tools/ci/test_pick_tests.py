@@ -152,9 +152,10 @@ class LeaveToCiTest(unittest.TestCase):
                 ("test_airport_grain.py", ("tools/blender/airport_grain.py", "tools/blender/sheetlib/airport.py", T + "test_airport_marks.py")),
                 ("test_old_slope_spill.py", (C + "/src/ami_rail_slab_old_base_single.png", T + "test_old_slope_spill.py")),
                 ("test_paddy_sheet.py", (C + "/blender/paddy.py", C + "/blender/field.py")),
-                ("check_wall_foot", (C + "/blender/check_lib.py", C + "/checks/check_wall_foot.py", C + "/src/ami_wall_road_front.png")),
+                ("check_wall_foot", (C + "/blender/check_lib.py", C + "/checks/check_wall_foot.py", C + "/src/ami_wall_road_front.png",
+                                     C + "/src/ami_wall_road_front.dat", C + "/src/ami_maglev_tube_single.dat")),
                 ("test_render_busy.py", ("tools/blender/render_parallel.py", "tools/blender/render_slots.py", "tools/blender/sheet_settings.py")),
-                ("test_game_remove.py", (C + "/ingame/game_lib.sh", C + "/ingame/save_compare.sh"))):
+                ("test_game_remove.py", (C + "/ingame/game_lib.sh", C + "/ingame/save_compare.py"))):
             for f in files:
                 with self.subTest(name=name, file=f):
                     here, left = self.run_for(f)
@@ -189,7 +190,7 @@ class LeaveToCiTest(unittest.TestCase):
                 self.assertEqual(pick_tests.ci_runs([f], ami), want)
                 self.assertTrue(pick_tests.ci_runs([f], links))
         many = [f"AAA/{i:03}.md" for i in range(300)]  # GitHub が paths と比べるのは先頭の 300 本だけ
-        self.assertFalse(pick_tests.ci_runs([*many, "addons/ami/check.sh"], ami))
+        self.assertFalse(pick_tests.ci_runs(["addons/ami/check.sh", *many], ami))
 
     def test_unreadable_workflow_is_not_trusted(self):
         for text in ("on: [push]\n", "on:\n  pull_request:\n    branches: [main]\n", "on:\n  pull_request:\n    paths:\n      - 'a?'\n",
@@ -207,6 +208,8 @@ class LeaveToCiTest(unittest.TestCase):
         check = (pick_tests.ROOT / "addons/ami/check.sh").read_text(encoding="utf-8")
         self.assertIn('run_tests.py" --jobs "$PAR_CAP" "$AMI/tests"', check)
         self.assertIn('"$AMI/checks/check_wall_foot.py"\n', check)
+        for name in ("chk_tests", "chk_wall_foot"):  # 並べて流す一覧に登録してある
+            self.assertRegex(check, rf'(?m)^par ".*" {name}$')
 
     def test_direct_covers_the_sheets_the_checks_read(self):
         """DIRECT に書いた絵が、検査の側の一覧から漏れていない（読む絵を足したときに、対象を足し忘れない）"""
