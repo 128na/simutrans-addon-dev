@@ -563,3 +563,15 @@ pak256 の組み方と同じ順（pak256 の `docs/airport.md`）。見本は `i
 - 配る `ami_lineup.txt` では、この 3 物の購入費・維持費が空欄になる（dat に書かず、本体が `level` から決めるため。上の「値」の表の額）。
 - 黄色の誘導線の幅（`LINE` 0.026 升）は、#934 で太くした AMI の値のままで、pak256 の約 2 倍。「形と寸法は pak256 と同じ」は、m の寸法の話。
 - 画像（ゲーム。前の節の絵の確かめ）: [3 物の 4 向き・夏](../airport1046/01_dirs_sum.jpg)・[雪](../airport1046/02_dirs_sno.jpg)・[4 向き・車庫つき](../airport1046/01a_dirs_sum_with_bay.jpg)、[777 と駐機場・格納庫](../airport1046/08_lineup_b777.jpg)・[Ju 52](../airport1046/09_lineup_ju52.jpg)・[2 機の大きさの比べ](../airport1046/12_stand_both_x2.jpg)、[777 が口が南の格納庫から出る](../airport1046/13_hangar_S_b777.jpg)・[Ju 52 が入る（夏）](../airport1046/06_summer_enter_ju52.jpg)・[雪の Ju 52 が出る](../airport1046/05a_snow_exit_ju52.jpg)、[口が西の屋根の縁の前後（誘導路の位置を変えて帯が消えた）](../airport1046/02_W_roof_edge_before_after_x4.jpg)、[保存前と読み込み後](../airport1046/03_save_load.jpg)、[手の道具のアイコン](../airport1046/04a_hand_tool_icons.jpg)
+
+## 空港の吹き流し（#2092）
+
+1×1 の飾りの建物 `ami_civic_airport_windsock`。範囲は [ADR 0074](../../../../docs/adr/0074-ami-include-airport-perimeter.md)。絵は `blender/airport_windsock.py`、dat は `airport_windsock_dat_text`。
+
+- 向き 4 つは筒の流れる向き（0 = 南、1 = 東、2 = 北、3 = 西。建てる欄の「南向き…」と合う）。地図を回すと本体が番号を 1 つ戻すので、置いた物どうしの向きの関係は保たれる（2027-01-01、OTRPv64_3_1 で地図を 3 回回して確かめた）。
+- 柱は画面で約 52px、筒は約 4.5 単位（画面の横幅 約 29px）。足元は舗装も目印の円も付けない（ヘリポート・橋・堤の脇にも置くため）。柱は 3 列（2 列では草に溶けた）。
+- 影は升の中に収める（日の向きと濃さはほかの物と同じで、長さだけ縮める）。
+- 北・西向きの筒は寝て見えるので、布の明るさを向きごとに足す。
+- ヘリポートの絵の中の吹き流し（`heliport.py`）はこの半分ほどの大きさで、そろえていない。
+- 画面（2027-01-01、OTRPv64_3_1）: [4 向きの昼・雪・夜](../2092_windsock/four_dirs.png)、[大きい機体・ヘリポート・橋・1/2 の場面](../2092_windsock/scenes.png)、[地図を回した 4 向き](../2092_windsock/rot_crop.png)。
+- 確かめていない: 坂のマスに置いた場合（石垣と柵が出るのは、ほかの 1×1 の建物の知見からの推測）、本家 125.0.1、前の版の保存データ、堤の脇。

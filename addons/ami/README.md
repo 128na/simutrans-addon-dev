@@ -106,6 +106,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 空港の燃料タンク | `ami_civic_airport_fuel_farm`（防油堤つきの 2×2 の名所の建物。4 向き・夏と雪）。pak128 だけ。#2022。[「作り」](docs/objects/airport.md#空港の燃料タンク2022) |
 | 空港の外周の柵 | `ami_civic_airport_fence_{straight,corner,end}`（場周柵の直線・角・端。1×1 の名所の建物。直線は 2 向き、角と端は 4 向き、夏・雪。平地に置く）。#2083・ADR 0074。[「作り」](docs/objects/airport.md#空港の外周の柵2083) |
 | 空港の門と守衛所 | `ami_sign_airport_gate`（上がった遮断機。道路の標識で車の動きは変えない。雪の絵は無い）・`ami_civic_airport_guardhouse`（1×1 の名所の建物。4 向き・夏と雪・夜の窓）。#2090・ADR 0074。[「作り」](docs/objects/airport.md#空港の門と守衛所2090) |
+| 空港の吹き流し | `ami_civic_airport_windsock`（橙と白の吹き流し。1×1 の名所の建物。流れる向き 4 つ、夏・雪、夜は柱の頭の赤い灯）。#2092・ADR 0074。[「作り」](docs/objects/airport.md#空港の吹き流し2092) |
 | 大型空港のターミナル | `ami_airport_concourse{,_end,_t,_corner}`（両側が駐機場の搭乗棟）・`ami_airport_terminal_hall`（4×3 升の中央棟）・`ami_airport_concourse_diagonal{,_fill,_joint,_joint_left,_end}`（斜めの搭乗棟）。駅の付属の建物。pak128 だけ。[「作り」](docs/objects/airport.md#大型空港の搭乗棟と中央棟1768)。#1768 |
 | 駐機場の照明塔 | `ami_apron_light`（空港の道に重ねる way-object。升の奥の角の投光器の柱と、升の中の光。#1694・ADR 0060。[「作り」](docs/objects/airport.md#駐機場の照明塔1694)） |
 | 駐機場の地面の表示 | `ami_apron_lane`（作業車の通路）・`ami_apron_lane_cross`（通路の横断部）・`ami_apron_spot_11`・`ami_apron_spot_12`・`ami_apron_spot_13`（駐機位置の番号）。空港の道に重ねる way-object。#2007・ADR 0069。[「作り」](docs/objects/airport.md#駐機場の地面の表示2007) |
