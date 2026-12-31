@@ -39,6 +39,22 @@ class RunTestsTest(unittest.TestCase):
                 self.assertEqual(rc, 1, out)
                 self.assertIn("FAILED: test_b.py", out)
 
+    def test_writing_tracked_file_fails(self):
+        """中身が同じ書き直しでも落ちる。追跡していないファイルに書くのは通す（#2036）"""
+        write = OK.replace("pass", "from pathlib import Path\n        Path(__file__).with_name('{}').write_bytes(b'same')")
+        for target, want in (("kept.txt", 1), ("new.txt", 0)):
+            with self.subTest(target), tempfile.TemporaryDirectory() as tmp:
+                kept = Path(tmp) / "kept.txt"
+                kept.write_bytes(b"same")
+                os.utime(kept, (0, 0))  # 時刻の刻みより早く書いても、変わったと分かるように古くする
+                (Path(tmp) / "test_a.py").write_text(write.format(target), encoding="utf-8")
+                for cmd in (["init", "-q"], ["add", "kept.txt", "test_a.py"]):
+                    subprocess.run(["git", "-C", tmp, *cmd], check=True)
+                done = subprocess.run([sys.executable, "-X", "utf8", SCRIPT, tmp], capture_output=True, check=False)
+                out = done.stdout.decode("utf-8")
+                self.assertEqual(done.returncode, want, out)
+                self.assertEqual("追跡しているファイルに書いた" in out, bool(want), out)
+
     def test_nothing_to_run_fails(self):
         self.assertEqual(self.run_folder({})[0], 1)
         self.assertEqual(self.run_folder({"test_a.py": OK, "sub/__init__.py": "", "sub/test_b.py": OK})[0], 1)

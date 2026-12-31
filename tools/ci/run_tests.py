@@ -6,6 +6,9 @@
 どれか 1 本が落ちたら終了コード 1。落ちた物だけ、出力を全部出す。
 件数の行が出ない（途中で抜けた）・1 件も流れないファイルも失敗にする。下の階層のテストは流さないので、あれば始める前に止める。
 閉じ忘れの警告（ResourceWarning。検査の失敗ではない）は出さない（#1062）。
+git が追跡しているファイルに書いたテストがあっても失敗にする（#2036）。書き直している一瞬はファイルが空になり、並んで流れる別のテストが
+それを読んで落ちる（同じ中身に戻るので git の差分には出ない）。流す前後の更新時刻で比べるので、どのテストが書いたかは出ない
+（--jobs 1 でも分からないときは、そのファイルを開くテストを 1 本ずつ流して時刻を見る）。流している間に手で直しても失敗になる。
 """
 
 import argparse
@@ -32,6 +35,22 @@ def run(folder, name):
     return done.returncode == 0 and count > 0, count, int(skipped[-1]) if skipped else 0, time.time() - start, out
 
 
+def tracked_stamps(folder):
+    """folder のある git の木で追跡しているファイルの、パスと更新時刻。git の木でなければ空。"""
+    top = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-toplevel"], capture_output=True, check=False)
+    if top.returncode:
+        return {}
+    root = Path(top.stdout.decode("utf-8").strip())
+    names = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True).stdout
+    stamps = {}
+    for name in filter(None, names.decode("utf-8").split("\0")):
+        try:
+            stamps[name] = os.stat(root / name).st_mtime_ns
+        except OSError:  # 取っていないファイル（CI の sparse-checkout）と、消されたファイル
+            stamps[name] = None
+    return stamps
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="並べる本数")
@@ -46,6 +65,7 @@ def main():
     start = time.time()
     total = skipped = 0
     failed = []
+    before = tracked_stamps(args.folder)
     with ThreadPoolExecutor(max(1, args.jobs)) as pool:
         for name, (ok, count, skip, took, out) in zip(names, pool.map(lambda n: run(args.folder, n), names)):
             total += count
@@ -54,9 +74,13 @@ def main():
             if not ok:
                 failed.append(name)
                 print(out, flush=True)
+    after = tracked_stamps(args.folder)
+    written = sorted(name for name, stamp in before.items() if after.get(name) != stamp)
+    if written:
+        print(f"追跡しているファイルに書いた（一時フォルダに書くか、保存を偽物にする）: {' '.join(written)}")
     print(f"Ran {total} tests in {time.time() - start:.1f}s（{len(names)} ファイル、skipped={skipped}）")
-    print(f"FAILED: {' '.join(failed)}" if failed else "OK")
-    return 1 if failed else 0
+    print(f"FAILED: {' '.join(failed)}" if failed else "FAILED: 追跡しているファイルへの書き込み" if written else "OK")
+    return 1 if failed or written else 0
 
 
 if __name__ == "__main__":
