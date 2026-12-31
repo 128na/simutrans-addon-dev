@@ -150,6 +150,7 @@ import dozo  # noqa: E402  土蔵（#1788）
 import farmhouse  # noqa: E402  農家の母屋（#1789）
 import cedar  # noqa: E402  杉林（#1800）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
+import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -2110,6 +2111,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 空港の外周の柵（#2083）: 形ごとに 1 枚（airport_fence.py。列 = 向き、行 = 夏・雪）
+for _name, (_kind, _layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: airport_fence.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）
 for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.playground_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
