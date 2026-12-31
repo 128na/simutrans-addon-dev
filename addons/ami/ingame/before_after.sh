@@ -68,7 +68,7 @@ if [ "$STOP" = 1 ]; then game_stop || exit 1; echo "[ba] stopped"; exit 0; fi
 
 mkdir -p "$OUT"
 GAME_WAIT=${GAME_WAIT:-60}
-COPY_DIRS="${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128}}"  # addons/<PAKSET> には前後の pak だけを入れる（256 は PAKSET・PAKSET_SRC）
+COPY_DIRS="${COPY_DIRS:-config font themes text script music ${PAKSET:-pak128}}"  # addons/<PAKSET> には前後の pak だけを入れる
 PAKLIST=""; for p in $PAKS; do PAKLIST="$PAKLIST $PAKDIR/$p"; done
 
 for p in $PAKLIST; do [ -f "$p" ] || { echo "[ba] pak が無い: $p（PAKDIR・PAKS を確かめる）" >&2; exit 1; }; done

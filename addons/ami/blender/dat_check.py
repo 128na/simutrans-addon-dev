@@ -1,4 +1,4 @@
-"""src/（src256/）の dat が今の ami_dat.py の出力と合うかを比べる。check.sh と pack/build.py が使う（#326・#952）。Blender なし。
+"""src/ の dat が今の ami_dat.py の出力と合うかを比べる。check.sh と pack/build.py が使う（#326・#952）。Blender なし。
 
     python -X utf8 blender/dat_check.py <dat のフォルダ> <SHEET_PAK_SIZE>
 

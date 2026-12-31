@@ -29,8 +29,8 @@
 #   GAME_KEEP=1 … 画面に出して起動し（呼び方によっては最前面に出る）、game_cleanup で閉じない（開いたままにする）。
 #                 無いときは最小化して起動する。開いたままのスクリプトの画面を見るときは、タスクバーから戻す
 #   NO_SETTINGS=1 … game_copy で settings.xml を写さない（sample_parallel.sh が台ごとに写す）
-#   PAKSET    … 地面などの元になる pak のフォルダ名（GAME_DIR の中。既定 pak128）。256 の確認は pak256poc（#266）。-objects と addons/<PAKSET>/ に使う
-#   PAKSET_SRC … 渡すと、写しの <PAKSET>/ を写さず、この場所へのジャンクション（読むだけ）にする。pak256poc は 1.6GB あるので写さない。
+#   PAKSET    … 地面などの元になる pak のフォルダ名（GAME_DIR の中。既定 pak128）。-objects と addons/<PAKSET>/ に使う
+#   PAKSET_SRC … 渡すと、写しの <PAKSET>/ を写さず、この場所へのジャンクション（読むだけ）にする。大きい pak セットを写さないため。
 #                写しを消すときは、先にジャンクションだけを外す（rm -rf が元の中身を消さないように。game_remove）
 #
 # Linux（GitHub Actions とクラウド。配る前の検査。#1369）: OS で道を分け、Windows の道は変えない。

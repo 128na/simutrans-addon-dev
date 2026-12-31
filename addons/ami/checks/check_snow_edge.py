@@ -2,8 +2,7 @@
 
     python -X utf8 checks/check_snow_edge.py [src のディレクトリ]
     python -X utf8 checks/check_snow_edge.py --self-test
-    SHEET_PAK_SIZE=256 python -X utf8 checks/check_snow_edge.py   # 256 のシート（src256/）
-    CHECK_SKIP_MISSING=1 ...                                # 比べる通常の版のシートが無い物は飛ばし、基盤の版が 1 枚も無くても通す（256 の CI。PNG は生活道路だけ）
+    CHECK_SKIP_MISSING=1 ...                                # 比べる通常の版のシートが無い物は飛ばし、基盤の版が 1 枚も無くても通す
 
 地上の基盤の版（ami_road_<種類>_base_<版>）は、路面の板と路肩の雪の板を壁の外の面で切る。同じ所で切ると、路面の板の切り口
 （影の色の縦の面）が雪の下に 1 行出て、雪の気候でタイルの手前の縁に暗い点線になった（#360。sheetlib の road_sheet の snow_recess と

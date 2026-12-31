@@ -29,7 +29,7 @@ def read(folder, name):
 
 class QuayDat(unittest.TestCase):
     def test_images(self):
-        for folder, offset in (("src", (-64, -32)), ("src256", (-128, -64))):
+        for folder, offset in (("src", (-64, -32)),):
             for name in (*BUILDINGS, *STOPS, CARGO):
                 got = {(int(m[0]), int(m[1])): (m[2], int(m[3]), int(m[4]), int(m[5]), int(m[6])) for m in LINE.findall(read(folder, name))}
                 self.assertEqual(got, {(d, s): (name, s, d, *offset) for d in range(4) for s in (0, 1)}, f"{folder}/{name}")
@@ -78,7 +78,7 @@ class QuayLightDat(unittest.TestCase):
 
     def test_stop(self):
         keys = ("type=", "cost=", "maintenance=", "capacity=", "level=", "dims=")
-        for folder, offset in (("src", "-64,-32"), ("src256", "-128,-64")):
+        for folder, offset in (("src", "-64,-32"),):
             text = read(folder, self.STOP)
             self.assertEqual([l for l in text.splitlines() if l.startswith(keys)], [l for l in read(folder, STOP).splitlines() if l.startswith(keys)])
             for layout in range(4):
@@ -94,7 +94,7 @@ class QuayLightDat(unittest.TestCase):
 
     def test_paved_costs_the_same_as_the_low_sidewalk_light(self):
         keys = ("cost=", "maintenance=", "topspeed=", "intro_year=", "waytype=", "own_waytype=")
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             def values(name):
                 return [line for line in read(folder, name).splitlines() if line.startswith(keys)]
             self.assertEqual(values("ami_sidewalk_light_quay"), values("ami_sidewalk_light_back"), folder)
@@ -142,7 +142,7 @@ class WaveDat(unittest.TestCase):
         def body(folder, name):
             return [line for line in read(folder, name).splitlines() if not line.startswith("#")]
 
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for name in WAVES:
                 self.assertEqual(body(folder, name), [line.replace(STOP, name) for line in body(folder, STOP)], f"{folder}/{name}")
 
@@ -173,13 +173,13 @@ class QuayEndDat(unittest.TestCase):
         def body(folder, name):
             return [line for line in read(folder, name).splitlines() if not line.startswith(("#", "frontimage["))]
 
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for name in ENDS:
                 self.assertEqual(body(folder, name), [line.replace(STOP, name) for line in body(folder, STOP)], f"{folder}/{name}")
 
     def test_corner_is_drawn_in_front(self):
         # 角の升の分は手前の絵（高さに数えない）。行 2・3 が夏・雪
-        for folder, offset in (("src", "-64,-32"), ("src256", "-128,-64")):
+        for folder, offset in (("src", "-64,-32"),):
             for name in ENDS:
                 text = read(folder, name)
                 for layout in range(4):

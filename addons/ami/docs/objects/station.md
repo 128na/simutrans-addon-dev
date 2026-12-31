@@ -100,7 +100,6 @@
 - 庇の雪（#1489。2026-12-26）: 影に入る向きでは屋根の雪の材質だと灰色になり壁に溶けたので、庇の上面だけ色を下げて自分で光る割合を大きくした材質（`SNOWS` の `st_canopy_snow`。日なたの明るさはほぼ同じ）にする
 - 夜は、窓と入口が本体の特殊色で灯り、足元に半透明の光がこぼれる
 - 色は `station_building.py` の中で決めていて、都市型の上屋の `CITY_…`（上の「都市型の上屋」）は使っていない
-- 256px の絵は描いていない（`src256/` は dat だけ）
 - 足元の舗装は、歩道 `ami_sidewalk_tile` の画素を写す（大きい建物の 3 物も同じ。作りは [viaduct.md](viaduct.md) の「床の舗装」。#1597）
 - 画像（OTRP v64、等倍、2026-12-26。#1455）: [高架の駅の前](../1455_station_building/front.png)・[地上の駅の横](../1455_station_building/ground.png)（それぞれ夏・雪・夜）、地図の回転 [高架の前](../1455_station_building/rotation_front.png)・[地上の横](../1455_station_building/rotation_ground.png)、[4 向きの描画](../1455_station_building/layouts.png)（ゲームの外の合成）
 - ガラスと大屋根は、本体が数える建物の高さのため、上に地面から 1 段の高架を引けない。庇と柱と木造の駅舎の上には引ける（2026-12-26、OTRP v64、`ami_rail_slab_elev_back`。本体の条件は `brueckenbauer.cc` の `get_height_clearance`）

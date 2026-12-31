@@ -16,8 +16,6 @@
 - 登場の年の出どころ: 66kV は 1911 年の[鬼怒川線](https://www.tepco.co.jp/shiryokan/floor/kinu-j.html)、275kV は 1952 年の[関西の 275kV の運転開始](https://www.kansai-td.co.jp/corporate/history.html)、500kV は 1973 年の東京電力の 500kV の運用（検索の要約で読んだ。原文の確認はしていない）。鋼管柱は出どころが無く、推定
 - `topspeed` は 1000 + 電圧（kV）。送電の量には効かず、敷き替えの順になる（下の電圧は上の電圧を上書きしない）。アイコンの数字は電圧を出す（`icon_info.py`）
 - 本体は `topspeed` の最も小さい送電線を「既定の送電線」にする（`bauer/wegbauer.cc` の `set_default` と `weg_search`）。既定は送電線の橋の区間と坂、橋を外した跡、変電所の接続点に使われる。AMI の線が既定にならないよう、pak128 の `Powerline`（999）より大きくする
-- 256 の絵は描いていない（`src256/` は dat だけ）
-
 ## 本体の描き方（`obj/leitung2.cc`、OTRP）
 
 | マス | 使う絵 |

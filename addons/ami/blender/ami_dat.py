@@ -41,7 +41,8 @@ import sheet_settings  # noqa: E402  pak の大きさ（SHEET_PAK_SIZE。既定�
 
 # dat の位置合わせ（セルの左上からタイルの左上までの画素。pak128 は -64,-32）。pak の大きさに比例する（sheetlib の GROUND_CY・ROAD_CY と対応）
 OFFSET = f"{-64 * sheet_settings.SCALE},{-32 * sheet_settings.SCALE}"
-# pak128 以外の大きさは src<大きさ>/ に書く（pak128 の src/ と混ぜない）。組まない物（catalog.SCALED_EXCLUDED）は書かない（put）
+# pak128 以外の大きさは src<大きさ>/ に書く（pak128 の src/ と混ぜない）。AMI は pak128 専用（ADR 0067）だが、256 の倍率は pak256 が使うので消さない:
+# pak256 の tools/ami_way.py が SHEET_PAK_SIZE=256 でこのモジュールの dat の文の関数を呼ぶ（tests/test_pak256_hooks.py）
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src" + sheet_settings.SUFFIX)
 NL = chr(10)
 # 雪の絵の行のずらしは tools/blender/sheet_rows.py の定義を、物ごとに引く（way は way_snow_rows、運河は canal_snow_rows、歩道は SIDEWALK_SNOW_ROWS。景観の運河は手前の絵を持つので 8 行）
@@ -2559,8 +2560,8 @@ def raise_cursor(text):
 
 
 def put(name, text):
-    """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない。pak128 以外の大きさは、組まない物（catalog.SCALED_EXCLUDED。#301）も書かない"""
-    if name in catalog.NOT_DISTRIBUTED or sheet_settings.SCALE != 1 and name in catalog.SCALED_EXCLUDED:
+    """dat を書く。配らない物（catalog.NOT_DISTRIBUTED。#680）は書かない"""
+    if name in catalog.NOT_DISTRIBUTED:
         return
     with open(os.path.join(SRC, name + ".dat"), "w", encoding="utf8", newline=NL) as f:
         f.write(raise_cursor(text))

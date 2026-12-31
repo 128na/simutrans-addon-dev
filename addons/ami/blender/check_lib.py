@@ -13,7 +13,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # アドオンのディレクトリ
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "blender"))
-import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 の検査は SHEET_PAK_SIZE=256 で流す。#261）
+import sheet_settings  # noqa: E402  pak の大きさ（環境変数 SHEET_PAK_SIZE。既定は pak128。256 は pak256 が使う大きさ。ADR 0067）
 from donor_dat import DONOR_DAT  # noqa: E402  分岐の追加画像の提供用の dat の名前。配る物を見る検査は除く
 
 try:
@@ -21,7 +21,7 @@ try:
 except ImportError:
     Image = None
 
-SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は、128 は src/、256 は src256/（blender/ami_dat.py の SRC と同じ）
+SCALE = sheet_settings.SCALE  # pak128 に対する倍率。検査の対象は src/（AMI は pak128 専用。ADR 0067）
 SRC = os.path.join(HERE, "src" + sheet_settings.SUFFIX)
 CELL = 256 * SCALE  # 1 セルの画素数（pak128 は 256、256 は 512）
 # 道具のカーソル（cursor=）を置く絵より上げる画素数。本体が地面より 4 × タイルの幅 / 64 下げて描くので、その分上げてマスの枠に重ねる（#1411）。
@@ -81,7 +81,7 @@ def read_dats(src):
 
 def drop_missing(src, objs):
     """環境変数 CHECK_SKIP_MISSING=1 のとき、絵のシート（dat のセルの参照が指す PNG）が src に無い物を除く。除いた物の数も返す。
-    256 は PNG をコミットせず（dat と生活道路だけ。#261）、描いた分だけ検査したいときに使う（CI。シートが全部そろった手元では付けない）"""
+    描いた分だけを検査したいときに使う（シートが全部そろった手元と CI では付けない）"""
     if not os.environ.get("CHECK_SKIP_MISSING"):
         return objs, 0
     kept = [o for o in objs

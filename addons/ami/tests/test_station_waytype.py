@@ -58,7 +58,7 @@ def station_objects(path):
 class StationWaytypeTest(unittest.TestCase):
     def test_waytype_follows_name(self):
         used = {}
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             for path in sorted(glob.glob(os.path.join(ADDON, folder, "*.dat"))):
                 for name, waytype in station_objects(path):
                     with self.subTest(folder=folder, name=name):
@@ -67,8 +67,7 @@ class StationWaytypeTest(unittest.TestCase):
                         self.assertEqual(waytype, WAYTYPE_BY_NAME.get(name, WAYTYPE_BY_HEAD[heads[0]]))
                         used.setdefault(folder, set()).add(heads[0])
         # dat を読めていないと上の確かめが何も見ずに通るので、各フォルダで見つかることと、表の全部の行に当たる物があることも見る
-        # （空港の物は src256/ に無いので、全部の行は src/ と合わせて見る）
-        for folder in ("src", "src256"):
+        for folder in ("src",):
             with self.subTest(folder=folder):
                 self.assertTrue(used.get(folder))
         with self.subTest("表の行"):
