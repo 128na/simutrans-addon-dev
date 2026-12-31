@@ -78,22 +78,23 @@ python -X utf8 tools\blender\screen_cells.py --screen addons\ami\docs\maglev418_
 | 2 | 0 夏、1 雪 | `ami_rail_ballast`（行 0〜3 が夏、4〜7 が雪）、`ami_airport_terminal_hall`（行 0〜3 が夏、4〜7 が雪。行は南北の升） |
 | 5 | 0 夏、1 秋、2 冬、3 春、4 雪 | `ami_farmhouse_tsushi`（行がそのまま季節の番号。雪は行 4） |
 
-建物の番号と季節の対応は、本体の `obj/gebaeude.cc` の `effective_season`（OTRP の 5826c4586）。
+建物の番号と季節の対応は、本体の `obj/gebaeude.cc` の `effective_season`（OTRP の 5826c4586）。建物の季節が 3 つなら雪は 1、4 つなら 2 で、最後の番号ではない（AMI には無い）。
 
 - **行は季節だけで決まらない。** 手前の絵・升・向き・夜の灯・コマで行を分ける物があり、夏の行から雪の行までのずらしは種類で違う。way などの定義は [`blender/sheet_rows.py`](blender/sheet_rows.py) の `…_SNOW_ROWS`・`…_SNOW_ROW`。
 - **雪のキーが夏と同じセルを指すことがある**（橋の手前の空のセルなど）。雪だけの絵を見るときは、夏のキーが指すセルを引く。
 
 ### dat を読む共通の関数
 
-AMI の [`check_lib.py`](../addons/ami/blender/check_lib.py)（Blender を使わない）の `read_dats(src)`（物ごとの `obj`・`file`・`keys`）、`cell_of(値)`（`(シート名, 行, 列)`。参照でなければ `None`）、`CELL`（今の `SHEET_PAK_SIZE` のセルの画素数）、`SRC` を使う。セルの画素を配列で返す共通の関数は無いので、Pillow で切り出す。雪のセルだけを取り出す例（`addons/ami` で流す）:
+AMI の [`check_lib.py`](../addons/ami/blender/check_lib.py)（Blender を使わない）の `read_dats(src)`（物ごとの `obj`・`file`・`keys`）、`cell_of(値)`（`(シート名, 行, 列)`。参照でなければ `None`）、`CELL`（今の `SHEET_PAK_SIZE` のセルの画素数）、`SRC` を使う。セルの画素は [`zoom_preview.py`](zoom_preview.py) の `load_cell(画像, 行, 列, C.CELL)` が RGBA の配列で返す（シートの外なら止まる。numpy が要る）。雪のセルだけを取り出す例（`addons/ami` で流す。季節が 2 つと 5 つの物向け）:
 
 ```python
 import re
 import sys
 
-sys.path.insert(0, "blender")
+sys.path[:0] = ["blender", "../../tools"]
 import check_lib as C
 from PIL import Image
+from zoom_preview import load_cell
 
 
 def snow_cells(name):
@@ -111,9 +112,9 @@ def snow_cells(name):
 
 
 for sheet, row, col in snow_cells("ami_farmhouse_tsushi"):
-    im = Image.open(f"{C.SRC}/{sheet}.png")
-    cell = im.crop((col * C.CELL, row * C.CELL, (col + 1) * C.CELL, (row + 1) * C.CELL))
-    print(sheet, row, col, cell.getbbox())
+    cell = load_cell(Image.open(f"{C.SRC}/{sheet}.png"), row, col, C.CELL)
+    drawn = (cell[..., :3] != C.TRANSPARENT).any(-1)
+    print(sheet, row, col, int(drawn.sum()))
 ```
 
 ## ゲームでの見え方の下見（`zoom_preview.py`）

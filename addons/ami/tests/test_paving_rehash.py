@@ -81,6 +81,16 @@ class PavingRehashTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             M.rehash("base", self.tmp, "--write")
 
+    def test_base_committed_after_the_redraw_stops(self):
+        before = self.read()
+        self.paint(inside=False)
+        redrawn = T.rgba(CHANGED)
+        original = M.old_sheet
+        with mock.patch.object(M, "old_sheet", lambda base, n: redrawn if n == CHANGED else original(base, n)):
+            with self.assertRaises(SystemExit):
+                M.rehash("base", self.tmp, "--write")
+        self.assertEqual(self.read(), before)
+
 
 if __name__ == "__main__":
     unittest.main()
