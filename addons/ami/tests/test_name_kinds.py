@@ -57,6 +57,7 @@ EXPECTED = {
     "sign_stop": ("road", None, None),
     "rail_turntable": ("rail", "転車台・遷車台", "転"),
     "rail_slab": ("rail", None, None),
+    "civic_playground": ("rail", "児童遊園", None),  # #2067
 }
 
 

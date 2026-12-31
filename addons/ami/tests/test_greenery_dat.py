@@ -39,6 +39,12 @@ class GreeneryDat(unittest.TestCase):
             for key in ("passengers=0", "maintenance=0", "chance=0"):
                 self.assertIn(key, lines, name)
 
+    def test_playground_carries_nobody_and_does_not_grow_in_towns(self):
+        with open(os.path.join(SRC, "ami_civic_playground.dat"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for key in ("passengers=0", "chance=0"):  # 維持費は passengers が 0 なら 0 になる
+            self.assertIn(key, lines)
+
     def test_packed_into_the_scenery_pak(self):
         import build
         for name in NAMES:

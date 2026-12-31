@@ -4,7 +4,7 @@
 
 - 長さは地面の座標（1 升 = 10。1 = 約 1.15m = 画面の横で約 9px・縦の高さで約 8px）
 - layout は、置き方 2 つ × 左右の鏡映し。すべり台は、滑り面がカメラから見える 2 向き（画面の右下・左下へ滑る）だけを使う（奥へ滑る向きは面がほぼ真横になり、見えない）
-- 遊具は光を使わない頂点色で塗り、面の向きから明るさを決める（greenery の植物と同じ光）。1.5px より細い棒は背景に溶けるので使わない（鎖だけ約 1px）
+- 遊具は光を使わない頂点色で塗り、面の向きから明るさを決める（greenery の植物と同じ光）。太さ 0.15（約 1.3px）より細い棒は背景に溶けるので使わない（鎖だけ 0.10）
 - 影は、地面の点から光の方へ光線を飛ばして遊具に当たるかで決める（BVHTree）。向きは画面の右下
 - 地面は土の園路（addons/ami/blender/park_path.py の SOIL）と同じ真砂土。縁は升より内で不規則に終わり、外は greenery の芝でぼかす
 """
@@ -26,8 +26,7 @@ KERB = (190, 191, 186)                                           # 砂場のコ�
 STEEL = (208, 217, 224)                                          # 滑り面のステンレス
 CORAL = (204, 92, 68)                                            # すべり台の側板
 BLUE = (66, 114, 154)                                            # 柱・横木
-YELLOW = (230, 182, 68)                                          # 踏み板・安全柵
-FENCE_A = False                                                  # ブランコの手前に低い安全柵を置くか
+YELLOW = (230, 182, 68)                                          # 踏み板
 SEAT = (198, 72, 54)
 SEAT_SNOW = (208, 66, 48)                                        # 雪の行の座板。まわりの白と混ざって薄まる分だけ濃くする
 CHAIN = (112, 116, 122)
@@ -183,14 +182,6 @@ def swing(k, F, length, height, depth, seats):
         k.face(F.rect(c - 0.34, c + 0.34, b0, b1, z + 0.07), CAP)
 
 
-def fence(k, F, length, b):
-    """ブランコの手前の低い安全柵。b = 横木からの離れ"""
-    h = 0.66
-    for a in (-length / 2, length / 2):
-        k.bar(F(a, b, 0), F(a, b, h), 0.18, YELLOW)
-    k.bar(F(-length / 2 - 0.05, b, h), F(length / 2 + 0.05, b, h), 0.19, YELLOW)
-
-
 class Sandbox:
     """砂場。縁の箱は Kit に、砂の面は地面と同じ板で後から塗る"""
 
@@ -300,7 +291,6 @@ def sand(t, flat, box, cast, snow):
 X, Y = (1, 0), (0, 1)
 SLIDE = (5.3, 1.10, 1.95)
 SWING = (4.0, 2.55, 1.9, 2)
-FENCE = (3.3, 1.45)                                              # 安全柵の長さと、横木からの離れ
 PLANS = {
     "a": (dict(slide=(-3.7, 2.9), swing=(-2.6, -1.55, Y), sand=(1.75, -1.85, 3.5, 3.2, ((-0.35, 0.35, 0.95, 0.60),))),
           dict(slide=(-3.6, -2.6), swing=(-1.55, 2.65, X), sand=(2.35, 1.35, 3.0, 3.3, ((0.1, 0.4, 0.90, 0.55),)))),
@@ -327,8 +317,6 @@ def draw(style, var, season):
     d = tuple(abs(v) for v in flip(*plan["swing"][2]))
     F = Frame(x, y, d)
     swing(k, F, length, height, depth, seats)
-    if FENCE_A:
-        fence(k, F, FENCE[0], FENCE[1] if F.b.dot(TOWARD) > 0 else -FENCE[1])
     for i in range(seats):
         p = F(-length / 2 + length * (i + 0.5) / seats, 0)
         worn.append((p.x, p.y, *((0.5, 0.95) if d[0] else (0.95, 0.5))))
