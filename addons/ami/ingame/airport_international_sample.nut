@@ -58,7 +58,7 @@ function city() {
 // 道は北から 幹線道路（y = -8。画面の外まで）→ 駐車場の間の道 → 車寄せの道（y = -1）。縦の道 2 本で幹線道路へ戻るので行き止まりは無い
 function roads() {
   way("ami_road_trunk", -40, -8, 64, -8);
-  way("ami_road_local", 6, -1, 20, -1);
+  way("ami_road_local", 6, -1, CX - 4, -1);
   way("ami_road_local", 6, -8, 6, -1); way("ami_road_local", 20, -8, 20, -1);
 }
 function terminal() {
@@ -93,7 +93,7 @@ function terminal() {
 function airfield() {
   foreach (s in STANDS) centers[s[0] + "," + s[1]] <- true;
   way(RW, -6, 18, 20, 18);
-  way(TX, -8, 14, CX, 14);
+  way(TX, -7, 14, 60, 14);
   way(TX, -2, 14, -2, 18, false); way(TX, 18, 14, 18, 18, false);
   // エプロン（建物と駐機場の真ん中を除く）
   for (local y = 2; y <= 13; y++) {
@@ -128,11 +128,13 @@ function finishing() {
   way("ami_taxiway_shoulder_diag_nw", 4, 16, 4, 15, false); way("ami_taxiway_shoulder_diag_se", 7, 16, 8, 16, false);
   // 路肩（草の側だけ。取付と斜めの升はよける）。T 字の角の升は、横の列と縦の列の両方を角まで引いて曲がりにする
   local SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front";
-  foreach (s in [[-8, -3], [-1, 4], [8, 17], [19, 32]]) way(SF, s[0], 15, s[1], 15);
+  foreach (s in [[-7, -3], [-1, 4], [8, 17], [19, 60]]) way(SF, s[0], 15, s[1], 15);
+  way(SB, -8, 9, -8, 14);   // 角の升 (-8, 15) には置かない（角の絵が 1 升外へ離れて出る）
+  way(SB, 36, 13, 60, 13);
   // 平行誘導路の北の草の側と、格納庫の誘導路の両外側
-  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 28, 13);
+  way(SB, 22, 13, 25, 13); way(SB, 27, 13, 30, 13);
   way(SB, 25, 13, 25, 12); way(SF, 27, 13, 27, 12);   // 消防署へ入る枝の両脇
-  way(SB, -8, 9, -8, 13); way(SB, -4, 13, -2, 13); way(SF, -4, 8, -4, 13);
+  way(SB, -4, 13, -2, 13); way(SF, -4, 8, -4, 13);
   way("ami_taxiway_shoulder_sides", -6, 9, -6, 12); way("ami_taxiway_shoulder_sides_mouth", -6, 13, -6, 12);
   // 取付の両脇（角の升 y = 17 は、後から引く滑走路の路肩に置き換わる）
   foreach (x in [-3, 17]) way(SB, x, 15, x, 17);
@@ -164,33 +166,32 @@ function cargo() {
   local LD = "ami_ground_loader_stop", ULD = "ami_ground_uld_stop", CARTS = "ami_ground_carts_stop", S = "ami_airport_cargo_shed";
   // 北から 道（y = 2）→ 上屋（y = 3）→ 駐機場
   foreach (y in [4, 5, 6, 7, 8]) {
-    if (y == 4) way(AP, CX - 4, y, CX + 4, y);
-    else { way(AP, CX - 4, y, CX - 1, y); way(AP, CX + 1, y, CX + 4, y); }
+    if (y == 4) way(AP, CX - 4, y, CX + 3, y);
+    else { way(AP, CX - 4, y, CX - 1, y); way(AP, CX + 1, y, CX + 3, y); }
   }
-  foreach (y in [10, 11, 12, 13]) { way(AP, CX - 2, y, CX - 1, y); way(AP, CX + 1, y, CX + 4, y); }
-  way(AP, CX - 4, 9, CX - 1, 9); way(AP, CX + 1, 9, CX + 4, 9);
+  foreach (y in [10, 11, 12, 13]) { way(AP, CX - 2, y, CX - 1, y); way(AP, CX + 1, y, CX + 3, y); }
+  way(AP, CX - 4, 9, CX - 1, 9); way(AP, CX + 1, 9, CX + 3, 9);
   way(TX, CX, 14, CX, 9); way(AL, CX, 9, CX, 5);
   stop("ami_air_stop_large", CX, 5);
   stop(LD, CX - 1, 4); stop(CARTS, CX + 1, 4);
   foreach (d in [0, -1, 1, -2, 2]) ext(S, CX + d, 3, 4);
   stop(ULD, CX + 2, 5); stop(ULD, CX + 3, 5); stop(ULD, CX + 2, 7); stop(ULD, CX + 3, 7);
   // 荷受けの道: ターミナルの車寄せの道から東へ下り、幹線道路へ戻る
-  way("ami_road_local", 20, -1, CX - 4, -1); way("ami_road_local", CX - 4, -1, CX - 4, 2);
+  way("ami_road_local", CX - 4, -1, CX - 4, 2);
   way("ami_road_local", CX - 4, 2, CX + 5, 2); way("ami_road_local", CX + 5, -8, CX + 5, 2);
+  foreach (d in [-2, 0, 2]) stop("CargoHighStop", CX + d, 2);
   tr("fuel farm", @() command_x(tool_build_house).work(pub, g(29, 10), "11ami_civic_airport_fuel_farm"));
 }
 // 駐車場（送迎）とタクシー待機場、道の脇の植え込み
 function parking() {
   local cars = ["ami_plaza_parking_car_a", "ami_plaza_parking_car_b", "ami_plaza_parking_car_c", "ami_plaza_parking_car_a", "ami_plaza_parking_car_empty", "ami_plaza_parking_car_b"];
-  way("ami_sidewalk_concrete", 7, -4, 19, -4);
-  tr("hedge", @() command_x.build_wayobj(pl, g(7, -4), g(19, -4), wayobj_desc_x("ami_sidewalk_tree_ginkgo_hedge_back")));
-  way("ami_sidewalk_concrete", -7, -4, -1, -4);
+  way("ami_road_local", -8, -4, 20, -4);
+  way("ami_road_local", -8, -8, -8, -4);
   local k = 0;
   foreach (y in [-5, -3]) {
     for (local x = 7; x <= 19; x++) house(cars[k++ % cars.len()], x, y, y == -5 ? 2 : 0);
     for (local x = -7; x <= -1; x++) house(cars[(k++ * 5 + 1) % cars.len()], x, y, y == -5 ? 2 : 0);
   }
-  for (local x = 22; x <= 27; x++) house(cars[(x * 3) % cars.len()], x, -3, 0);
   for (local x = 14; x <= 19; x++) house("ami_plaza_parking_taxi_" + ["a", "b", "empty"][x % 3], x, -2, 0);
   for (local x = 7; x <= 9; x++) house("ami_flora_shrubbery_azalea", x, -2, 0);
   for (local x = 10; x <= 13; x++) house(x % 2 == 0 ? "ami_flora_flowerbed_mix_pink" : "ami_flora_flowerbed_mix_yellow", x, -2, 0);
@@ -204,7 +205,8 @@ function parking() {
   for (local x = 7; x <= 19; x++) house("ami_flora_shrubbery_grass", x, -6, x % 4);
   local Q = ["ami_flora_shrubbery_grass", "ami_nature_grove_open", "ami_flora_shrubbery_grass", "ami_flora_shrubbery_azalea"];
   for (local x = 21; x <= 37; x++) for (local y = -6; y <= 1; y++) {
-    if (x >= 30) house(y <= -3 ? "ami_farm_field_leaf" : (x + y) % 5 == 0 ? "ami_nature_grove_bright" : "ami_flora_shrubbery_grass", x, y, 0);
+    local h = (x * x * 7 + y * y * 13 + x * y * 5 + 900) % 11;
+    if (x >= 30) house(y <= -3 ? "ami_farm_field_leaf" : ["ami_flora_shrubbery_grass", "ami_nature_grove_bright", "ami_nature_grove_open", "ami_flora_shrubbery_azalea"][h % 4], x, y, y <= -3 ? 0 : (h / 4 + x) % 4);
     else if (y <= -2) house(Q[(x * 3 + y * 5 + 900) % 4], x, y, (x + y + 900) % 4);
   }
 }
@@ -218,7 +220,7 @@ function markings() {
   lay("cross", cross, 10, 11, 10, 13); lay("cross", cross, 20, 11, 20, 13);
   lay("lane", lane, CX - 3, 8, CX - 1, 8); lay("lane", lane, CX + 1, 8, CX + 3, 8);
   lay("cross", cross, CX, 7, CX, 9);
-  foreach (q in [[CX + 4, 4], [CX + 1, 12]])
+  foreach (q in [[CX - 4, 4], [CX + 1, 12]])
     tr("light " + q[0] + "," + q[1], @() command_x.build_wayobj(pl, g(q[0], q[1]), g(q[0], q[1]), wayobj_desc_x("ami_apron_light")));
 }
 function car_desc(n, wt) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; return null; }
@@ -238,9 +240,11 @@ function traffic() {
   way("ami_road_local", -30, -8, -30, -10); way("ami_road_local", 50, -8, 50, -10);
   foreach (x in [-30, 50]) tr("car depot " + x, @() command_x.build_depot(pl, g(x, -10), building_desc_x("CarDepot")));
   local bus = ["Airport_express_shuttle", "NovaBus_RTS-06_WFD"];
-  for (local i = 0; i < 4; i++) start(i % 2 == 0 ? -30 : 50, -10, wt_road, bus[i % 2], [[10 + i % 4, -1, 0], [i % 2 == 0 ? 48 : -28, -8, 0]], "bus" + i);
-  local truck = ["Goods_Truck_2", "Vitus-AVECO_Eurocargo_transporter"];
-  for (local i = 0; i < 4; i++) start(i % 2 == 0 ? -30 : 50, -10, wt_road, truck[i % 2], [[CX, 2, 0], [i % 2 == 0 ? -20 : 44, -8, 0]], "truck" + i);
+  for (local i = 0; i < 2; i++) start(-30, -10, wt_road, bus[i], [[11 + i * 2, -1, 100], [-28, -8, 0]], "bus" + i);
+  // 上屋の前の停留所で積載 100% を待つトラック 3 台と、荷受けの道を通るトラック
+  local truck = ["Goods_Truck_2", "Vitus-AVECO_Eurocargo_transporter", "Goods_Truck_3"];
+  for (local i = 0; i < 3; i++) start(50, -10, wt_road, truck[i], [[CX - 2 + i * 2, 2, 100], [44, -8, 0]], "truck" + i);
+  for (local i = 0; i < 2; i++) start(-30, -10, wt_road, truck[i], [[CX + 5, 0, 0], [-20, -8, 0]], "truckrun" + i);
   local car = ["PMNV_Cruiser_Mini", "SMC_H-98_City_Bus", "Goods_Truck_3", "PMNV_Cruiser_Mini", "Man_Lions_City", "Mail_Truck_2"];
   for (local i = 0; i < 8; i++) start(i % 2 == 0 ? -30 : 50, -10, wt_road, car[i % 6], [[-28 + i * 3, -8, 0], [48 - i * 4, -8, 0]], "trunk" + i);
 }
@@ -272,6 +276,10 @@ function hangar() {
   tr("hangar", @() command_x.build_station(pl, g(-8, 6), building_desc_x("ami_hangar_3x3"), 4));
   way(TX, -7, 14, -7, 8);
   tr("bay", @() command_x.build_depot(pl, g(-7, 8), building_desc_x("ami_hangar_3x3_bay")));
+  // 作業車の升は空けて舗装する
+  foreach (y in [2, 3, 4]) way(AP, -4, y, -2, y);
+  way(AP, -4, 5, -4, 5); way(AP, -2, 5, -2, 5); foreach (y in [6, 7]) way(AP, -3, y, -2, y);
+  vehicle("fuel", -4, 7); vehicle("carts", -4, 6); vehicle("stairs", -3, 5);
 }
 function planes() {
   local q = depot_x(OX - 7, OY + 8, tile(-7, 8).z);
@@ -306,7 +314,7 @@ if (tile(10, 0).find_object(mo_building) != null) {
   foreach (c in world.get_convoy_list()) {
     if (c.get_waytype() != wt_air) continue;
     local q = c.get_pos();
-    if (q.x - OX >= 16 && q.x - OX <= 31 && q.y - OY == 18) return "ok";
+    if (q.x - OX >= 16 && q.x - OX <= 31 && q.y - OY == 18) { debug.set_game_speed(0); return "ok"; }
     seen += (q.x - OX) + "," + (q.y - OY) + " ";
   }
   return "check\n飛んでいる機体が無い " + seen;
