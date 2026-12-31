@@ -200,7 +200,8 @@ SIS は CC BY-NC-SA 4.0 なので、画像と dat は AMI に入れない（[ref
 - 景観アドオンを多く入れた検証用のフォルダでは、addons の `all.pak` に pak128 標準の標識の古い形式の写しが入っていて、後から読まれる。このため、pakset では 0 の `RoadClosed` なども 14 として動く。標識の左のずれは、dat のソースではなく、入っている pak の版と値で決まる。
 - 左側通行だけが違う 2 つの地図（`flat_512_left` と `flat_512`）に同じ手順で標識を建て、絵の範囲を比べた。`offset_left` が 14 の標識（SIS、pak128 の `Minimum100`・`RoadClosed`・`NoEntry`・`autobahn_classic_entrance`）は、横 56px・縦 28px 前後ずれた。0 の標識（ISS・tku・`choose_point`）は変わらなかった。上の表どおり。
 - 左側通行なしでは、SIS の門型の標識（`SIS_E_RSgs_E01BF`）は道路の外の草地に立つか柱が車線の中に立ち、SIS の信号（`SIS_L_RSsg_E01S_f`・`_b`）の柱は道路の反対側に立った。配置例 `cityscape_demo.sve`（左側通行なし）の (63,24) の門型も、草地に立っている。SIS を使うときは左側通行の設定にする。
-- 標識の形: ISS の `iss_sr_crosswalk`（横断歩道）・`iss_sr_min_speed_0050`（最低速度）と tku の 2 つは、路面に描く標示。ISS の `iss_sr_direction_info_1` は柱に付いた案内板。SIS の `SIS_E_RSgs_E01BF` は道路をまたぐ門型。
+- 標識の形: ISS の `iss_sr_crosswalk`（横断歩道）・`iss_sr_min_speed_0050`（最低速度）と tku の 2 つは、路面に描く標示。ISS の `iss_sr_direction_info_1` は柱に付いた案内板。SIS の `SIS_E_RSgs_E01BF` は道路をまたぐ門型。`E05BF`（赤い板のトラス）も道路をまたぎ、`E02BF`・`S02BF` は脇の柱の板（2027-01-01、OTRP v64_3_1 の左側通行の地図で建てて見た）。
+- pak128 の `autobahn_classic_entrance` は `min_speed=80`、`autobahn_modern_entrance` は `min_speed=110`。これより遅い車は通れない（`refs/pak128/infrastructure/road_signs/p128_sign_road_autobahn.dat`、2027-01-01。通れないことは本体の標識の決まりで、この 2 つでは走らせていない）。
 - 車両との重なり（南北の道路で、バスを停留所の満載待ちで標識の上に並ばせて撮った）:
   - 路面の標示（ISS の横断歩道・tku）は、北行き・南行き、左側通行のあり・なしのどれでも、上に止まったバスに重なって描かれた。ISS の横断歩道は両方向（`single_way=0`）で `offset_left` が 0 なので、北向きの絵がどちらの設定でも「手前」になる（上の表と合う。tku はソースが無く、設定を読んでいない）。路面の標示を車線の上に置くと、車両の上に出る。
   - SIS の門型（一方通行）は、左側通行ありで、1 回建てた（北向き）ものは「奥」になり、南行きのバスが門型の手前に描かれた。2 回建てた（南向き）ものは「手前」になり、北行きのバスの上に板が描かれた。向きによって、門型が車両の上に出るか下に隠れるかが変わる。
