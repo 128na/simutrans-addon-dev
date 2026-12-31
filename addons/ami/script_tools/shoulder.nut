@@ -37,6 +37,12 @@ AMI_SH <- {
   CBne = "ami_taxiway_shoulder_corner_back_ne", CBse = "ami_taxiway_shoulder_corner_back_se",
   CFsw = "ami_taxiway_shoulder_corner_front_sw", CFnw = "ami_taxiway_shoulder_corner_front_nw",
   CFne = "ami_taxiway_shoulder_corner_front_ne", CFse = "ami_taxiway_shoulder_corner_front_se",
+  // 横へ 1 升だけずれる斜め（#2023）: BAB・BAF = 舌の無い鋭い角の端、JBsw = 奥の路肩に、画面の南西の斜めの帯を重ねた版
+  BAB = "ami_taxiway_shoulder_acute_bare_back", BAF = "ami_taxiway_shoulder_acute_bare_front",
+  JBsw = "ami_taxiway_shoulder_jog_back_sw", JBnw = "ami_taxiway_shoulder_jog_back_nw",
+  JBne = "ami_taxiway_shoulder_jog_back_ne",
+  JFsw = "ami_taxiway_shoulder_jog_front_sw",
+  JFne = "ami_taxiway_shoulder_jog_front_ne", JFse = "ami_taxiway_shoulder_jog_front_se",
 };
 ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
@@ -560,6 +566,17 @@ function ami_shoulders(taxi, rw) {
     local x = q + ami_DK[r];
     if (x in out) out[x][1] = out[x][1] & ~ami_opp(r);
     delete out[q];
+  }
+  // 同じ短い斜めの脇の、鋭い角の端は舌の無い版に、鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする（#2023）
+  foreach (it in ilist) {
+    local q = it[0], o = it[1], role = inner[q][o];
+    if ((role != "acute" && role != "obtuse") || !(q in out)) continue;
+    local near = false;
+    foreach (d in ami_D) if ((o & d) == 0 && q + ami_DK[d] in diag && lone(q + ami_DK[d])) near = true;
+    if (!near) continue;
+    local v = out[q][0];
+    if (role == "acute" && (v == "AB" || v == "AF")) out[q][0] = "B" + v;
+    else if (role == "obtuse" && (v == "SB" || v == "SF") && !(q in rwg)) out[q][0] = "J" + v.slice(1) + dirname[ami_screen(o)];
   }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。

@@ -1516,6 +1516,7 @@ AIRPORT_NAME_VALUES = {
     "rw_acute": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "rw_obtuse": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "end": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
+    "bare_acute": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "short_acute": dict(AIRPORT_VALUES, cost=10000, maintenance=150, topspeed=9),
     "rw_short_acute": dict(AIRPORT_VALUES, cost=20000, maintenance=300, topspeed=9),
     "runway": dict(AIRPORT_VALUES, cost=175000, maintenance=3000, topspeed=100),
@@ -1665,6 +1666,48 @@ def airport_tw_corner_dat_text(name):
     return NL.join(out) + NL
 
 
+# 欠けを埋める帯（#2023）の指すセル: 向き → 斜めの路肩の内の升のキー
+
+
+# 帯の絵（斜めの路肩の道の手前の絵の鍵と、ずらす量 px）。斜めの帯は升の中心に合うので、舗装の折れ目から折れ目までへ寄せる（#2023）。
+# 名前の向きごとに（つながりが南北の升, 東西の升）。横向きの帯は、斜めが左右のどちらへ続くかで鏡になる
+TW_JOG_BAND = {"se": (("s", 51, 0), ("s", -51, 0)), "nw": (("strip", -51, 35), ("strip", 51, 35)),
+               "ne": (("e", 0, 45), ("e", 0, -11)), "sw": (("w", 0, -11), ("w", 0, 44))}
+
+
+def airport_tw_jog_dat_text(name):
+    """横へ 1 升だけずれる斜めの欠けを埋める道（catalog.AIRPORT_TW_JOGS。#2023）の dat。元の誘導路の路肩の dat に、斜めの路肩の帯を手前の絵として足し、メニューに出さない"""
+    base, d = catalog.AIRPORT_TW_JOGS[name]
+    diag = f"{catalog.PREFIX}taxiway_shoulder_diag_{d}"
+    band = dict(line.split("=", 1) for line in airport_edge_shoulder_dat_text(diag).split(NL) if "=" in line)
+    out, keys = [], []
+    for line in airport_dat_text(base, base).split(NL):
+        head = line.split("=", 1)[0]
+        if line.startswith(("icon=", "cursor=", "frontimage[")):
+            continue
+        if head == "name":
+            line = f"name={name}"
+        if line.startswith("#"):
+            line = f"# AMI: {name}（CC BY 4.0）。横へ 1 升だけずれる斜めの欠け（{base} に {diag} の帯を重ねる。メニューには出さない）"
+        if line.startswith("image[") and head.endswith("[0]"):
+            keys.append(head[len("image["):-len("][0]")])
+        out.append(line)
+    while out and not out[-1]:
+        out.pop()
+    for k in keys:
+        for season in (0, 1):
+            key, dx, dy = TW_JOG_BAND[d][1 if set(k) <= {"e", "w"} else 0]
+            if key == "strip":     # 帯だけの絵（nw の帯は自分の絵が途切れるので、se の帯を下へずらして使う）
+                row, col = sheet_rows.EDGE_SHOULDER_STRIP[1]
+                sheet = f"{catalog.PREFIX}taxiway_shoulder_diag_{sheet_rows.EDGE_SHOULDER_STRIP[0]}.{row + season * sheet_rows.WAY_FRONT_SNOW_ROWS}.{col}"
+                x, y = -64, -32
+            else:
+                front = band.get(f"frontimage[{key}][{season}]", "-")
+                sheet, x, y = (front if front != "-" else band[f"image[{key}][{season}]"]).rsplit(",", 2)
+            out.append(f"frontimage[{k}][{season}]={sheet},{int(x) + dx},{int(y) + dy}")
+    return NL.join(out) + NL
+
+
 def airport_edge_shoulder_dat_text(name):
     """斜めの誘導路の路肩の道（#1865）の dat。手前の絵は、描く側と同じ表（sheet_rows の EDGE_SHOULDER_FRONTS）のつながり方だけ。
     斜めの帯の外の升（絵なし）も空のセルを指す"""
@@ -1673,11 +1716,14 @@ def airport_edge_shoulder_dat_text(name):
     what = {"diag": "斜めの大型の誘導路の路肩", "acute": "誘導路の路肩の端（斜めの口の鋭い角）",
             "rw_acute": "滑走路の路肩の端（斜めの口の鋭い角）", "rw_obtuse": "滑走路の路肩の端（斜めの口の鈍い角）",
             "short_acute": "誘導路の路肩の端（直線が 1 升の鋭い角）", "rw_short_acute": "滑走路の路肩の端（直線が 1 升の鋭い角）",
+            "bare_acute": "誘導路の路肩の端（横へ 1 升ずれる斜めの鋭い角）",
             "end": "滑走路から直に斜めの誘導路の路肩の端"}[kind]
     out = _head(
         f"# AMI: {name}（CC BY 4.0）。{what}（絵のための別の道）。シートは blender/render.py が描く",
         "way", name, v["intro_year"],
         after=[*_way_values(v), "system_type=0", f"max_weight={v['max_weight']}", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    if kind == "bare_acute":  # 手順の道具だけが敷く（メニューに出さない。#2023）
+        out = [line for line in out if not line.startswith(("icon=", "cursor="))]
     fronts = sheet_rows.EDGE_SHOULDER_FRONTS.get((kind, side), ())
     for season in (0, 1):
         for key, idx, row, col in IMAGES:
@@ -2771,6 +2817,8 @@ def write_all():
         put(name, airport_rw_tip_dat_text(name))
     for name in catalog.AIRPORT_TW_CORNERS:  # 十字の角の先（#2013）
         put(name, airport_tw_corner_dat_text(name))
+    for name in catalog.AIRPORT_TW_JOGS:  # 横へ 1 升だけずれる斜めの欠け（#2023）
+        put(name, airport_tw_jog_dat_text(name))
     for name in catalog.AIRPORT_EDGE_SHOULDERS:
         put(name, airport_edge_shoulder_dat_text(name))
     for name in catalog.SIDEWALK_WALLS:

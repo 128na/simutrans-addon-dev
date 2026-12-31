@@ -38,6 +38,8 @@ TAXIWAY_TIPS = {"sw": (1, 8), "nw": (1, 9)}
 # 斜めの路肩の角の先の絵が奥と手前の 2 枚に分かれる所（#2013）: (側, つながり方) → 2 枚を重ねた 1 セルの置き場。
 # 滑走路の路肩に重ねる道（ami_dat.py の airport_rw_tip_dat_text）は、手前の絵を 1 枚しか持てないので、重ねた物を指す
 EDGE_SHOULDER_TIPS = {("ne", "w"): (1, 0)}
+# 斜めの帯だけの絵（diag_se の「s」の絵から、誘導路の升に残る角の三角を除いた物。#2023 の欠け埋めの道が使う）。雪は WAY_FRONT_SNOW_ROWS 下
+EDGE_SHOULDER_STRIP = ("se", (1, 1))
 # 大型の滑走路の分岐の絵のセル（置き場は誘導路と同じ）と、斜めの絵のキーが指すセル。斜めの絵は曲がりのセルのまま（見た目は変わらない）で、キーは、
 # 隣の升の形が変わったときに本体が滑走路の升の絵を選び直すためにある（weg.cc の calc_image は、斜めの絵を持つ道だけ選び直す。#1865）
 RUNWAY_SWITCHES = TAXIWAY_SWITCHES
@@ -49,6 +51,7 @@ EDGE_SHOULDER_FRONTS = {
     ("diag", "ne"): ("w",), ("diag", "sw"): ("n",),
     **{(_k, _s): ("n", "w") for _k in ("acute", "rw_acute", "rw_obtuse") for _s in ("back", "front")},
     **{(_k, "front"): ("n", "w") for _k in ("short_acute", "rw_short_acute")},   # back は手前の升へ塗らない（#1928）
+    **{("bare_acute", _s): ("n", "w") for _s in ("back", "front")},
     ("end", "nw"): ("ns", "ew", "w", "n", "sw", "ne"), ("end", "ne"): ("ew", "n", "e", "nw"),
     ("end", "sw"): ("ns", "w", "s", "nw"),   # se は手前の升へ塗らない（#1928）
 }

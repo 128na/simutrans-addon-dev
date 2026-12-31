@@ -407,6 +407,10 @@ AIRPORT_RW_TIPS = {f"{PREFIX}runway_shoulder_tip_{_sh}_{_d}": (f"{PREFIX}runway_
 # 舗装の三角を手前の絵として重ねた道を使う。名前 → (元の路肩, 三角の向き)。向きは、三角を出す斜めの帯の画面の向き（十字から見て、角の升のある側）
 AIRPORT_TW_CORNERS = {f"{PREFIX}taxiway_shoulder_corner_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
                       for _b in ("back", "front") for _d in ("sw", "nw", "ne", "se")}
+# 横へ 1 升だけずれる斜め（#2023）の欠けを埋める道: まっすぐの路肩の道に、斜めの路肩の帯を手前の絵として重ねた dat だけの道（絵は増やさない。
+# メニューには出さず、手順の道具が敷く）。名前 → (元の路肩, 帯の向き)。向きの付け方は corner_* と同じ
+AIRPORT_TW_JOGS = {f"{PREFIX}taxiway_shoulder_jog_{_b}_{_d}": (f"{PREFIX}taxiway_shoulder_{_b}", _d)
+                   for _b, _ds in (("back", ("sw", "nw", "ne")), ("front", ("sw", "ne", "se"))) for _d in _ds}
 # 滑走路の端の建物 2 種（#831。type=extension・waytype=air）: 過走帯（3 × 4 升）と進入灯（1 × 4 升）。値は sheetlib の airport.py の AIRPORT_BUILDINGS のキー
 AIRPORT_BUILDINGS = {f"{PREFIX}runway_overrun": "overrun", f"{PREFIX}runway_approach_lights": "approach_lights"}
 # 空港の way の名前 → (種類, 寄せる側。寄せない種類は None)。種類と側は sheetlib の airport_sheet に渡す値で、dat の値（ami_dat.py の
@@ -430,6 +434,8 @@ AIRPORT_EDGE_SHOULDERS = {
     **{f"{PREFIX}taxiway_shoulder_diag_{_s}": ("diag", _s) for _s in ("nw", "ne", "se", "sw")},
     **{f"{PREFIX}taxiway_shoulder_acute_{_s}": ("acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     **{f"{PREFIX}runway_shoulder_{_k}_{_s}": (f"rw_{_k}", _s) for _k in ("acute", "obtuse") for _s in AIRPORT_SHOULDER_SIDES},
+    # 横へ 1 升だけずれる斜めの脇の鋭い角（#2023）: 鋭い角の版から、斜めの先の升へ伸びる舌を除いたもの（手順の道具だけが敷く）
+    **{f"{PREFIX}taxiway_shoulder_acute_bare_{_s}": ("bare_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     # 直線が 1 升の所の鋭い角（#1928）
     **{f"{PREFIX}taxiway_shoulder_short_{_s}": ("short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},
     **{f"{PREFIX}runway_shoulder_short_{_s}": ("rw_short_acute", _s) for _s in AIRPORT_SHOULDER_SIDES},

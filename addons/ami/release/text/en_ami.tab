@@ -1315,6 +1315,22 @@ ami_taxiway_shoulder_corner_front_ne
 Taxiway shoulder at crossroads corner, front edge, right corner (AMI)
 ami_taxiway_shoulder_corner_front_se
 Taxiway shoulder at crossroads corner, front edge, bottom corner (AMI)
+ami_taxiway_shoulder_acute_bare_back
+Taxiway shoulder end at a one-tile jog, sharp corner, back edge (AMI)
+ami_taxiway_shoulder_acute_bare_front
+Taxiway shoulder end at a one-tile jog, sharp corner, front edge (AMI)
+ami_taxiway_shoulder_jog_back_sw
+Taxiway shoulder beside a one-tile jog, back edge, left band (AMI)
+ami_taxiway_shoulder_jog_back_nw
+Taxiway shoulder beside a one-tile jog, back edge, top band (AMI)
+ami_taxiway_shoulder_jog_back_ne
+Taxiway shoulder beside a one-tile jog, back edge, right band (AMI)
+ami_taxiway_shoulder_jog_front_sw
+Taxiway shoulder beside a one-tile jog, front edge, left band (AMI)
+ami_taxiway_shoulder_jog_front_ne
+Taxiway shoulder beside a one-tile jog, front edge, right band (AMI)
+ami_taxiway_shoulder_jog_front_se
+Taxiway shoulder beside a one-tile jog, front edge, bottom band (AMI)
 ami_runway_shoulder_acute_back
 Runway shoulder end at direct diagonal exit, sharp corner (north or west side) (AMI)
 ami_runway_shoulder_short_back
