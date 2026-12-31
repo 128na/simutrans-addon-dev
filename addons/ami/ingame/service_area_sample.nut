@@ -321,7 +321,7 @@ function cars() {
   // 休憩所に寄って周回する車、本線だけを回る車、インターチェンジで出入りする車
   foreach (q in [[BUS, 16, -3], [TRUCK, 20, -5], [BUS2, 30, -3], [TRUCK, 32, -5]]) { local s = [[q[1], q[2]]]; s.extend(LOOP); car(q[0], s); }
   foreach (n in [TRUCK, BUS, TRUCK, BUS2, TRUCK, BUS]) car(n, LOOP);
-  // 入口の標識（autobahn_*_entrance）は最低速度が 80 で、バス（65・70）は通れないのでトラックだけにする
+  // 入口の標識（autobahn_*_entrance）には最低速度（classic は 80、modern は 110）があり、遅いバス（65・70）は通れないのでトラックだけにする
   foreach (n in [TRUCK, TRUCK, TRUCK]) car(n, [[74, -5], [98, 0], [98, 1], [74, 5]]);
 }
 local nc = 0; foreach (k in city_list_x()) nc++;
