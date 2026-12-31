@@ -436,6 +436,17 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - **建てる順**は、最初の駐機場 → 棟 → 残りの駐機場。棟は停留所でないので、駐機場を先に並べると別々の駅になる。
 - **本家と、斜めの停留所の無い版**（2022-12-16 より前の OTRP）では配置が 16 に切り詰められ、駅のメニューに出ない。雪の行が無いと起動で落ちる（[`way-addon.md`](../../../../docs/reference/way-addon.md) の「斜め・坂に建つ停留所」。コードの読み）。本家 125.0.1 に全部の pak を入れた起動は、落ちずに起動の画面まで進んだ（2026-12-30、`pack/std_start.py`）。2022-12-16 より前の OTRP は起動していない。
 
+## 中央棟の前の車寄せの停留所（#2009）
+
+`ami_airport_curbside_stop`。道路の停留所（`dims=1,1,16`）で、道の建物の側に浅い庇を掛ける。範囲と案の比べは [ADR 0071](../../../../docs/adr/0071-ami-airport-curbside-stop.md)。形は `tools/blender/sheetlib/airport_curbside.py`、セルは `sheet_rows.airport_curbside_cell`。
+
+- 寸法: 庇の奥行き 5.3m、下面 4.6m（車道の建築限界 4.5m の上）。
+- 配置のビット: 1 = 東西の道、2 = 南・東の端、4 = 北・西の端、8 = 画面の手前の側（`bauer/hausbauer.cc` の `build_station_extension_depot`。端のビットは、道の向きの隣に停留所が無いと立つ）。
+- 本体の描く順は、地面と道 → 建物の `backimage` → 車両 → 建物の `frontimage`（`display/simview.cc` の `display_region`、`boden/grund.cc` の `display_obj_all`）。
+  - 車両の上に掛かる屋根は、道の升の `frontimage` にする。画面の奥の側の屋根も同じ（`backimage` にすると車の下になる）。
+  - 建物の升から道の升へ張り出した絵の上には、車両が描かれる。付属の建物の庇では車寄せを作れない（2026-12-31、ゲームで確かめた）。
+- ゲームで確かめた（2026-12-31、OTRP v64_3_1。`flat_1024_left_3.sve`）: 1・2・4・6 升と曲がりの隣、中央棟の 4 向き（昼・雪・夜）、右側通行に切り替えた地図でバス停・中央棟が 1 つの駅になり客が乗り降りする、高架の道路（`ami_road_general_elev_single`）の上にも建つ。
+
 ## 組み方
 
 pak256 の組み方と同じ順（pak256 の `docs/airport.md`）。見本は `ingame/airport_sample.nut`（曲がり 4 向き。温暖・雪）。

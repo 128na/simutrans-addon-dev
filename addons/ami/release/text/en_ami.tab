@@ -1379,6 +1379,8 @@ ami_airport_concourse_diagonal_end
 Airport concourse: diagonal end (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_airport_terminal_hall
 Large airport terminal: main hall, 4x3 (hold Ctrl when choosing the tool to set the direction) (AMI)
+ami_airport_curbside_stop
+Airport curbside stop\n\n(AMI. A road stop to line up in front of the large terminal main hall. A shallow canopy covers the building side of the road. If it is on the other side, use Rotate building.)
 ami_control_tower
 Airport control tower (hold Ctrl when choosing the tool to set the direction) (AMI)
 ami_control_tower_tall
