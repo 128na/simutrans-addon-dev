@@ -505,7 +505,9 @@ function ami_shoulders(taxi, rw) {
   }
   // 十字の角の先（#2013）: 十字 q の 2 辺 a・b の間の角の升 x が誘導路の路肩で、どちらかの辺の先が角と反対へ曲がる（斜めの階段になる）なら、
   // 本体の十字の絵に無い舗装の三角を、x の路肩に重ねる
-  foreach (q in taxi) {
+  local crosses = clone taxi;
+  crosses.sort();   // 2 つの十字が同じ角の升を取り合うとき、クリックした升で形が変わらないように升の順にする
+  foreach (q in crosses) {
     if (ami_cell(q).r != 15) continue;
     foreach (a in ami_D) {
       local b = ami_rot4(a), x = q + ami_DK[a] + ami_DK[b];
@@ -514,7 +516,7 @@ function ami_shoulders(taxi, rw) {
       foreach (l in [a, b]) {
         local n = q + ami_DK[l], other = l == a ? b : a;
         local c = ami_cell(n);
-        if (c != null && ami_istaxi(c.n) && c.r == (ami_opp(l) | ami_opp(other))) bent = true;
+        if (c != null && ami_istaxi(c.n) && c.r == (ami_opp(l) | ami_opp(other)) && ami_isdiag(n)) bent = true;
       }
       if (bent) out[x][0] = "C" + out[x][0].slice(1) + dirname[ami_screen(a) | ami_screen(b)];
     }
@@ -805,7 +807,7 @@ function work(pl, pos, keys) {
         removed += ami_drop(pl, q, c, out);
         continue;
       }
-      if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE") continue;
+      if (v[0] == "RN" || v[0] == "RS" || v[0] == "RW" || v[0] == "RE" || v[0].slice(0, 1) == "T") continue;
       if ((c.r & ~v[1]) != 0) removed += ami_drop(pl, q, c, out);
     }
     if (removed > 0) ami_c = {};

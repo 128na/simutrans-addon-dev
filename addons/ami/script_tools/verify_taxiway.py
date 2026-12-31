@@ -977,7 +977,7 @@ def stage_edge(env, only):
     v.sh(["ingame/game.sh", "STOP"], dict(env))
     v.sh(["ingame/game.sh"], dict(env, GAME_ARGS="-screensize 1920x1200"))
     g = Game()
-    allow, counts = edge_allow(), {}
+    allow, counts, errors = edge_allow(), {}, []
     for b in range(0, len(cases), EDGE_BATCH):
         code, spots = "", []
         for i, c in enumerate(cases[b:b + EDGE_BATCH], b):
@@ -988,18 +988,33 @@ def stage_edge(env, only):
             cells = edge_cells(c)
             mid = tuple((min(a) + max(a)) // 2 for a in zip(*cells))
             spots.append((edge_name(c), ox + mid[0], oy + mid[1], cells, mid))
-        msg = v.mcp(g.tool + "\n" + HELP + code + 'return "";', 600)
+        # lay・click の失敗は print で出るだけなので、この命令の中だけ print を集め、出た物があれば落とす
+        head = 'local errs = [];\nlocal print = function(s) { errs.append("" + s); };\n'
+        tail = 'local m = ""; foreach (e in errs) m += e + "; "; return m;'
+        msg = v.mcp(g.tool + "\n" + head + HELP + code + tail, 600)
         if msg:
             print(f"[verify-taxiway] edge: {msg[:300]}", flush=True)
+            errors.append(msg[:200])
+        for n, *_ in spots:
+            if os.path.exists(os.path.join(out, n + ".png")):
+                os.remove(os.path.join(out, n + ".png"))   # 撮れなかったときに前の絵を数えない
         v.sh(["ingame/game.sh", "CAPTURE"], dict(env, OUT=out, ZOOM="3", WAIT="0.3",
                                                  SPOTS=" ".join(f"{n}:{x}:{y}" for n, x, y, _, _ in spots)))
         for n, _, _, cells, mid in spots:
             counts[n] = edge_count(os.path.join(out, n + ".png"), cells, mid)
+        # 画面の移動が間に合わずに違う絵を撮ることがある（640 場面で 1 件出た）ので、上限を超えた場面は長く待って撮り直す
+        again = [s for s in spots if counts[s[0]] > allow.get(s[0], EDGE_LIMIT)]
+        if again:
+            v.sh(["ingame/game.sh", "CAPTURE"], dict(env, OUT=out, ZOOM="3", WAIT="1.5",
+                                                     SPOTS=" ".join(f"{n}:{x}:{y}" for n, x, y, _, _ in again)))
+            for n, _, _, cells, mid in again:
+                counts[n] = edge_count(os.path.join(out, n + ".png"), cells, mid)
         print(f"[verify-taxiway] edge: {min(b + EDGE_BATCH, len(cases))} / {len(cases)}", flush=True)
     order = sorted(counts, key=lambda n: (-counts[n], n))
     with open(os.path.join(out, "result.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.writelines(f"{n}\t{counts[n]}\n" for n in order)
     bad = [(n, counts[n]) for n in order if counts[n] > allow.get(n, EDGE_LIMIT)]
+    g.check(f"edge {len(cases)} 場面の敷き方と道具の失敗", errors)
     g.check(f"edge {len(cases)} 場面（舗装が草に接する長さ）", bad)
     return g.ok
 

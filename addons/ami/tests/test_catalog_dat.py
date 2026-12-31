@@ -280,6 +280,11 @@ class CornerTipDatTest(unittest.TestCase):
                     self.assertEqual(value, "ami_taxiway_shoulder_diag_ne.1.0,-64,-32")
                 else:
                     self.assertIn(value, (tip.get(f"image[{key}][0]"), tip.get(f"frontimage[{key}][0]")))
+                snow = dat["frontimage[-][1]"]
+                if name.endswith("_ew_s_ne"):
+                    self.assertEqual(snow, "ami_taxiway_shoulder_diag_ne.9.0,-64,-32")
+                else:
+                    self.assertIn(snow, (tip.get(f"image[{key}][1]"), tip.get(f"frontimage[{key}][1]")))
 
     def test_taxiway_corners(self):
         cells = {"sw": ("1.8", "64,-32"), "nw": ("1.9", "-64,32"), "ne": ("1.2", "-192,-32"), "se": ("1.3", "-64,-96")}
@@ -291,6 +296,8 @@ class CornerTipDatTest(unittest.TestCase):
                 self.assertEqual(dup, [])
                 self.check(name, base, dat)
                 self.assertEqual(dat["frontimage[w][0]"], f"ami_taxiway_large.{cell},{off}")
+                row, col = cell.split(".")
+                self.assertEqual(dat["frontimage[w][1]"], f"ami_taxiway_large.{int(row) + 4}.{col},{off}")
 
 
 class RunwaySwitchDatTest(unittest.TestCase):
