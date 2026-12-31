@@ -1,0 +1,21 @@
+# AMI: ami_sign_airport_gate（CC BY 4.0）。空港の門（上がった遮断機。道路に置く）。シートは blender/render.py が描く（airport_gate.py。#2090）
+obj=roadsign
+name=ami_sign_airport_gate
+copyright=AMI (CC BY 4.0)
+waytype=road
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=50
+offset_left=0
+icon=> ami_sign_airport_gate.0.0
+cursor=ami_sign_airport_gate.0.1,-64,-32
+image[0]=ami_sign_airport_gate.0.2,-64,-32
+frontimage[0]=ami_sign_airport_gate.0.6,-64,-32
+image[1]=ami_sign_airport_gate.0.3,-64,-32
+frontimage[1]=ami_sign_airport_gate.0.2,-64,-32
+image[2]=ami_sign_airport_gate.0.4,-64,-32
+frontimage[2]=ami_sign_airport_gate.0.5,-64,-32
+image[3]=ami_sign_airport_gate.0.5,-64,-32
+frontimage[3]=ami_sign_airport_gate.0.7,-64,-32
