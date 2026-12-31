@@ -1191,7 +1191,7 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="sheet
 
 def airport_fence_dat_text(name, layouts):
     """空港の外周の柵（#2083。ADR 0074）の dat。シートの列は向き（直線 = 2 つ、角と端 = 4 つ）、行は季節（夏・雪）。
-    向きは、地図を回したときに本体が進める番号に合わせる（airport_fence.py）。費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    向きは、地図を回したときに本体が番号を 1 つ戻す順に合わせる（airport_fence.py）。費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     out = _head("# AMI: 空港の外周の柵（CC BY 4.0）。シートは blender/render.py が描く（airport_fence.py）", "building", name,
                 v["intro_year"], before=["type=cur"],
