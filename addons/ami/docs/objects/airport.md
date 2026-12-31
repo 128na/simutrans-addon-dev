@@ -441,7 +441,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 `ami_airport_curbside_stop`。道路の停留所（`dims=1,1,16`）で、道の建物の側に浅い庇を掛ける。範囲と案の比べは [ADR 0071](../../../../docs/adr/0071-ami-airport-curbside-stop.md)。形は `tools/blender/sheetlib/airport_curbside.py`、セルは `sheet_rows.airport_curbside_cell`。
 
 - 寸法: 庇の奥行き 5.3m、下面 4.6m（車道の建築限界 4.5m の上）。
-- 配置のビット: 1 = 東西の道、2 = 南・東の端、4 = 北・西の端、8 = 画面の手前の側（`bauer/hausbauer.cc` の `build_station_extension_depot`。端のビットは、道の向きの隣に停留所が無いと立つ）。
+- 配置のビット: 1 = 東西の道、2 = 南・東の端、4 = 北・西の端、8 = 画面の手前の側（`bauer/hausbauer.cc` の `build_station_extension_depot`。端のビットは、道の向きの隣に停留所（ほかの停留所も含む）が無いと立つ）。
 - 本体の描く順は、地面と道 → 建物の `backimage` → 車両 → 建物の `frontimage`（`display/simview.cc` の `display_region`、`boden/grund.cc` の `display_obj_all`）。
   - 車両の上に掛かる屋根は、道の升の `frontimage` にする。画面の奥の側の屋根も同じ（`backimage` にすると車の下になる）。
   - 建物の升から道の升へ張り出した絵の上には、車両が描かれる。付属の建物の庇では車寄せを作れない（2026-12-31、ゲームで確かめた）。
