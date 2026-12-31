@@ -188,9 +188,13 @@ class PictureTest(unittest.TestCase):
                     before = compose([(1, 1, f"ami_taxiway_shoulder_diag_{side}", f"image[{end}][{season}]")])[0]
                     after, on = compose([(0, 0, name, f"frontimage[{key}][{season}]")])
                     self.assertTrue((on & grey(before)).any())           # 塗り替える所に路肩がある
-                    self.assertFalse((on & grey(after)).any())           # 路肩の色は描かない
+                    # 夏は路肩の色を描かない。雪は路肩の角まで塗り直す（直しが戻ると、ここと下限で落ちる）
+                    self.assertEqual(bool((on & grey(after)).any()), bool(season))
+                    self.assertGreater(int(on.sum()), 150 if season else 0)
                     self.assertTrue((after[on].min(1) >= 200).any())     # 縁の線が続く
-                    self.assertLess(int(on.sum()), 100)                  # 飛行機より後に描かれるので、広げない
+                    # 飛行機より後に描かれるので、広げない。雪だけは、手前の絵が角まで路肩の灰色を描いて、白線の近くまで食い込む雪を塗り直すので、
+                    # 灰色を許し、その分だけ広い（#2087）
+                    self.assertLess(int(on.sum()), 220 if season else 100)
 
 
 class FrontOverhangTest(unittest.TestCase):
