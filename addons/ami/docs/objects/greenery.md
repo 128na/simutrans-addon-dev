@@ -34,6 +34,16 @@
 
 画面: [公園の秋](../1462_grove/park_autumn.jpg)・[冬](../1462_grove/park_winter.jpg)・[雪](../1462_grove/park_snow.jpg)・[夜](../1462_grove/park_night.jpg)、[単独と 3×3 の 5 季節](../1462_grove/seasons.jpg)、[駅前広場・道路と建物の隣・植え込みの隣](../1462_grove/neighbors.jpg)。見本からの直しの前後（[冬](../1462_grove/fix_winter.jpg)・[秋](../1462_grove/fix_autumn.jpg)）。上の画面の春と冬の色は #1484 で直す前の物で、今の色は[春の前後](../1484_grove/spring.png)・[冬の前後](../1484_grove/winter.png)・[春と夏](../1484_grove/spring_summer.png)。
 
+## 桜の並木（#2066）
+
+`ami_nature_grove_sakura`。太い幹が低く分かれる横長の傘形の大木で、堤の天端や公園の縁に一列に並べる。範囲は [ADR 0073](../../../../docs/adr/0073-ami-include-town-park-items.md)。絵は `tools/blender/sheetlib/grove.py` の style `sakura`（部品は木立と同じ）。
+
+- 木立の色違いにしない。枝ぶりを先に決めて（`Sakura`・`BOUGHS`）、花の無い季節も横に張る太く暗い枝で桜と分かる形にする
+- 春は花の房の間を細かく空ける。房を詰めると塗りつぶした塊に、大きく空けると太い枝が黒い穴に見える（`BLOOM_GAP`）。樹冠の手前に房を置かないと、中央の幹が縦の黒い棒に見える
+- 秋は版ごとに橙・黄・赤茶・茶に色を分ける（`SAKURA_AUTUMN`）。全部が同じ強い橙だと、今の木立の隣で浮く
+- 若木は大木の真下に置かない（重なるとだるまの形に見える）。版 3 だけに、左横に離して置く
+- 枝ぶりの案は 3 つから選んだ（堤の並木を採用。花見の林は夏に雑木と近く、しだれは花が塊に近い）（#2066）
+
 ## 杉林（#1800）
 
 | 名前 | 中身 |
