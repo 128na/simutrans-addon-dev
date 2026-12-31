@@ -812,7 +812,7 @@ def _face_rgb(face, snow, cy):
 
 def _grained(rgb, face, snow, cy, origin):
     """面の色 rgb（_face_rgb の答え。影を塗った後でもよい）の舗装に粒を入れる（#1375）。粒は、画素の中の点が全部その面の物で、
-    色の表の灰のままの画素だけに入れる（線・目地・雪との境の混ざった画素は変えない）。origin は表の頭を合わせる行で、道は ROAD_CY、
+    色の表の灰か路肩の雪の地のままの画素だけに入れる（線・目地・雪の縁・境の混ざった画素は変えない）。origin は表の頭を合わせる行で、道は ROAD_CY、
     建物は ROAD_CY + BUILDING_DROP（建物の板は道より 1px 上に描くが、粒はゲームの画面で道と同じ行にそろえる）"""
     p = _face_paint(face, snow)
     iu, iv = _face_index(cy)

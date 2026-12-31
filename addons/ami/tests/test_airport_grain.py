@@ -87,7 +87,7 @@ class AirportGrainTest(unittest.TestCase):
 
     def test_snow_shoulder_grain_is_like_the_ground(self):
         # 路肩の雪（#2039）は、地の色に地面の雪と同じ段の粒だけを足す
-        allowed = [np.add(G.SNOW_BASE, d) for d in ((0, 0, 0), *(d for _, d in G.SNOW_FLECKS))]
+        allowed = [(224, 224, 240), (224, 224, 232), (232, 232, 240), (232, 232, 248)]   # 画面の地面の雪の色
         for kind, side, r in (("shoulder", "front", E | W), ("rw_shoulder", ("ew", "back"), E | W)):
             with self.subTest(kind=kind):
                 before, after, ground = cell(kind, r, True, side)
@@ -95,6 +95,16 @@ class AirportGrainTest(unittest.TestCase):
                 self.assertGreater(m.sum(), 100)
                 self.assertTrue(is_colour(after, allowed)[m].all())
                 self.assertTrue((after[m] != before[m]).any())
+        # 雪の地の色でも、路肩の雪（SNOW）でない面には入れない。2 度掛けても変わらない
+        rgb = np.full((64, 64, 3), (224.0, 224.0, 240.0))
+        dark = np.zeros((64, 64))
+        for k in (G.NONE, G.ASPHALT, G.CONCRETE, G.SHOULDER):
+            with self.subTest(kind=k):
+                np.testing.assert_array_equal(G.apply(rgb, np.full((64, 64), k), dark, True, 32), rgb)
+        kind = np.full((64, 64), G.SNOW)
+        once = G.apply(rgb, kind, dark, True, 32)
+        self.assertTrue((once != rgb).any())
+        np.testing.assert_array_equal(G.apply(once, kind, dark, True, 32), once)
 
     def test_twice_is_the_same(self):
         rng = np.random.default_rng(1)
