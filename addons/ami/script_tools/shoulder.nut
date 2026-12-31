@@ -540,6 +540,27 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  // 横へ 1 升だけずれる斜め（斜めの升が 2 つだけ）の、曲がりの外側の 1 方向だけにつながる部品は、舗装と黄線の上に張り出すので置かない（#2023）
+  local lone = function(p) {
+    local n = 0, q = 0;
+    foreach (d in ami_D) if ((ami_cell(p).r & d) != 0 && p + ami_DK[d] in diag) { n++; q = p + ami_DK[d]; }
+    if (n != 1) return false;
+    local m = 0;
+    foreach (d in ami_D) if ((ami_cell(q).r & d) != 0 && q + ami_DK[d] in diag) m++;
+    return m == 1;
+  };
+  foreach (it in ilist) {
+    local q = it[0];
+    if (inner[q][it[1]] != "convex" || !(q in out)) continue;
+    local r = out[q][1];
+    if (r != 1 && r != 2 && r != 4 && r != 8) continue;
+    local short = false;
+    foreach (d in ami_D) if (q + ami_DK[d] in diag && lone(q + ami_DK[d])) short = true;
+    if (!short) continue;
+    local x = q + ami_DK[r];
+    if (x in out) out[x][1] = out[x][1] & ~ami_opp(r);
+    delete out[q];
+  }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
