@@ -720,6 +720,9 @@ APRON_SPOTS = {f"{PREFIX}apron_spot_{_n}": _n for _n in ("11", "12", "13")}
 # 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
 GROUND_VEHICLES = {f"{PREFIX}ground_{_n}": _w for _n, _w in (("stairs", "タラップ車"), ("carts", "手荷物の台車"), ("fuel", "給油車と電源車"))}
 FIRE_STATION = f"{PREFIX}fire_station"
+# 空港の燃料タンク（#2022）: 防油堤つきの 2×2 の名所の建物、向き 4（積み込み場の辺が 0 = 南・1 = 東・2 = 北・3 = 西）。描くのは blender/fuel_farm.py
+AIRPORT_FUEL_FARM = f"{PREFIX}civic_airport_fuel_farm"
+AIRPORT_FUEL_LAYOUTS = 4
 GROUND_VEHICLE_LAYOUTS = 4
 # エプロンの way に建てる停留所の版（#1795）: 舗装を絵に持たず、下のエプロンの way を見せる。付属の建物の版は舗装が機首と翼を切るので、新しい名前で足して残す。
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
@@ -1140,6 +1143,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("ground_[a-z]+_stop$", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle", mark="駅")),  # 停留所の版（#1795）
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
+    ("civic_airport_fuel_farm$", NameKind("air", "空港の建物", speed=False)),  # #2022
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
     ("apron_lane$", NameKind("air", "駐機場の地面の表示", speed=False, mark="通")),  # #2007
     ("apron_lane_cross$", NameKind("air", "駐機場の地面の表示", speed=False, mark="横")),  # #2007

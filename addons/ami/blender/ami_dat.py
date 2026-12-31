@@ -2149,6 +2149,16 @@ def fire_station_dat_text(name):
     return NL.join(out) + NL
 
 
+def fuel_farm_dat_text(name):
+    """空港の燃料タンク（#2022）: 駅と離れた所にも置ける 2×2 の名所の建物。費用は消防車庫と同じ。シートの列は layout*4 + y*2 + x、行は夏・雪"""
+    n = catalog.AIRPORT_FUEL_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。空港の燃料タンク。シートは blender/render.py が描く（fuel_farm.py）", "building", name, DEPOT_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=2,2,{n}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    out += [f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * 4 + y * 2 + x},{OFFSET}"
+            for layout in range(n) for y in range(2) for x in range(2) for season in (0, 1)]
+    return NL.join(out) + NL
+
+
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032）。形と dat の作りの元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay
 # （objects/airport/air_stop_large・hangar_3x3 の yaml）。シートの並びは sheet_rows.py（AIR_STAND_*・HANGAR_*・車庫は DEPOT_*）。
 # - 駐機場: type=stop・旅客と郵便・1 升・向き 4（0 = 南につながる・1 = 東・2 = 北・3 = 西）。奥の絵だけ
@@ -2862,6 +2872,7 @@ def write_all():
         side = "右" if kind.endswith("right") else "左"
         put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
+    put(catalog.AIRPORT_FUEL_FARM, fuel_farm_dat_text(catalog.AIRPORT_FUEL_FARM))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
