@@ -77,12 +77,11 @@ class SelectTest(unittest.TestCase):
         commands = pick_tests.command_of("check_cells", [])
         self.assertEqual([c[-1].endswith("--self-test") for c in commands], [True, False])
         with mock.patch.object(pick_tests.subprocess, "run") as run, \
-                mock.patch.dict(pick_tests.os.environ, {"SHEET_PAK_SIZE": "256", "CHECK_SKIP_MISSING": "1"}):
+                mock.patch.dict(pick_tests.os.environ, {"SHEET_PAK_SIZE": "256"}):
             run.return_value = mock.Mock(returncode=1, stdout=b"", stderr=b"")
             ok, _, _ = pick_tests.run_check("check_cells", [])
         self.assertFalse(ok)
         self.assertNotIn("SHEET_PAK_SIZE", run.call_args.kwargs["env"])   # 手元に残った値で検査しない
-        self.assertNotIn("CHECK_SKIP_MISSING", run.call_args.kwargs["env"])
         self.assertIn("check_cells", self.select("addons/ami/checks/check_cells.allow.txt")[1])
 
     def test_changed_files_include_uncommitted_and_untracked(self):

@@ -1,10 +1,10 @@
-"""空港の地上の作業車と消防車庫（1×1 の建物。タラップ車・手荷物の台車・給油車と電源車・消防車庫。#1693）。
+"""空港の地上の作業車と消防車庫（1×1 の建物。タラップ車・手荷物の台車・給油車と電源車・消防車庫。#1693。貨物の積み込み車・航空コンテナの置き場。#2021）。
 
 - 車と建物は m で書く（+x が車の前、原点は長さの中央の地面）。metres が単位（1 = 2.64m）へ直す
 - 作業車は VEHICLE_K 倍で、layout 0 では升の奥の右の辺（+y）に寄せて並べる。升の真ん中は空ける
 - 足元はエプロンのシートの十字のセルをそのまま敷く。隣のエプロンと目地が続く
 - 雪は、上を向いて空の開いた面に薄く積もらせる（除雪したエプロンに合わせる）。車は所々に残り、車庫の屋根はほぼ雪の色
-- 夜に光るのは消防車庫だけ（シャッターの上の灯と、窓の一部。ob["lamp"]）
+- 夜に光るのは消防車庫（シャッターの上の灯と、窓の一部）と、積み込み車の灯だけ（ob["lamp"]）
 """
 import math
 import os
@@ -13,7 +13,7 @@ import bpy
 import catalog
 import numpy as np
 import sheetlib as R
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 from sheetlib import core as C
 
 import fishing as F
@@ -31,6 +31,8 @@ SNOW_FACE, SNOW_OPEN = (0.93, 0.98), (0.45, 0.65)
 SNOW_REACH = 0.8                             # 空の開きを測る距離（単位）
 # 雪の濃い所の割合と、まだらのノイズの幅・薄い所の濃さ（濃い所を 1 とする）。車は所々に残る雪（全体に薄く混ぜると、黄と赤が桃色に見える）
 SNOW_ON_CAR, SNOW_ON_ROOF = (0.88, (0.47, 0.52), 0.0), (0.92, (0.36, 0.50), 0.78)
+SNOW_FLAT = (0.76, (0.36, 0.50), 0.90)       # 航空コンテナの上の面: まだらにせず、薄く平らに
+SNOW_LOOKS = {"car": SNOW_ON_CAR, "roof": SNOW_ON_ROOF, "flat": SNOW_FLAT}      # ob["snow"] の値 → 載り方。ほかに none（載せない）
 
 # ---------------------------------------------------------------- 色（sRGB）
 WHITE, PALE, GREY, MID, DARK = (238, 238, 232), (206, 209, 208), (158, 163, 164), (112, 117, 120), (62, 66, 70)
@@ -42,7 +44,11 @@ WALL_JOINT = (169, 166, 157)                 # 車庫の壁の縦の目地
 PANE = (82, 96, 106)                         # 車庫の窓。夜に灯る窓（F.LAMP）と昼に見分けがつかない暗さ
 DOOR = (98, 112, 118)
 BAGS = ((58, 76, 112), (158, 66, 54), (92, 98, 102), (180, 144, 98), (118, 80, 56), (96, 112, 104))
-DRY = {AMBER, DARK, MID, RED_DOOR_DK, *BAGS}  # 雪を積もらせない色（荷・回転灯・格子・シャッターの桟。白くなると何の車か読めない）
+SILVER, SILVER_DK, SILVER_LT, CANVAS = (178, 187, 194), (112, 122, 131), (216, 222, 226), (66, 108, 148)   # 航空コンテナの板・底の板・枠・幌
+CARGO, CARGO_LT, NET = (170, 132, 88), (190, 158, 114), (226, 220, 200)       # パレットの荷と網
+ROLLER, BED = (178, 184, 186), (76, 82, 86)                                   # ローラーの台
+LEG, LEG_IN = (222, 176, 62), (134, 104, 46)                                  # 荷台を上げる脚。奥へ重なる 1 本は暗くして X を読ませる
+DRY = {AMBER, DARK, MID, RED_DOOR_DK, *BAGS, SILVER_DK, CANVAS, CARGO, CARGO_LT, NET, ROLLER, BED, LEG, LEG_IN}  # 雪を積もらせない色（荷・回転灯・格子・シャッターの桟。白くなると何の車か読めない）
 
 
 # ---------------------------------------------------------------- 部品
@@ -188,6 +194,168 @@ def power_truck(k):
     k.lathe((-1.8, 0, 2.6), (0, 0, 1), ((0.65, 0), (0.65, 0.12)), DARK, 16)  # 上の換気扇
 
 
+# ---------------------------------------------------------------- 航空コンテナ（#2021）
+SHADE_FACE, UNDER_FACE = 0.60, 0.38          # 日の当たらない面（世界の +x = 画面の右下を向く面）と、下を向く斜めの面の明るさの倍率
+
+
+def solid(k, prof, w, rgb, y=0.0, snow="none", top=None):
+    """(x, z) の凸の輪郭（反時計回り）を幅 w で y に押し出す。小さい箱でも面が分かれて見えるよう、面の向きで色を変える。snow は上の面の雪、top は上の面の色（無ければ rgb）"""
+    n, turn = len(prof), k.m.to_3x3()
+    ring = [(x, y + s * w / 2, z) for s in (-1, 1) for x, z in prof]
+    faces = [(tuple(range(n)), (0, -1, 0)), (tuple(range(n, 2 * n))[::-1], (0, 1, 0))]
+    for i in range(n):
+        j = (i + 1) % n
+        dx, dz = prof[j][0] - prof[i][0], prof[j][1] - prof[i][1]
+        faces.append(((i, i + n, j + n, j), (dz, 0, -dx)))
+    for face, normal in faces:
+        v = (turn @ Vector(normal)).normalized()
+        tone = UNDER_FACE if v.z < -0.1 else 1.0 if v.z > 0.9 or v.x < 0.5 else 0.82 if v.z > 0.1 else SHADE_FACE
+        k.add([ring[i] for i in face], [tuple(range(len(face)))], F.shade(top if top and v.z > 0.9 else rgb, tone))["snow"] = snow if v.z > 0.9 else "none"
+
+
+def slab(k, x0, x1, w, z0, z1, rgb, y=0.0, snow="none"):
+    solid(k, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], w, rgb, y, snow)
+
+
+def uld_tall(k, z, side=SILVER):
+    """上の甲板用のコンテナ。長さ 3.18・幅 2.44・高さ 2.44。胴の丸みに合わせて上の肩を落とす。side は横の面の色（板か幌）"""
+    a, h, c, w = 1.59, 2.44, 0.50, 2.44
+    solid(k, [(-a, z), (a, z), (a, z + h - c), (a - c, z + h), (-a + c, z + h), (-a, z + h - c)], w, SILVER_LT, snow="flat")
+    slab(k, -a - 0.03, a + 0.03, w + 0.06, z, z + 0.24, SILVER_DK)
+    slab(k, -a + 0.32, a - 0.32, w + 0.06, z + 0.24, z + h - c, side)          # 枠を残した横の面
+    slab(k, -a - 0.03, a + 0.03, w - 0.6, z + 0.24, z + h - c - 0.1, side)     # 端の面
+
+
+def uld_low(k, z):
+    """床下用のコンテナ。下の 2 つの角を斜めに落とす。上の長さ 3.18・底 1.3・幅 2.3・高さ 1.7。切り落としは等倍で読めるよう実物より大きい。角の三角の奥は陰"""
+    a, b, h, c, w = 1.59, 0.65, 1.70, 0.98, 2.3
+    slab(k, -a + 0.05, a - 0.05, w - 0.2, z, z + c, DARK)
+    solid(k, [(-b, z), (b, z), (a, z + c), (a, z + h), (-a, z + h), (-a, z + c)], w, SILVER, snow="flat", top=SILVER_LT)
+    slab(k, -b, b, w + 0.05, z, z + 0.2, SILVER_DK)
+    slab(k, -0.14, 0.14, w + 0.05, z + 0.2, z + h - 0.1, SILVER_DK)            # 真ん中の桟
+
+
+def pallet(k, z):
+    """平らなパレットに積んで網を掛けた荷。長さ 3.18・幅 2.44・高さ 1.95"""
+    slab(k, -1.59, 1.59, 2.44, z, z + 0.18, SILVER_LT)
+    for x0, x1, top, rgb in ((-1.42, 0.30, 1.95, CARGO), (0.30, 1.42, 1.35, CARGO_LT)):
+        slab(k, x0, x1, 2.2, z + 0.18, z + top, rgb, snow="flat")
+        slab(k, (x0 + x1) / 2 - 0.15, (x0 + x1) / 2 + 0.15, 2.26, z + 0.18, z + top + 0.03, NET)      # 網の締め帯
+    slab(k, -1.47, 1.47, 2.27, z + 0.80, z + 1.04, NET)
+
+
+ROW_END, ROW_STOP = 11.0, 9.2                # 升の端（1.2 倍で升は 22m）と、閉じる側の台の端（m）
+ROLL, FEET, SLOT = 22 / 24, 22 / 12, 22 / 6  # ローラー・脚・荷の間隔。升ごとにくり返す
+RACK_W, RACK_H = 2.6, 0.55
+
+
+def roller_rack(k, x0, x1):
+    """ローラーの台。ローラーと脚は升の端から数えた位置に置くので、隣の升と続く。上の面の高さを返す"""
+    slab(k, x0, x1, RACK_W - 0.2, RACK_H - 0.3, RACK_H - 0.02, BED)
+    for s in (-1, 1):
+        slab(k, x0, x1, 0.22, RACK_H - 0.30, RACK_H + 0.06, YELLOW, s * (RACK_W / 2 - 0.1))
+    for step, half, w, z0, z1, rgb in ((ROLL, 0.17, RACK_W - 0.44, RACK_H - 0.02, RACK_H + 0.05, ROLLER), (FEET, 0.16, RACK_W - 0.2, 0, RACK_H - 0.3, MID)):
+        for i in range(-24, 24):
+            x = (i + 0.5) * step
+            if x0 < x - half and x + half < x1:
+                slab(k, x - half, x + half, w, z0, z1, rgb)
+    return RACK_H + 0.05
+
+
+ULDS = {"T": uld_tall, "C": lambda k, z: uld_tall(k, z, CANVAS), "L": uld_low, "P": pallet, "-": lambda k, z: None}   # - は空きの台
+# 列の荷。向きごとに（両側へ続く, -x で閉じる, +x で閉じる, 両端で閉じる）。続く側の端の 1 個は、同じ向きの 4 つで同じにする（隣の升に落ちる影が合う）。
+# 閉じる端に L は置かない（落とした角の陰が黒い塊に見える）
+ULD_ROWS = (("TLCP-L", "CP-TL", "TL-CP", "CL-PT"), ("C-LTPT", "PL-CT", "C-PLT", "TP-LC"),
+            ("PL-CTL", "TC-PL", "PL-TC", "PLT-C"), ("TPL-LC", "T-LPC", "TCL-P", "CTL-P"))
+PLUS_BIT = (2, 4, 4, 2)                      # 向きごとの、台の +x の側が閉じるときのビット（+x は順に東・北・西・南。2 = 南・東の端、4 = 北・西の端）
+
+
+def shadow_only():
+    """カメラに写らず、影だけを落とす材質（隣の升の荷の影が、升の境で切れないように）"""
+    m = bpy.data.materials.get("ami_uld_shadow_only")
+    if m is None:
+        m = bpy.data.materials.new("ami_uld_shadow_only")
+        m.use_nodes = True
+        N, L = m.node_tree.nodes, m.node_tree.links
+        N.clear()
+        mix = N.new("ShaderNodeMixShader")
+        L.new(N.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs[0])
+        L.new(N.new("ShaderNodeBsdfDiffuse").outputs[0], mix.inputs[1])
+        L.new(N.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[2])
+        L.new(mix.outputs[0], N.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
+
+
+def uld_row(layout, bits):
+    """置き場の列の描き方。layout は向き、bits は閉じる端（catalog.ULD_END_BITS）。置き場は夜も暗い"""
+    plus = bool(bits & PLUS_BIT[layout])
+    minus = bool(bits & (6 - PLUS_BIT[layout]))
+    rows = ULD_ROWS[layout]
+
+    def put(k):
+        q = at_edge(k, RACK_W)(0)
+        x0, x1 = -ROW_STOP if minus else -ROW_END, ROW_STOP if plus else ROW_END
+        z = roller_rack(q, x0, x1)
+        load = rows[minus + 2 * plus]
+        first, last = -2.5 * SLOT, 2.5 * SLOT                              # 続く側の端の 1 個の中心
+        if minus:
+            first = -ROW_STOP + 2.05
+        if plus:
+            last = ROW_STOP - 2.05
+        for i, key in enumerate(load):
+            ULDS[key](q.at(first + (last - first) * i / (len(load) - 1), 0), z)
+        for closed, x in ((minus, x0 + 0.17), (plus, x1 - 0.17)):          # 閉じる端の荷止め
+            if closed:
+                slab(q, x - 0.17, x + 0.17, RACK_W + 0.02, 0.1, z + 0.45, YELLOW)
+        before = set(bpy.context.scene.objects)
+        for closed, s, key in ((minus, -1, rows[0][-1]), (plus, 1, rows[0][0])):
+            if not closed:
+                ULDS[key](q.at(s * 3.5 * SLOT, 0), z)
+                roller_rack(q, *sorted((s * 14.5, s * (ROW_END + 0.02))))
+        for ob in set(bpy.context.scene.objects) - before:
+            ob.data.materials[0], ob["snow"] = shadow_only(), "none"
+    return put
+
+
+# ---------------------------------------------------------------- 貨物の積み込み車（#2021）
+def scissor(k, x0, x1, z0, z1, y, r=0.19):
+    """荷台を上げる X の脚の 1 組"""
+    inner = -0.2 if y > 0 else 0.2
+    k.tube([(x0, y + inner, z1), (x1, y + inner, z0)], r, LEG_IN, 8)
+    k.tube([(x0, y, z0), (x1, y, z1)], r, LEG, 8)
+
+
+def cargo_loader(k):
+    """荷台を上げた積み込み車。長さ 10.3・幅 3.6・荷台の床 3.1・運転台の屋根 4.35・荷の上 4.9"""
+    w, top = 3.6, 3.1
+    deck = top - 0.42
+    wheels(k, (-3.9, -2.7, 3.9), w - 0.1, 0.46)
+    block(k, -5.0, 5.0, w - 0.9, 0.35, 0.75, DARK)["snow"] = "none"
+    for s in (-1, 1):
+        block(k, -5.0, 5.0, 0.5, 0.40, 0.72, YELLOW, s * (w / 2 - 0.4))["snow"] = "none"   # 車体の縁
+        for x0, x1 in ((-4.6, -1.3), (-0.9, 2.4), (3.4, 4.9)):
+            scissor(k, x0, x1, 0.75, deck, s * (w / 2 - 0.22))
+    block(k, -5.1, -4.9, w - 0.3, 0.40, 0.85, YELLOW)["snow"] = "none"
+    for x0, x1 in ((-5.1, 2.95), (3.2, 5.1)):                              # 主の荷台と、機体に掛ける前の台
+        block(k, x0, x1, w, deck, top - 0.04, WHITE)["snow"] = "none"
+        block(k, x0 + 0.2, x1 - 0.2, w - 0.6, top - 0.04, top, BED)
+        n = round((x1 - x0) / 0.95)
+        for i in range(n):
+            x = x0 + (i + 0.5) * (x1 - x0) / n
+            block(k, x - 0.17, x + 0.17, w - 0.7, top, top + 0.06, ROLLER)
+    block(k, 5.05, 5.3, w, deck - 0.05, top + 0.05, DARK)                  # 機体に当てる縁
+    before = set(bpy.context.scene.objects)
+    for s, x1 in ((-1, 2.6), (1, 4.9)):                                    # 手すり。影は輪に見えるので落とさない
+        y = s * (w / 2 - 0.1)
+        k.tube([(-4.9, y, top), (-4.9, y, top + 0.9), (x1, y, top + 0.9), (x1, y, top)], 0.10, WHITE, 6)
+    lamp(k, -4.8, -w / 2 + 0.3, top, 0.55, 0.55, 0.45)                     # 荷台の後ろの角の灯
+    for ob in set(bpy.context.scene.objects) - before:
+        ob.visible_shadow = False
+    cab(k.at(0, -w / 2 + 0.5), 3.2, 4.9, 1.4, top - 0.75, top + 1.25, YELLOW, 0.3)
+    lamp(k, 4.0, -w / 2 + 0.5, top + 1.25, 0.55, 0.55, 0.35)               # 運転台の屋根の灯
+    uld_low(k.at(-1.6, 0), top + 0.06)
+
+
 # ---------------------------------------------------------------- 消防車庫
 def fire_truck(k):
     """化学消防車。長さ 10.0・幅 2.9・高さ 3.6"""
@@ -298,6 +466,10 @@ def put_fuel(k):
     power_truck(q(-5.1))
 
 
+def put_loader(k):
+    cargo_loader(at_edge(k, 3.6)(0))
+
+
 def put_fire(k):
     before = set(bpy.context.scene.objects)
     station(metres(k, 0, STATION_Y, 1))
@@ -307,7 +479,8 @@ def put_fire(k):
         fire_truck(metres(k, x / M, -4.85 + 5.0 / M, 1, -90))
 
 
-ITEMS = {"ami_ground_stairs": put_stairs, "ami_ground_carts": put_carts, "ami_ground_fuel": put_fuel, "ami_fire_station": put_fire}
+ITEMS = {"ami_ground_stairs": put_stairs, "ami_ground_carts": put_carts, "ami_ground_fuel": put_fuel, "ami_fire_station": put_fire,
+         "ami_ground_loader_stop": put_loader, catalog.ULD_STOP: None}     # 置き場は、行ごとに uld_row で作る
 ITEMS.update({s: ITEMS[n] for s, n in catalog.GROUND_VEHICLE_STOPS.items()})   # 停留所の版（#1795）: 同じ車を、地面なしで描く
 # 夏の絵だけに足す物と、床の汚れ（雪の絵では、除雪したエプロンのまま）
 SUMMER_PARTS, SUMMER_FLOOR = {"ami_fire_station": station_joints}, {"ami_fire_station": station_floor}
@@ -317,7 +490,7 @@ ICON_COLS = {"ami_ground_stairs": 1, "ami_ground_carts": 1, "ami_ground_fuel": 1
 
 # ---------------------------------------------------------------- 雪
 def snow_dusted(mat, snow, look):
-    """look は SNOW_ON_CAR か SNOW_ON_ROOF。材質 mat の、上を向いて空の開いた所へ、雪 snow をまだらに重ねた材質"""
+    """look は SNOW_LOOKS の値。材質 mat の、上を向いて空の開いた所へ、雪 snow をまだらに重ねた材質"""
     amount, span_patch, thin = look
     name = f"{mat.name}_dusted_{round(amount * 100)}"
     if name in bpy.data.materials:
@@ -372,8 +545,8 @@ def _kind(name, put, snow):
             SUMMER_PARTS[name](k)
         for ob in set(bpy.context.scene.objects) - before if snow else ():
             own, where = ob.data.materials[0], ob.get("snow", "car")
-            if where != "none" and own.name not in dry:
-                ob.data.materials[0] = snow_dusted(own, snow, SNOW_ON_ROOF if where == "roof" else SNOW_ON_CAR)
+            if where != "none" and (where == "flat" or own.name not in dry):
+                ob.data.materials[0] = snow_dusted(own, snow, SNOW_LOOKS[where])
     return build
 
 
@@ -402,29 +575,53 @@ def _compose(rgb, ground, item, paved=True):
     return out
 
 
+def _join_shadows(out):
+    """置き場の列: 南・東の隣の升へ続くセルから、隣のセルも影を描く画素を抜く（升の境で影が 2 重に濃くなるため）"""
+    n, open_row = R.CELL, 2 * catalog.ULD_END_BITS.index(0)
+
+    def cell(row, layout):
+        return out[row * n:(row + 1) * n, layout * n:(layout + 1) * n]
+
+    def cast(c):
+        return (c[..., 3] == 255) & (c[..., :3] == 0).all(-1)
+    for season in (0, 1):
+        for layout in range(LAYOUTS):
+            step = (32 * R.SCALE, (64 if layout % 2 == 0 else -64) * R.SCALE)      # 南・東の隣の、画面でのずれ
+            beside = np.roll(cast(cell(open_row + season, layout)), step, (0, 1))
+            for i, bits in enumerate(catalog.ULD_END_BITS):
+                if not bits & 2:
+                    c = cell(2 * i + season, layout)
+                    c[cast(c) & beside] = 0
+
+
 def sheet(name, snow):
-    """列 = layout（0〜3）、行 0・1 = 夏・雪。作業車は右に 1 列空ける。snow は雪の材質を返す関数"""
+    """列 = layout（0〜3）、行 = 夏・雪（置き場の列は、端の形 catalog.ULD_END_BITS ごとに夏・雪）。作業車は右に 1 列空ける。snow は雪の材質を返す関数"""
     C.set_anchor(F.CY)
     n = R.CELL
-    out = np.zeros((2 * n, (LAYOUTS + ICON_COLS[name]) * n, 4), np.uint8)
+    ends = catalog.ULD_END_BITS if name == catalog.ULD_STOP else (None,)
+    out = np.zeros((2 * len(ends) * n, (LAYOUTS + ICON_COLS[name]) * n, 4), np.uint8)
     lit = np.zeros(out.shape[:2], bool)
-    for season in (0, 1):
+    for row in range(2 * len(ends)):
+        bits, season = ends[row // 2], row % 2
         ground = _ground(season)
         for layout in range(LAYOUTS):
-            part = f"{name}_{layout}{'_snow' if season else ''}"
-            at = slice(season * n, (season + 1) * n), slice(layout * n, (layout + 1) * n)
-            F.KINDS[name] = _kind(name, ITEMS[name], snow() if season else None)
+            part = f"{name}_{layout}{'' if bits is None else f'_{bits}'}{'_snow' if season else ''}"
+            at = slice(row * n, (row + 1) * n), slice(layout * n, (layout + 1) * n)
+            F.KINDS[name] = _kind(name, ITEMS[name] if bits is None else uld_row(layout, bits), snow() if season else None)
             item = F.draw_cell(part, name, "grass", layout)
             lamps = F.lamp_pixels(part, item)
             if lamps is not None:
                 lit[at] = lamps
-            rgb, solid = ground
-            out[at] = _compose(SUMMER_FLOOR[name](layout, rgb, solid) if name in SUMMER_FLOOR and not season else rgb, solid, item, name not in catalog.GROUND_VEHICLE_STOPS)
+            rgb, solid_px = ground
+            out[at] = _compose(SUMMER_FLOOR[name](layout, rgb, solid_px) if name in SUMMER_FLOOR and not season else rgb, solid_px, item, name not in catalog.GROUND_VEHICLE_STOPS)
     del F.KINDS[name]
+    if name == catalog.ULD_STOP:
+        _join_shadows(out)
     rgb, _ = R.finalize(out)
     rgb[lit] = F.LAMP                                                      # finalize は特殊色をずらすので、その後に塗る
     if name in catalog.GROUND_VEHICLE_STOPS:                              # 停留所の版: 影（黒）を半透明にして書く
-        alpha = np.where((rgb == 0).all(-1), np.where(np.arange(rgb.shape[0])[:, None] < n, F.SHADOW_ALPHA, F.SNOW_SHADOW_ALPHA), 255)
+        summer = np.arange(rgb.shape[0])[:, None] // n % 2 == 0
+        alpha = np.where((rgb == 0).all(-1), np.where(summer, F.SHADOW_ALPHA, F.SNOW_SHADOW_ALPHA), 255)
         R.save_rgba(R.sheet_path(name + ".png"), np.dstack([rgb, alpha]).astype(np.uint8))
     else:
         R.save_rgb(R.sheet_path(name + ".png"), rgb)

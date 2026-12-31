@@ -12,8 +12,8 @@
 # 道具の用意とロックの取得の失敗は、すぐ止める。CI は最初の失敗で止まる（裏で並べる検査と dat_linter は、最後まで流してから落ちる）
 # シートの描画（Blender）はしない（#50）。
 set -euo pipefail
-# 環境に残っていると、検査がシートの無い物を黙って飛ばす・AMI に無い 256 の src256/ を見る（ADR 0067）
-unset CHECK_SKIP_MISSING SHEET_PAK_SIZE
+# 環境に残っていると、検査が AMI に無い 256 の src256/ を見る（ADR 0067）
+unset SHEET_PAK_SIZE
 PART="${CHECK_PART:-}"
 case "$PART" in "" | checks | tests | pak | lint) ;; *) echo "CHECK_PART は checks・tests・pak・lint のどれか（指定なしは全部）: $PART" >&2; exit 1 ;; esac
 want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }  # 今回流す側か。どの検査も checks・tests・pak・lint のどれか 1 つに入れる

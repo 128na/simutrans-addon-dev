@@ -1395,10 +1395,14 @@ ami_airport_concourse_diagonal_end
 空港の搭乗棟（斜めの先端。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_terminal_hall
 空港の大型ターミナル（中央棟 4×3。向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_curbside_stop
+空港の車寄せ\n\n（AMI。大型ターミナルの中央棟の前の道に並べる停留所。浅い庇が道の建物の側に掛かる。反対の側に付いたら「建物を回転」で変える）
 ami_control_tower
 管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_control_tower_tall
 大型空港の高い管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_airport_cargo_shed
+空港の貨物上屋（貨物用。横に並べるとつながる。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge
 空港の搭乗待合と固定橋（固定橋つきの駐機場の隣。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge_stop
@@ -1717,6 +1721,10 @@ ami_ground_fuel
 給油車と電源車\n\n（AMI。駅の隣に置く付属の建物。向きは Ctrl を押しながら道具を選んで決める。足元はエプロンなので、先にエプロンを敷いたマスは撤去してから建てる。照明塔とは同じマスに置けない。翼の下に隠れにくい、大型の駐機場の周りの角のマスがおすすめ）
 ami_ground_fuel_stop
 給油車と電源車\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。大型の駐機場の周りの升に置く。車の置く側は「建物を回転」で変える。飛行機の予定の停車先には選ばない）
+ami_ground_loader_stop
+貨物の積み込み車\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。貨物機の扉の横に置く。車の置く側は「建物を回転」で変える。貨物は受け入れない（受け入れるのは貨物上屋）。飛行機の予定の停車先には選ばない）
+ami_ground_uld_stop
+航空コンテナの置き場\n\n（AMI。エプロンをつなげて敷いた升に建てる停留所。並べると 1 列の置き場になる。置く側は「建物を回転」で変える。貨物は受け入れない（受け入れるのは貨物上屋）。飛行機の予定の停車先には選ばない）
 ami_heliport
 ヘリポート（地上）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
 ami_heliport_roof
@@ -1725,6 +1733,8 @@ ami_heliport_island
 ヘリポート（島や山）\n\n（AMI。誘導路の上に建てる航空機の停留所。OTRP v65 からは、滑走路につながない 1 マスに建てて、予定の「垂直に離着陸する」で離着陸できる。それより前の版と本家では、滑走路のある空港につないだ普通の停留所として使う）
 ami_civic_fire_station
 消防車庫\n\n（AMI・公共の施設）
+ami_civic_airport_fuel_farm
+空港の燃料タンク\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back
 築地塀（奥）（AMI）
 ami_wall_sidewalk_tsuiji_front

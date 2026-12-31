@@ -17,6 +17,7 @@ import close_upper  # noqa: E402
 
 # 直すと決めた物（#1780 の記録の表）。SHEETS から抜けると、描き直したときに点線が戻る
 EXPECTED = set("""
+ami_airport_cargo_shed
 ami_airport_lounge ami_airport_terminal_annex ami_airport_terminal_annex_solar ami_airport_terminal_corner
 ami_airport_terminal_corridor ami_airport_terminal_deck ami_chozuya_red ami_chozuya_wood ami_control_tower
 ami_control_tower_tall

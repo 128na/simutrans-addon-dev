@@ -16,6 +16,7 @@ ami_air_stop_large_bridge air airport_stand 橋 - - - 橋
 ami_air_stop_large_bridge_left air airport_stand 左 - - - 左
 ami_air_stop_large_bridge_right air airport_stand 右 - - - 右
 ami_air_stop_large_diagonal air airport_stand 斜 - - - 斜
+ami_airport_cargo_shed air station 荷 - - - 荷
 ami_airport_concourse air station 直 - - - 直
 ami_airport_concourse_corner air station 曲 - - - 曲
 ami_airport_concourse_diagonal air station 斜 - - - 斜
@@ -26,6 +27,7 @@ ami_airport_concourse_diagonal_joint air station 右 - - - 右
 ami_airport_concourse_diagonal_joint_left air station 左 - - - 左
 ami_airport_concourse_end air station 突 - - - 突
 ami_airport_concourse_t air station 丁 - - - 丁
+ami_airport_curbside_stop road shelter_stop 空 - - - 空
 ami_airport_lounge air station 待 - - - 待
 ami_airport_lounge_stop air station 駅 - - - 駅
 ami_airport_lounge_stop_left air station 左 - - - 左
@@ -60,8 +62,10 @@ ami_ground_carts air ground_vehicle - - - - -
 ami_ground_carts_stop air ground_vehicle 駅 - - - 駅
 ami_ground_fuel air ground_vehicle - - - - -
 ami_ground_fuel_stop air ground_vehicle 駅 - - - 駅
+ami_ground_loader_stop air ground_vehicle 駅 - - - 駅
 ami_ground_stairs air ground_vehicle - - - - -
 ami_ground_stairs_stop air ground_vehicle 駅 - - - 駅
+ami_ground_uld_stop air ground_vehicle 駅 - - - 駅
 ami_guideway_bridge monorail bridge 60 - bridge - 60
 ami_guideway_footbridge road guideway_footbridge 橋 - - - 橋
 ami_guideway_footbridge_stairs_left canal guideway_footbridge 段 - - 左 段左

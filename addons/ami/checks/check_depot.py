@@ -60,6 +60,7 @@ LOW_TOP = {f"ami_airport_concourse_diagonal{k}": 28 for k in ("", "_fill", "_fil
 # 停留所の版（#1795）は舗装は無いが、同じ縁に影が 1px 出る
 FLAT_PAVEMENT = {"ami_runway_overrun", "ami_ground_stairs", "ami_ground_carts", "ami_ground_fuel",
                  "ami_airport_lounge_stop", "ami_ground_stairs_stop", "ami_ground_carts_stop", "ami_ground_fuel_stop",
+                 "ami_ground_loader_stop", "ami_ground_uld_stop",
                  # ヘリポート（#1858）はエプロンの way と同じ画素を地面いっぱいに塗る（blender/heliport.py）
                  "ami_heliport", "ami_heliport_roof", "ami_heliport_island"}
 # 車庫 7 種（名前で限る）: 下の 2 辺のうち道の出ない辺で、中心が六角形の 0.25px 外にある地面の画素（1 列おき。1 辺は 128 で 32 個、256 で 64 個）を
@@ -96,6 +97,8 @@ OVERHANG = {"ami_airport_concourse_diagonal": 40, "ami_airport_concourse_diagona
             "ami_wave_stop_left": 2100, "ami_wave_stop_right": 1900,
             # 棟が横に来る向きの搭乗待合（#1934）: 通路の先が、隣の升の搭乗棟の壁まで箱の斜めの辺を越えて出る（ゲームの画面で、隣の棟との重なりに欠けは無かった）
             "ami_airport_lounge_stop_right": 16, "ami_airport_lounge_stop_left": 25,
+            # 貨物上屋（#2020）: 隣と続く屋根と庇が升の辺いっぱいまで続くので、軒と庇の先が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
+            "ami_airport_cargo_shed": 68,
             # 大型空港の通路（#1768）: 棟が升の辺いっぱいまで続くので、屋根の縁が箱の左上・右上の角の上へ出る（ゲームの画面で欠けは無かった）
             **{f"ami_airport_concourse{k}": 53 for k in ("", "_end", "_t", "_corner")},
             **{f"ami_tollgate_{b}_{lanes}": 19 for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")}}

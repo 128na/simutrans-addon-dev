@@ -2,7 +2,6 @@
 
     python -X utf8 checks/check_curve_join.py [src のディレクトリ]
     python -X utf8 checks/check_curve_join.py --self-test
-    CHECK_SKIP_MISSING=1 ...                                 # dat の指すシートが無い物は飛ばす
 
 生活道路の L 字のカーブ（sheetlib の MiterPath）の削る形が角を越えてもう一方の脚の路面を削り、雪の絵で路面の板を内へ寄せる（#360）と、
 タイルの辺に沿って 1 画素の帯が透け、256 で角のタイルと隣の直線のタイルの境に地面の色の点線が出た（#378）。
@@ -52,7 +51,6 @@ def holes(layers):
 
 
 def main(src):
-    skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
     errors, checked = [], 0
     sheets = {}
     if not os.path.isdir(src):  # read_dats は無いフォルダを空として読む。指し間違いを「0 組で成功」にしない
@@ -73,8 +71,7 @@ def main(src):
             missing = sorted(s for s in {v[0] for (k, se), v in cells.items() if se == season}
                              if not os.path.isfile(os.path.join(src, s + ".png")))  # 集合の順は実行ごとに変わるので並べる（#422）
             if missing:
-                if not skip:
-                    errors.append(f"{dat}: シートが無い {missing}")
+                errors.append(f"{dat}: シートが無い {missing}")
                 continue
             for s in {v[0] for (k, se), v in cells.items() if se == season}:
                 if s not in sheets:

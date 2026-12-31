@@ -1,4 +1,4 @@
-"""地方空港の建物（AMI。#1692）のシート: 旅客ターミナルのビル 6 物・管制塔（地方空港の物と大型空港の高い物）・搭乗待合と固定橋。どれも 1 升・4 向きで、奥の絵だけ。
+"""地方空港の建物（AMI。#1692）のシート: 旅客ターミナルのビル 6 物・管制塔（地方空港の物と大型空港の高い物）・搭乗待合と固定橋・貨物上屋（#2020）。どれも 1 升・4 向きで、奥の絵だけ。
 
 モデルは駐機場の側を -y（南）に置いて作り、向き（layout）の回しは頂点に焼く（0 = 駐機場が南・1 = 東・2 = 北・3 = 西。大型の駐機場の向きと同じ）。
 搭乗待合だけは、固定橋がいつも西（向き 0・2）か北（向き 1・3）の辺に来るように、向き 1・2 を左右に裏返す（mirrored）。
@@ -25,7 +25,7 @@ from . import airport as A, airport_large as L, sheetlib as _s, station_building
 from .cells import GROUND_CY, ROAD_CY, cut_alpha, load_rgba8, make_sheet, render_cell, save_empty_cell, save_rgba
 from .core import CELL, SCALE, SRC, clear_models, make_material, mesh_object, set_anchor
 from .depot import ALPHA_KEEP, BUILDING_DROP, building_ground
-from .depot_model import _prism
+from .depot_model import _prism, ex_x
 from .station_building import UX, UY, entrance, planter, post
 from .station_parts import asked
 
@@ -669,11 +669,231 @@ def side_walkway(k, side_to, x0, x1, zf, h):
         k.box("at_metal", cx - 0.18, cx + 0.18, (y0 + y1) / 2 - 0.18, (y0 + y1) / 2 + 0.18, 0, z0)
 
 
+# ---------------------------------------------------------------- 貨物上屋（#2020）
+CS_YF, CS_YB = -E + 4.0 * M, -E + 18.4 * M     # 駐機場の側の壁・道の側の壁（奥行き 14.4m）
+CS_YC = (CS_YF + CS_YB) / 2
+CS_EDGE = -E + 0.35 * M                        # 駐機場の側の庇の先
+CS_EAVE, CS_RISE = 7.35 * M, 0.26              # 軒の高さ・屋根の勾配
+CS_TOP = CS_EAVE + CS_RISE * (CS_YB - CS_YF) / 2   # 棟
+CS_VENT_W, CS_VENT_Z = 0.50, CS_TOP + 0.30     # 越屋根の半幅・上端
+CS_FLOOR = 1.1 * M                             # 荷受けの床の高さ
+CS_BAYS = (-3.75, -1.25, 1.25, 3.75)           # 6.6m ごとの間。並べても同じ間隔で続く
+CS_POSTS = (-5.0, -2.5, 0.0, 2.5, 5.0)
+CS_CANOPIES = (("s", -CS_YF, 6.75 * M, CS_YF - CS_EDGE), ("n", CS_YB, 6.2 * M, 2.7 * M))      # 庇: 面・面の位置・上の面の高さ・出
+CS_SUN = 0.84                                  # 日なたの影が、高さ 1 につき世界の +x・+y へずれる量（tan 50° / √2。core.py の sun）
+SB.TONES.update({      # 生成りの壁・青いシャッター・青緑の屋根
+    "cs_wall": ("#d5ccb6", 0.24), "cs_joint": ("#bfb59e", 0.22), "cs_pier": ("#e4ddca", 0.30), "cs_shut": ("#85aec6", 0.32), "cs_slat": ("#648ea9", 0.28),
+    "cs_roof": ("#5d8086", 0.0), "cs_rib": ("#7da0a5", 0.0), "cs_groove": ("#4b6b71", 0.0), "cs_shade": ("#46646a", 0.0), "cs_shade_rib": ("#5b7b80", 0.0), "cs_shade_snow": ("#b2b4c6", 0.25),
+    "cs_conc": ("#a3a39d", 0.20), "cs_conc_l": ("#bfbfb8", 0.22), "cs_rubber": ("#3a3f43", 0.14), "cs_yellow": ("#d2aa38", 0.32), "cs_line": ("#dcdedb", 0.30), "cs_beam": ("#737d85", 0.20),
+})
+
+
+def _cs_clip(a, b):
+    return max(a, -E - PAD), min(b, E + PAD)
+
+
+def _cs_siding(k, side, plane, u0, u1, z0, z1, step=0.625):
+    """角波の外壁: 面と、縦の薄い筋"""
+    k.face("cs_wall", side, plane, u0, u1, z0, z1, 0.0)
+    u = -E + step * (int((u0 + E) / step) + 1)
+    while u < u1 - 0.1:
+        k.face("cs_joint", side, plane, u - 0.055, u + 0.055, z0, z1, 0.012)
+        u += step
+
+
+def _cs_shutter(k, u, gap=0.0, w=1.76, h=4.4 * M):
+    """駐機場の側の大きなシャッター。間の柱は明るくして、1 枚ずつの戸に見せる。gap を渡すと、その高さまで開いている（中の灯りは夜に点く）"""
+    k.face("cs_beam", "s", -CS_YF, u - w / 2 - 0.10, u + w / 2 + 0.10, 0, h + 0.14, 0.04)
+    k.face("win", "s", -CS_YF, u - w / 2, u + w / 2, 0, h, 0.05)
+    k.face("cs_shut", "s", -CS_YF, u - w / 2, u + w / 2, gap, h, 0.08)
+    if gap:
+        k.face("cs_yellow", "s", -CS_YF, u - w / 2, u + w / 2, gap, gap + 0.11, 0.10)
+    z = gap + 0.36
+    while z < h:
+        k.face("cs_slat", "s", -CS_YF, u - w / 2, u + w / 2, z - 0.06, z + 0.06, 0.09)
+        z += 0.36
+
+
+def _cs_dock(k, u, opened=False):
+    """トラックの荷受け口: 黒いゴムの囲い・床の高さから上の扉・黄色い当て"""
+    z1 = CS_FLOOR + 2.7 * M
+    k.face("cs_rubber", "n", CS_YB, u - 0.80, u + 0.80, CS_FLOOR - 0.05, z1 + 0.24, 0.24)
+    k.face("win" if opened else "cs_shut", "n", CS_YB, u - 0.54, u + 0.54, CS_FLOOR, z1, 0.26)
+    for i in () if opened else (1, 2):
+        z = CS_FLOOR + (z1 - CS_FLOOR) * i / 3
+        k.face("cs_slat", "n", CS_YB, u - 0.54, u + 0.54, z - 0.05, z + 0.05, 0.27)
+    k.face("cs_conc_l", "n", CS_YB, u - 0.6, u + 0.6, CS_FLOOR - 0.12, CS_FLOOR + 0.02, 0.36)
+    for s in (-1, 1):
+        k.face("cs_yellow", "n", CS_YB, u + s * 0.62 - 0.1, u + s * 0.62 + 0.1, 0.08, CS_FLOOR - 0.12, 0.32)
+
+
+def _cs_platform(k, u):
+    """高い床の荷受け口: 張り出した床・段・シャッター"""
+    y, z1 = CS_YB, CS_FLOOR + 2.7 * M
+    k.box("cs_conc", u - 1.0, u + 0.72, y, y + 0.72, 0, CS_FLOOR - 0.06)
+    k.box("cs_conc_l", u - 1.0, u + 0.72, y, y + 0.76, CS_FLOOR - 0.10, CS_FLOOR)
+    k.box("cs_yellow", u - 1.0, u + 0.72, y + 0.72, y + 0.79, CS_FLOOR - 0.11, CS_FLOOR + 0.01)
+    for i in range(3):
+        k.box("cs_conc_l", u + 0.72 + 0.12 * i, u + 0.86 + 0.12 * i, y, y + 0.6, 0, CS_FLOOR * (3 - i) / 4)
+    k.face("cs_beam", "n", y, u - 0.92, u + 0.66, CS_FLOOR, z1 + 0.12, 0.04)
+    k.face("cs_shut", "n", y, u - 0.82, u + 0.56, CS_FLOOR, z1, 0.07)
+    for i in (1, 2):
+        z = CS_FLOOR + (z1 - CS_FLOOR) * i / 3
+        k.face("cs_slat", "n", y, u - 0.82, u + 0.56, z - 0.05, z + 0.05, 0.08)
+
+
+def _cs_canopy(k, side, plane, z1, d, th=0.17):
+    """金物の庇: 白い縁・筋のある上面・片持ちの梁。軒の灯の線は付けない（向き 1 だけ、縁の下に 1px の点線で出る）"""
+    u0, u1 = -E - PAD, E + PAD
+    k.face("st_white", side, plane, u0, u1, z1 - th, z1 - 0.02, d)
+    k.face("st_canopy_snow" if k.snow else "cs_roof", side, plane, u0, u1, z1 - 0.06, z1 + (0.05 if k.snow else 0), d - 0.13)
+    for i in () if k.snow else range(17):
+        a, b = _cs_clip(-E + 0.625 * i - 0.075, -E + 0.625 * i + 0.075)
+        k.face("cs_rib", side, plane, a, b, z1 - 0.05, z1 + 0.02, d - 0.15)
+    for x in CS_POSTS:
+        a, b = _cs_clip(x - 0.09, x + 0.09)
+        k.face("cs_beam", side, plane, a, b, z1 - th - 0.16, z1 - th, d - 0.3)
+
+
+def _cs_end(k, side):
+    """妻の面（同じ物が隣に並ぶと隠れる）: 腰・横長の高窓・通用口・雨どい・換気の羽板。u は奥行き"""
+    out, u0 = E + PAD, CS_YB - 0.9
+    _cs_siding(k, side, E, CS_YF, CS_YB, 0, CS_EAVE - 0.02)
+    k.face("cs_conc", side, E, CS_YF, CS_YB, 0, CS_FLOOR * 0.7, PAD + 0.02)
+    curtain(k, side, out, CS_YF + 0.7, CS_YC + 0.75, 1.25, 1.72, 4, rooms="dwod", w=0.13)
+    k.face("st_white", side, out, u0 - 0.38, u0 + 0.38, 0, 1.02, 0.02)
+    k.face("cs_beam", side, out, u0 - 0.28, u0 + 0.28, 0, 0.94, 0.04)
+    k.face("st_white", side, out, u0 - 0.52, u0 + 0.52, 1.12, 1.20, 0.34)
+    wall_lamps(k, side, out, (u0,), 1.44)
+    for u in (CS_YF + 0.12, CS_YB - 0.12):
+        k.face("st_white", side, out, u - 0.07, u + 0.07, 0, CS_EAVE - 0.02, 0.06)
+    for i in (-1, 0, 1):
+        k.face("cs_beam", side, out, CS_YC - 0.62, CS_YC + 0.62, CS_EAVE + 0.10 + 0.17 * i, CS_EAVE + 0.20 + 0.17 * i, 0.03)
+
+
+def _cs_roof(k, flat):
+    """ゆるい切妻と、棟の換気の越屋根。越屋根と手前の端の破風は flat（影を落とさない Kit）に足す: 日は並びに斜めに当たるので、
+    落とすと影が升の境で切れる。越屋根の影は、日陰の側の屋根に同じ幅の暗い帯で描く（隣と続き、端でもまっすぐ終わる）"""
+    x0, x1, o = -E - PAD, E + PAD, 0.16                      # o = 軒の出
+    near = (E, E + 0.12) if near_end(k) == "e" else (-E - 0.12, -E)
+    lee = 1 if k.layout in (0, 3) else -1                    # 世界の +x・+y を向く屋根の面（モデルの y の符号）
+    for s, yw in ((-1, CS_YF), (1, CS_YB)):
+        def plate(kit, role, a, b, dz, t, ya, yb=CS_YC):
+            """軒の側 ya から棟の側 yb への板（法線の向きをそろえるため、奥の側は断面を逆に回す）"""
+            za, zb = (CS_TOP - CS_RISE * abs(y - CS_YC) + dz for y in (ya, yb))
+            q = [(ya, za - t), (yb, zb - t), (yb, zb), (ya, za)]
+            kit.add(role, ex_x(q if s < 0 else q[::-1], a, b))
+        ye = yw + s * o
+        inner = ye - s * 0.10
+        band = CS_YC + s * (CS_VENT_W + 0.72), CS_YC + s * (CS_VENT_W - 0.05)
+        plate(k, "cs_roof", x0, x1, 0.10, 0.10, ye)
+        if k.snow:
+            plate(k, "roof_snow", x0, x1, 0.19, 0.09, inner)
+            if s == lee:
+                plate(flat, "cs_shade_snow", x0, x1, 0.225, 0.02, *band)
+        elif s == lee:
+            plate(flat, "cs_shade", x0, x1, 0.125, 0.02, *band)
+        for i in range(17):
+            x = -E + 0.625 * i
+            a, b = _cs_clip(x - 0.085, x + 0.085)
+            if k.snow:
+                plate(k, "roof_snow_rib", a, b, 0.21, 0.09, inner)
+                continue
+            plate(k, "cs_rib", a, b, 0.145, 0.05, ye)
+            if s == lee:
+                plate(flat, "cs_shade_rib", a, b, 0.155, 0.02, *band)
+            if i < 16:
+                plate(k, "cs_groove", x + 0.235, x + 0.39, 0.108, 0.02, ye)
+        ze = CS_EAVE - CS_RISE * o
+        k.box("st_white", x0, x1, *sorted((ye, ye + s * 0.10)), ze - 0.06, ze + 0.13)      # 軒どい
+        plate(flat, "st_white", *near, 0.17, 0.30, ye)                                    # 破風
+    y0, y1, z = CS_YC - CS_VENT_W, CS_YC + CS_VENT_W, CS_VENT_Z
+    flat.box("cs_beam", x0, x1, y0, y1, CS_TOP - 0.1, z)
+    for i in range(9):
+        a, b = _cs_clip(-E + 1.25 * i - 0.09, -E + 1.25 * i + 0.09)
+        flat.box("st_white", a, b, y0 - 0.04, y1 + 0.04, CS_TOP - 0.1, z)
+    flat.box("st_white", x0, x1, y0 - 0.16, y1 + 0.16, z, z + 0.10)
+    flat.box("roof_snow" if k.snow else "cs_rib", x0, x1, y0 - 0.06, y1 + 0.06, z + 0.08, z + (0.20 if k.snow else 0.13))
+
+
+def _cs_ghost(k, x0, x1, y0, y1, z0, z1):
+    """隣の升の同じ棟の影を、地面にだけ落とす（k.ghosts）。_draw は上端を ZT にそろえるので、上端が z1 の箱と同じ影になるように、
+    箱を ZT - z1 だけ持ち上げ、その分だけ日の来る方（世界の -x・-y）へずらす"""
+    up = ZT - z1
+    dx = dy = -CS_SUN * up
+    for _ in range(k.layout):                                # Kit.turn の逆
+        dx, dy = dy, -dx
+    k.ghosts.append([(x + dx, y + dy, z0 + up) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
+
+
+def _cs_neighbour(k, cast):
+    """日の来る方の隣に続く棟の影。地面の影は k.ghosts、庇と壁に掛かる影は cast（影だけを落とす Kit）が持つ。
+    単独か列の端でも、隣があるときの影になる（並べたときに升の境で切れないことを優先する）"""
+    s = -1 if k.layout in (0, 1) else 1                      # 日の来る端（世界の -x か -y）の、モデルの x の符号
+    a, b = sorted((s * E, s * 3 * E))
+    _cs_ghost(k, a, b, CS_YF, CS_YB, 0, CS_EAVE)
+    _cs_ghost(k, a, b, CS_YC - CS_VENT_W, CS_YC + CS_VENT_W, 0, CS_VENT_Z)
+    if k.layout == 3:                                        # 道の側の庇の影は升の辺の 1px 手前で終わる。辺に明るい線が残らないように、地面の影だけを延ばす
+        y = CS_YB + CS_CANOPIES[1][3]
+        _cs_ghost(k, -3 * E, 3 * E, y - 0.1, y + 0.5, CS_CANOPIES[1][2] - 0.17, CS_CANOPIES[1][2])
+    for side, plane, z, d in CS_CANOPIES:
+        y0, y1 = sorted((-plane, -plane - d) if side == "s" else (plane, plane + d))
+        _cs_ghost(k, a, b, y0, y1, z - 0.17, z)
+        if k.layout in (0, 2):                               # 日の来る端が奥: 隣の庇が、この升の壁に落とす影
+            cast.box("st_white", *sorted((s * (E + PAD), s * (E + 3))), y0, y1, z - 0.17, z)
+        elif side == ("s" if k.layout == 1 else "n"):        # 日の来る端が手前: 隣の壁が、日陰の側の庇に落とす影。妻の面に掛からない三角の板だけを立てる
+            w = (CS_EAVE - z) / (CS_SUN * math.sqrt(2))
+            y, t = -plane if side == "s" else plane, -1 if side == "s" else 1
+            q = [(y + t * 0.02, z + 0.06), (y + t * w, z + 0.06), (y + t * 0.02, CS_EAVE)]
+            cast.add("st_white", ex_x(q if t > 0 else q[::-1], *sorted((s * (E + PAD), s * (E + PAD + 0.05)))))
+
+
+def build_cargo_shed(k):
+    """空港の貨物上屋: ゆるい切妻の平屋。駐機場の側は大きなシャッターと深い庇、道の側はトラックの荷受け口。横に並べると 1 棟に続き、両端は妻の面で閉じる"""
+    flat, cast = Kit(k.layout, k.snow), Kit(k.layout, k.snow)
+    x0, x1 = -E - PAD, E + PAD
+    k.add("cs_wall", ex_x([(CS_YF + 0.02, 0), (CS_YB - 0.02, 0), (CS_YB - 0.02, CS_EAVE), (CS_YC, CS_TOP), (CS_YF + 0.02, CS_EAVE)], x0, x1))
+    for side, plane in (("s", -CS_YF), ("n", CS_YB)):
+        _cs_siding(k, side, plane, x0, x1, 0, CS_EAVE - 0.05)
+    k.face("cs_conc", "s", -CS_YF, x0, x1, 0, 0.22, 0.03)
+    k.face("cs_conc", "n", CS_YB, x0, x1, 0, CS_FLOOR, 0.05)
+    for side in "ew":
+        _cs_end(k, side)
+    _cs_roof(k, flat)
+    for i, u in enumerate(CS_BAYS):
+        _cs_shutter(k, u, gap=2.3 * M if i == 1 else 0.0)
+        _cs_platform(k, u) if i == 3 else _cs_dock(k, u, opened=i == 1)
+    for x in CS_POSTS:                                       # 柱型と、柱を守る黄色い杭と、柱の灯
+        a, b = _cs_clip(x - 0.26, x + 0.26)
+        k.face("cs_pier", "s", -CS_YF, a, b, 0.22, 4.4 * M + 0.14, 0.09)
+        a, b = _cs_clip(x - 0.09, x + 0.09)
+        k.box("cs_yellow", a, b, CS_YF - 0.44, CS_YF - 0.26, 0, 0.44)
+        a, b = _cs_clip(x - 0.15, x + 0.15)
+        k.face("lamp", "s", -CS_YF, a, b, 1.12, 1.30, 0.13)
+        if not k.snow:                                       # トラックの止まる枠
+            a, b = max(-E, x - 0.075), min(E, x + 0.075)
+            k.box("cs_line", a, b, CS_YB + 1.1, E - 0.25, 0, 0.015)
+    for c in CS_CANOPIES:
+        _cs_canopy(k, *c)
+    _cs_neighbour(k, cast)
+    own = k.objects
+
+    def objects():
+        obs, no_cast, only = own(), flat.objects(), cast.objects()
+        for ob in no_cast:
+            ob.visible_shadow = False
+        for ob in only:
+            ob["shadow_only"], ob.visible_camera = True, False
+        return obs + no_cast + only
+    k.objects = objects
+
+
 # 停留所の版（lounge_stop）の地面の影の濃さ。夏は 64〜71 にしない（本体が 1/4 の専用の計算で色を切り捨て、舗装の灰色が緑になる。#1934）
 STOP_SHADOW_ALPHA, STOP_SHADOW_ALPHA_SNOW = 72, 48
 BUILDERS = {
     "main": build_main, "annex": build_annex, "annex_solar": build_annex_solar, "deck": build_deck, "corner": build_corner, "corridor": build_corridor,
     "tower": build_tower, "tower_tall": build_tower_tall, "lounge": build_lounge, "lounge_stop": build_lounge,
+    "cargo_shed": build_cargo_shed,
     "lounge_stop_right": lambda k: build_lounge(k, "right"), "lounge_stop_left": lambda k: build_lounge(k, "left"),   # _stop は舗装を持たない（下のエプロンの way を見せる）
 }                                  # 大型空港の棟（concourse*）は airport_concourse.py と airport_diagonal.py が足す
 DRAWERS = {}                       # _draw と違う描き方をする種類 → 関数（斜めの棟。airport_diagonal.py が足す）

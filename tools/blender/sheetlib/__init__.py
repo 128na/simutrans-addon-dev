@@ -42,6 +42,7 @@
     marking      多車線と交差点の路面表示の way のシート（道路に重ねる白線と路面。名前が marking・MARKING で始まるものだけを出す）
     rotary_stop  駅前ロータリーの停留所（building の type=stop・waytype=road）の停車枠のシート（名前が rotary_stop・ROTARY_STOP で始まるものだけを出す）
     shelter_stop 屋根つきのバス停・タクシー乗り場（building の type=stop・waytype=road）のシート（2 向き × 奥・手前の側 × 夏・雪。名前が shelter_stop・SHELTER_STOP で始まるものだけを出す）
+    airport_curbside 大型空港の中央棟の前の道に置く車寄せの停留所（building の type=stop・waytype=road）のシート（端の形 × 2 向き × 奥・手前の側 × 夏・雪。名前が airport_curbside・AIRPORT_CURBSIDE で始まるものだけを出す）
     viaduct     高架の下に建てる小さい建物（店・改札口・駐輪場。#1183。viaduct_sheet だけを出す）
     tile_paving  高架下・エレベーター棟・駅舎の地面の舗装を、歩道の升の画素にする共通の処理（#1597）
     elevator     歩行者デッキのエレベーター棟（ガラス・灰色の壁。#1453。deck_elevator_sheet だけを出す）
@@ -75,7 +76,7 @@
     stayed       斜張橋に見せる補助の way のシート（高架の本線の脇に敷く主塔・ケーブル・桁。名前が stayed・STAYED で始まるものだけを出す）
     airport      空港の way（誘導路・路肩・滑走路・エプロン）と滑走路の端の建物のシート（名前が airport・AIRPORT で始まるものだけを出す）
     airport_large 大型の駐機場と 3×3 の格納庫（建物と口の升の車庫）のシート（airport の色の関数を読む。名前が airport で始まるものだけを出す）
-    airport_terminal 地方空港の建物（旅客ターミナルの部品・管制塔 2 物・搭乗待合）のシート（airport_terminal_sheet だけを出す）
+    airport_terminal 地方空港の建物（旅客ターミナルの部品・管制塔 2 物・搭乗待合・貨物上屋）のシート（airport_terminal_sheet だけを出す）
     airport_concourse 大型空港の棟（両側が駐機場）と中央棟（airport_hall_sheet だけを出す。棟は airport_terminal_sheet が描く）
     airport_diagonal 大型空港の斜めの棟（airport_terminal_sheet が描く）
     airport_diagonal_stand 斜めの棟の脇の、曲がりの升の駐機場と、固定橋つきの隅の半分（#1935。airport_terminal_sheet もここの版を出し、固定橋の影を書き足す）
@@ -106,6 +107,7 @@ from . import rail_platform
 from . import tram_platform
 from . import rotary_stop
 from . import shelter_stop
+from . import airport_curbside
 from . import viaduct
 from . import elevator
 from . import riverbed
@@ -150,6 +152,8 @@ globals().update({_k: _v for _k, _v in vars(tram_platform).items() if _k.lower()
 globals().update({_k: _v for _k, _v in vars(rotary_stop).items() if _k.lower().startswith("rotary_stop")})
 # 屋根つきのバス停・タクシー乗り場（#1454）も、名前が shelter_stop で始まるものだけを出す（Kit・GLOW などの名前がぶつかる）
 globals().update({_k: _v for _k, _v in vars(shelter_stop).items() if _k.lower().startswith("shelter_stop")})
+# 空港の車寄せの停留所（#2009）も同じ
+globals().update({_k: _v for _k, _v in vars(airport_curbside).items() if _k.lower().startswith("airport_curbside")})
 # 高架の下の建物（#1183）も、名前が viaduct_sheet だけを出す（Kit・MATS などの名前がぶつかる）
 globals().update({"viaduct_sheet": viaduct.viaduct_sheet})
 # 歩行者デッキのエレベーター棟（#1453）も、deck_elevator_sheet だけを出す

@@ -82,16 +82,6 @@ def read_dats(src):
     return objs
 
 
-def drop_missing(src, objs):
-    """環境変数 CHECK_SKIP_MISSING=1 のとき、絵のシート（dat のセルの参照が指す PNG）が src に無い物を除く。除いた物の数も返す。
-    描いた分だけを検査したいときに使う（シートが全部そろった手元と CI では付けない）"""
-    if not os.environ.get("CHECK_SKIP_MISSING"):
-        return objs, 0
-    kept = [o for o in objs
-            if all(os.path.exists(os.path.join(src, cell[0] + ".png")) for cell in (cell_of(v) for v in o["keys"].values()) if cell)]
-    return kept, len(objs) - len(kept)
-
-
 def cell_of(value):
     m = REF.match(value)
     return (m.group(1), int(m.group(2)), int(m.group(3))) if m else None

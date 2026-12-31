@@ -461,6 +461,7 @@ AIRPORT_TERMINALS = {f"{PREFIX}airport_terminal_main": "main", f"{PREFIX}airport
                      f"{PREFIX}airport_terminal_corner": "corner", f"{PREFIX}airport_terminal_corridor": "corridor",
                      f"{PREFIX}control_tower": "tower", f"{PREFIX}airport_lounge": "lounge",
                      f"{PREFIX}control_tower_tall": "tower_tall",   # 大型空港の高い管制塔（60m。#2008）
+                     f"{PREFIX}airport_cargo_shed": "cargo_shed",   # 貨物上屋（#2020。貨物だけを受け付ける）
                      # 大型空港の、両側が駐機場の棟（#1768。ADR 0064。sheetlib の airport_concourse.py）
                      f"{PREFIX}airport_concourse": "concourse", f"{PREFIX}airport_concourse_end": "concourse_end",
                      f"{PREFIX}airport_concourse_t": "concourse_t", f"{PREFIX}airport_concourse_corner": "concourse_corner",
@@ -475,6 +476,8 @@ AIRPORT_HALL = f"{PREFIX}airport_terminal_hall"    # 大型空港の中央棟（
 ROTARY_STOPS = {f"{PREFIX}stop_rotary_bus": "bus", f"{PREFIX}stop_rotary_taxi": "taxi"}
 # 屋根つきのバス停・タクシー乗り場（#1454）: 名前 → (上屋の形, 標柱の種類)。形は sheetlib の shelter_stop.py の DESIGNS のキー
 SHELTER_STOPS = {f"{PREFIX}stop_shelter_{_d}_{_k}": (_d, _k) for _d in ("flat", "vault", "wood") for _k in ("bus", "taxi")}
+# 大型空港の中央棟の前の道に置く車寄せの停留所（#2009。ADR 0071。道の上に浅い庇。描くのは sheetlib の airport_curbside.py）
+AIRPORT_CURBSIDE_STOP = f"{PREFIX}airport_curbside_stop"
 # 料金所（#690。ADR 0026）: 道路の停留所の作り（building の type=stop・waytype=road）。6 通り = ブース（有人・ETC 専用）× 車線の使い方（opposite = 1 車線ずつ、same = 同じ向きの 2 車線、same_reverse = same の逆向き。#1500）。
 # 値は sheetlib の tollgate.py の VARIANTS と同じ（ブースと車線の使い方は ami_dat.py が名前から読む）
 TOLLGATE_VARIANTS = ("staffed_opposite", "staffed_same", "etc_opposite", "etc_same", "staffed_same_reverse", "etc_same_reverse")
@@ -724,10 +727,20 @@ APRON_SPOTS = {f"{PREFIX}apron_spot_{_n}": _n for _n in ("11", "12", "13")}
 # 空港の地上の作業車と消防車庫（#1693）: エプロンの地面つきの 1×1 の建物。作業車は駅の付属の建物、消防車庫は名所の建物。描くのは blender/apron_vehicles.py
 GROUND_VEHICLES = {f"{PREFIX}ground_{_n}": _w for _n, _w in (("stairs", "タラップ車"), ("carts", "手荷物の台車"), ("fuel", "給油車と電源車"))}
 FIRE_STATION = f"{PREFIX}fire_station"
+# 空港の燃料タンク（#2022）: 防油堤つきの 2×2 の名所の建物、向き 4（積み込み場の辺が 0 = 南・1 = 東・2 = 北・3 = 西）。描くのは blender/fuel_farm.py
+AIRPORT_FUEL_FARM = f"{PREFIX}civic_airport_fuel_farm"
+AIRPORT_FUEL_LAYOUTS = 4
 GROUND_VEHICLE_LAYOUTS = 4
 # エプロンの way に建てる停留所の版（#1795）: 舗装を絵に持たず、下のエプロンの way を見せる。付属の建物の版は舗装が機首と翼を切るので、新しい名前で足して残す。
 # 名前 → 元の付属の建物。dat は 16 配置（ホームと同じ。blender/ami_dat.py の stop_column）
 GROUND_VEHICLE_STOPS = {f"{_n}_stop": _n for _n in GROUND_VEHICLES}
+# 貨物地区の停留所（#2021）: 付属の建物の版は作らない。GROUND_VEHICLE_STOPS では自分の名前を指す
+GROUND_CARGO_STOPS = {f"{PREFIX}ground_loader_stop": "貨物の積み込み車", f"{PREFIX}ground_uld_stop": "航空コンテナの置き場"}
+GROUND_VEHICLE_STOPS.update({_n: _n for _n in GROUND_CARGO_STOPS})
+ULD_STOP = f"{PREFIX}ground_uld_stop"
+# 置き場の列の端（停留所の 16 向きの 2・4 の位。本体の hausbauer.cc が隣の停留所を見て立てる）: 2 = 南・東の端、4 = 北・西の端、6 = 両端（1 升だけ）。
+# この順にシートの行の組（夏・雪）を並べる
+ULD_END_BITS = (6, 2, 4, 0)
 AIRPORT_LOUNGE_STOP = f"{PREFIX}airport_lounge_stop"
 AIRPORT_SIDE_LOUNGES = {f"{AIRPORT_LOUNGE_STOP}_{s}": f"lounge_stop_{s}" for s in ("right", "left")}   # #1934
 # 停留所の版に置き換わった付属の建物（#1795）。dat に icon を書かず、建てるメニューに出さない（本体 hausbauer.cc の register_desc）。名前・絵は保存データのために残す
@@ -1144,6 +1157,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("ground_[a-z]+_stop$", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle", mark="駅")),  # 停留所の版（#1795）
     ("ground_", NameKind("air", "空港の作業車", speed=False, icon="ground_vehicle")),  # #1693
     ("fire_station$", NameKind("air", "空港の建物", speed=False)),  # #1693
+    ("civic_airport_fuel_farm$", NameKind("air", "空港の建物", speed=False)),  # #2022
     ("apron_light$", NameKind("air", "駐機場の照明塔", speed=False, mark="灯")),  # #1694
     ("apron_lane$", NameKind("air", "駐機場の地面の表示", speed=False, mark="通")),  # #2007
     ("apron_lane_cross$", NameKind("air", "駐機場の地面の表示", speed=False, mark="横")),  # #2007
@@ -1161,6 +1175,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     # 屋根つきのバス停・タクシー乗り場（#1454）
     ("stop_shelter_[a-z]+_bus$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="バ")),
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
+    ("airport_curbside_stop$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="空")),  # 空港の車寄せ（#2009）
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
     ("air_stop_large_bridge$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="橋")),  # #1692
@@ -1186,6 +1201,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("airport_terminal_hall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="中")),
     ("control_tower$", NameKind("air", "空港の建物", speed=False, icon="station", mark="塔")),
     ("control_tower_tall$", NameKind("air", "空港の建物", speed=False, icon="station", mark="高")),
+    ("airport_cargo_shed$", NameKind("air", "空港の建物", speed=False, icon="station", mark="荷")),  # #2020
     ("airport_lounge$", NameKind("air", "空港の建物", speed=False, icon="station", mark="待")),
     ("airport_lounge_stop$", NameKind("air", "空港の建物", speed=False, icon="station", mark="駅")),  # #1795
     ("airport_lounge_stop_right$", NameKind("air", "空港の建物", speed=False, icon="station", mark="右")),  # #1934

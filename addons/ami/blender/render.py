@@ -136,6 +136,7 @@ import harbor_work  # noqa: E402  荷役の岸壁・漁船の着いた岸壁・�
 import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import heliport  # noqa: E402  ヘリポート（#1858）
+import fuel_farm  # noqa: E402  空港の燃料タンク（#2022）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
@@ -1862,6 +1863,8 @@ for _name, _frame in catalog.ROTARY_STOPS.items():  # 駅前ロータリーの�
         n, {"bus": R.ROTARY_STOP_BUS, "taxi": R.ROTARY_STOP_TAXI}[f], R.sheet_path(n + ".png"), label=MARKING_LABEL))(_name, _frame)
 for _name, (_design, _kind) in catalog.SHELTER_STOPS.items():  # 屋根つきのバス停・タクシー乗り場（#1454）。床は歩道と同じ敷石と雪
     SHEETS[_name] = (lambda n, d, k: lambda: R.shelter_stop_sheet(n, d, k, R.sheet_path(n + ".png"), SIDEWALK_PAVING, ROAD_SNOW))(_name, _design, _kind)
+# 空港の車寄せの停留所（#2009。sheetlib の airport_curbside.py）。床は歩道と同じ敷石と雪
+SHEETS[catalog.AIRPORT_CURBSIDE_STOP] = lambda: R.airport_curbside_sheet(R.sheet_path(catalog.AIRPORT_CURBSIDE_STOP + ".png"), SIDEWALK_PAVING, ROAD_SNOW)
 # 雪の坂の上面の色（#1414）: ゲームの夜は 8 の倍数に切り捨てた色に 0.316（青は 0.475）を掛けてまた切り捨てるので、平らな雪と同じ夜の色
 # (64,68,104) になるのは赤 208〜231・緑 216〜231・青 224〜239 だけ。描いたままだと、暗い坂（9・3）は緑と青が、明るい坂（12・6）は赤・緑・青が
 # この外へ出て、夜に坂のマスだけ赤みが付いた。足して寄せ、はみ出す粒だけ切り詰める（昼の明暗は残る）。
@@ -1993,6 +1996,8 @@ for _n, _k in catalog.AIRPORT_SIDE_LOUNGES.items():
     SHEETS[_n] = lambda _n=_n, _k=_k: R.airport_terminal_sheet(R.sheet_path(_n + ".png"), _k)  # #1934
 for _name in (*catalog.GROUND_VEHICLES, *catalog.GROUND_VEHICLE_STOPS, catalog.FIRE_STATION):
     SHEETS[_name] = (lambda n: lambda: apron_vehicles.sheet(n, ROAD_SNOW))(_name)
+# 空港の燃料タンク（#2022。fuel_farm.py）
+SHEETS[catalog.AIRPORT_FUEL_FARM] = lambda: fuel_farm.sheet(catalog.AIRPORT_FUEL_FARM, ROAD_SNOW)
 # ヘリポート（#1858。heliport.py）
 for _name in catalog.HELIPORTS:
     SHEETS[_name] = (lambda n: lambda: heliport.sheet(n))(_name)

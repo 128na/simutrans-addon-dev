@@ -2160,11 +2160,19 @@ def _stop_cells():
     return [("backimage", layout, 0, 0, season, (season, stop_column(layout))) for season in (0, 1) for layout in range(STOP_LAYOUTS)]
 
 
+def _uld_cells():
+    """置き場の列（#2021）: 行は端の形（catalog.ULD_END_BITS の順）× 夏・雪"""
+    return [("backimage", layout, 0, 0, season, (2 * catalog.ULD_END_BITS.index(layout & 6) + season, stop_column(layout)))
+            for season in (0, 1) for layout in range(STOP_LAYOUTS)]
+
+
 def ground_vehicle_stop_dat_text(name):
-    words = catalog.GROUND_VEHICLES[catalog.GROUND_VEHICLE_STOPS[name]]
+    base = catalog.GROUND_VEHICLE_STOPS[name]
+    words = catalog.GROUND_CARGO_STOPS[name] if name in catalog.GROUND_CARGO_STOPS else f"空港の地上の作業車（{catalog.GROUND_VEHICLES[base]}）の停留所の版"
     n = catalog.GROUND_VEHICLE_LAYOUTS
-    return _building_dat(f"# AMI: {name}（CC BY 4.0）。空港の地上の作業車（{words}）の停留所の版。エプロンの way の上に建てる。シートは blender/render.py が描く（apron_vehicles.py）",
-                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n), _stop_cells(), offset=OFFSET)
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。{words}。エプロンの way の上に建てる。シートは blender/render.py が描く（apron_vehicles.py）",
+                         name, DEPOT_INTRO_YEAR, "stop", "air", AIRPORT_BUILDING_VALUES, f"1,1,{STOP_LAYOUTS}", (0, n), (1, n),
+                         _uld_cells() if name == catalog.ULD_STOP else _stop_cells(), offset=OFFSET)
 
 
 def lounge_stop_dat_text(name, words="搭乗待合と固定橋の停留所の版"):
@@ -2195,6 +2203,16 @@ def fire_station_dat_text(name):
     return NL.join(out) + NL
 
 
+def fuel_farm_dat_text(name):
+    """空港の燃料タンク（#2022）: 駅と離れた所にも置ける 2×2 の名所の建物。cost の値は消防車庫と同じ（建設費は本体が升の数を掛ける）。シートの列は layout*4 + y*2 + x、行は夏・雪"""
+    n = catalog.AIRPORT_FUEL_LAYOUTS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。空港の燃料タンク。シートは blender/render.py が描く（fuel_farm.py）", "building", name, DEPOT_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims=2,2,{n}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
+    out += [f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * 4 + y * 2 + x},{OFFSET}"
+            for layout in range(n) for y in range(2) for x in range(2) for season in (0, 1)]
+    return NL.join(out) + NL
+
+
 # 大型の駐機場と 3×3 の格納庫（#1046。ADR 0032）。形と dat の作りの元は pak256 の pak256_airport_large・pak256_hangar_3x3・pak256_hangar_3x3_bay
 # （objects/airport/air_stop_large・hangar_3x3 の yaml）。シートの並びは sheet_rows.py（AIR_STAND_*・HANGAR_*・車庫は DEPOT_*）。
 # - 駐機場: type=stop・旅客と郵便・1 升・向き 4（0 = 南につながる・1 = 東・2 = 北・3 = 西）。奥の絵だけ
@@ -2206,15 +2224,15 @@ def fire_station_dat_text(name):
 LARGE_AIRPORT_VALUES = {"stand": dict(level=4), "hangar": dict(level=1), "bay": dict()}
 LARGE_AIRPORT_INTRO_YEAR = 1900
 # 地方空港の付属の建物（#1692）。cost・maintenance は書かない（大型の駐機場と同じ。本体が level と simuconf.tab から決める）。
-# 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32。大型空港の高い管制塔 64）
-AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "tower_tall": 2, "lounge": 2,
+# 旅客の容量は level × 32（本館・角の棟 128・別館 96・展望デッキ・待合 64・渡り廊下・管制塔 32。大型空港の高い管制塔 64）。貨物上屋（#2020）は貨物だけを 128
+AIRPORT_TERMINAL_LEVELS = {"main": 4, "annex": 3, "annex_solar": 3, "deck": 2, "corner": 4, "corridor": 1, "tower": 1, "tower_tall": 2, "cargo_shed": 4, "lounge": 2,
                            "concourse": 3, "concourse_end": 2, "concourse_t": 4, "concourse_corner": 4,
                            "concourse_diagonal": 3, "concourse_diagonal_fill": 2, "concourse_diagonal_fill_bridge": 2, "concourse_diagonal_joint": 3, "concourse_diagonal_joint_left": 3, "concourse_diagonal_end": 2}
 # 大型空港の中央棟（#1768）の level。1 升ごとの値（本体は駅の升ごとに容量を足すので、12 升で本館 12 棟分）
 AIRPORT_HALL_LEVEL = 4
 AIRPORT_TERMINAL_WORDS = {"main": "旅客ターミナルの本館（入口と吹き抜けと車寄せ）", "annex": "旅客ターミナルの別館", "annex_solar": "旅客ターミナルの別館（屋上に太陽光の板）",
                           "deck": "旅客ターミナルの低い棟（展望デッキ）", "corner": "旅客ターミナルの角の棟（L 字に曲げる所）", "corridor": "旅客ターミナルの渡り廊下",
-                          "tower": "管制塔と事務所", "tower_tall": "大型空港の高い管制塔と事務所", "lounge": "搭乗待合と固定橋", "concourse": "大型空港の両側が駐機場の棟（まっすぐ）",
+                          "tower": "管制塔と事務所", "tower_tall": "大型空港の高い管制塔と事務所", "cargo_shed": "貨物上屋（貨物だけを受け付ける）", "lounge": "搭乗待合と固定橋", "concourse": "大型空港の両側が駐機場の棟（まっすぐ）",
                           "concourse_end": "大型空港の両側が駐機場の棟（先端）", "concourse_t": "大型空港の両側が駐機場の棟（T 字）",
                           "concourse_corner": "大型空港の両側が駐機場の棟（L 字の角）",
                           "concourse_diagonal": "大型空港の斜めの棟（升の角から角へ）", "concourse_diagonal_fill": "大型空港の斜めの棟の、隣の升の隅の半分",
@@ -2247,6 +2265,15 @@ def rotary_stop_dat_text(name):
 SHELTER_STOP_VALUES = dict(level=4)
 SHELTER_STOP_INTRO_YEAR = 1950
 SHELTER_STOP_WORDS = {"flat": "片持ちの平屋根", "vault": "かまぼこ屋根", "wood": "木造の待合小屋", "bus": "バス停", "taxi": "タクシー乗り場"}
+
+
+def airport_curbside_dat_text(name):
+    cells = [(key, layout, 0, 0, season, sheet_rows.airport_curbside_cell(layout, season, front))
+             for front, key in enumerate(("backimage", "frontimage")) for layout in range(sheet_rows.SHELTER_STOP_LAYOUTS) for season in (0, 1)]
+    return _building_dat(f"# AMI: {name}（CC BY 4.0）。大型空港の中央棟の前の道に置く車寄せの停留所。シートは blender/render.py が描く（sheetlib の airport_curbside.py）",
+                         name, SHELTER_STOP_INTRO_YEAR, "stop", "road", SHELTER_STOP_VALUES, f"1,1,{sheet_rows.SHELTER_STOP_LAYOUTS}",
+                         sheet_rows.AIRPORT_CURBSIDE_ICON_CELL, sheet_rows.AIRPORT_CURBSIDE_CURSOR_CELL, cells,
+                         enables=("enables_pax=1", "enables_post=1"), offset=OFFSET)
 
 
 def shelter_stop_dat_text(name):
@@ -2296,7 +2323,8 @@ def airport_terminal_dat_text(name):
              for season in (0, 1) for layout in range(sheet_rows.AIR_BUILDING_LAYOUTS)]
     return _building_dat(f"# AMI: {name}（CC BY 4.0）。{AIRPORT_TERMINAL_WORDS[kind]}。空港の駅の隣に建てる付属の建物。シートは blender/render.py が描く（sheetlib の airport_terminal.py）",
                          name, LARGE_AIRPORT_INTRO_YEAR, "extension", "air", dict(level=AIRPORT_TERMINAL_LEVELS[kind]), f"1,1,{sheet_rows.AIR_BUILDING_LAYOUTS}",
-                         sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL, cells, enables=("enables_pax=1", "enables_post=1"))
+                         sheet_rows.AIR_BUILDING_ICON_CELL, sheet_rows.AIR_BUILDING_CURSOR_CELL, cells,
+                         enables=("enables_ware=1",) if kind == "cargo_shed" else ("enables_pax=1", "enables_post=1"))
 
 
 def airport_hall_dat_text(name):
@@ -2901,6 +2929,7 @@ def write_all():
         side = "右" if kind.endswith("right") else "左"
         put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
+    put(catalog.AIRPORT_FUEL_FARM, fuel_farm_dat_text(catalog.AIRPORT_FUEL_FARM))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
@@ -3006,6 +3035,7 @@ def write_all():
         put(name, rotary_stop_dat_text(name))
     for name in catalog.SHELTER_STOPS:
         put(name, shelter_stop_dat_text(name))
+    put(catalog.AIRPORT_CURBSIDE_STOP, airport_curbside_dat_text(catalog.AIRPORT_CURBSIDE_STOP))
     put(catalog.AIRPORT_STAND, airport_stand_dat_text(catalog.AIRPORT_STAND))
     put(catalog.AIRPORT_HANGAR, airport_hangar_dat_text(catalog.AIRPORT_HANGAR))
     put(catalog.AIRPORT_HANGAR_BAY, airport_hangar_bay_dat_text(catalog.AIRPORT_HANGAR_BAY))

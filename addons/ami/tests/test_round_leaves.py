@@ -120,23 +120,23 @@ class DrawnTest(unittest.TestCase):
             sheet = os.path.join(d, "src", "s.png")
 
             def draw(cfg, targets):
-                combine.prepare_round(d, "", cfg, targets)
+                combine.prepare_round(d, cfg, targets)
                 os.makedirs(os.path.dirname(sheet), exist_ok=True)
                 open(sheet, "w").close()
 
             draw({"x": 1}, ["s"])
             with self.assertRaises(L.LeavesError):   # 途中で落ちた（描けた印が無い）
-                combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
-            combine.prepare_round(d, "", {"x": 1}, ["s"])
+                combine.require_drawn(d, {"x": 1}, ["s"], "c1")
+            combine.prepare_round(d, {"x": 1}, ["s"])
             self.assertTrue(os.path.exists(sheet))   # 同じ設定の続きは残す
-            combine.mark_drawn(d, "", {"x": 1}, ["s"], "c1")
-            combine.require_drawn(d, "", {"x": 1}, ["s"], "c1")
-            self.assertFalse(combine.is_drawn(d, "", {"x": 1}, ["s"], "c2"))   # 描いた後にコードが変わった
+            combine.mark_drawn(d, {"x": 1}, ["s"], "c1")
+            combine.require_drawn(d, {"x": 1}, ["s"], "c1")
+            self.assertFalse(combine.is_drawn(d, {"x": 1}, ["s"], "c2"))   # 描いた後にコードが変わった
             for cfg, targets in (({"x": 2}, ["s"]), ({"x": 1}, ["t"])):
                 with self.assertRaises(L.LeavesError):
-                    combine.require_drawn(d, "", cfg, targets, "c1")
+                    combine.require_drawn(d, cfg, targets, "c1")
                 draw({"x": 1}, ["s"])
-                combine.prepare_round(d, "", cfg, targets)
+                combine.prepare_round(d, cfg, targets)
                 self.assertFalse(os.path.exists(sheet))
 
 
@@ -214,7 +214,7 @@ class CodePrintTest(unittest.TestCase):
             def printed(text):
                 with open(path, "w", encoding="utf8") as f:
                     f.write(text)
-                return combine.code_print(path, "")
+                return combine.code_print(path)
 
             first = printed("LEAVES = 1\nW = 1\ndef apply():\n    return W\n")
             self.assertEqual(printed("'''説明'''\nLEAVES = 2  # おすすめを書き換えた\nW = 1\ndef apply():\n    return W\n"), first)
@@ -228,7 +228,7 @@ class CodePrintTest(unittest.TestCase):
             def printed(row, width):
                 with open(path, "w", encoding="utf8") as f:
                     f.write(f"_ROW = {row}\n_CELLS = [_ROW]\nW = {width}\nLEAVES = [_CELLS, W]\ndef apply():\n    return W\n")
-                return combine.code_print(path, "")
+                return combine.code_print(path)
 
             self.assertEqual(printed(1, 1), printed(2, 1))
             self.assertNotEqual(printed(1, 1), printed(1, 2))
@@ -241,10 +241,10 @@ class CodePrintTest(unittest.TestCase):
                     f.write("X = 1\n")
             with mock.patch.object(combine.render_done, "input_files", lambda *a: [drawing]), \
                     mock.patch.object(combine, "ROOT", d):
-                first = combine.code_print(module_path, "")
+                first = combine.code_print(module_path)
                 with open(drawing, "w", encoding="utf8") as f:
                     f.write("X = 2\n")
-                self.assertNotEqual(combine.code_print(module_path, ""), first)
+                self.assertNotEqual(combine.code_print(module_path), first)
 
     def test_only_records_in_git_history_are_committed(self):
         self.assertTrue(combine.is_committed(os.path.join(AMI, "check.sh")))  # md は消しても addon-ami が走らないので、相手にしない（#994）
