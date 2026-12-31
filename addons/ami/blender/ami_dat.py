@@ -1694,9 +1694,10 @@ def airport_tw_corner_dat_text(name):
 
 
 # 帯の絵（斜めの路肩の道の手前の絵の鍵と、ずらす量 px）。斜めの帯は升の中心に合うので、舗装の折れ目から折れ目までへ寄せる（#2023）。
-# 名前の向きごとに（つながりが南北の升, 東西の升）。横向きの帯は、斜めが左右のどちらへ続くかで鏡になる
+# 名前の向きごとに（つながりが南北の升, 東西の升）。横向きの帯は、斜めが左右のどちらへ続くかで鏡になる。縦向きの帯（ne・sw）は、両端を折れ目で切った
+# 専用のセル（sheet_rows の EDGE_SHOULDER_JOGS。#2060）で、2 つの升のどちらから描いても同じ所に出る
 TW_JOG_BAND = {"se": (("s", 51, 0), ("s", -51, 0)), "nw": (("strip", -51, 35), ("strip", 51, 35)),
-               "ne": (("e", 0, 45), ("e", 0, -11)), "sw": (("w", 0, -11), ("w", 0, 44))}
+               "ne": (("jog", 0, 64), ("jog", 0, 0)), "sw": (("jog", 0, -64), ("jog", 0, 0))}
 
 
 def airport_tw_jog_dat_text(name):
@@ -1725,6 +1726,9 @@ def airport_tw_jog_dat_text(name):
                 row, col = sheet_rows.EDGE_SHOULDER_STRIP[1]
                 sheet = f"{catalog.PREFIX}taxiway_shoulder_diag_{sheet_rows.EDGE_SHOULDER_STRIP[0]}.{row + season * sheet_rows.WAY_FRONT_SNOW_ROWS}.{col}"
                 x, y = -64, -32
+            elif key == "jog":
+                row, col = sheet_rows.EDGE_SHOULDER_JOGS[d]
+                sheet, x, y = f"{diag}.{row + season * sheet_rows.WAY_FRONT_SNOW_ROWS}.{col}", -64, -32
             else:
                 front = band.get(f"frontimage[{key}][{season}]", "-")
                 sheet, x, y = (front if front != "-" else band[f"image[{key}][{season}]"]).rsplit(",", 2)
