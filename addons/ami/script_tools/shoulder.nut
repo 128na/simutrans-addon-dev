@@ -6,7 +6,8 @@
 // 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角、SA・RSA は直線が 1 升の鋭い角、E は斜めの端（#1928）。
 // D は間が 1 升の列の両脇の路肩、DM はその口の側の端（#1953）。
 // 斜めの誘導路の升は、舗装が升の辺に接しない側だけがエプロン（角の側はエプロンでない）なら片側版（ami_taxiway_large_apron_side）にし、そうでなくなれば元に戻す（#1982）。
-// エプロン版（ami_taxiway_large_apron）はプレイヤーが敷いた物なので替えないが、誘導路として集める。
+// エプロン版（ami_taxiway_large_apron）はプレイヤーが敷いた物なので替えない。手で混ぜた斜めが切れないように誘導路として辿るが、
+// エプロン版だけに接する升には路肩を敷かず、外しもしない（前の版で作った空港が変わらないように。#1982）。
 AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
   D = "ami_taxiway_shoulder_sides", DM = "ami_taxiway_shoulder_sides_mouth",
@@ -31,6 +32,7 @@ ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
 AMI_RUNWAY <- "ami_runway_large";
 AMI_TAXI_SIDE <- "ami_taxiway_large_apron_side";
+AMI_TAXI_APRON <- "ami_taxiway_large_apron";
 AMI_TAXIS <- { [AMI_TAXI] = true, [AMI_TAXI_SIDE] = true, ami_taxiway_large_apron = true };   // 大型の誘導路の 3 版
 AMI_APRONS <- { ami_apron = true, ami_apron_line = true };
 
@@ -96,7 +98,7 @@ function ami_isdiag(p) {
   return (r1 == back || r2 == back) && r1 != ami_rot4(ami_rot4(ami_rot4(r))) && r2 != ami_rot4(r);
 }
 
-// starts（クリックした誘導路の升。滑走路のクリックでは口の升）とつながる大型の誘導路の升を集める（待ち行列。滑走路・エプロン用の誘導路・駐機場の先は見ない）。
+// starts（クリックした誘導路の升。滑走路のクリックでは口の升）とつながる大型の誘導路の升を集める（待ち行列。滑走路・駐機場の先は見ない。エプロン版は辿る）。
 // 近い順に AMI_CAP 升までを敷く対象にし、形の判定のために、その先 AMI_MARGIN 升（歩く数）も読む。
 // ami_far は、上限で対象でない誘導路の升（それに接する路肩の升は、次のクリックに残す）。ami_mouth は、同じ滑走路のほかの口の周りの升
 AMI_CAP <- 150;
@@ -194,9 +196,9 @@ function ami_rest(starts, removed) {
       local q = p + ami_DK[d], c = ami_cell(q);
       if (c != null && ami_istaxi(c.n) && !(q in seen)) { seen[q] <- true; list.append(q); }
     }
-    if (r != 5 && r != 10) continue;
+    if ((r != 5 && r != 10) || ami_cell(p).n == AMI_TAXI_APRON) continue;
     local along = r == 10 ? 2 : 4, next = p + ami_DK[along], nc = ami_cell(next);
-    if (nc == null || !ami_istaxi(nc.n) || nc.r != r) continue;
+    if (nc == null || !ami_istaxi(nc.n) || nc.n == AMI_TAXI_APRON || nc.r != r) continue;
     foreach (side in ami_D) {
       if (r & side) continue;
       local ok = true;
@@ -441,7 +443,7 @@ function ami_shoulders(taxi, rw) {
       local x = q + ami_DK[d];
       local xc = ami_cell(x);
       // 外の升がエプロンだと、斜めの路肩はつながらず黙って欠ける。升を控えて知らせる（#1981）
-      if (xc != null && xc.n != null && xc.n in AMI_APRONS && q in out && (role == "mid" || role == "convex")) {
+      if (xc != null && xc.n != null && xc.n in AMI_APRONS && (role == "acute" && !(q in out) || q in out && (role == "mid" || role == "convex"))) {
         foreach (d2 in ami_D) {
           local z = x + ami_DK[d2];
           if (d2 != ami_opp(d) && z != q && z in inner && o in inner[z] && ((15 & ~o) & d2) != 0) ami_blocked[x] <- true;
@@ -549,7 +551,7 @@ function ami_shoulders(taxi, rw) {
           if (m != null && ami_istaxi(m.n) && (m.r & ami_opp(side)) != 0) mouth = true;
         }
       }
-      if (end != 0 && mouth) out[q][0] = "G" + rwg[q][0].slice(0, 1) + rwg[q][0].slice(1) + ami_ENDLETTER[ami_screen(end)];
+      if (end != 0 && mouth) out[q][0] = "G" + rwg[q][0] + ami_ENDLETTER[ami_screen(end)];
     }
   }
   ami_rwside = rwg;
@@ -679,6 +681,20 @@ function work(pl, pos, keys) {
     foreach (q in dropped) delete out[q];
   }
   if (!way_desc_x(AMI_TAXI_SIDE).is_valid()) return "AMI の pak に入っていない物がある: " + AMI_TAXI_SIDE;
+  // エプロン版だけに接する升には敷かない（滑走路の脇は除く）
+  local apronly = [];
+  foreach (q, v in out) {
+    if (q in ami_rwside) continue;
+    local apr = false, other = false;
+    foreach (o in ami_N8) {
+      local c = ami_cell(q + o);
+      if (c == null || !ami_istaxi(c.n)) continue;
+      if (c.n == AMI_TAXI_APRON) apr = true;
+      else other = true;
+    }
+    if (apr && !other) apronly.append(q);
+  }
+  foreach (q in apronly) delete out[q];
   local desc = {};
   foreach (role, name in AMI_SH) {
     local d = way_desc_x(name);
@@ -723,7 +739,7 @@ function work(pl, pos, keys) {
     // 1. 形に合わない路肩を外す: 目標に無い升の誘導路の路肩（対象の誘導路の周り 8 升。対象でない誘導路にも接する升は残す）と、要らないつながりのある升
     local intaxi = {}, around = {};
     foreach (p in taxi) if (!(p in ami_far) && !(p in ami_mouth)) intaxi[p] <- true;
-    foreach (p, v in intaxi) foreach (o in ami_N8) around[p + o] <- true;
+    foreach (p, v in intaxi) if (ami_cell(p).n != AMI_TAXI_APRON) foreach (o in ami_N8) around[p + o] <- true;
     local removed = 0;
     foreach (q, v in around) {
       if (q in out) continue;

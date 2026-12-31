@@ -1,7 +1,7 @@
 """誘導路の路肩を敷くツール ami_place_taxiway_shoulder（#1899）を、ゲームで確かめる。
 
 使い方（アドオンのディレクトリで。先に python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
-    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,size]
+    GAME_DIR=<検証用のフォルダ> PORT=<ポート> python -X utf8 script_tools/verify_taxiway.py [--stage diff,repeat,add,turn,remove,cap,runway,rwclick,maprot,short,gap,side,size]
 
 基準は見本 ingame/airport_diagonal_sample.nut の表（遊ぶ人と同じドラッグで敷いた結果）。場面ごとに誘導路と滑走路だけを敷き、誘導路を 1 回クリックして、
 路肩の升の道の名前とつながる向きを表と比べる。
@@ -22,6 +22,7 @@
 - gap: 間が 1 升の列（#1953。口が片側だけ・両側、長さ 2・4）を 4 向きに敷き、列の升が両脇の路肩・口の端になる。
   片側の路肩を手で敷いた所（前の版の空港）をクリックすると同じ結果になり、もう一度クリックしても変わらず、Ctrl のクリックで路肩が全部外れる。
 - cap の間の列・maprot の間の列: 上限をまたぐ 1 升あけた U 字と、回した地図の間の列（#1953 の分。#1931）。runway 端の脇の 1 升は、口が端の升の隣のときだけ端の脇の道を敷く（#1931・#1982）。
+- side: 片側がエプロンの斜めの升は片側版になり、両側・草地を 1 升残した所は替わらない。2 回押して同じで、Ctrl で戻る。草地を 1 升残した所はエプロンの升を知らせる（#1981・#1982）。
 - size: 誘導路 50・200・500 タイルの命令の数（上限を超える分は、残す）。
 違いがあれば終了コード 1。終わるとゲームを閉じる（KEEP=1 なら開いたまま）。
 """
@@ -44,7 +45,7 @@ P = "ami_taxiway_shoulder_"
 RUNWAY_PLAIN = tuple("ami_runway_shoulder_" + s for s in ("ew_n", "ew_s", "ns_w", "ns_e"))
 SCENE_07_EXTRA = {(2, 11), (2, 12), (3, 11), (3, 12)}   # 場面の端で手本だけが路肩を 1 升延ばす所
 SKIP = {25}
-STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "size"]
+STAGES = ["diff", "repeat", "add", "turn", "remove", "cap", "runway", "rwclick", "maprot", "short", "gap", "side", "size"]
 
 HELP = '''function g(x, y) { return coord3d(x, y, square_x(x, y).get_ground_tile().z); }
 function lay(n, x0, y0, x1, y1, c) { local e = command_x.build_way(player_x(0), g(x0, y0), g(x1, y1), way_desc_x(n), c == 1); if (e != null) print("lay " + n + " " + x0 + "," + y0 + " " + e); }
@@ -167,6 +168,7 @@ PLACES = {
     "runway_click": ((517, 728, 620, 752), lambda k: (520 + 60 * k, 740)),
     "runway_note": ((697, 638, 790, 660), lambda k: (700 + 30 * k, 645)),
     "runway_plain": ((637, 728, 668, 752), lambda: (640, 740)),
+    "side": ((37, 527, 140, 548), lambda k: (40 + 24 * k, 530)),
     "runway_end": ((630, 778, 668, 790), lambda: (640, 780)),
     "gap": ((97, 816, 350, 832), lambda n, k: (100 + 16 * k + 64 * n, 820)),
     "gap_between": ((97, 838, 130, 846), lambda k: (100 + 16 * k, 840)),
@@ -432,7 +434,7 @@ def stage_runway(g):
         got = g.run("", ox, oy, 24, 9)
         ends = got.get((20, 1), ("",))[0]
         bad = [] if msg.strip() == "" else [msg]
-        if ends.startswith("ami_runway_shoulder_gap_") != gap:
+        if (ends == "ami_runway_shoulder_gap_ew_s_e" if gap else not ends.startswith("ami_runway_shoulder_gap_")) is False:
             bad.append(f"(20,1) = {ends}")
         g.check(f"runway 端の脇の道（口 x={xs}）", bad)
     # 口の無い交わる滑走路: 4 本の枝の両脇。交点から押しても同じ
@@ -676,6 +678,44 @@ def stage_short(g):
     g.check("short 斜めを敷き替えた後", diff({}, left))
 
 
+def stage_side(g):
+    """片側がエプロンの斜め（#1982）とエプロンの升の知らせ（#1981）。k: 0・1 = 片側が脇まで、2 = 両側が脇まで、3 = 草地を 1 升残した片側"""
+    side, apron = LARGE + "_apron_side", "ami_apron"
+    pts = [(0, 3), (4, 3), (9, 8), (9, 13)]
+    for k, (title, corners, gap) in enumerate((("右上がエプロン", [(13, 0)], 1), ("左下がエプロン", [(0, 13)], 1),
+                                              ("両側がエプロン", [(13, 0), (0, 13)], 1), ("草地を 1 升残す", [(13, 0)], 2))):
+        ox, oy = spot("side", k)
+        code = "".join(f'lay("{LARGE}", {ox + a}, {oy + b}, {ox + c}, {oy + d}, {int(i == 1)});\n'
+                       for i, ((a, b), (c, d)) in enumerate(zip(pts, pts[1:])))
+        taxi = set(g.run(code, ox, oy, 16))
+        seen, todo = set(corners), list(corners)
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in D.values():
+                q = (x + dx, y + dy)
+                if 0 <= q[0] <= 13 and 0 <= q[1] <= 13 and q not in seen and q not in taxi:
+                    seen.add(q)
+                    todo.append(q)
+        fill = [q for q in sorted(seen) if min(abs(q[0] - x) + abs(q[1] - y) for x, y in taxi) >= gap]
+        g.run("".join(f'lay("{apron}", {ox + x}, {oy + y}, {ox + x}, {oy + y}, 1);\n' for x, y in fill), ox, oy, 16)
+        hit = f"g({ox + 1}, {oy + 3})"
+        def press(keys):
+            return v.mcp(g.tool + f"\nlocal r = work(player_x(0), coord3d({ox + 1}, {oy + 3}, square_x({ox + 1}, {oy + 3}).get_ground_tile().z), {keys}); return r == null ? \"\" : r;", 600)
+        msg = press(0)
+        one = g.run("", ox, oy, 16)
+        sides = [q for q, (n, r) in one.items() if n == side]
+        bad = []
+        if bool(sides) != (k < 2):
+            bad.append(f"片側版 {len(sides)} 升")
+        if ("はエプロンなので" in msg) != (k == 3):
+            bad.append(f"知らせ {msg!r}")
+        press(0)
+        bad += diff(one, g.run("", ox, oy, 16))
+        press(2)
+        bad += [q for q, (n, r) in g.run("", ox, oy, 16).items() if n == side or is_shoulder(n)]
+        g.check(f"side {title}", bad)
+
+
 def two_ways(ox, oy, x0, y0, x1, y1):
     """同じ升に道が 2 本ある升（路肩の敷き方の失敗。曲がりへ後から向きを足すとできる）"""
     r = v.mcp(f"""local s = ""; for (local y = {oy + y0}; y <= {oy + y1}; y++) for (local x = {ox + x0}; x <= {ox + x1}; x++)
@@ -833,6 +873,8 @@ def main():
             stage_rot_user(g)
         if "gap" in stages:
             stage_gap(g)
+        if "side" in stages:
+            stage_side(g)
         if "size" in stages:
             stage_size(g)
     finally:

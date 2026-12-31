@@ -232,6 +232,28 @@ class AirportWayTest(unittest.TestCase):
         })
 
 
+class RunwayGapDatTest(unittest.TestCase):
+    """滑走路の端の脇の 1 マスの dat（#1982）。脇の向きの絵と - が、元の路肩の曲がりのセルを指し、icon・cursor を持たない"""
+
+    def test_cells(self):
+        want = {"ew_n_w": ("n", "nw"), "ew_n_e": ("n", "ne"), "ew_s_w": ("s", "sw"), "ew_s_e": ("s", "se"),
+                "ns_w_n": ("w", "nw"), "ns_w_s": ("w", "sw"), "ns_e_n": ("e", "ne"), "ns_e_s": ("e", "se")}
+        self.assertEqual(set(catalog.AIRPORT_RW_GAPS), {f"ami_runway_shoulder_gap_{k}" for k in want})
+        for k, (side, bend) in want.items():
+            name = f"ami_runway_shoulder_gap_{k}"
+            base = f"ami_runway_shoulder_{k[:-2]}"
+            dat, dup = parse_dat(ami_dat.airport_rw_gap_dat_text(name))
+            src, _ = parse_dat(ami_dat.airport_dat_text(base, base))
+            with self.subTest(name=name):
+                self.assertEqual(dup, [])
+                self.assertEqual(dat["name"], name)
+                self.assertNotIn("icon", dat)
+                self.assertNotIn("cursor", dat)
+                for season in (0, 1):
+                    for key in (side, "-"):
+                        self.assertEqual(dat[f"image[{key}][{season}]"], src[f"image[{bend}][{season}]"])
+
+
 class RunwaySwitchDatTest(unittest.TestCase):
     """大型の滑走路の分岐の絵と斜めのキー（#1865）"""
 
