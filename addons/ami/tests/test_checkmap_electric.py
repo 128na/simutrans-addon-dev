@@ -38,6 +38,22 @@ class ElectricChecksTest(unittest.TestCase):
                     self.assertIs(read[0][-1], False)
         self.assertTrue(electric and other)
 
+    def test_every_tile_of_group_cells_is_read(self):
+        """奥・中・手前を組にした升も、電化する物は way-object を読むマスの全部で電化を読む"""
+        groups = [g for g in checkmap.groups_of(self.items) if checkmap.electrifies(g[0])]
+        self.assertTrue(groups)
+        for members in groups:
+            with self.subTest([m["name"] for m in members]):
+                checks = checkmap.group_figure(members, self.ctx).checks
+                laid = {(c[1], c[2], c[3]) for c in checks if c[0] == "obj"}
+                self.assertTrue(laid)
+                self.assertEqual({(c[1], c[2], c[3]) for c in checks if c[0] == "electric" and c[-1] is True}, laid)
+
+    def test_reasons_of_two_cells_are_joined(self):
+        ng = {}
+        checkmap.judge([(0, "a#electric", 3, 4, "x (1,2)"), (1, "a#electric", 3, 4, "x (5,6)")], ng, {}, "温暖")
+        self.assertEqual(ng, {("温暖", "a"): "x (1,2)、x (5,6)"})
+
 
 if __name__ == "__main__":
     unittest.main()

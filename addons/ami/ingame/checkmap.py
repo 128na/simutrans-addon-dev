@@ -338,11 +338,10 @@ def figure_of(item, ctx):
             slopes = (has_key(item, "backimageup") or has_key(item, "frontimageup")) and has_key(ctx.items[carrier], "imageup")
             fig = figures.Figure()
             figures.w7(fig, carrier, ("obj",), slopes=slopes, obj=name)
-        # 電化する物（架線・第三軌条・ガイドなど。own_waytype=electrified_track）は、敷いた全部のマスで電化を読む（1 マスの抜けを失敗にする。#2051）。
-        # ほかの物は電化しないことを 1 マスで読む
-        electric = item["own"] == "electrified_track"
-        for x, y in [(c[1], c[2]) for c in fig.checks if c[0] == "obj"] if electric else [at]:
-            fig.check("electric", x, y, name, t["WT"][wt], electric)
+        if electrifies(item):
+            electric_checks(fig, [item], ctx)
+        else:  # ほかの物は電化しないことを 1 マスで読む
+            fig.check("electric", *at, name, t["WT"][wt], False)
         return fig
     if obj == "bridge":
         return figures.bridge(name, int(item["keys"].get("pillar_distance") or 0), has_key(item, "backimage2"),
@@ -386,6 +385,18 @@ def groups_of(items):
     return [[g[w] for w in GROUP_WORDS if w in g] for g in found.values() if len(g) >= 2]
 
 
+def electrifies(item):
+    """way を電化する way-object（架線・ガイド・モノレールの給電など）か"""
+    return item["obj"] == "way-object" and item["own"] == "electrified_track"
+
+
+def electric_checks(fig, members, ctx):
+    """電化する物は、way-object を読むマスの全部で電化も読む（1 マスの抜けを失敗にする。#2051）。単独の升と、奥・中・手前の組の升で使う"""
+    wts = {m["name"]: ctx.tables["WT"][m["waytype"]] for m in members if electrifies(m)}
+    for x, y, name in [(c[1], c[2], c[3]) for c in fig.checks if c[0] == "obj" and c[3] in wts]:
+        fig.check("electric", x, y, name, wts[name], True)
+
+
 def group_figure(members, ctx):
     first = members[0]
     ids = [m["name"] for m in members]
@@ -395,7 +406,9 @@ def group_figure(members, ctx):
         return figures.group(ids, True, {}, piers, wc, first["kind"] == "elevated", all(has_key(m, "imageup") for m in members))
     carriers = {m["name"]: ctx.wayobj_carrier(m) for m in members}
     slopes = all((has_key(m, "backimageup") or has_key(m, "frontimageup")) and has_key(ctx.items[carriers[m["name"]]], "imageup") for m in members)
-    return figures.group(ids, False, carriers, {}, "", False, slopes)
+    fig = figures.group(ids, False, carriers, {}, "", False, slopes)
+    electric_checks(fig, members, ctx)
+    return fig
 
 
 # ---- 割り付け
@@ -614,7 +627,9 @@ def judge(found, ng, shapes, side):
     """読めなかった所を、敷けなかった物（1 つも読めない）と一部だけの物（出ていない形）に分けて足す"""
     for _no, name, ok, total, why in found:
         name, _, strict = name.partition("#")  # 架線の電化と高架の下の橋脚は、一部でも失敗
-        if ok == 0 or strict:
+        if strict == "electric" and (side, name) in ng:  # 同じ物が複数の升で抜けたら、座標を全部出す
+            ng[(side, name)] += "、" + why
+        elif ok == 0 or strict:
             ng.setdefault((side, name), why)
         else:
             shapes.setdefault(name, (f"一部（{ok}/{total}）", why))
