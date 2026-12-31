@@ -363,6 +363,8 @@ ROAD_GUARDS = {f"ami_wall_road_guardrail_single{_s and '_' + _s}": ("guard", "gu
 for _n, _k in (("guardrail", "guard"), ("rockfall", "rock")):
     ROAD_GUARDS.update({f"ami_wall_road_{_n}_back": (_k, None, None), f"ami_wall_road_{_n}_front": (None, _k, None)})
 ROAD_GUARDS.update({"ami_wall_road_rockfall_guardrail_back": ("rock", "guard", None), "ami_wall_road_rockfall_guardrail_front": ("guard", "rock", None)})
+# 落石防護柵の両側の版（#2085）。曲がりの升に置く物なので、曲がりの形（円弧・L 字）を持つ版だけ
+ROAD_GUARDS.update({f"ami_wall_road_rockfall_single_{_s}": ("rock", "rock", _s) for _s in ("arc", "ell")})
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way

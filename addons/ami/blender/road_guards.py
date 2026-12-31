@@ -194,7 +194,9 @@ def _lower_foot(im, on):
 def _cell(sheet, name, sides):
     """1 セルの (奥の絵, 手前の絵)。sides = (奥の版の柵の種類, 手前の版の柵の種類)。描く物が無い絵は None"""
     slope, h = L.SLOPES.get(name), L.height(name)
-    todo = [(ln, sides[ln.near]) for ln in L.lines(name) if sides[ln.near]]
+    # 曲がりの内側の角の落石防護柵（支柱の無い小さい弧）は描かない: 片側だけ敷いた脚の隣で、ロープの切れ端が浮く（#2085）
+    todo = [(ln, sides[ln.near]) for ln in L.lines(name)
+            if sides[ln.near] and not (sides[ln.near] == "rock" and name.startswith(("arc_", "ell_")) and not ln.posts)]
     out = []
     for near in (False, True):
         parts = [(geo, mat) for ln, kind in todo for v, geo, mat in MAKERS[kind](ln) if v == near]

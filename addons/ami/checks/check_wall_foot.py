@@ -37,7 +37,7 @@ WALL = re.compile(r"ami_wall_rail_(old_)?(single|back|center|front)(_catenary)?$
 BRIGHT_WALL, BRIGHT_BELOW = 10, 20  # 明るさ（RGB の平均）の差
 ROAD_WALL = re.compile(r"ami_wall_road_(single(_arc|_ell)?|(front|center)(_divider|_planter)?(_light)?|back(_planter(_light)?)?|lane_(front|back))$")
 # 山道のガードレールと落石防護柵（#1511）。裾だけを見る。角は見ない: 行き止まりは道を塞がず端の支柱で止めるので、角の柱が無い
-ROAD_GUARD = re.compile(r"ami_wall_road_((guardrail_(single(_arc|_ell)?|back|front))|(rockfall(_guardrail)?_(back|front)))$")
+ROAD_GUARD = re.compile(r"ami_wall_road_((guardrail_(single(_arc|_ell)?|back|front))|(rockfall(_guardrail)?_(back|front))|(rockfall_single_(arc|ell)))$")
 ROAD_BACK_DIVIDER = re.compile(r"ami_wall_road_(back_divider(_light)?)$")  # 角だけを見る
 ROAD_CONTRAST = 30
 FRINGE_DEPTH = 3  # 壁の下にのぞく縁の太さの上限（pak128 の px）。これより下まで下の絵が続く所は、内側の路面とみなして数えない

@@ -7,7 +7,7 @@
 //   B 斜め: (36+6k,0) から南東へと (36+6k,18) から北東へ。k の順に DIAG
 //   C つづら折り: x=0〜 と x=16〜 の段丘（1 段ずつ 3 段）。左は一般道路＋円弧、右は生活道路＋L 字
 //   D T 字・十字・行き止まり: (34+8k,28) から（T 字は y=28・33、十字は y=39）。k の順に CROSS
-//   E 落石防護柵からガードレールへ替わる境: 東西 y=46・49・52・55（55 は x=16〜 に組み合わせから両側へも）、曲がり (15,45)-(28,50)
+//   E 落石防護柵からガードレールへ替わる境: 東西 y=46・49・52・55（55 は x=16〜 に組み合わせから両側へも）、曲がり (15,45)-(28,50)・(68,52)-(81,56)（落石の両側の版）
 //   F 2 段の坂: 中心 (36+10k,47)。k の順に HILL
 //   G 高架・橋・トンネルの口: y=58・y=64
 //   H 車: 落石防護柵とガードレール（手前が落石）の直線 (0,72)-(24,72) と、(0,76)-(24,76)（奥が落石）を往復する車
@@ -103,6 +103,13 @@ foreach (k, n in HILL) {
   slope_at(c(cx, cy - 1), 8); slope_at(c(cx, cy + 1), 72); slope_at(c(cx - 1, cy), 24); slope_at(c(cx + 1, cy), 56);
   line(n, cx, cy - 3, cx, cy + 3);
   line(n, cx - 3, cy, cx + 3, cy);
+}
+// 落石防護柵の両側の版の曲がり（#2085）。円弧は一般道路の基盤の版、L 字は生活道路
+foreach (k, s in [[way_desc_x("ami_road_general_base_single"), "rockfall_single_arc"], [RL, "rockfall_single_ell"]]) {
+  local x = 68 + 8 * k;
+  local loop = [[x, 52, x + 5, 52], [x + 5, 52, x + 5, 56], [x + 5, 56, x, 56], [x, 56, x, 52]];
+  foreach (q in loop) way(c(q[0], q[1]), c(q[2], q[3]), s[0]);
+  foreach (q in loop) obj(s[1], c(q[0], q[1]), c(q[2], q[3]));
 }
 // G: 高架・橋・トンネルの口
 local ev = way_desc_x("ami_road_general_elev_single"), br = bridge_desc_x("ami_road_general_bridge");
