@@ -254,16 +254,16 @@ def _write(path, text):
         f.write(text)
 
 
-def prepare_round(folder, suffix, cfg, targets):
+def prepare_round(folder, cfg, targets):
     """描く前の支度。版の置き場の絵が今と違う設定・対象で描いた物なら消す（前の絵が混ざらないようにする）。
     「描けた」印は消し、描き終えたら mark_drawn で付け直す"""
     spec = _spec(cfg, targets)
-    if _read(os.path.join(folder, f"spec{suffix}.txt")) != spec:
-        shutil.rmtree(os.path.join(folder, "src" + suffix), ignore_errors=True)
-    done = os.path.join(folder, f"drawn{suffix}.txt")
+    if _read(os.path.join(folder, "spec.txt")) != spec:
+        shutil.rmtree(os.path.join(folder, "src"), ignore_errors=True)
+    done = os.path.join(folder, "drawn.txt")
     if os.path.exists(done):
         os.remove(done)
-    _write(os.path.join(folder, f"spec{suffix}.txt"), spec)
+    _write(os.path.join(folder, "spec.txt"), spec)
 
 
 def _values_of_leaves(body):
@@ -287,7 +287,7 @@ def _values_of_leaves(body):
     return [assigns[name] for name in {"LEAVES"} | (used([leaves]) - others)]
 
 
-def code_print(module_path, suffix):
+def code_print(module_path):
     """描くコードの指紋。直した後の絵と直す前の絵を取り違えないようにする。
 
     render_done が済みの印に入れるファイル（render.py・sheetlib・src の dat など）と、系統のモジュール（apply・定数・import）。
@@ -297,7 +297,7 @@ def code_print(module_path, suffix):
     skip = os.path.normcase(os.path.abspath(_HERE))
     h = hashlib.sha256()
     tools = os.path.join(TOOLS, "blender")
-    for path in render_done.input_files(ROOT, os.path.join("blender", "refine", "round.py"), tools, suffix):
+    for path in render_done.input_files(ROOT, os.path.join("blender", "refine", "round.py"), tools, ""):
         folder, name = os.path.split(os.path.normcase(path))
         if folder == skip and name != "round.py":
             continue
@@ -312,17 +312,17 @@ def code_print(module_path, suffix):
     return h.hexdigest()
 
 
-def mark_drawn(folder, suffix, cfg, targets, code):
-    _write(os.path.join(folder, f"drawn{suffix}.txt"), _spec(cfg, targets) + "\n" + code)
+def mark_drawn(folder, cfg, targets, code):
+    _write(os.path.join(folder, "drawn.txt"), _spec(cfg, targets) + "\n" + code)
 
 
-def is_drawn(folder, suffix, cfg, targets, code):
+def is_drawn(folder, cfg, targets, code):
     """今の設定・対象・描くコードで、最後まで描けた絵があるか"""
-    return _read(os.path.join(folder, f"drawn{suffix}.txt")) == _spec(cfg, targets) + "\n" + code
+    return _read(os.path.join(folder, "drawn.txt")) == _spec(cfg, targets) + "\n" + code
 
 
-def require_drawn(folder, suffix, cfg, targets, code):
-    if not is_drawn(folder, suffix, cfg, targets, code):
+def require_drawn(folder, cfg, targets, code):
+    if not is_drawn(folder, cfg, targets, code):
         raise L.LeavesError(f"--no-draw だが、今の設定とコードで描き終えた絵が無い（--no-draw を外して描く）: {folder}")
 
 
@@ -464,20 +464,20 @@ def main(argv=None):
         if lock is None:
             raise L.LeavesError(f"{args.family} のラウンド {n} を、ほかの combine.py が描いている（終わるのを待つ）")
         table, _ = L.settings(mod, picks)
-        code = code_print(mod.__file__, "")
+        code = code_print(mod.__file__)
         def case_src(v, c):   # 描いてある案のシートの置き場（描いていなければ None）
             key = L.case_key(n, v, c)
             folder = ami_round.round_dir(key)
-            return os.path.join(folder, "src") if is_drawn(folder, "", table[key], targets[v], code) else None
+            return os.path.join(folder, "src") if is_drawn(folder, table[key], targets[v], code) else None
 
         if picks is None:
             jobs = [(L.case_key(n, v, c), targets[v], dict(env, AMI_ROUND=L.case_key(n, v, c)))
                     for v in leaves for c in leaves[v]["cases"]]
             for key, names, _env in jobs:
                 if args.no_draw:
-                    require_drawn(ami_round.round_dir(key), "", table[key], names, code)
+                    require_drawn(ami_round.round_dir(key), table[key], names, code)
                 else:
-                    prepare_round(ami_round.round_dir(key), "", table[key], names)
+                    prepare_round(ami_round.round_dir(key), table[key], names)
             if not args.no_draw:
                 _write(os.path.join(pick_dir, "base.txt"), base_commit())   # 描く前に控える（描く間のコミットとずれない）
                 begun = time.time()
@@ -486,7 +486,7 @@ def main(argv=None):
                          + (f"（失敗 {len(failed)} 版）" if failed else "（描き終えた対象は飛ばす）"))
                 for key, names, _env in jobs:
                     if key not in failed:
-                        mark_drawn(ami_round.round_dir(key), "", table[key], names, code)
+                        mark_drawn(ami_round.round_dir(key), table[key], names, code)
                 if failed:
                     return 1
             stats = case_stats(leaves, targets, src, case_src, cell)   # 外形の差と雪で消える細部（#1077）
@@ -509,14 +509,14 @@ def main(argv=None):
         for old in glob.glob(os.path.join(pick_dir, "compare_*.png")):   # 前の組の比べ画像を残さない
             os.remove(old)
         if args.no_draw:
-            require_drawn(round_dir, "", table[n], union, code)
+            require_drawn(round_dir, table[n], union, code)
         else:
-            prepare_round(round_dir, "", table[n], union)
+            prepare_round(round_dir, table[n], union)
             _write(os.path.join(round_dir, "picks.txt"), picks + "\n")
             begun = time.time()
             if union and render_cases([(n, union, dict(env, AMI_ROUND=n))], os.path.join(pick_dir, "logs")):
                 return 1
-            mark_drawn(round_dir, "", table[n], union, code)
+            mark_drawn(round_dir, table[n], union, code)
             os.makedirs(pick_dir, exist_ok=True)
             add_time(pick_dir, f"組 {picks or '（全部土台）'}（{sheet_settings.PAK_SIZE}）を描いた回: {time.time() - begun:.0f} 秒")
             update_record(args.family, n, leaves, targets, picks, pick_dir,

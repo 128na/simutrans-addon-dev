@@ -15,14 +15,13 @@
 - 広い坑口の道路の m の手前の絵に、中の柱の奥の側（MIDDLE）がある（無いと、奥の側の車線の車両が柱の上に描かれる）
 - 広い坑口の道路の雪の l・r の奥の絵で、隣のある側の路肩（INNER）が路面の色（雪が残ると、列の間に雪の帯が出る）
 送電線の坑口（waytype=power。#1523）は見ない: 車両が通らず、絵は手前の絵 1 枚で、奥は空のセル（blender/power_portal.py）。
-CHECK_SKIP_MISSING=1 は、シートの無い物を飛ばす。
 """
 import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blender"))  # check_lib・catalog
 import catalog  # noqa: E402
-from check_lib import CELL, SCALE, SRC, cell_of, drop_missing, fmt, opaque_mask, read_dats, read_rows  # noqa: E402
+from check_lib import CELL, SCALE, SRC, cell_of, fmt, opaque_mask, read_dats, read_rows  # noqa: E402
 
 # 128 のセルの中の画素の位置。分けると手前の絵から抜ける画素（21 枚の夏・雪で共通の所）から選んだ。256 は 2 倍の位置
 BEHIND = {"n": ((68, 125), (75, 122), (81, 116), (86, 116)), "w": ((170, 115), (175, 120), (184, 124), (188, 124))}
@@ -57,7 +56,7 @@ def has(mask, pt):
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else SRC
-    tunnels, skipped = drop_missing(src, [o for o in read_dats(src) if o["obj"] == "tunnel" and o["waytype"] != "power"])
+    tunnels = [o for o in read_dats(src) if o["obj"] == "tunnel" and o["waytype"] != "power"]
     errors, sheets, pairs = [], {}, 0
     for o in tunnels:
         want = {f"{kind}[{d}{b}][{season}]" for kind in ("frontimage", "backimage") for d in "nsew" for season in (0, 1)
@@ -125,7 +124,7 @@ def main():
         print(e)
     if errors:
         raise SystemExit(f"坑口の奥と手前の絵の検査で {len(errors)} 件")
-    print(f"坑口の奥と手前の絵の検査は通った（{len(tunnels)} 物・{pairs} 組・飛ばした {skipped} 物）")
+    print(f"坑口の奥と手前の絵の検査は通った（{len(tunnels)} 物・{pairs} 組）")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,6 @@
 
     python -X utf8 checks/check_snow_edge.py [src のディレクトリ]
     python -X utf8 checks/check_snow_edge.py --self-test
-    CHECK_SKIP_MISSING=1 ...                                # 比べる通常の版のシートが無い物は飛ばし、基盤の版が 1 枚も無くても通す
 
 地上の基盤の版（ami_road_<種類>_base_<版>）は、路面の板と路肩の雪の板を壁の外の面で切る。同じ所で切ると、路面の板の切り口
 （影の色の縦の面）が雪の下に 1 行出て、雪の気候でタイルの手前の縁に暗い点線になった（#360。sheetlib の road_sheet の snow_recess と
@@ -63,21 +62,17 @@ def snow_dark_columns(path):
 
 
 def main(src):
-    skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
     errors, lines = [], []
     plain_cache = {}
     bases = sorted(p for p in glob.glob(os.path.join(src, "ami_road_*_base_*.png")) if BASE.match(os.path.basename(p)))
-    if not bases and not skip:
+    if not bases:
         errors.append(f"{src} に道路の地上の基盤の版のシート（ami_road_<種類>_base_<版>.png）が 1 枚も無い")
     for path in bases:
         name = os.path.basename(path)
         plain = os.path.join(src, f"ami_road_{BASE.match(name).group(1)}.png")
         pname = os.path.basename(plain)
         if not os.path.isfile(plain):
-            if skip:
-                lines.append(f"  飛ばした（通常の版 {pname} のシートが無い）: {name}")
-            else:
-                errors.append(f"{name}: 比べる通常の版のシート {pname} が無い")
+            errors.append(f"{name}: 比べる通常の版のシート {pname} が無い")
             continue
         if plain not in plain_cache:
             plain_cache[plain] = snow_dark_columns(plain)
@@ -129,7 +124,6 @@ def self_test():
     assert dark_columns(one) == 0
     # シートで: 雪の行（後半）だけを、セルごとに通常の版と比べる
     import tempfile
-    os.environ.pop("CHECK_SKIP_MISSING", None)
     with tempfile.TemporaryDirectory() as d:
         def sheet(name, dark):  # dark: {(行, 列): 暗い列の数}。2 行 × 2 列のシート
             a = np.tile(np.array(TRANSPARENT, dtype=np.uint8), (CELL * 2, CELL * 2, 1))
@@ -152,11 +146,6 @@ def self_test():
         assert main(d) == 0
         os.remove(os.path.join(d, "ami_road_local.png"))
         assert main(d) == 1  # 比べる通常の版が無ければ落ちる
-        os.environ["CHECK_SKIP_MISSING"] = "1"
-        try:
-            assert main(d) == 0  # CHECK_SKIP_MISSING では飛ばす
-        finally:
-            del os.environ["CHECK_SKIP_MISSING"]
     print("check_snow_edge: self-test ok")
     return 0
 

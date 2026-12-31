@@ -61,7 +61,6 @@ def dotted_columns(cell, axis):
 def main(src):
     if not os.path.isdir(src):
         raise SystemExit(f"dat のフォルダが無い: {src}")
-    skip = bool(os.environ.get("CHECK_SKIP_MISSING"))
     errors, decks, corners, most = [], 0, 0, 0
 
     @functools.lru_cache(maxsize=4)
@@ -74,8 +73,7 @@ def main(src):
         if not ref:
             return None
         if not os.path.isfile(os.path.join(src, ref[0] + ".png")):
-            if not skip:
-                errors.append(f"{name} {key}: シートが無い {ref[0]}")
+            errors.append(f"{name} {key}: シートが無い {ref[0]}")
             return None
         return sheet(ref[0])[ref[1] * CELL:(ref[1] + 1) * CELL, ref[2] * CELL:(ref[2] + 1) * CELL]
 
@@ -100,7 +98,7 @@ def main(src):
                 n = int(_opaque(cell)[:, :CELL // 4].sum())
                 if n:
                     errors.append(f"{name} {key}: タイルの左の角の外に画素が {n}")
-    if not (decks and corners) and not skip:
+    if not (decks and corners):
         errors.append("見たセルが 0（dat の名前かキーを確かめる）")
     for e in errors:
         print("[deck_edge] " + e)

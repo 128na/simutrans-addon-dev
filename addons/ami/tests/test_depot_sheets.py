@@ -3,7 +3,7 @@
 期待は決まりで書く: 口の手前に出る部品は口の高さより下に垂れない。会社の色はどの種類もどの向きにも出る。
 口の中の半透明の灯りは、口が手前を向く向き 0・1 の奥の絵だけで、色は 1 つ。運河とモノレールは入れない。アイコンに半透明は無い。
 道の出ない手前の辺では、行き止まりの way の絵が車庫の下に見えない（重ねて見る。#1281）。
-手前の角の庭に、まわりの影から浮いた明るい小片が無い（続いた広い日なたはよい。256 は、シートを描いた手元だけで見る。#1292）。
+手前の角の庭に、まわりの影から浮いた明るい小片が無い（続いた広い日なたはよい。#1292）。
 """
 import os
 import sys
@@ -14,7 +14,6 @@ import numpy as np
 from PIL import Image
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-SRC256 = SRC + "256"
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender")
 CHECKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "checks")
 STUBS = ("bpy", "bmesh", "mathutils", "mathutils.geometry", "mathutils.bvhtree", "bpy_extras", "bpy_extras.object_utils")
@@ -41,16 +40,16 @@ def rgb24(a):
     return (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
 
 
-def on_tile(value, sheets, k=1):
-    """dat の絵の値（名前.行.列[,x,y]）の、升の 128k×128k に入る不透明な画素。セルの座標に offset を足すと升の座標。k は pak の大きさの倍率"""
-    n = 128 * k
+def on_tile(value, sheets):
+    """dat の絵の値（名前.行.列[,x,y]）の、升の 128×128 に入る不透明な画素。セルの座標に offset を足すと升の座標"""
+    n = 128
     row_col, _, offset = value.replace("> ", "").strip().partition(",")
     name, row, col = row_col.rsplit(".", 2)
     if name not in sheets:
-        a = np.array(Image.open(os.path.join(SRC if k == 1 else SRC256, name + ".png")).convert("RGBA"))
+        a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
         sheets[name] = (a[..., 3] == 255) & (a[..., :3] != (231, 255, 255)).any(axis=2)
     dx, dy = (int(v) for v in offset.split(",")) if offset else (0, 0)
-    ys, xs = np.nonzero(sheets[name][int(row) * N * k:(int(row) + 1) * N * k, int(col) * N * k:(int(col) + 1) * N * k])
+    ys, xs = np.nonzero(sheets[name][int(row) * N:(int(row) + 1) * N, int(col) * N:(int(col) + 1) * N])
     ys, xs = ys + dy, xs + dx
     keep = (ys >= 0) & (ys < n) & (xs >= 0) & (xs < n)
     out = np.zeros((n, n), bool)
@@ -58,53 +57,51 @@ def on_tile(value, sheets, k=1):
     return out
 
 
-def keys_of(name, k=1):
-    with open(os.path.join(SRC if k == 1 else SRC256, name + ".dat"), encoding="utf-8") as f:
+def keys_of(name):
+    with open(os.path.join(SRC, name + ".dat"), encoding="utf-8") as f:
         return dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
 
 
-def ground_bottom(x, k=1):
-    """平らな地面の、列 x の一番下の行（一番上の行は 192k - これ）"""
-    return 96 * k + x // 2 if x < 64 * k else 128 * k - 1 - (x - 64 * k) // 2
+def ground_bottom(x):
+    """平らな地面の、列 x の一番下の行（一番上の行は 192 - これ）"""
+    return 96 + x // 2 if x < 64 else 128 - 1 - (x - 64) // 2
 
 
-def yard_pixels(a, season, layout, k):
-    """奥の絵で塗られていて手前の絵に隠れない、升の下半分の画素（庭）の (x, y, 明るさ)。x・y は升の座標（車庫の dat の offset は -64,-96）。
-    k は pak の大きさの倍率（128 は 1、256 は 2）で、座標もセルも k 倍"""
-    n = N * k
-    back, front = (a[row * n:(row + 1) * n, layout * n:(layout + 1) * n] for row in (season * 2, season * 2 + 1))
+def yard_pixels(a, season, layout):
+    """奥の絵で塗られていて手前の絵に隠れない、升の下半分の画素（庭）の (x, y, 明るさ)。x・y は升の座標（車庫の dat の offset は -64,-96）"""
+    back, front = (a[row * N:(row + 1) * N, layout * N:(layout + 1) * N] for row in (season * 2, season * 2 + 1))
     clear = (231, 255, 255)
     yard = (back[..., 3] == 255) & (back[..., :3] != clear).any(axis=2) & ((front[..., 3] == 0) | (front[..., :3] == clear).all(axis=2))
     ys, xs = np.nonzero(yard)
-    x, y = xs - 64 * k, ys - 96 * k
-    keep = (x >= 0) & (x < 128 * k) & (y >= 64 * k) & (y < 128 * k)
+    x, y = xs - 64, ys - 96
+    keep = (x >= 0) & (x < 128) & (y >= 64) & (y < 128)
     return x[keep], y[keep], back[ys[keep], xs[keep], :3].mean(axis=1)
 
 
-def yard_shade(a, season, k):
+def yard_shade(a, season):
     """建物の影の中の庭の明るさ。右下の辺に沿う庭が必ず影になる向き 0・2 で測る（向き 1・3 は壁が辺まで寄り、影の庭がほとんど見えない）。
     庭の見えない車庫（運河）は None"""
     found = []
     for layout in (0, 2):
-        x, y, v = yard_pixels(a, season, layout, k)
-        side = (x >= 74 * k) & (x < 120 * k) & (y > 119 * k - (x - 64 * k) // 2)
+        x, y, v = yard_pixels(a, season, layout)
+        side = (x >= 74) & (x < 120) & (y > 119 - (x - 64) // 2)
         if side.any():
             found.append(np.median(v[side]))
     return min(found, default=None)
 
 
-def corner_patch(a, season, layout, k=1):
-    """手前の角 (64, 127) から続く、影の中より明るい庭の画素の数（間が 4px × k 以内なら続きと見る。sheetlib/depot_model.py の _shade_front_corner と同じ見方）"""
-    shade = yard_shade(a, season, k)
+def corner_patch(a, season, layout):
+    """手前の角 (64, 127) から続く、影の中より明るい庭の画素の数（間が 4px 以内なら続きと見る。sheetlib/depot_model.py の _shade_front_corner と同じ見方）"""
+    shade = yard_shade(a, season)
     if shade is None:
         return 0
-    x, y, v = yard_pixels(a, season, layout, k)
+    x, y, v = yard_pixels(a, season, layout)
     x, y = x[v > shade + 12], y[v > shade + 12]
-    todo = list(np.nonzero((abs(x - 64 * k + 0.5) < 3 * k) & (y >= 124 * k))[0])
+    todo = list(np.nonzero((abs(x - 64 + 0.5) < 3) & (y >= 124))[0])
     left = np.ones(len(x), bool)
     left[todo] = False
     for i in todo:   # 見つけた画素を後ろに足しながら回る
-        near = np.nonzero(left & (abs(x - x[i]) <= 4 * k) & (abs(y - y[i]) <= 4 * k))[0]
+        near = np.nonzero(left & (abs(x - x[i]) <= 4) & (abs(y - y[i]) <= 4))[0]
         left[near] = False
         todo.extend(near)
     return len(todo)
@@ -211,48 +208,20 @@ class DepotSheetTest(unittest.TestCase):
                                                   for y in range(max(ground_bottom(x) - 1, 192 - ground_bottom(x)), ground_bottom(x) + 1)
                                                   if road[y, x] and not depot[y, x]], [])
 
-    def test_way_does_not_show_under_closed_edges_256(self):
-        """256 も、道の出ない手前の辺では地面の下の 4 行に way が残らない（#1436）。256 の車庫と way のシートを描いた手元だけで見る"""
-        sheets, seen = {}, 0
-        for kind, way in WAYS.items():
-            if not all(os.path.exists(os.path.join(SRC256, f"{n}.png")) for n in (way, f"ami_{kind}_depot")):
-                continue
-            w, d = keys_of(way, 2), keys_of(f"ami_{kind}_depot", 2)
-            for season in (0, 1):
-                for layout, mouth in enumerate(MOUTHS):
-                    road = on_tile(w[f"image[{mouth}][{season}]"], sheets, 2)
-                    depot = np.logical_or(*(on_tile(d[f"{key}[{layout}][0][0][0][0][{season}]"], sheets, 2) for key in ("backimage", "frontimage")))
-                    for edge, columns in (("s", range(128)), ("e", range(128, 256))):
-                        if edge == mouth:
-                            continue
-                        with self.subTest(kind=kind, season=season, layout=layout, edge=edge):
-                            # way に関係なく、地面の一番下の行は全部塗られている
-                            self.assertEqual([x for x in columns if not depot[ground_bottom(x, 2), x]], [])
-                            self.assertEqual([(x, y) for x in columns
-                                              for y in range(max(ground_bottom(x, 2) - 3, 384 - ground_bottom(x, 2)), ground_bottom(x, 2) + 1)
-                                              if road[y, x] and not depot[y, x]], [])
-                            seen += 1
-        if not seen:
-            self.skipTest("256 の車庫と way のシートが無い")
-
     def test_no_bright_patch_at_the_front_corner(self):
-        """手前の角の庭の日なたは、無いか、100 画素（256 は 400）を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）。
+        """手前の角の庭の日なたは、無いか、100 画素を超えて続くかのどちらか（小片は等倍でも浮いて見える。#1292）。
         広く続く日なたがある向きは決まっていて、そこは塗りつぶさない"""
         wide = {"road": (3,), "tram": (1, 3), "monorail": (1, 3), "maglev": (1, 3), "narrow": (1, 2, 3)}
-        for k, src in ((1, SRC), (2, SRC256)):
-            for kind in KINDS:
-                path = os.path.join(src, f"ami_{kind}_depot.png")
-                if k == 2 and not os.path.exists(path):
-                    continue   # 256 の車庫のシートはコミットしない
-                a = np.array(Image.open(path).convert("RGBA"))
-                for season in (0, 1):
-                    for layout in range(4):
-                        with self.subTest(size=128 * k, kind=kind, season=season, layout=layout):
-                            n = corner_patch(a, season, layout, k)
-                            if layout in wide.get(kind, ()):
-                                self.assertGreater(n, 100 * k * k, f"広い日なたが消えた（{n} 画素）")
-                            else:
-                                self.assertEqual(n, 0, f"角の明るい小片 {n} 画素")
+        for kind in KINDS:
+            a = sheet(kind)
+            for season in (0, 1):
+                for layout in range(4):
+                    with self.subTest(kind=kind, season=season, layout=layout):
+                        n = corner_patch(a, season, layout)
+                        if layout in wide.get(kind, ()):
+                            self.assertGreater(n, 100, f"広い日なたが消えた（{n} 画素）")
+                        else:
+                            self.assertEqual(n, 0, f"角の明るい小片 {n} 画素")
 
     def test_icon_is_opaque(self):
         for kind in KINDS:
