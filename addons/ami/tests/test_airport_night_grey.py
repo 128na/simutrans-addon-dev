@@ -33,7 +33,7 @@ def largest_patch(image):
 
 class AirportNightGreyTest(unittest.TestCase):
     def test_no_lit_patch_on_ground(self):
-        paths = glob.glob(os.path.join(SRC, "ami_airport_*.png")) + [os.path.join(SRC, "ami_control_tower.png")]
+        paths = glob.glob(os.path.join(SRC, "ami_airport_*.png")) + [os.path.join(SRC, "ami_control_tower.png"), os.path.join(SRC, "ami_control_tower_tall.png")]
         self.assertGreaterEqual(len(paths), 8)
         for path in sorted(paths):
             with self.subTest(sheet=os.path.basename(path)), Image.open(path) as image:

@@ -328,6 +328,7 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 | `ami_airport_terminal_corner` | 駐機場を内側に抱く L 字の角（外へ曲がる角は無い） | 4 |
 | `ami_airport_terminal_corridor` | 離した棟をつなぐ 2 階の渡り廊下（下は通れる見た目）。本館・別館・角の棟の間に置く | 1 |
 | `ami_control_tower` | 事務所と管制塔。屋根の頂 25m（20m の案はターミナルから出が小さく落とした。2026-12-28、見本） | 1 |
+| `ami_control_tower_tall` | 大型空港の高い管制塔（屋根の頂 約 60m。下の「大型空港の高い管制塔」） | 2 |
 | `ami_airport_lounge` | 搭乗待合と固定橋 | 2 |
 | `ami_airport_lounge_stop` | 同じ建物と橋の停留所版。舗装なし（#1795） | 2（`cost=100000` で拡張の版と同じ値段） |
 
@@ -336,6 +337,17 @@ pak256 の `pak256_airport_large`・`pak256_hangar_3x3`・`pak256_hangar_3x3_bay
 - 上の舗装の分は、停留所の待合（#1795）でなくなった。今の待合の南・東の向きで隠れるのは機首が待合の建物の体に入る分だけで、777 で約 150 画素、737 で 23 以下。搭乗棟・ターミナルなどのすぐ隣に機首を向けて停めて隠れる分も、多くは建物の体。ただし斜めの隅の半分は 6 割ほどが舗装で、管制塔も舗装が 2 割ほどまである（[#1808 の実測](../../../../docs/records/2026-12-29_ami-airport-fuselage-hidden.md)）。
 - 停留所版（`ami_airport_lounge_stop` と、その `_right`・`_left`。下の「舗装を抜いた停留所版」と「棟が横に来る向きの搭乗待合」）のほかは、どれも `type=extension`（`waytype=air`・1 升・向き 4。0 = 駐機場の側が南・1 = 東・2 = 北・3 = 西）、`cost`・`maintenance` は書かない（大型の駐機場と同じ）
 - 向きを選ばずに置くと、本体が隣の駅の升から向きを決める（`simtool.cc` の `tool_station_building_aux`）。東西に並べると東西向き（90 度違う向き）になる。遊ぶ人は Ctrl を押しながら道具を選んで向きを選ぶ（`tool_build_station_t::init`。2026-12-28、OTRP-KUTAv6 の読み）。スクリプトの `command_x.build_station` の向きの引数は方角（ribi。南 = layout 0、東 = 1、北 = 2、西 = 3）で、0 は自動（`script/api/api_command.cc` の `build_station_rotation`）
+
+## 大型空港の高い管制塔（#2008）
+
+`ami_control_tower_tall`。`type=extension`（`waytype=air`・1 升・向き 4・level 2）で、建て方と駅の広がりは今の管制塔と同じ。範囲は [ADR 0070](../../../../docs/adr/0070-ami-include-tall-control-tower.md)。描くのは `airport_terminal.py` の `build_tower_tall`。
+
+- 屋根の頂 約 60m（中央棟の頂 約 23m の約 2.6 倍）。上へ細る打ち放しの軸が管制室の下でラッパ状に広がり、機器室と傾いたガラスの管制室の 2 段。今の `ami_control_tower`（25m）は変えない。
+- 絵は 1 枚の 256px のセル（高さの段 0）に収まる。地面の中心から上へ約 191px（約 64m）が上端で、アンテナの先まで収める。これより高くするには高さの段 1（`backimage[向き][0][0][1][0][季節]`。本体は 128px 上に描く）を重ねる。
+- 足元は升全体がエプロンの舗装（道の側の歩道は敷かない。れんがの歩道が線路の枕木に見えたため）。
+- 航空障害灯は頂と軸の中ほど。実物は、高さに比して幅が著しく狭い物件が 45m を超えると、頂上から地上まで 52.5m 以下の間隔で灯を置く（航空法施行規則 127 条 1 項 5 号、132 条の 2 第 1 項 1 号。2026-12-31 に e-Gov の法令データで確かめた）。建物に扱う場合は頂だけ（同条 13 号）で、絵は細い軸の見え方に合わせて中ほどにも置いた。
+- 建物の段数は絵の高さから数えるので（本体の `get_drawn_height`）、真上に高架は引けない。`checks/check_depot.py` の `TALL`。
+- 画面（2026-12-31、OTRP v64 の `addon_check`。中央棟の横と今の塔の隣・エプロンの脇）: [昼](../2008_ingame/day.jpg)・[雪](../2008_ingame/snow.jpg)・[夜](../2008_ingame/night.jpg)・[縮小](../2008_ingame/half.jpg)・[3 倍](../2008_ingame/zoom_3x.jpg)
 
 ## 大型空港の搭乗棟と中央棟（#1768）
 
