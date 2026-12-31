@@ -51,6 +51,16 @@ ami_canal_depot
 運河の船庫（AMI）
 ami_apron
 エプロン（AMI）
+ami_apron_lane
+駐機場の作業車の通路（AMI）
+ami_apron_lane_cross
+通路の横断部・誘導線に沿って3マスなぞる（AMI）
+ami_apron_spot_11
+駐機位置の番号 11（AMI）
+ami_apron_spot_12
+駐機位置の番号 12（AMI）
+ami_apron_spot_13
+駐機位置の番号 13（AMI）
 ami_apron_light
 駐機場の照明塔（AMI）
 ami_apron_line
@@ -1371,6 +1381,8 @@ ami_airport_terminal_hall
 空港の大型ターミナル（中央棟 4×3。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_control_tower
 管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
+ami_control_tower_tall
+大型空港の高い管制塔（向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge
 空港の搭乗待合と固定橋（固定橋つきの駐機場の隣。向きは Ctrl を押しながら道具を選ぶ）（AMI）
 ami_airport_lounge_stop

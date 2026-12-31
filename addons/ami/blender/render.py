@@ -137,6 +137,7 @@ import quay_lights  # noqa: E402  岸壁の照明（#1659）
 import apron_vehicles  # noqa: E402  空港の作業車と消防車庫（#1693）
 import heliport  # noqa: E402  ヘリポート（#1858）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
+import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
@@ -1981,6 +1982,11 @@ SHEETS[catalog.QUAY_BOAT_STOP] = lambda: harbor_work.boat_sheet(catalog.QUAY_BOA
 SHEETS[catalog.QUAY_LIGHT_STOP] = lambda: quay_lights.stop_sheet(catalog.QUAY_LIGHT_STOP, ROAD_SNOW)
 # 駐機場の照明塔（#1694。apron_light.py）
 SHEETS[catalog.APRON_LIGHT] = lambda: apron_light.sheet(catalog.APRON_LIGHT)
+# 駐機場の地面の表示（#2007。apron_marking.py）
+SHEETS[catalog.APRON_LANE] = lambda: apron_marking.lane_sheet(catalog.APRON_LANE)
+SHEETS[catalog.APRON_LANE_CROSS] = lambda: apron_marking.cross_sheet(catalog.APRON_LANE_CROSS)
+for _n, _t in catalog.APRON_SPOTS.items():
+    SHEETS[_n] = lambda _n=_n, _t=_t: apron_marking.spot_sheet(_n, _t)
 # 空港の地上の作業車と消防車庫（#1693。apron_vehicles.py）
 SHEETS[catalog.AIRPORT_LOUNGE_STOP] = lambda: R.airport_terminal_sheet(R.sheet_path(catalog.AIRPORT_LOUNGE_STOP + ".png"), "lounge_stop")  # #1795
 for _n, _k in catalog.AIRPORT_SIDE_LOUNGES.items():

@@ -668,6 +668,8 @@ def icon_picture(d, info, dats):
         if info["name"] == catalog.ROADSIGN_TRAFFIC_LIGHT_STOP:
             pic[..., 3] *= GHOST_ALPHA
         return pic
+    if info["name"] == f"{catalog.PREFIX}control_tower_tall":  # 大型空港の高い管制塔（#2008）: 1/4 の切り取りでは軸しか入らないので、全体を縮めて細く高い形を見せる
+        return down(fit_square(layers(d, keys), ICON * SCALE), SCALE)
     if info["kind"] == "station" and len(station_tiles(d)) > 1 and info["name"] not in catalog.RAIL_STATION_BUILDINGS:
         return down(fit_square(extension_whole(d), ICON * SCALE), SCALE)
     if info["kind"] == "station" and len(tiles := station_tiles(d)) > 1:  # 2 マス以上の駅の建物は、全体の幅が入る大きさに縮める
@@ -688,6 +690,10 @@ def icon_picture(d, info, dats):
     if info["name"] == catalog.AIRPORT_TAXIWAY_APRON:  # 直線は大型の誘導路と同じ絵なので、外側がエプロンの曲がりの升を 1/4 で見せる（#1792）
         return down(center_crop(layers(d, [["image[nw][0]"]]), 4 * ICON * SCALE), 4 * SCALE)
     big = layers(d, keys, extend=True)
+    if info["name"] == catalog.APRON_LANE_CROSS:  # 通路の横断部（#2007）: 通路のアイコンと見分けるため、横切る黄色の誘導線を重ねる
+        line = layers(dats[catalog.AIRPORT_APRON_LINE], [["image[ns][0]"]], extend=True)
+        line[..., 3] *= (line[..., 0] > 0.6) & (line[..., 1] > 0.45) & (line[..., 2] < 0.45)   # 舗装を抜いて、黄色の線だけ
+        over(big, line)
     if info["name"] == catalog.APRON_LIGHT:  # 照明塔（#1694）は、左上の「灯」に灯の列が隠れないように、右へ 5px 寄せる
         return np.roll(down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE), 5, axis=1)  # 切り出しは中身を中心にするので、縮めた後でずらす
     if info["name"] == catalog.TRUSS_BRIDGE:  # 鉄橋（#1329）は背が高く、1/2 だと骨組みの一部しか入らず橋に見えないので、1/4 に縮める
