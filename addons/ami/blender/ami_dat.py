@@ -1620,6 +1620,9 @@ def airport_rw_tip_dat_text(name):
     for k in keys:
         for season in (0, 1):
             front = tip.get(f"frontimage[{key}][{season}]", "-")
+            joined = sheet_rows.EDGE_SHOULDER_TIPS.get((catalog.AIRPORT_EDGE_SHOULDERS[diag][1], key))
+            if joined:
+                front = f"{diag}.{joined[0] + sheet_rows.WAY_FRONT_SNOW_ROWS * season}.{joined[1]},-64,-32"
             out.append(f"frontimage[{k}][{season}]={front if front != '-' else tip[f'image[{key}][{season}]']}")
     return NL.join(out) + NL
 

@@ -50,6 +50,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
     EDGE_SHOULDER_FRONTS,
+    EDGE_SHOULDER_TIPS,
     RUNWAY_SWITCHES,
     SIDEWALK_SNOW_ROWS,
     TAXIWAY_COLUMNS,
@@ -1532,6 +1533,14 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             if front:
                 fronts.add(name.replace("curve_", "").replace("single", "-"))
                 cells[(row + WAY_FRONT_ROW + dr, col)] = front
+        for (tip_side, key), (row, col) in EDGE_SHOULDER_TIPS.items():   # 奥と手前を重ねた角の先（#2013）
+            if kind != "diag" or tip_side != side:
+                continue
+            at = next(rc for rc, n in _CELLS.items() if n.replace("curve_", "").replace("single", "-") == key)
+            a, b = (load_rgba8(cells[(at[0] + d, at[1])]) for d in (dr, WAY_FRONT_ROW + dr))
+            path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}tip_{key}.png")
+            save_rgba(path, np.where(b[..., 3:] > 0, b, a))
+            cells[(row + dr, col)] = path
     want = set(EDGE_SHOULDER_FRONTS.get((kind, side), ()))
     if fronts != want:
         raise SystemExit(f"[airport] {sheet}: 手前の絵のあるつながり方が sheet_rows の EDGE_SHOULDER_FRONTS と違う: {sorted(fronts)} / {sorted(want)}")

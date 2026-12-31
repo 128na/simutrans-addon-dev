@@ -276,7 +276,10 @@ class CornerTipDatTest(unittest.TestCase):
                 self.assertEqual(dup, [])
                 self.check(name, base, dat)
                 value = dat["frontimage[-][0]"]
-                self.assertIn(value, (tip.get(f"image[{key}][0]"), tip.get(f"frontimage[{key}][0]")))
+                if name.endswith("_ew_s_ne"):   # 奥と手前の 2 枚を重ねたセル
+                    self.assertEqual(value, "ami_taxiway_shoulder_diag_ne.1.0,-64,-32")
+                else:
+                    self.assertIn(value, (tip.get(f"image[{key}][0]"), tip.get(f"frontimage[{key}][0]")))
 
     def test_taxiway_corners(self):
         cells = {"sw": ("1.8", "64,-32"), "nw": ("1.9", "-64,32"), "ne": ("1.2", "-192,-32"), "se": ("1.3", "-64,-96")}
