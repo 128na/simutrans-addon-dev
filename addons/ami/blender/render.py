@@ -45,6 +45,7 @@
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile・concrete。形は ami_sidewalk と同じで敷石の材質だけ違う。#119・#1638）
+    src/ami_road_stone_steps.png  幅の狭い石段の路地の way（道路の属性。平地と坂。坂の奥側に手すりと足元の灯。#2099）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
@@ -1963,6 +1964,8 @@ SHEETS[catalog.SIDEWALK_ELEV] = lambda: R.sidewalk_sheet(catalog.SIDEWALK_ELEV, 
 # 道路の属性の歩道（ami_sidewalk*_road。#1180）: 絵は元の歩道のシートを dat が指す。自分のシートはアイコンとカーソルの置き場だけ
 for _n in catalog.SIDEWALK_ROADS:
     SHEETS[_n] = (lambda n: lambda: R.icon_only_sheet(n))(_n)
+# 幅の狭い石段の路地（ami_road_stone_steps。#2099。sheetlib の stone_alley.py）。雪の色の範囲は歩道の雪の坂と同じ（夜の雪の色もそろう）
+SHEETS[catalog.STONE_ALLEY] = lambda: R.stone_alley_sheet(catalog.STONE_ALLEY, SIDEWALK_SNOW_SLOPE[:2], label=SIDEWALK_LABEL)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: 歩道の板の縁（つながらない辺）に立てる白い鋼の柵の way-object（sheetlib の sidewalk_fence_sheet）
 for _v in catalog.SIDEWALK_WALL_VARIANTS:
     SHEETS[catalog.sidewalk_wall(_v)] = (lambda v: lambda: R.sidewalk_fence_sheet(catalog.sidewalk_wall(v), v))(_v)

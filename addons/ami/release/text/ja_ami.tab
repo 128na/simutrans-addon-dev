@@ -803,6 +803,8 @@ ami_road_local
 生活道路（AMI）
 ami_road_narrow_paved
 里道（舗装の細い道）（AMI）
+ami_road_stone_steps
+石段の路地（AMI）
 ami_road_narrow_dirt
 土の道（AMI）
 ami_road_local_base_single

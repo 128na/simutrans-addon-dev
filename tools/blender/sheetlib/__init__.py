@@ -51,6 +51,7 @@
     parking_tower 自走式の立体駐車場（鉄骨 2×1・RC 造 2×2。parking の車と材質を使う。#2097。parking_tower_sheet だけを出す）
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     flowerstrip  歩道の草花の帯の way-object（低い縁石の花壇。sidewalk の生け垣と同じ並び、greenery の花。#1463。sidewalk_flower_sheet だけを出す）
+    stone_alley  幅の狭い石段の路地の way（道路の属性。並びは歩道のシートと同じ。#2099。stone_alley_sheet だけを出す）
     grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
     playground   児童遊園（すべり台・ブランコ・砂場。1×1 の建物、植え込みと同じ並び。#2067。playground_sheet だけを出す）
     ravine_parts 谷川の滝と岩場の部品（岩・落ちる水・泡・低木・松。低木と松は grove の作りを使う。ravine が使う。#1512）
@@ -117,6 +118,7 @@ from . import parking
 from . import parking_tower
 from . import greenery
 from . import flowerstrip
+from . import stone_alley
 from . import grove
 from . import playground
 from . import ravine
@@ -172,6 +174,8 @@ globals().update({"parking_tower_sheet": parking_tower.parking_tower_sheet})
 globals().update({"greenery_sheet": greenery.greenery_sheet})
 # 歩道の草花の帯（#1463）も、sidewalk_flower_sheet だけを出す
 globals().update({"sidewalk_flower_sheet": flowerstrip.sidewalk_flower_sheet})
+# 石段の路地（#2099）も、stone_alley_sheet だけを出す
+globals().update({"stone_alley_sheet": stone_alley.stone_alley_sheet})
 # 木立（#1462）も、grove_sheet だけを出す
 globals().update({"grove_sheet": grove.grove_sheet})
 # 児童遊園（#2067）も、playground_sheet だけを出す

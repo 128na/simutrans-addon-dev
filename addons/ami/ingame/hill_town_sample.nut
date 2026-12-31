@@ -1,5 +1,5 @@
 // 坂の町の見本（#2098）。港町の坂（A。原点 (200,300)）と住宅地の坂（B。原点 (260,300)）を、今ある AMI と pak128 の物だけで敷く。
-// 1 段の坂・2 段の坂（歩道は石段になる）・段々の宅地・坂の途中の神社と児童遊園を含む。
+// 1 段の坂・2 段の坂（石段の路地は両方、歩道は 2 段の坂が石段になる）・段々の宅地・坂の途中の神社と児童遊園を含む。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）。降雪側は SNOW=1（OX=712。高さ 8 の台地）。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/hill_town_sample.nut bash ingame/game.sh
@@ -19,6 +19,12 @@ function tile(x, y) { return square_x(OX + DX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + DX + x, OY + y, tile(x, y).z); }
 function way(n, a, b, p, q) {
   tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true));
+  for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
+    if (!tile(x, y).has_ways()) { report += "道が敷けない " + n + " " + (DX + x) + "," + y + "\n"; return; }
+}
+// Ctrl を離した敷き方（石段の路地 #2099）: 交わる車道・里道の絵が残る
+function wayf(n, a, b, p, q) {
+  tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), false));
   for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
     if (!tile(x, y).has_ways()) { report += "道が敷けない " + n + " " + (DX + x) + "," + y + "\n"; return; }
 }
@@ -64,7 +70,7 @@ function raise(h) {
 // 崖の上の平らな升を作る（1 回で 1 段）
 function cliff(x, y, n) { for (local i = 0; i < n; i++) tr("cliff " + x + "," + y, @() command_x.set_slope(pl, g(x, y), slope.all_up_slope)); }
 
-local PA = "ami_road_narrow_paved", LO = "ami_road_local", SR = "ami_sidewalk_road", ST = "ami_sidewalk";
+local PA = "ami_road_narrow_paved", LO = "ami_road_local", SR = "ami_sidewalk_road", ST = "ami_sidewalk", AL = "ami_road_stone_steps";
 
 // 段の平らな升を家で詰める（先に置いた物・道・坂の升は飛ばす。skip の割で空き地を残す）
 function fill(rows, list, skip) {
@@ -85,17 +91,16 @@ function sceneA() {
   way(PA, -8, -7, 16, -7); way(PA, -8, -11, 16, -11); way(PA, -8, -15, 16, -15);
   way(LO, -8, -2, 16, -2);
   way(LO, 10, -2, 10, -15);
-  way(SR, 3, -2, 3, -7); way(SR, -2, -7, -2, -11); way(SR, 3, -11, 3, -15);
+  wayf(AL, 3, -2, 3, -7); wayf(AL, -2, -7, -2, -11); wayf(AL, 3, -11, 3, -15);
   way(ST, 6, -6, 6, -3);
-  way("ami_sidewalk_asphalt", 14, -6, 14, -3);
-  way(SR, 3, -15, 3, -16); way(ST, 3, -17, 3, -18);
+  wayf(AL, 14, -6, 14, -3);
+  wayf(AL, 3, -15, 3, -16); way(ST, 3, -17, 3, -18);
   way(ST, -7, -10, -4, -10);
   way("ami_sidewalk_concrete", -8, 0, 16, 0);
   stop("ami_quay_stop", -8, 1);
   for (local x = -7; x <= 16; x++) stop(x == -4 || x == 4 || x == 12 ? "ami_quay_light_stop" : (x == 7 ? "ami_quay_boat_stop" : "ami_quay_stop"), x, 1);
 
   obj("ami_wall_sidewalk_single", 6, -6, 6, -3);
-  obj("ami_wall_sidewalk_front", 14, -6, 14, -3);
   obj("ami_wall_sidewalk_stone_front", -7, -10, -4, -10);
   obj("ami_wall_road_guardrail_front", 10, -5, 10, -3);
   obj("ami_road_pole_back", 10, -9, 10, -8); obj("ami_road_pole_back", 10, -13, 10, -12);
