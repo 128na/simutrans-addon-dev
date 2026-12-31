@@ -1,5 +1,5 @@
 // 大型空港の組み合わせの場面（#2033）。airport_international_sample.nut の空港に、過走帯・進入灯・高い管制塔・車寄せ・貨物地区（747-8F と 757 の駐機場、上屋 2 棟、積み込み車、コンテナの置き場）・
-// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラック・外周の柵（#2083）を足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
+// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラック・外周の柵（#2083）・門と守衛所（#2090）を足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,500) に敷く。SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<pak_dev などの検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 1600x1000" NUT=ingame/airport_scene_sample.nut bash ingame/game.sh
@@ -236,6 +236,11 @@ function perimeter() {
   fence("end", 0, E, 17); fence("end", 2, E, 19);
   fence("corner", 3, W, N); fence("corner", 2, E, N); fence("corner", 1, E, S); fence("corner", 0, W, S);
   fence("end", 1, 8, N); fence("end", 3, 19, N); fence("end", 1, 32, N); fence("end", 3, 34, N);
+  // 門と守衛所（#2090）は貨物地区へ入る道だけに置く。旅客の道（x = 8〜19 の開き口）には置かない。守衛所の向き 3 = 道が東
+  tr("guardhouse", @() command_x(tool_build_house).work(pub, g(32, 1), "13ami_civic_airport_guardhouse"));
+  local gate = null;
+  foreach (d in sign_desc_x.get_available_signs(wt_road)) if (d.get_name() == "ami_sign_airport_gate") gate = d;
+  tr("gate", @() command_x.build_sign_at(pl, g(33, N), gate));
 }
 local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["perimeter", perimeter], ["verify", verify]];
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
