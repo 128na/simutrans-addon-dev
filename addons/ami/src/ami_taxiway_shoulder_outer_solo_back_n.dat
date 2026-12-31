@@ -1,0 +1,18 @@
+# AMI: ami_taxiway_shoulder_outer_solo_back_n（CC BY 4.0）。曲がりの外側の 1 升だけの端（ami_taxiway_shoulder_outer_back の絵を指す。メニューには出さない）
+obj=way
+name=ami_taxiway_shoulder_outer_solo_back_n
+copyright=AMI (CC BY 4.0)
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+waytype=air
+cost=10000
+maintenance=150
+topspeed=9
+system_type=0
+max_weight=20
+image[-][0]=ami_taxiway_shoulder_outer_back.0.7,-64,-32
+image[-][1]=ami_taxiway_shoulder_outer_back.4.7,-64,-32
+frontimage[-][0]=ami_taxiway_shoulder_outer_back.1.7,-64,-32
+frontimage[-][1]=ami_taxiway_shoulder_outer_back.5.7,-64,-32

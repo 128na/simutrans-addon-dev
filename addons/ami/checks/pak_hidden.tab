@@ -45,3 +45,11 @@ way	ami_taxiway_shoulder_jog_back_ne	路肩の道具が横へ 1 升だけずれ�
 way	ami_taxiway_shoulder_jog_front_sw	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
 way	ami_taxiway_shoulder_jog_front_ne	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
 way	ami_taxiway_shoulder_jog_front_se	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_outer_solo_back_n	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_back_e	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_back_s	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_back_w	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_front_n	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_front_e	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_front_s	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）
+way	ami_taxiway_shoulder_outer_solo_front_w	路肩の道具が曲がりの外側の 1 升に敷く道。メニューから敷かないので、アイコンを持たせない（#2060）

@@ -1611,6 +1611,32 @@ def airport_rw_gap_dat_text(name):
     return NL.join(out)
 
 
+def airport_outer_solo_dat_text(name):
+    """曲がりの外側の 1 升だけの端（catalog.AIRPORT_OUTER_SOLOS。#2060）の dat。image[-] と frontimage[-] に元の端の腕の向きのセルを指し、ほかの向きの絵と icon・cursor を持たない"""
+    base, arm = catalog.AIRPORT_OUTER_SOLOS[name]
+    lines = airport_dat_text(base, base).split(NL)
+    cells = dict(line.split("=", 1) for line in lines if "image[" in line.split("=", 1)[0])
+    out = []
+    for line in lines:
+        key = line.split("=", 1)[0]
+        if line.startswith(("icon=", "cursor=")):
+            continue
+        if key == "name":
+            line = f"name={name}"
+        elif "image[" in key:
+            head, sfx = key.split("[", 1)
+            if not sfx.startswith("-]"):
+                continue
+            src = cells.get(f"{head}[{arm}{sfx[1:]}", "-")
+            if src == "-":
+                continue
+            line = f"{key}={src}"
+        elif line.startswith("#"):
+            line = f"# AMI: {name}（CC BY 4.0）。曲がりの外側の 1 升だけの端（{base} の絵を指す。メニューには出さない）"
+        out.append(line)
+    return NL.join(out)
+
+
 def airport_rw_tip_dat_text(name):
     """短い斜めの角の先（catalog.AIRPORT_RW_TIPS。#2013）の dat。元の滑走路の路肩の dat に、斜めの路肩の角の先のセルを手前の絵として足し、メニューに出さない"""
     base, diag, key = catalog.AIRPORT_RW_TIPS[name]
@@ -2839,6 +2865,8 @@ def write_all():
         put(name, airport_dat_text(name, name))
     for name in catalog.AIRPORT_RW_GAPS:  # 滑走路の端の脇の 1 マス（#1982）
         put(name, airport_rw_gap_dat_text(name))
+    for name in catalog.AIRPORT_OUTER_SOLOS:  # 曲がりの外側の 1 升だけの端（#2060）
+        put(name, airport_outer_solo_dat_text(name))
     for name in catalog.AIRPORT_RW_TIPS:  # 短い斜めの角の先（#2013）
         put(name, airport_rw_tip_dat_text(name))
     for name in catalog.AIRPORT_TW_CORNERS:  # 十字の角の先（#2013）
