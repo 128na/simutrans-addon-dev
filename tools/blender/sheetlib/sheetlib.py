@@ -154,6 +154,7 @@ from .assemble import (  # noqa: F401
     _diag_open_cut,
     assemble,
     build_base,
+    trim_base_ends,
     build_start_body,
 )
 from .monorail_parts import monorail_gate_fills
@@ -1879,6 +1880,9 @@ def _track_sheet(profile="new"):
                 else:
                     open_cut = _diag_open_cut(kept, paths[0]) if name.startswith("diag_") else None
                     obs.append(build_base(kept, paths, kb, prof["datums"]["bed"], slope, div, bmat, extra_cut=open_cut))
+                    # prof["trim_base_ends"]（無くてよい）: 平らな直線・斜め・カーブの基盤の、線路が抜ける 2 辺の切り口を切る（AMI #2003）
+                    if prof.get("trim_base_ends") and not slope and (name in ("ns", "ew") or name.startswith(("diag_", "curve_"))):
+                        trim_base_ends(obs[-1], paths[0], bmat)
                     if prof.get("elev_body"):
                         # 斜めの壁の無い側は、基盤と同じ下ほど中心線へ寄る切り口にし、路盤の面の高さで近い斜めの 2 本の真ん中より内を通す。
                         # 縦に切ると、奥の線の躯体の切り口（カメラを向く暗い面）が手前の線の床の上に三角に出た（2026-11-18、ゲームで確認）
