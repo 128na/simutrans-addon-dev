@@ -81,6 +81,37 @@ class TaxiwaySwitchTest(unittest.TestCase):
                 self.assertEqual(junction(0.5, 0.5), A.YELLOW)      # まっすぐの線
 
 
+class ApronLineTurnTest(unittest.TestCase):
+    """誘導線付きのエプロンの斜めと分岐の線（#2014）。大型の誘導路と同じ形の黄色を、エプロンの舗装に重ねる"""
+
+    @staticmethod
+    def colour(face, u, v):
+        return face.mat[int(v * len(face.mat)), int(u * len(face.mat))]
+
+    def test_switch_lines(self):
+        mid = TaxiwaySwitchTest.MID
+        for key, (b, leg, branch) in TaxiwaySwitchTest.CASES.items():
+            with self.subTest(key=key):
+                face = A._apron_line_face("switch_", key)
+
+                def between(c):
+                    return [(mid[b][i] + mid[c][i]) / 2 for i in (0, 1)]
+
+                corner = [mid[b][i] + mid[branch][i] - 0.5 for i in (0, 1)]
+                arc = [abs(c - 0.5 * 0.5 ** 0.5) for c in corner]
+                self.assertEqual(self.colour(face, *between(leg)), A.YELLOW)
+                self.assertNotEqual(self.colour(face, *between(branch)), A.YELLOW)
+                self.assertEqual(self.colour(face, *arc), A.YELLOW)
+                self.assertEqual(self.colour(face, 0.5, 0.5), A.YELLOW)
+
+    def test_diagonal_lines(self):
+        for key, point in (("ne", (0.75, 0.25)), ("nw", (0.25, 0.25)), ("sw", (0.25, 0.75)), ("se", (0.75, 0.75))):
+            with self.subTest(key=key):
+                face = A._apron_line_face("diag_", key)
+                self.assertEqual(self.colour(face, *point), A.YELLOW)
+                self.assertNotIn(self.colour(face, 0.5, 0.5), (A.YELLOW, A.ASPHALT))
+
+
 class RunwaySwitchTest(unittest.TestCase):
     """大型の滑走路の分岐の絵（#1865）: 黄色の線は、斜めの足の側がまっすぐ、反対の側が半径 0.29 升の円弧。舗装・白い破線・タイヤの跡は T 字の絵のまま"""
 

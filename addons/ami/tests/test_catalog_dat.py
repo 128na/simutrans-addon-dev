@@ -271,6 +271,21 @@ class RunwaySwitchDatTest(unittest.TestCase):
         self.assertEqual([k for k in dat if k.startswith(("image[nsew1", "image[nsew2", "front"))], [])
 
 
+class ApronLineSwitchDatTest(unittest.TestCase):
+    """誘導線付きのエプロンの斜めと分岐の絵（#2014）"""
+
+    def test_keys(self):
+        dat, dup = parse_dat(ami_dat.airport_dat_text("ami_apron_line", "ami_apron_line"))
+        self.assertEqual(dup, [])
+        for season in (0, 1):
+            extra = [dat[f"diagonal[{key}][{season}]"] for key in ("sw", "nw", "ne", "se")]
+            extra += [dat[f"image[{key}{n}][{season}]"] for key in ("nse", "new", "nsw", "sew") for n in (1, 2)]
+            others = {v for k, v in dat.items() if k.startswith("image[") and not re.match(r"image\[\w+[12]\]", k)}
+            self.assertEqual(len(set(extra)), 12)
+            self.assertFalse(set(extra) & others)
+        self.assertEqual([k for k in dat if k.startswith("front")], [])   # 手前の絵は持たない
+
+
 class SidewalkRoadTest(unittest.TestCase):
     """道路の属性の歩道（#1180）: waytype だけが道路で、値と絵は元の歩道と同じ。アイコンとカーソルは自分のシート"""
 
