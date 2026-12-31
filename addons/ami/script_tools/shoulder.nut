@@ -5,6 +5,8 @@
 // 路肩は誘導路の形だけから決める（置いてある路肩は判定に使わない）ので、何回・どこからクリックしても同じ形になる。
 // 升の向き（dirs）は 北 1・東 2・南 4・西 8。升の絵の名前（役）は、OB・OF = 曲がりの外側の端、nw などは斜めの帯、A は鋭い角、RA・RO は滑走路の鋭い角・鈍い角、SA・RSA は直線が 1 升の鋭い角、E は斜めの端（#1928）。
 // D は間が 1 升の列の両脇の路肩、DM はその口の側の端（#1953）。
+// 斜めの誘導路の升は、舗装が升の辺に接しない側だけがエプロン（角の側はエプロンでない）なら片側版（ami_taxiway_large_apron_side）にし、そうでなくなれば元に戻す（#1982）。
+// エプロン版（ami_taxiway_large_apron）はプレイヤーが敷いた物なので替えないが、誘導路として集める。
 AMI_SH <- {
   SB = "ami_taxiway_shoulder_back", SF = "ami_taxiway_shoulder_front",
   D = "ami_taxiway_shoulder_sides", DM = "ami_taxiway_shoulder_sides_mouth",
@@ -19,9 +21,18 @@ AMI_SH <- {
   Ese = "ami_taxiway_shoulder_end_se", Esw = "ami_taxiway_shoulder_end_sw",
   ROB = "ami_runway_shoulder_obtuse_back", ROF = "ami_runway_shoulder_obtuse_front",
   RN = "ami_runway_shoulder_ew_n", RS = "ami_runway_shoulder_ew_s", RW = "ami_runway_shoulder_ns_w", RE = "ami_runway_shoulder_ns_e",
+  // 滑走路の端の脇の 1 マス（口が端のマスの隣。#1982）: GRNw = 北側の西の端
+  GRNw = "ami_runway_shoulder_gap_ew_n_w", GRNe = "ami_runway_shoulder_gap_ew_n_e",
+  GRSw = "ami_runway_shoulder_gap_ew_s_w", GRSe = "ami_runway_shoulder_gap_ew_s_e",
+  GRWn = "ami_runway_shoulder_gap_ns_w_n", GRWs = "ami_runway_shoulder_gap_ns_w_s",
+  GREn = "ami_runway_shoulder_gap_ns_e_n", GREs = "ami_runway_shoulder_gap_ns_e_s",
 };
+ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
 AMI_RUNWAY <- "ami_runway_large";
+AMI_TAXI_SIDE <- "ami_taxiway_large_apron_side";
+AMI_TAXIS <- { [AMI_TAXI] = true, [AMI_TAXI_SIDE] = true, ami_taxiway_large_apron = true };   // 大型の誘導路の 3 版
+AMI_APRONS <- { ami_apron = true, ami_apron_line = true };
 
 // 升の鍵（整数は 32 ビットなので、鍵に役や向きを掛け合わせない。組は入れ子の表にする）
 function ami_k(x, y) { return (x + 8192) * 16384 + (y + 8192); }
@@ -63,6 +74,7 @@ function ami_cell(k) {
   ami_c[k] <- c;
   return c;
 }
+function ami_istaxi(n) { return n != null && n in AMI_TAXIS; }
 function ami_isshoulder(n) { return n != null && n.find("_shoulder_") != null; }
 // 路肩でない道がある升（誘導路・滑走路・エプロンなど）
 function ami_core(k) {
@@ -92,7 +104,7 @@ AMI_MARGIN <- 8;
 ami_far <- {};
 ami_mouth <- {};
 ami_rwside <- {};
-ami_gap <- [];
+ami_blocked <- {};
 function ami_collect(starts) {
   local seen = {}, list = [], i = 0;
   foreach (p in starts) { seen[p] <- 0; list.append(p); }   // 値は上限を超えてから歩いた数
@@ -107,7 +119,7 @@ function ami_collect(starts) {
       local q = p + ami_DK[d];
       if (q in seen) continue;
       local c = ami_cell(q);
-      if (c == null || c.n != AMI_TAXI) continue;
+      if (c == null || !ami_istaxi(c.n)) continue;
       if (list.len() < AMI_CAP) seen[q] <- 0;
       else { seen[q] <- depth + 1; ami_far[q] <- true; }
       list.append(q);
@@ -126,7 +138,7 @@ function ami_walk(rw, seen, have) {
       if (c == null) continue;
       if (c.n == AMI_RUNWAY) {
         if ((r & e) != 0 && !(n in seen)) { seen[n] <- true; rw.append(n); }
-      } else if (c.n == AMI_TAXI && (c.r & ami_opp(e)) != 0 && !(n in have)) {
+      } else if (ami_istaxi(c.n) && (c.r & ami_opp(e)) != 0 && !(n in have)) {
         have[n] <- true;
         mouths.append(n);
       }
@@ -160,7 +172,7 @@ function ami_runway(taxi, clicked) {
     foreach (d in ami_D) {
       if ((r & d) == 0) continue;
       local q = p + ami_DK[d], c = ami_cell(q);
-      if (q in have || c == null || c.n != AMI_TAXI) continue;
+      if (q in have || c == null || !ami_istaxi(c.n)) continue;
       have[q] <- true;
       mouths.append([q, depth + 1]);
     }
@@ -180,11 +192,11 @@ function ami_rest(starts, removed) {
     foreach (d in ami_D) {
       if ((r & d) == 0) continue;
       local q = p + ami_DK[d], c = ami_cell(q);
-      if (c != null && c.n == AMI_TAXI && !(q in seen)) { seen[q] <- true; list.append(q); }
+      if (c != null && ami_istaxi(c.n) && !(q in seen)) { seen[q] <- true; list.append(q); }
     }
     if (r != 5 && r != 10) continue;
     local along = r == 10 ? 2 : 4, next = p + ami_DK[along], nc = ami_cell(next);
-    if (nc == null || nc.n != AMI_TAXI || nc.r != r) continue;
+    if (nc == null || !ami_istaxi(nc.n) || nc.r != r) continue;
     foreach (side in ami_D) {
       if (r & side) continue;
       local ok = true;
@@ -232,7 +244,7 @@ function ami_shortstraights(taxi, diag) {
     foreach (e in ami_D) {
       if ((c.r & e) == 0 || n + ami_DK[e] in diag || !(n + ami_DK[ami_opp(e)] in diag)) continue;
       local m = ami_cell(n + ami_DK[e]);
-      if (m == null || m.n != AMI_TAXI || m.r != c.r || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
+      if (m == null || !ami_istaxi(m.n) || m.r != c.r || ami_shortdirect(n + ami_DK[ami_opp(e)], diag)) list.append([n, e]);
     }
   }
   return list;
@@ -368,7 +380,7 @@ function ami_shoulders(taxi, rw) {
     local m = 0;
     foreach (d in ami_D) {
       local n = q + ami_DK[d], c = ami_cell(n);
-      if (c == null || c.n != AMI_TAXI || ami_bend(c.r) || (c.r & ami_opp(d)) || !(c.r & ((d == 1 || d == 4) ? 10 : 5)) || ami_isdiag(n)) continue;
+      if (c == null || !ami_istaxi(c.n) || ami_bend(c.r) || (c.r & ami_opp(d)) || !(c.r & ((d == 1 || d == 4) ? 10 : 5)) || ami_isdiag(n)) continue;
       m = m | d;
     }
     paved[q] <- m;
@@ -421,12 +433,21 @@ function ami_shoulders(taxi, rw) {
     }
   }
   // 内の升どうしを、角だけで接する外の升でつなぐ
+  ami_blocked = {};
   foreach (it in ilist) {
     local q = it[0], o = it[1], role = inner[q][o];
     foreach (d in ami_D) {
       if ((o & d) == 0) continue;
       local x = q + ami_DK[d];
-      if (ami_core(x) || ami_cell(x) == null) continue;
+      local xc = ami_cell(x);
+      // 外の升がエプロンだと、斜めの路肩はつながらず黙って欠ける。升を控えて知らせる（#1981）
+      if (xc != null && xc.n != null && xc.n in AMI_APRONS && q in out && (role == "mid" || role == "convex")) {
+        foreach (d2 in ami_D) {
+          local z = x + ami_DK[d2];
+          if (d2 != ami_opp(d) && z != q && z in inner && o in inner[z] && ((15 & ~o) & d2) != 0) ami_blocked[x] <- true;
+        }
+      }
+      if (ami_core(x) || xc == null) continue;
       if (x in out && !(q in out && out[x][0] == out[q][0])) continue;
       foreach (d2 in ami_D) {
         if (d2 == ami_opp(d)) continue;
@@ -511,28 +532,61 @@ function ami_shoulders(taxi, rw) {
   foreach (q, v in out) {
     if (v[0] != "D" || (v[1] != 1 && v[1] != 2 && v[1] != 4 && v[1] != 8)) continue;
     local c = ami_cell(q + ami_DK[ami_opp(v[1])]);
-    if (c != null && c.n == AMI_TAXI) v[0] = "DM";
+    if (c != null && ami_istaxi(c.n)) v[0] = "DM";
   }
-  // 口が滑走路の端のマスの隣にあると、端の脇の 1 マスは滑走路の向きにつながらず、口の丸みの絵にならない（#1931）。知らせるために控える
-  ami_gap = [];
+  // 口が滑走路の端のマスの隣にあると、端の脇の 1 マスは滑走路の向きにつながらず、口の丸みの絵にならない（#1931）。
+  // 滑走路の路肩の曲がりの絵を指す道（端の脇の道）に替える（#1982）
   foreach (p in rwkeys) {
     foreach (side in ami_D) {
       local q = p + ami_DK[side];
       if (!(q in rwg) || rwg[q][2] != side || rwg[q][1] != 0 || !(q in out) || out[q][0] != rwg[q][0]) continue;
-      local end = false, mouth = false;
+      local end = 0, mouth = false;
       foreach (d in ami_D) {
         if (d == side || d == ami_opp(side)) continue;
-        if (!(p + ami_DK[d] in rwcells)) end = true;
+        if (!(p + ami_DK[d] in rwcells)) end = d;
         else {
           local m = ami_cell(q + ami_DK[d]);   // 口 = 滑走路へ向く大型の誘導路（ami_walk と同じ）
-          if (m != null && m.n == AMI_TAXI && (m.r & ami_opp(side)) != 0) mouth = true;
+          if (m != null && ami_istaxi(m.n) && (m.r & ami_opp(side)) != 0) mouth = true;
         }
       }
-      if (end && mouth) ami_gap.append(q);
+      if (end != 0 && mouth) out[q][0] = "G" + rwg[q][0].slice(0, 1) + rwg[q][0].slice(1) + ami_ENDLETTER[ami_screen(end)];
     }
   }
   ami_rwside = rwg;
   return out;
+}
+// 升 p の誘導路の版: 斜めの升で、つながらない 2 辺のどちらかがエプロンで、つながる 2 辺の角の斜め向かいの升がエプロンでなければ片側版、そうでなければ草地用
+// （両側がエプロンの所は版を替えない。#1982）
+function ami_taxiname(p) {
+  if (!ami_isdiag(p)) return AMI_TAXI;
+  local r = ami_cell(p).r;
+  local corner = ami_cell(p + ((r & 2) ? 16384 : -16384) + ((r & 4) ? 1 : -1));
+  if (corner != null && corner.n != null && corner.n in AMI_APRONS) return AMI_TAXI;
+  foreach (d in ami_D) {
+    if (r & d) continue;
+    local c = ami_cell(p + ami_DK[d]);
+    if (c != null && c.n != null && c.n in AMI_APRONS) return AMI_TAXI_SIDE;
+  }
+  return AMI_TAXI;
+}
+// taxi の升の版をそろえる（草地用と片側版の間だけ。エプロン版は替えない）。restore なら片側版を草地用に戻すだけ。替えた数と失敗の文を返す
+function ami_sides(pl, taxi, restore) {
+  local n = 0, fails = [];
+  foreach (p in taxi) {
+    if (p in ami_far || p in ami_mouth) continue;
+    ami_reread(p);
+    local c = ami_cell(p);
+    if (c.n != AMI_TAXI && c.n != AMI_TAXI_SIDE) continue;
+    local want = restore ? AMI_TAXI : ami_taxiname(p);
+    if (want == c.n) continue;
+    local d = way_desc_x(want);
+    local pos = coord3d(c.t.x, c.t.y, c.t.z);
+    local e = command_x.build_road(pl, pos, pos, d, true, { allow_closed_diagonal = false });
+    ami_reread(p);
+    if (e != null) fails.append(ami_at(p) + ": " + e);
+    else n++;
+  }
+  return [n, fails];
 }
 // 端の部品を置ける升（道も建物も無い平らな地面か、路肩だけの升）
 function ami_free(k) {
@@ -578,7 +632,7 @@ function work(pl, pos, keys) {
   ami_sz = world.get_size();
   local p0 = ami_k(pos.x, pos.y);
   local c0 = ami_cell(p0);
-  if (c0 == null || (c0.n != AMI_TAXI && c0.n != AMI_RUNWAY)) return "大型の誘導路か滑走路（" + AMI_TAXI + "・" + AMI_RUNWAY + "）の上をクリックする";
+  if (c0 == null || (!ami_istaxi(c0.n) && c0.n != AMI_RUNWAY)) return "大型の誘導路か滑走路（" + AMI_TAXI + "・" + AMI_RUNWAY + "）の上をクリックする";
   // 滑走路のクリックは、口の誘導路を始まりにする。どの升をクリックしても同じになるように、鍵の順に並べる
   local starts = [p0], clicked = [];
   if (c0.n == AMI_RUNWAY) {
@@ -624,6 +678,7 @@ function work(pl, pos, keys) {
     }
     foreach (q in dropped) delete out[q];
   }
+  if (!way_desc_x(AMI_TAXI_SIDE).is_valid()) return "AMI の pak に入っていない物がある: " + AMI_TAXI_SIDE;
   local desc = {};
   foreach (role, name in AMI_SH) {
     local d = way_desc_x(name);
@@ -638,9 +693,12 @@ function work(pl, pos, keys) {
       local c = ami_cell(q);
       if (ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
     }
+    local sd = ami_sides(pl, taxi, true);
+    n += sd[0];
     ami_c = {};
     local next = ami_far.len() > 0 ? ami_rest(starts, true) : null;
     if (next != null && next != p0) return "続きがあります。" + ami_at(next) + " の誘導路を、Ctrl を押してクリックする" + again;
+    if (sd[1].len() > 0) return "誘導路の版を戻せなかった: " + sd[1][0];
     return n == 0 ? "外す路肩が無い" : null;
   }
   local skip = {}, nskip = 0, why = "", rwskip = 0;
@@ -674,7 +732,7 @@ function work(pl, pos, keys) {
       local other = false;
       foreach (o in ami_N8) {
         local m = ami_cell(q + o);
-        if (m != null && m.n == AMI_TAXI && !(q + o in intaxi)) { other = true; break; }
+        if (m != null && ami_istaxi(m.n) && !(q + o in intaxi)) { other = true; break; }
       }
       if (!other) removed += ami_drop(pl, q, c, out);
     }
@@ -725,19 +783,24 @@ function work(pl, pos, keys) {
     local e = command_x.build_road(pl, p, p, desc[v[0]], true, { allow_closed_diagonal = false });
     if (e != null) { fail++; if (fail <= 3) why += "\n" + ami_at(q) + ": " + e; }
   }
+  // 4. 斜めの誘導路の版（片側版・草地用）をそろえる
+  local sd = ami_sides(pl, taxi, false);
+  foreach (m in sd[1]) { fail++; if (fail <= 3) why += "\n" + m; }
   local rest = null;
   if (ami_far.len() > 0) {
     ami_c = {};
     local next = ami_rest(starts, false);
     if (next != null && next != p0) rest = "続きがあります。" + ami_at(next) + " の誘導路をクリックする" + again;
   }
-  local gap = null;
-  if (ami_gap.len() > 0) {
+  if (ami_blocked.len() > 0) {
+    local list = [];
+    foreach (q, v in ami_blocked) list.append(q);
+    list.sort();
     local at = "";
-    foreach (i, q in ami_gap) if (i < 3) at += (i > 0 ? "・" : "") + ami_at(q);
-    gap = "滑走路の端の脇の " + ami_gap.len() + " マス " + at + " は路肩が埋まらない（誘導路の口が端のマスの隣にある）。口をもう 1 マス内側にすると埋まる";
+    foreach (i, q in list) if (i < 3) at += (i > 0 ? "・" : "") + ami_at(q);
+    local blocked = "斜めの誘導路の脇の " + list.len() + " マス " + at + (list.len() > 3 ? "…" : "") + " はエプロンなので、斜めの路肩を敷かなかった。草地を 1 マス残すか、エプロンを斜めの道に接するまで寄せる";
+    rest = rest == null ? blocked : rest + "\n" + blocked;
   }
-  if (gap != null) rest = rest == null ? gap : rest + "\n" + gap;
   if (nskip == 0 && fail == 0) return rest;
   return (rest == null ? "" : rest + "\n") + "敷けなかった所がある（飛ばした升 " + nskip + " 個・失敗 " + fail + " 回。敷けた所は残っている）:" + why + (rwskip > 0 ? "\n滑走路の脇で飛ばした所は、路肩が切れて端の白い縞が出る" : "");
 }

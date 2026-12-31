@@ -439,6 +439,8 @@ def apron_line_colour(r, u, v):
     return apron_colour(u, v)
 
 
+# 大型の誘導路の 3 版: 草地用・エプロン版（#1792）・片側版（片側がエプロンの斜め。草地用の形の、升の中の外側だけエプロン。#1982）
+TAXIWAY_KINDS = ("taxiway", "taxiway_apron", "taxiway_apron_side")
 KINDS = {
     "runway": lambda side: (lambda r, u, v: runway_colour(r, u, v)),
     "rw_shoulder": lambda side: (lambda r, u, v: rw_shoulder_colour(side[0], side[1], r, u, v)),  # side は (axis, side)
@@ -447,6 +449,7 @@ KINDS = {
     "outer": lambda side: (lambda r, u, v: outer_colour(side, r, u, v)),
     "taxiway": lambda side: (lambda r, u, v: taxiway_colour(r, u, v)),
     "taxiway_apron": lambda side: (lambda r, u, v: taxiway_apron_colour(r, u, v)),
+    "taxiway_apron_side": lambda side: (lambda r, u, v: taxiway_apron_colour(r, u, v)),   # 片側版（#1982）。斜めと分岐は、隣の升へはみ出さず、角の三角を持つ
     "bend": lambda side: (lambda r, u, v: taxiway_colour(r, u, v, TX_W)),   # 外側の路肩を幅いっぱいに描いた曲がりの升。シートには出さず、_bend_fill が切り出す
     "shoulder": lambda side: (lambda r, u, v: shoulder_colour(side, r, u, v)),
     "sides": lambda side: sides_colour,
@@ -637,7 +640,7 @@ def _bands(kind, side, r):
         ns = side[0] == "ns"
         inner = next(OPP[b] for b in arms(r) if (OPP[b] in (E, W)) == ns) if is_corner(r) else _inner_side(side[1], ns)
         return [(0.5 + dist_from(inner, U, V), _rubber_wave(side[0]))], None
-    return [], _taxi_distance(r) if kind in ("taxiway", "taxiway_apron", "apron_line") else None
+    return [], _taxi_distance(r) if kind in (*TAXIWAY_KINDS, "apron_line") else None
 
 
 def _outer_bank(side, r):
@@ -831,7 +834,7 @@ def _lamps(kind, side, r):
             m = KINDS[kind](side)(r, u, v)
             if m == WHITE or (m == ASPHALT and len(a_) == 1):   # 誘導路の口は縁の線が切れるので置かない（端の升は線の外でも置く）
                 out.append(("light_white", u, v, 2, 2))
-    if kind in ("taxiway", "taxiway_apron") and a_:
+    if kind in TAXIWAY_KINDS and a_:
         if is_corner(r):
             cu, cv = (1.0 if r & E else 0.0), (0.0 if r & N else 1.0)
             for th in (math.pi / 8, 3 * math.pi / 8):
@@ -1094,7 +1097,7 @@ def _compose(name, pieces, lamps=()):
 
 def _diagonal_cells(name, kind, key, snow):
     """斜めの絵（image のセル, 手前のセル）。手前の絵が無ければ None"""
-    apron = kind == "taxiway_apron"
+    apron = kind != "taxiway"
 
     def band(tile):
         def colour(u, v):
@@ -1111,10 +1114,10 @@ def _diagonal_cells(name, kind, key, snow):
     def piece(tile):
         return _piece(tile, band(tile), snow, wheel=lambda u, v: np.abs(_diagonal_signed(key, u, v)))
 
-    out = DIAGONAL_OUT[key] if apron else ()   # 草地用は、隣の升へは角の三角だけ
+    out = DIAGONAL_OUT[key] if kind == "taxiway_apron" else ()   # 草地用と片側版は、隣の升へは角の三角だけ（はみ出しは隣の升の三角が描く）
     a, b = (EDGE_MID[c] for c in key)
     lamps = [("window_lit2", a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 2, 1) for t in (0.25, 0.75)]
-    corner = [] if apron else [_corner_piece(key, snow)]
+    corner = [] if kind == "taxiway_apron" else [_corner_piece(key, snow)]
     in_front = key in CORNER_IN_FRONT
     back = _compose(name, [piece((0, 0))] + [piece(t) for t in out if sum(t) < 0] + ([] if in_front else corner), lamps)
     front = _compose(name + "_front", [_clear_north(p) for p in [piece(t) for t in out if sum(t) > 0] + (corner if in_front else [])])
@@ -1161,7 +1164,7 @@ def _switch_cells(name, kind, key, snow):
 def _taxiway_extra_cells(sheet, kind, snow, dr, cells):
     """大型の誘導路の斜めと分岐のセルを cells に足す"""
     mark = "snow_" if snow else ""
-    corner = kind == "taxiway"   # 角の三角の手前の絵を持つのは草地用だけ
+    corner = kind != "taxiway_apron"   # 角の三角の手前の絵は、草地用と片側版が持つ
     diagonal_fronts = TAXIWAY_CORNER_DIAGONAL_FRONTS if corner else TAXIWAY_DIAGONAL_FRONTS
     for table, fronts, make, prefix in ((TAXIWAY_DIAGONALS, diagonal_fronts, _diagonal_cells, "diag_"),
                                         (TAXIWAY_SWITCHES, TAXIWAY_CORNER_SWITCH_FRONTS if corner else {}, _switch_cells, "switch_")):
@@ -1259,7 +1262,7 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
                         cells[(row + AIRPORT_FRONT_ROW + dr, col)] = front = os.path.join(_s.WORK, cname + "_front.png")
                         save_rgba(front, fill)
                 _own(cname, more)
-            if kind in ("taxiway", "taxiway_apron") and not LAYOUT:
+            if kind in TAXIWAY_KINDS and not LAYOUT:
                 _taxiway_extra_cells(sheet, kind, is_snow, dr, cells)
             if kind == "runway" and not LAYOUT:
                 _runway_switch_cells(sheet, is_snow, dr, cells)
@@ -1267,7 +1270,7 @@ def airport_sheet(sheet, kind, side=None, label="A", style="road"):
         _build(fn, N | S)
         cells[(0, 0)] = _s.render_icon(sheet + "_icon", 0.5, shift=(-0.14, 0.2), label=label, style=style)
         cells[(0, 1)] = cells[(0, 2)]
-        columns = TAXIWAY_COLUMNS if kind in ("taxiway", "taxiway_apron", "runway") else 10
+        columns = TAXIWAY_COLUMNS if kind in (*TAXIWAY_KINDS, "runway") else 10
         make_sheet(cells, 2 * SIDEWALK_SNOW_ROWS, columns, os.path.join(_s.SRC, sheet + ".png"))
 
 

@@ -215,6 +215,7 @@ class AirportWayTest(unittest.TestCase):
         self.assertEqual(catalog.AIRPORT_WAYS, {
             "ami_taxiway_large": ("taxiway", None),
             "ami_taxiway_large_apron": ("taxiway_apron", None),
+            "ami_taxiway_large_apron_side": ("taxiway_apron_side", None),
             "ami_taxiway_shoulder_back": ("shoulder", "back"),
             "ami_taxiway_shoulder_front": ("shoulder", "front"),
             "ami_taxiway_shoulder_outer_back": ("outer", "back"),

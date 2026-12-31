@@ -995,6 +995,8 @@ ami_taxiway_large
 Large taxiway (AMI)
 ami_taxiway_large_apron
 Large taxiway for aprons (AMI)
+ami_taxiway_large_apron_side
+Large taxiway, half apron (AMI)
 ami_taxiway_shoulder_back
 Taxiway shoulder (north or west side) (AMI)
 ami_taxiway_shoulder_front
@@ -1255,6 +1257,22 @@ ami_runway_shoulder_ns_w
 Runway shoulder, west of N-S runway (AMI)
 ami_runway_shoulder_ns_e
 Runway shoulder, east of N-S runway (AMI)
+ami_runway_shoulder_gap_ew_n_w
+Runway shoulder at the west end, north of E-W runway (AMI)
+ami_runway_shoulder_gap_ew_n_e
+Runway shoulder at the east end, north of E-W runway (AMI)
+ami_runway_shoulder_gap_ew_s_w
+Runway shoulder at the west end, south of E-W runway (AMI)
+ami_runway_shoulder_gap_ew_s_e
+Runway shoulder at the east end, south of E-W runway (AMI)
+ami_runway_shoulder_gap_ns_w_n
+Runway shoulder at the north end, west of N-S runway (AMI)
+ami_runway_shoulder_gap_ns_w_s
+Runway shoulder at the south end, west of N-S runway (AMI)
+ami_runway_shoulder_gap_ns_e_n
+Runway shoulder at the north end, east of N-S runway (AMI)
+ami_runway_shoulder_gap_ns_e_s
+Runway shoulder at the south end, east of N-S runway (AMI)
 ami_runway_shoulder_acute_back
 Runway shoulder end at direct diagonal exit, sharp corner (north or west side) (AMI)
 ami_runway_shoulder_short_back
