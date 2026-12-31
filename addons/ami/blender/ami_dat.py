@@ -1694,7 +1694,7 @@ def airport_tw_jog_dat_text(name):
     for k in keys:
         for season in (0, 1):
             key, dx, dy = TW_JOG_BAND[d][1 if set(k) <= {"e", "w"} else 0]
-            if key == "strip":     # 帯だけの絵（nw の帯は自分の絵が途切れるので、se の帯を下へずらして使う）
+            if key == "strip":     # 帯だけの絵（nw の帯は自分の絵が途切れるので、se の帯を上下に返した物を下へずらして使う）
                 row, col = sheet_rows.EDGE_SHOULDER_STRIP[1]
                 sheet = f"{catalog.PREFIX}taxiway_shoulder_diag_{sheet_rows.EDGE_SHOULDER_STRIP[0]}.{row + season * sheet_rows.WAY_FRONT_SNOW_ROWS}.{col}"
                 x, y = -64, -32
