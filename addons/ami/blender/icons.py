@@ -837,7 +837,7 @@ def read_dats():
             raise SystemExit(f"[icon] {p}: cell_size={d['cell_size']} と今のセル {CELL} が違う。SHEET_PAK_SIZE を合わせる")
         if "icon" not in d and "icon" in dats.get(d["name"], {}):
             continue  # 橋と同じ名前の、アイコンの無い道（前の版の温泉街の橋。#1594）で橋を上書きしない
-        dats[d["name"]] = d
+        dats[d["name"]] = d if CFG else icon_info.restore_hidden_icon(d)
     if CFG and not dats:
         raise SystemExit(f"[icon] dat が 1 つも無い。設定の root・path を確かめる: {CFG.root} / {CFG.path}")
     return dats
@@ -934,8 +934,9 @@ def main(targets=None, own_only=False, group=None):
         # 絵を読み終えてから書く（同じシートのセルを読む物がある）
         put(isheet, ir, ic_, cell)
         put(csheet, cr, cc, cur)
-        written.setdefault(isheet, {})[(name, "icon")] = (ir, ic_)
-        written.setdefault(csheet, {})[(name, "cursor")] = (cr, cc)
+        if name not in catalog.MENU_HIDDEN_BUILDINGS:  # 道具の無い物は控えを持たない（check_icons.py も見ない）
+            written.setdefault(isheet, {})[(name, "icon")] = (ir, ic_)
+            written.setdefault(csheet, {})[(name, "cursor")] = (cr, cc)
         touched |= {isheet, csheet}
         print(f"[icon] {name}: {isheet}.{ir}.{ic_} / {csheet}.{cr}.{cc} {plate_label(info)}")
     for sheet in sorted(touched):

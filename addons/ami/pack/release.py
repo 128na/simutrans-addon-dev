@@ -32,7 +32,7 @@ pak は zip の直下に置く。readme・許諾・一覧・訳・サムネイ�
     python -X utf8 pack/release.py --version <版> --paks <pak>... --verify [<zip>] [--prev <前の版の zip>]
 
 readme の元に固定の版名（v1.0・ami-v1.0.zip・beta.3・alpha.1 など）が書いてあると止まる（#345）。版ごとの変更は Release の説明に書き、
-readme には {version} だけを書く（#341）。python -X utf8 pack/release.py --check で release/readme*.txt を全部確かめる（check.sh。--self-test は検出の確かめ）。
+readme には {version} だけを書く（#341）。--check は、readme の「- 確かめた:」の行に ingame/game_lib.sh の既定の本体の版があるかも見る（#1992）。python -X utf8 pack/release.py --check で release/readme*.txt を全部確かめる（check.sh。--self-test は検出の確かめ）。
 """
 import argparse
 import glob
@@ -102,6 +102,27 @@ def check_readme_paks(path):
         missing, extra = missing_readme_paks(f.read())
     if missing or extra:
         sys.exit(f"[release] {path} の「主な中身」の pak の行が build.py の KINDS と合わない: 行が無い {missing}・KINDS に無い {extra}")
+
+
+def sim_version(game_lib):
+    """ingame/game_lib.sh の EXE の既定（検証に使う本体）の版。sim-WinGDI64-OTRPv64_3.exe なら v64_3"""
+    with open(game_lib, encoding="utf8") as f:
+        m = re.search(r"EXE=\$\{EXE:-sim-WinGDI64-OTRP(v\d+(?:_\d+)*)\.exe\}", f.read())
+    if not m:
+        sys.exit(f"[release] {game_lib} から検証に使う本体の版が読めない")
+    return m.group(1)
+
+
+def readme_confirms(text, version):
+    """readme の「- 確かめた:」の行に、本体の版 version がそのまま書いてあるか（v64 は v64_3 に当たらない）"""
+    return any(re.search(rf"(?<![A-Za-z0-9_]){version}(?![0-9_])", line) for line in text.splitlines() if line.startswith("- 確かめた:"))
+
+
+def check_readme_sim(path, version):
+    """readme の「動作確認」が、今の検証に使う本体の版を挙げているか（#1992。版が替わっても「OTRP v64」のまま配った）"""
+    with open(path, encoding="utf8") as f:
+        if not readme_confirms(f.read(), version):
+            sys.exit(f"[release] {path} の「- 確かめた:」の行に、検証に使う本体の版 {version} が無い（確かめた版に直す。#1992）")
 
 
 def guide_files():
@@ -216,6 +237,28 @@ def self_test():
         except SystemExit as e:
             if "KINDS の pak が --paks に無い" not in str(e.code):
                 errors.append(f"1 本減らした --paks で main が別の理由で止まった: {e.code}")
+    # 動作確認の本体の版（#1992）
+    line = "- 確かめた: Simutrans OTRP v64_3・v65（pak128）\n"
+    if not (readme_confirms(line, "v64_3") and readme_confirms(line, "v65")):
+        errors.append("動作確認の行の版を見つけない")
+    if readme_confirms(line, "v64") or readme_confirms("- 確かめていない: Simutrans OTRP v64_3\n", "v64_3"):
+        errors.append("動作確認に無い版を通す")
+    with tempfile.TemporaryDirectory() as tmp:
+        lib = os.path.join(tmp, "game_lib.sh")
+        with open(lib, "w", encoding="utf8") as f:
+            f.write("# 既定 sim-WinGDI64-OTRPv1.exe\nEXE=${EXE:-sim-WinGDI64-OTRPv64_3_1.exe}\n")
+        if sim_version(lib) != "v64_3_1":
+            errors.append("game_lib.sh の既定の版を読めない")
+    real = sim_version
+    globals()["sim_version"] = lambda _: "v999"  # --check が版の検査を呼んで止まるか
+    try:
+        main(["--check"])
+        errors.append("動作確認の版が足りない readme で --check が止まらない")
+    except SystemExit as e:
+        if "検証に使う本体の版" not in str(e.code):
+            errors.append(f"--check が別の理由で止まった: {e.code}")
+    finally:
+        globals()["sim_version"] = real
     full = "".join(f"  {k}.pak  x\n" for k in MAIN_KINDS)
     if missing_readme_paks(full) != ([], []):
         errors.append("全部の行がある readme が合わない")
@@ -279,7 +322,7 @@ def main(argv=None):
     ap.add_argument("--verify", nargs="?", const="", metavar="ZIP", help="zip を作らず、できた zip（省くと work/release の版の zip）を元のファイルと照らす（#1193）")
     ap.add_argument("--prev", metavar="ZIP", help="--verify で、前の版の zip との差（足した・無くなった・変わったファイル）も出す")
     ap.add_argument("--extract", action="store_true", help="work/release/ami-<版>/ にも展開する")
-    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うかだけを確かめる（check.sh）")
+    ap.add_argument("--check", action="store_true", help="release/readme*.txt に固定の版名が無いか、readme.txt の pak の行が KINDS と合うか、動作確認の行に検証の本体の版があるか、などを確かめる（check.sh）")
     ap.add_argument("--check-tools", action="store_true", help="dist/tool/ が配る zip のスクリプトツールと同じかだけを確かめる（check.sh。#1923）")
     ap.add_argument("--self-test", action="store_true", help="固定の版名の検出を確かめる")
     a = ap.parse_args(argv)
@@ -296,10 +339,11 @@ def main(argv=None):
             sys.exit(f"[release] {TEMPLATE} に readme*.txt が無い")
         for path in readmes:
             check_readme(path)
+            check_readme_sim(path, sim_version(os.path.join(HERE, "ingame", "game_lib.sh")))
         check_readme_paks(os.path.join(TEMPLATE, "readme.txt"))
         check_readme_guides(os.path.join(TEMPLATE, "readme.txt"))
         check_readme_icon_letters(os.path.join(TEMPLATE, "readme.txt"))
-        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致・guide/ の行はファイルと一致・盛土のアイコンの字は控えと一致")
+        print(f"[release] readme に固定の版名なし（{len(readmes)} 個）、readme.txt の pak の行は KINDS と一致・guide/ の行はファイルと一致・盛土のアイコンの字は控えと一致・動作確認の行に検証の本体の版あり")
         return
     if not a.version or not a.paks:
         ap.error("--version と --paks が要る")

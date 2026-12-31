@@ -95,7 +95,7 @@ def self_test():
 
 def main(update=False):
     # check_lib.read_dats でなく icons.py と同じ読み方にする（絵にする中身と同じ物を見る）
-    dats = [icon_info.read_dat(p) for p in sorted(glob.glob(os.path.join(HERE, "src", "*.dat")))
+    dats = [icon_info.restore_hidden_icon(icon_info.read_dat(p)) for p in sorted(glob.glob(os.path.join(HERE, "src", "*.dat")))
             if os.path.basename(p) != DONOR_DAT]
     have, errors = cards(dats)
     if not errors and update:
