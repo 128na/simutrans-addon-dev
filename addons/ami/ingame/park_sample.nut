@@ -55,6 +55,7 @@ function park(path, dx) {
   // 内側: 桜・雑木林・花壇・低木・草地。残りは芝
   foreach (q in [[3, 3], [4, 3], [3, 4]]) house(SK, dx + q[0], q[1], (q[0] + q[1]) % 4);
   house(GB, dx + 8, 3, 1); house(GB, dx + 11, 3, 2); house(GO, dx + 11, 4, 0);
+  house("ami_civic_playground", dx + 5, 7, 0); house("ami_civic_playground", dx + 9, 4, 1);                 // 児童遊園（#2067）
   foreach (x in [5, 6]) house("ami_flora_flowerbed_mix_pink", dx + x, 4, x % 4);
   foreach (x in [8, 9]) house("ami_flora_flowerbed_mix_yellow", dx + x, 6, x % 4);
   foreach (x in [3, 4]) house("ami_nature_riverbed_grass", dx + x, 7, x % 4);

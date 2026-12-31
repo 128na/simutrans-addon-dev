@@ -51,6 +51,7 @@
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     flowerstrip  歩道の草花の帯の way-object（低い縁石の花壇。sidewalk の生け垣と同じ並び、greenery の花。#1463。sidewalk_flower_sheet だけを出す）
     grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
+    playground   児童遊園（すべり台・ブランコ・砂場。1×1 の建物、植え込みと同じ並び。#2067。playground_sheet だけを出す）
     ravine_parts 谷川の滝と岩場の部品（岩・落ちる水・泡・低木・松。低木と松は grove の作りを使う。ravine が使う。#1512）
     ravine       谷川の滝の way と岩の建物（canal の水面・持ち分を使う。#1512。ravine_sheet・rock_sheet だけを出す）
     ditch        細い用水路の way と暗渠の踏切（numpy で画素を計算する。#1802。名前が ditch_ で始まり _sheet で終わるものだけを出す）
@@ -115,6 +116,7 @@ from . import parking
 from . import greenery
 from . import flowerstrip
 from . import grove
+from . import playground
 from . import ravine
 from . import ditch
 from . import station_canopy, station_canopy_city, station_canopy_stairs, station_house, station_bridge, station_building, station_building_large
@@ -168,6 +170,8 @@ globals().update({"greenery_sheet": greenery.greenery_sheet})
 globals().update({"sidewalk_flower_sheet": flowerstrip.sidewalk_flower_sheet})
 # 木立（#1462）も、grove_sheet だけを出す
 globals().update({"grove_sheet": grove.grove_sheet})
+# 児童遊園（#2067）も、playground_sheet だけを出す
+globals().update({"playground_sheet": playground.playground_sheet})
 # 谷川の滝と岩の建物（#1512）も、ravine_sheet・rock_sheet だけを出す
 globals().update({"ravine_sheet": ravine.ravine_sheet, "rock_sheet": ravine.rock_sheet})
 # 細い用水路と暗渠の踏切（#1802）も、シートを描く関数だけを出す

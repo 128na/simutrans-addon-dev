@@ -2106,6 +2106,9 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）
+for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: R.playground_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
 # 杉林（#1800）: 種類ごとに 1 枚（cedar.py。並びは木立と同じ）
 for _name, _kind in catalog.CEDAR_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: cedar.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
