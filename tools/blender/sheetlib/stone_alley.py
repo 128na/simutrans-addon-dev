@@ -47,7 +47,7 @@ POST_W = 0.17
 POSTS = (0.10, 2.5, 5.0, 7.5, 9.90)         # 柱の位置（坂を上る向き。升の両端は必ず柱）
 LAMPS = (2.5, 7.5)                          # 足元の灯を付ける柱（坂が続いても 5 ごとに並ぶ）
 
-LENS= SPECIAL["window_lit2"][0]            # 灯（昼は暗い灰、夜は黄）
+LENS = SPECIAL["window_lit2"][0]            # 灯（昼は暗い灰、夜は黄）
 LENS_LEVEL = 28                             # 灯の濃さ（31 段）
 
 UPZ = PX_PER_UNIT * math.sin(math.radians(60))   # 高さ 1 が画面で上へ何画素か

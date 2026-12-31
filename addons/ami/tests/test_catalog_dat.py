@@ -404,6 +404,17 @@ class SidewalkRoadTest(unittest.TestCase):
             self.assertEqual(road["icon"], f"> {name}.0.0", name)
             self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
 
+    def test_stone_alley(self):
+        """石段の路地（#2099）: 値は道路の版の歩道と同じ、絵は自分のシート、手前の絵は無い"""
+        dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
+        alley, walk = dats[catalog.STONE_ALLEY], dats[f"{catalog.SIDEWALK}{catalog.SIDEWALK_ROAD_SUFFIX}"]
+        for key in ("waytype", "topspeed", "system_type", "cost", "maintenance", "intro_year"):
+            self.assertEqual(alley[key], walk[key], key)
+        images = [v for k, v in alley.items() if k.startswith("image")]
+        self.assertTrue(images)
+        self.assertTrue(all(v.startswith(f"{catalog.STONE_ALLEY}.") for v in images))
+        self.assertEqual([k for k in alley if k.startswith("front")], [])
+
 
 class SignGateTest(unittest.TestCase):
     """楼門の標識（#1822）: 歩道用の 4 辺。辺ごとの 4 枚で、道の版の門と鳥居は無い（期待値はそのままの文字で書く）"""
