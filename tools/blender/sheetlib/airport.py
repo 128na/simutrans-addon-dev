@@ -50,6 +50,7 @@ from sheet_rows import (  # 雪の絵の行のずらし（歩道と同じ。dat 
     AIRPORT_BUILDING_SNOW_ROWS,
     AIRPORT_FRONT_ROW,
     EDGE_SHOULDER_FRONTS,
+    EDGE_SHOULDER_STRIP,
     EDGE_SHOULDER_TIPS,
     RUNWAY_SWITCHES,
     SIDEWALK_SNOW_ROWS,
@@ -1395,6 +1396,8 @@ _EDGE_ROLES = {
     "convex": (None, lambda u, v: _max(v, _to_acute(u, v)), [((0, 0), None, False), ((0, -1), _near_s, True)]),
     "rw_acute": ("rw", _to_acute, [((0, 0), None, False), ((-1, 0), None, True), ((0, -1), _near_s, True)]),
     "rw_obtuse": ("rw", _to_mid, [((0, 0), None, False), ((1, 0), _near_w, True)]),
+    # 横へ 1 升だけずれる斜めの脇の版（#2023）: 鋭い角から、斜めの先の升（(0,-1)）へ伸びる舌を除く
+    "bare_acute": ("tx", _to_acute, [((0, 0), None, False), ((-1, 0), None, True)]),
     # 直線が 1 升の所の版（#1928）: 鋭い角の隣の 1 升は舗装なので塗らない
     "short_acute": ("tx", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
     "rw_short_acute": ("rw", _to_acute, [((0, 0), None, False), ((0, -1), _near_s, True)]),
@@ -1531,7 +1534,7 @@ def _edge_fallback(kind, side, r, snow):
     """表に無いつながり方の絵: diag は内の升、ほかは、もとの直線の路肩"""
     if kind == "diag":
         return None
-    way, sd = ("shoulder", side) if kind in ("acute", "short_acute") else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
+    way, sd = ("shoulder", side) if kind in ("acute", "bare_acute", "short_acute") else ("rw_shoulder", ("ns" if r & (N | S) and not (r & E and r & W) else "ew", side))
     fn, face = KINDS[way](sd), _way_face(way, sd, r)
     if not (face.mat != "").any():
         return None
@@ -1581,6 +1584,14 @@ def airport_edge_shoulder_sheet(sheet, kind, side):
             a, b = (load_rgba8(cells[(at[0] + d, at[1])]) for d in (dr, WAY_FRONT_ROW + dr))
             path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}tip_{key}.png")
             save_rgba(path, np.where(b[..., 3:] > 0, b, a))
+            cells[(row + dr, col)] = path
+        if kind == "diag" and side == EDGE_SHOULDER_STRIP[0]:    # 帯だけの絵（#2023）: 「s」の絵から、舗装の色の画素（角の三角）を消す
+            at = next(rc for rc, n in _CELLS.items() if n == "s")
+            a = load_rgba8(cells[(at[0] + dr, at[1])])
+            a[a[..., :3].astype(int).sum(axis=-1) < 270] = 0
+            path = os.path.join(_s.WORK, f"{sheet}_{'snow_' if snow else ''}strip.png")
+            save_rgba(path, a)
+            row, col = EDGE_SHOULDER_STRIP[1]
             cells[(row + dr, col)] = path
     want = set(EDGE_SHOULDER_FRONTS.get((kind, side), ()))
     if fronts != want:

@@ -37,6 +37,12 @@ AMI_SH <- {
   CBne = "ami_taxiway_shoulder_corner_back_ne", CBse = "ami_taxiway_shoulder_corner_back_se",
   CFsw = "ami_taxiway_shoulder_corner_front_sw", CFnw = "ami_taxiway_shoulder_corner_front_nw",
   CFne = "ami_taxiway_shoulder_corner_front_ne", CFse = "ami_taxiway_shoulder_corner_front_se",
+  // 横へ 1 升だけずれる斜め（#2023）: BAB・BAF = 舌の無い鋭い角の端、JBsw = 奥の路肩に、画面の南西の斜めの帯を重ねた版
+  BAB = "ami_taxiway_shoulder_acute_bare_back", BAF = "ami_taxiway_shoulder_acute_bare_front",
+  JBsw = "ami_taxiway_shoulder_jog_back_sw", JBnw = "ami_taxiway_shoulder_jog_back_nw",
+  JBne = "ami_taxiway_shoulder_jog_back_ne",
+  JFsw = "ami_taxiway_shoulder_jog_front_sw",
+  JFne = "ami_taxiway_shoulder_jog_front_ne", JFse = "ami_taxiway_shoulder_jog_front_se",
 };
 ami_ENDLETTER <- { [1] = "n", [2] = "e", [4] = "s", [8] = "w" };
 AMI_TAXI <- "ami_taxiway_large";
@@ -114,6 +120,8 @@ function ami_isdiag(p) {
 AMI_CAP <- 150;
 AMI_MARGIN <- 8;
 ami_far <- {};
+// 短いずれで部品を置かないと決めた升と、その隣の升（Ctrl で、前の版がそこに敷いた路肩も外す。#2023）
+ami_jog <- [];
 ami_mouth <- {};
 ami_rwside <- {};
 ami_blocked <- {};
@@ -540,6 +548,51 @@ function ami_shoulders(taxi, rw) {
       }
     }
   }
+  ami_jog = [];
+  // 横へ 1 升だけずれる斜め（斜めの升が 2 つだけ）の、曲がりの外側の 1 方向だけにつながる部品は、舗装と黄線の上に張り出すので置かない（#2023）
+  local lone = function(p) {
+    local n = 0, q = 0;
+    foreach (d in ami_D) if ((ami_cell(p).r & d) != 0 && p + ami_DK[d] in diag) { n++; q = p + ami_DK[d]; }
+    if (n != 1) return false;
+    local m = 0;
+    foreach (d in ami_D) if ((ami_cell(q).r & d) != 0 && q + ami_DK[d] in diag) m++;
+    return m == 1;
+  };
+  foreach (it in ilist) {
+    local q = it[0];
+    if (inner[q][it[1]] != "convex" || !(q in out)) continue;
+    local r = out[q][1];
+    if (r != 1 && r != 2 && r != 4 && r != 8) continue;
+    local short = false;
+    foreach (d in ami_D) if (q + ami_DK[d] in diag && lone(q + ami_DK[d])) short = true;
+    if (!short) continue;
+    local x = q + ami_DK[r];
+    if (x in out) { out[x][1] = out[x][1] & ~ami_opp(r); ami_jog.append(x); }   // x は、つながりが無くなると後で目標から外れることがある
+    delete out[q];
+    ami_jog.append(q);
+  }
+  // 横へ 1 升だけずれる斜め（#2023）: 鈍い角のまっすぐの路肩は斜めの帯を重ねた版にする。まわりに斜めの路肩の升があれば帯はそこが描くので重ねない。
+  // 帯を重ねた所の近く（2 升以内）の鋭い角の端は、舌の無い版にする（帯の無い所で舌を除くと、細い出っ張りが残る）
+  local jogs = [], acutes = [];
+  foreach (it in ilist) {
+    local q = it[0], o = it[1], role = inner[q][o];
+    if ((role != "acute" && role != "obtuse") || !(q in out)) continue;
+    local near = false;
+    foreach (d in ami_D) if ((o & d) == 0 && q + ami_DK[d] in diag && lone(q + ami_DK[d])) near = true;
+    if (!near) continue;
+    local v = out[q][0];
+    if (role == "acute" && (v == "AB" || v == "AF")) acutes.append(q);
+    else if (role == "obtuse" && (v == "SB" || v == "SF") && !(q in rwg)) {
+      local covered = false;
+      foreach (e in [1, -1, 16384, -16384, 16385, 16383, -16383, -16385])
+        if (q + e in out && out[q + e][0] in AMI_DIAGNAME) covered = true;
+      if (!covered) jogs.append([q, o, v]);
+    }
+  }
+  foreach (j in jogs) out[j[0]][0] = "J" + j[2].slice(1) + dirname[ami_screen(j[1])];
+  foreach (q in acutes)
+    foreach (j in jogs)
+      if (abs(j[0] % 16384 - q % 16384) <= 2 && abs(j[0] / 16384 - q / 16384) <= 2) { if (out[q][0] == "AB" || out[q][0] == "AF") out[q][0] = "B" + out[q][0]; }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
@@ -754,6 +807,12 @@ function work(pl, pos, keys) {
     foreach (q, v in out) {
       local c = ami_cell(q);
       if (ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
+    }
+    // 前の版が、今は置かない升（短いずれの外側。#2023）に敷いた路肩も外す
+    foreach (q in ami_jog) {
+      if (q in out) continue;
+      local c = ami_cell(q);
+      if (c != null && c.n != null && ami_isshoulder(c.n)) { ami_remove(pl, c.t); n++; }
     }
     local sd = ami_sides(pl, taxi, true);
     n += sd[0];

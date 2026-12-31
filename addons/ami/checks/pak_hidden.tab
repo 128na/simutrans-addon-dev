@@ -29,3 +29,11 @@ way	ami_taxiway_shoulder_corner_front_ne	路肩の道具が角の先に敷く道
 way	ami_taxiway_shoulder_corner_front_nw	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）
 way	ami_taxiway_shoulder_corner_front_se	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）
 way	ami_taxiway_shoulder_corner_front_sw	路肩の道具が角の先に敷く道。メニューから敷かないので、アイコンを持たせない（#2013）
+way	ami_taxiway_shoulder_acute_bare_back	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_acute_bare_front	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_back_sw	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_back_nw	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_back_ne	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_front_sw	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_front_ne	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
+way	ami_taxiway_shoulder_jog_front_se	路肩の道具が横へ 1 升だけずれる斜めの脇に敷く道。メニューから敷かないので、アイコンを持たせない（#2023）
