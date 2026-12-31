@@ -16,7 +16,7 @@
 //   | x=11..37   y=-5..-3       | 大型車の枠（y=-3・-5 の 2 本。間の y=-4 は植え込みと照明）
 //   | x=11..37   y=-10..-6      | 普通車の駐車場（通路 y=-8・-11、島 x=12・18・30・36、歩行者の道 x=24）
 //   | x=11..37   y=-14..-12     | 広場（敷石、ケヤキ、花壇、ベンチ、案内板、時計、3 灯の街灯）
-//   | x=12..36   y=-19..-15     | トイレの代わり（x=12）、売店・食堂の並び（前の面が y=-15）、裏の木立、外周の柵（y=-19）
+//   | x=12..36   y=-19..-15     | 休憩所の建物（x=23..25）と売店・食堂の並び（前の面が y=-15）、裏の木立、外周の柵（y=-19）
 //   | x=2..9     y=-9..-3       | 児童遊園と木立
 //   | x=39..43   y=-16..-5      | 給油所（JGS-ENEOS-L-cur の北西の角が (39,-11)）、立体駐車場 (39,-13)
 //   | x=38       y=-22..-1      | 休憩所の出口（合流 x=42..44）と、一般道へ出る ETC 専用の小さい出入り口（料金所 y=-16）
@@ -230,13 +230,16 @@ function plaza() {
   foreach (x in [13, 23, 25, 35]) obj(LAMP, x, -12, x, -12);
 }
 function shops() {
-  // トイレの代わり（AMI にトイレ棟が無い）
-  front(["ami_civic_airport_guardhouse"], 12, -15, 12);
-  // 売店・食堂。名前の先頭が無ければ次の物
+  // 休憩所の建物（売店とトイレの 1 棟。3x2）を歩行者の道 x=24 の先に置く
+  house("ami_civic_rest_area", 23, -16, 0);
+  // 売店・食堂。名前の先頭が無ければ次の物。休憩所の建物の所（x=23..25）は空ける
   local A = "ami_plaza_viaduct_shop_a", B = "ami_plaza_viaduct_shop_b", S = "ami_town_shop_souvenir", T = "ami_town_shop_teahouse";
-  local SHOP = [[A], [B], ["Restrant_A1", S], ["Restrant_A2", T], [B], [S], [A], [T], [B], ["Restrant_B1", S], ["Restrant_B2", A], [B], [A]];
-  local x = 14;
-  foreach (l in SHOP) x += front(l, x, -15, 35);
+  local WEST = [[A], [B], ["Restrant_A1", S], ["Restrant_A2", T], [B]], EAST = [["Restrant_B1", S], ["Restrant_B2", A], [B], [A], [S], [T]];
+  local x = 12;
+  foreach (l in WEST) x += front(l, x, -15, 22);
+  for (; x <= 22; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
+  x = 26;
+  foreach (l in EAST) x += front(l, x, -15, 35);
   for (; x <= 35; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
   // 給油所と立体駐車場（出入口が西の x=38 の道）
   // 給油所は AMI に無いので、他の作者の物が無ければ舗装だけになる

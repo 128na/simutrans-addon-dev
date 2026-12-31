@@ -143,6 +143,7 @@ import fuel_farm  # noqa: E402  空港の燃料タンク（#2022）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
+import rest_area  # noqa: E402  高速道路の休憩所の建物（#2110）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
@@ -2151,6 +2152,9 @@ for _name, _kind in catalog.ROCK_BUILDINGS.items():
 # 和風の旅館（#1508）: 名前ごとに 1 枚（ryokan.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: ryokan.sheet(n, k))(_name, _kind)
+# 高速道路の休憩所の建物（#2110）: 名前ごとに 1 枚（rest_area.py。シートの並びは旅館と同じ）
+for _name, (_kind, _size, _cost) in catalog.REST_AREA_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: rest_area.sheet(n, k))(_name, _kind)
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)
