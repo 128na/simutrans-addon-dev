@@ -60,6 +60,7 @@ EXPECTED = {
     "rail_slab": ("rail", None, None),
     "civic_playground": ("rail", "児童遊園", None),  # #2067
     "civic_airport_fence_corner": ("air", "空港の外周の柵", None),  # #2083
+    "civic_airport_windsock": ("air", "空港の吹き流し", None),  # #2092
 }
 
 

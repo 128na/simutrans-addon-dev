@@ -1,5 +1,5 @@
 // 大型空港の組み合わせの場面（#2033）。airport_international_sample.nut の空港に、過走帯・進入灯・高い管制塔・車寄せ・貨物地区（747-8F と 757 の駐機場、上屋 2 棟、積み込み車、コンテナの置き場）・
-// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラック・外周の柵（#2083）を足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
+// 燃料タンク・消防署・駐機場の表示・斜めの誘導路・バスとトラック・外周の柵（#2083）・吹き流し（#2092）を足して、物どうしの境や重なりを 1 画面ずつ確かめる。積み込み車はコンテナの列から 1 マス空けて置く。
 // 検証用の flat_1024_left_3.sve（左側通行・フリープレイ）の原点 (100,500) に敷く。SNOW=1（OX=612。高さ 8 の台地）で降雪側にも敷ける。
 // 使い方（アドオンのディレクトリで。python -X utf8 pack/build.py で dist/ami.pak を作っておく）:
 //   GAME_DIR=<pak_dev などの検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 1600x1000" NUT=ingame/airport_scene_sample.nut bash ingame/game.sh
@@ -237,7 +237,11 @@ function perimeter() {
   fence("corner", 3, W, N); fence("corner", 2, E, N); fence("corner", 1, E, S); fence("corner", 0, W, S);
   fence("end", 1, 8, N); fence("end", 3, 19, N); fence("end", 1, 32, N); fence("end", 3, 34, N);
 }
-local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["perimeter", perimeter], ["verify", verify]];
+// 吹き流し（#2092）。滑走路の南の脇の両端寄り。向きは 2 つとも 3（筒が東へ流れる）にそろえる
+function windsocks() {
+  foreach (x in [6, 36]) tr("windsock " + x, @() command_x(tool_build_house).work(pub, g(x, 20), "13ami_civic_airport_windsock"));
+}
+local STEPS = [["city", city], ["roads", roads], ["terminal", terminal], ["airfield", airfield], ["stands", stands], ["cargo", cargo], ["hangar", hangar], ["markings", markings], ["planes", planes], ["cargoplanes", cargoplanes], ["traffic", traffic], ["perimeter", perimeter], ["windsocks", windsocks], ["verify", verify]];
 foreach (q in STEPS) { try { q[1](); } catch (z) { report += "段 " + q[0] + " で止まった=[" + z + "]\n"; } }
 gui.close_all_windows();
 return report == "" ? "ok" : "check\n" + report;
