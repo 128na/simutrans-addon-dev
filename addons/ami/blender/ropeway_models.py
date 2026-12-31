@@ -10,7 +10,7 @@ import numpy as np
 import wa_materials
 from mathutils import Vector
 from sheetlib import core
-from sheetlib.depot_model import SNOW, SNOW_LOW, SNOW_OPEN, _make, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
+from sheetlib.depot_model import ROOF_SNOW, SNOW, SNOW_LOW, SNOW_OPEN, _make, _prism, box, company, cyl, ex_x, ex_y, fbox, flat, fpoly, mottled
 
 U = 2.5          # 索の横の位置（タイルの 1/4。OTRP の車両オフセット量 16 で車両がここへ寄る）
 ZR = 4.6         # 索の高さ（36px）
@@ -64,6 +64,7 @@ def shell(curve, a0, a1, lo, hi, along="y"):
 class Parts:
     """(札, 材質) ごとに形を集める。札の b・f は奥・手前の絵"""
 
+    snow_roof = (SNOW, SNOW_LOW)      # 屋根の雪の (面, 筋)。陰の面が灰色に沈む物は ROOF_SNOW にする（#2045）
     coat = None      # (物, 札, 材質, 形) を受けて、質感のある材質に替える関数（駅だけ。_dress）
 
     def __init__(self, snow=False):
@@ -273,11 +274,11 @@ def _dress(m, foot=0.0, eaves=None):
 def _roof(m, mat, hi, curve, y0, y1, along="y", step=1.25, edge=TIMBER_HI):
     snow = m.snow
     m.add("roof", edge, shell(curve, y0, y1, -0.34, 0.0, along))
-    m.add("roof", SNOW if snow else mat, shell(curve, y0, y1, 0.0, 0.14 if not snow else 0.3, along))
+    m.add("roof", m.snow_roof[0] if snow else mat, shell(curve, y0, y1, 0.0, 0.14 if not snow else 0.3, along))
     n = round((y1 - y0) / step)
     for k in range(n + 1):
         y = y0 + (y1 - y0 - 0.28) * k / n
-        m.add("roof", SNOW_LOW if snow else hi, shell(curve, y, y + 0.28, 0.14 if not snow else 0.28, 0.26 if not snow else 0.33, along))
+        m.add("roof", m.snow_roof[1] if snow else hi, shell(curve, y, y + 0.28, 0.14 if not snow else 0.28, 0.26 if not snow else 0.33, along))
 
 
 def _lanes(m, back):
@@ -344,6 +345,7 @@ def _hall_timbers(m):
 def base_station(snow=False):
     """山麓の駅: 石の腰壁・しっくい・木の骨、茶色の切妻。1 マス"""
     m = Parts(snow)
+    m.snow_roof = ROOF_SNOW
     X, Y, F = 4.7, 4.7, MOUTH
     curve = [(-5.0, 5.75), (0, 8.15), (5.0, 5.75)]
     _lanes(m, Y - 0.2)
@@ -373,7 +375,7 @@ def base_station(snow=False):
     m.add("face_s", VERMILION, fbox("s", F, -0.95, 0.95, 6.12, 6.48, 0.1, 0.16))
     m.add("face_s", NIGHTLAMP, fbox("s", F, -3.75, -3.3, 5.1, 5.45, 0.0, 0.1), fbox("s", F, 3.3, 3.75, 5.1, 5.45, 0.0, 0.1))
     _roof(m, ROOF_BROWN, ROOF_BROWN_HI, curve, -F - 0.35, 5.0)
-    m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
+    m.add("roof", m.snow_roof[0] if snow else TIMBER_HI, box(-0.24, 0.24, -F - 0.35, 5.0, 8.2, 8.48))
     if not snow:
         _station_timbers(m)
     _dress(m, 1.35, {"e": 4.75, "w": 4.75, "n": 5.35})
@@ -383,6 +385,7 @@ def base_station(snow=False):
 def summit_station(snow=False):
     """山頂の駅: 打ち放しの台に金属板の壁、緑の片流れの屋根。1 マス"""
     m = Parts(snow)
+    m.snow_roof = ROOF_SNOW
     X, Y, F = 4.7, 4.7, MOUTH
     zf, zb = 7.2, 5.75
     zy = lambda y: zf + (zb - zf) * (y + F + 0.4) / (5.4 + F)
@@ -413,7 +416,7 @@ def summit_station(snow=False):
         slab = lambda y0, y1, w, lo, hi: _prism([(x - w, y0, zy(y0) + lo), (x + w, y0, zy(y0) + lo), (x + w, y1, zy(y1) + lo), (x - w, y1, zy(y1) + lo)],
                                                   [(x - w, y0, zy(y0) + hi), (x + w, y0, zy(y0) + hi), (x + w, y1, zy(y1) + hi), (x - w, y1, zy(y1) + hi)])
         m.add("roof", GALV_HI, slab(-1.4, 2.6, 1.0, 0.1, 0.36))
-        m.add("roof", SNOW if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
+        m.add("roof", m.snow_roof[0] if snow else PANE_SKY, slab(-1.1, 2.3, 0.72, 0.3, 0.42))
     if not snow:
         _station_timbers(m)
     _dress(m)
@@ -423,6 +426,7 @@ def summit_station(snow=False):
 def base_hall(snow=False):
     """山麓の駅舎（隣のマスに建てる建物）。入口は北（索と反対の側）。1 マス"""
     m = Parts(snow)
+    m.snow_roof = ROOF_SNOW
     X, Y = 4.2, 4.2
     m.add("ground", SNOW_OPEN if snow else DECK, box(-5, 5, -5, 5, -0.13, 0.0))
     curve = [(-4.7, 3.7), (0, 6.3), (4.7, 3.7)]
@@ -441,11 +445,11 @@ def base_hall(snow=False):
     m.add("n", TIMBER_HI, fbox("n", Y, -1.75, 1.75, 0, 2.75, 0, 0.12))
     m.add("n", PANE, fbox("n", Y, -1.45, -0.16, 0.25, 2.45, 0.05, 0.15), fbox("n", Y, 0.16, 1.45, 0.25, 2.45, 0.05, 0.15))
     _windows(m, "n", Y, (-2.95, 2.95), 1.1, 1.6, 2.9, TIMBER_HI)
-    m.add("n", SNOW if snow else ROOF_BROWN, box(-2.2, 2.2, Y, Y + 0.75, 3.0, 3.22))
+    m.add("n", m.snow_roof[0] if snow else ROOF_BROWN, box(-2.2, 2.2, Y, Y + 0.75, 3.0, 3.22))
     m.add("n", BOARD, fbox("n", Y, -1.7, 1.7, 4.0, 4.8, 0.09, 0.2))
     m.add("n", VERMILION, fbox("n", Y, -1.3, 1.3, 4.25, 4.55, 0.18, 0.24))
     _roof(m, ROOF_BROWN, ROOF_BROWN_HI, curve, -4.95, 4.75)
-    m.add("roof", SNOW if snow else TIMBER_HI, box(-0.24, 0.24, -4.95, 4.75, 6.35, 6.6))
+    m.add("roof", m.snow_roof[0] if snow else TIMBER_HI, box(-0.24, 0.24, -4.95, 4.75, 6.35, 6.6))
     for x in (-3.4, 3.4):       # 入口の脇の植え込み
         m.add("n", SNOW if snow else flat("rw_shrub", (0.07, 0.17, 0.045), 0.9), box(x - 0.75, x + 0.75, Y + 0.1, Y + 0.65, 0, 0.6))
     if not snow:

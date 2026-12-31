@@ -107,6 +107,8 @@ def beam(p, q, w, lo, hi):
 class Builder:
     """1 つの案の部品をためる。layout から、回した後に日陰（東）を向く面を決める"""
 
+    snow_roof = (P.SNOW, P.SNOW_LOW)      # 屋根の雪の (面, 筋)。陰の面が灰色に沈む広い屋根は P.ROOF_SNOW にする（#2045）
+
     def __init__(self, m, layout, roof, wall):
         self.m, self.snow, self.layout, self.roof, self.wall = m, m.snow, layout, roof, wall
         self.shade = "eswn"[layout]
@@ -127,7 +129,7 @@ class Builder:
         tile, rib, _ = self.roof
         self.add(tile, slab(poly, z, 0, 0.16))
         if self.snow:
-            self.add(P.SNOW, slab(poly, z, 0.16, 0.28))
+            self.add(self.snow_roof[0], slab(poly, z, 0.16, 0.28))
         if not ribs:
             return
         ax = 1 - flow
@@ -136,12 +138,12 @@ class Builder:
             u = grid + k * step
             c = clip(poly, ax, u - w / 2, u + w / 2)
             if len(c) >= 3 and max(p[flow] for p in c) - min(p[flow] for p in c) > 0.12:
-                self.add(P.SNOW_LOW if self.snow else rib, slab(c, z, 0, 0.31 if self.snow else 0.235))
+                self.add(self.snow_roof[1] if self.snow else rib, slab(c, z, 0, 0.31 if self.snow else 0.235))
 
     def ridge(self, p, q, big=True, ends=True):
         """棟。big は大棟（ends なら両端に鬼瓦）、そうでなければ隅棟・降り棟"""
         _, rib, cap = self.roof
-        cap = P.SNOW if self.snow else cap
+        cap = self.snow_roof[0] if self.snow else cap
         if big:
             self.add(rib, beam(p, q, 0.50, 0, 0.30))
             self.add(cap, beam(p, q, 0.60, 0.30, 0.48))
@@ -171,7 +173,7 @@ class Builder:
             self.plane(poly, f, flow, grid=((x0 + x1) if flow else (y0 + y1)) / 2)
             if flash and k in flash_sides:
                 lo, hi = {"s": (y0 - flash, y0), "n": (y1, y1 + flash), "e": (x1, x1 + flash), "w": (x0 - flash, x0)}[k]
-                self.add(P.SNOW if self.snow else self.roof[1], slab(clip(poly, flow, lo, hi), f, 0, 0.33 if self.snow else 0.26))
+                self.add(self.snow_roof[0] if self.snow else self.roof[1], slab(clip(poly, flow, lo, hi), f, 0, 0.33 if self.snow else 0.26))
         for s1, s2, p, q in (("s", "w", (a, c), (x0, y0)), ("s", "e", (b, c), (x1, y0)), ("n", "w", (a, d), (x0, y1)), ("n", "e", (b, d), (x1, y1))):
             if s1 in sides and s2 in sides:
                 self.ridge((*p, z), (*q, z + rise), big=False)
@@ -341,10 +343,10 @@ class Builder:
         tile, rib, cap = self.roof
         self.add(tile, M.shell(r, y0, y1, 0, 0.16))
         if self.snow:
-            self.add(P.SNOW, M.shell(r, y0 + 0.05, y1, 0.16, 0.28))
+            self.add(self.snow_roof[0], M.shell(r, y0 + 0.05, y1, 0.16, 0.28))
         n = int((y1 - y0 - 0.5) / 0.625)
-        self.add(P.SNOW_LOW if self.snow else rib, *(M.shell(r, y0 + 0.42 + 0.625 * k, y0 + 0.72 + 0.625 * k, 0, 0.31 if self.snow else 0.235) for k in range(n + 1)))
-        self.add(P.SNOW if self.snow else cap, M.shell(r, y0, y0 + 0.30, 0.02, 0.29))
+        self.add(self.snow_roof[1] if self.snow else rib, *(M.shell(r, y0 + 0.42 + 0.625 * k, y0 + 0.72 + 0.625 * k, 0, 0.31 if self.snow else 0.235) for k in range(n + 1)))
+        self.add(self.snow_roof[0] if self.snow else cap, M.shell(r, y0, y0 + 0.30, 0.02, 0.29))
         self.add(RAIL, M.shell(r, y0 - 0.05, y0 + 0.10, -0.30, 0.02))
         self.ridge((c, y0, z + rise), (c, y1, z + rise), ends=self.layout < 2)      # 建物の裏へ回る向きは、鬼瓦だけが屋根の上に点でのぞく
         inner = [(x, zz) for x, zz in r if abs(x - c) <= half * 0.80]

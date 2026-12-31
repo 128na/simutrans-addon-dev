@@ -429,17 +429,28 @@ function ami_shoulders(taxi, rw) {
     }
     out[q] <- [name, ribi];
   }
-  // 直線 1 升の脇の角の升は 2 本の道の脇なので、つながる向きと同じ向きの道の側の版を選ぶ（違うと、舗装から離れた板になる）
-  foreach (q, v in beside) {
-    if (!(q in out) || q in rwg || out[q][0] == "D") continue;
+  // 2 本の道の脇になる角の升（直線 1 升の脇や、短い枝の付け根）は、つながる向きと同じ向きの道の側の版を選ぶ
+  // （違うと、舗装から離れた板になる。地図を回すと奥と手前が入れ替わるので、回した向きでも同じ）
+  foreach (q, v in out) {
+    if (q in rwg || out[q][0] == "D" || (!(q in beside) && !(out[q][0] == "SB" || out[q][0] == "SF" || out[q][0] == "OB" || out[q][0] == "OF"))) continue;
     local short = out[q][0].find("SA") != null;   // 短い端の部品も、道の側の版を選び直す（部品の種類は変えない）
-    local r = out[q][1];
+    // つながる向きは、敷かない升（エプロン版だけに接する升・建物の升など）の分を除いて数える
+    local r = 0;
+    foreach (d in ami_D) {
+      local n = q + ami_DK[d];
+      if ((out[q][1] & d) != 0 && n in out && ami_free(n) && (n in rwg || !ami_apronly(n))) r = r | d;
+    }
     if (r != 1 && r != 2 && r != 4 && r != 8) continue;
+    // 曲がりの道とまっすぐの道の両方が当たる升は、まっすぐの道の側にする（曲がりの外側は舗装が升の辺に接しない）
+    local bent = null;
     foreach (side in (r == 2 || r == 8) ? [1, 4] : [2, 8]) {
       local p = q + ami_DK[ami_opp(side)];
       if (!(p in gen && side in gen[p] && gen[p][side] == q)) continue;
+      local b = ami_bend(ami_cell(p).r);
+      if (b && bent == false) continue;
+      bent = b;
       local back = ami_back(side);
-      out[q][0] = short ? (back ? "SAB" : "SAF") : (ami_bend(ami_cell(p).r) ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
+      out[q][0] = short ? (back ? "SAB" : "SAF") : (b ? (back ? "OB" : "OF") : (back ? "SB" : "SF"));
     }
   }
   // 滑走路の脇の残りの升（全長の両脇）
@@ -593,6 +604,21 @@ function ami_shoulders(taxi, rw) {
   foreach (q in acutes)
     foreach (j in jogs)
       if (abs(j[0] % 16384 - q % 16384) <= 2 && abs(j[0] / 16384 - q / 16384) <= 2) { if (out[q][0] == "AB" || out[q][0] == "AF") out[q][0] = "B" + out[q][0]; }
+  // 曲がりから出る、横へ 1 升だけずれる斜め（#2030）: 斜めの升が 3 つ続くと上の条件（lone）に当たらない。斜めの升の、舗装の無い側の 2 升がどちらも
+  // 鈍い角のまっすぐの路肩で、まわりに斜めの路肩が無ければ、2 升とも帯を重ねた版にする（舗装の角を塗る部品が無くなるため）
+  foreach (n in taxi) {
+    if (!(n in diag)) continue;
+    local o = 15 & ~ami_cell(n).r, pair = [];
+    foreach (d in ami_D) {
+      local q = n + ami_DK[d];
+      if ((o & d) && q in inner && o in inner[q] && inner[q][o] == "obtuse" && q in out && !(q in rwg) && (out[q][0] == "SB" || out[q][0] == "SF")) pair.append(q);
+    }
+    if (pair.len() != 2) continue;
+    local covered = false;
+    foreach (q in pair) foreach (e in [1, -1, 16384, -16384, 16385, 16383, -16383, -16385]) if (q + e in out && out[q + e][0] in AMI_DIAGNAME) covered = true;
+    if (covered) continue;
+    foreach (q in pair) { local name = "J" + out[q][0].slice(1) + dirname[ami_screen(o)]; if (name in AMI_SH) out[q][0] = name; }
+  }
   // 滑走路から直に斜めの、斜めの端（#1928）: つながりの無い斜めの端の升と、上で置かないと決めた升に、端の部品を置く。
   // 部品は外側の升（相手の升。画面の左右を先に、上下を後に試す）へつなぐ。置かないと決めた升は、直線の路肩の升にもつないで角にする。
   // 相手の升が、こちら向きの端の升（向き合う 2 つ）なら互いを相手にする。ほかは空いた升だけ（絵なし）。どちらでもなければ置かない
