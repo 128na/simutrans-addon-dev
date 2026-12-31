@@ -2150,7 +2150,7 @@ def fire_station_dat_text(name):
 
 
 def fuel_farm_dat_text(name):
-    """空港の燃料タンク（#2022）: 駅と離れた所にも置ける 2×2 の名所の建物。費用は消防車庫と同じ。シートの列は layout*4 + y*2 + x、行は夏・雪"""
+    """空港の燃料タンク（#2022）: 駅と離れた所にも置ける 2×2 の名所の建物。cost の値は消防車庫と同じ（建設費は本体が升の数を掛ける）。シートの列は layout*4 + y*2 + x、行は夏・雪"""
     n = catalog.AIRPORT_FUEL_LAYOUTS
     out = _head(f"# AMI: {name}（CC BY 4.0）。空港の燃料タンク。シートは blender/render.py が描く（fuel_farm.py）", "building", name, DEPOT_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=2,2,{n}", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
