@@ -250,7 +250,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 運河 | 地面より低い水面とコンクリートの護岸の水路（waytype `water`）。運河の船庫は別の building（#161・#1138） | `ami_canal_scenic`・`ami_canal_depot` |
 | 水路の踏切 | 線路 4 種・道路 3 種 × 運河の 7 個の crossing（#117・#1056） | `ami_crossing_<線路\|道路>_canal` |
 | 暗渠の踏切 | 線路 4 種・道路 7 種 × 細い用水路の 11 個の crossing（#1802） | `ami_crossing_<線路\|道路>_ditch` |
-| 水路の踏切の写し | 暗渠が既存の水の道の踏切を置き換えないための写し。速さ 60 の 4 個と、速さ 62 の 7 個（#1802） | `ami_crossing_road_<道路>_canal`・`ami_crossing_<線路\|道路>_canal_fast` |
+| 水路の踏切の写し | 暗渠が既存の水の道の踏切を置き換えないための写し。速さ 60 の 3 個と、速さ 62 の 7 個（#1802） | `ami_crossing_road_<道路>_canal`・`ami_crossing_<線路\|道路>_canal_fast` |
 | 狭軌の水路の踏切 | 狭軌 2 種 × 運河・速さ 62 の写し・用水路の暗渠・歩道の 8 個（#1952） | `ami_crossing_narrow_<wood\|ballast>_<canal\|canal_fast\|ditch\|water_sidewalk>` |
 | 狭軌の踏切 | 狭軌 2 種 × 道路 4 種・里道 2 種・歩道・線路 4 種の 22 個の crossing（#663・#1348・#1373） | `ami_crossing_narrow_<wood\|ballast>_<道路\|線路>` |
 

@@ -2030,13 +2030,13 @@ def crossing_dat_text(name, track_way, road, sheet):
 
 def canal_crossing_dat_text(name, way, art=None, water_speed=None, sheet=None, road_speed=None):
     """art は絵を借りる道・線路（既定は way）、water_speed は水の側の速さ（既定は運河の値）。写し（catalog.CANAL_CROSSING_COPIES）で使う。
-    sheet・road_speed は、歩道・石段の路地の踏切（catalog.FOOT_CANAL_CROSSINGS。#2126）の専用のシートと道の速さ"""
+    sheet は専用のシート（catalog.LANE_CANAL_CROSSINGS・FOOT_CANAL_CROSSINGS）、road_speed は歩道・石段の路地の踏切（#2126）の道の速さ"""
     w, c = _values_of(way), VALUES[catalog.CANAL]
     speed = water_speed or c["speed"]
     sheet = sheet or catalog.canal_crossing_sheet(art or way)
-    kind = "石の橋" if way == catalog.SIDEWALK_CROSSING_ROAD and road_speed else "跳ね橋"
+    kind = "石の橋" if way == catalog.SIDEWALK_CROSSING_ROAD and road_speed else "桁橋" if name in catalog.LANE_CANAL_CROSSINGS else "跳ね橋"
     out = _head(f"# AMI: {name}（CC BY 4.0）。{name.removeprefix('ami_crossing_').removesuffix('_canal') if road_speed else way.way} × {catalog.CANAL} の踏切（{kind}）。シートは blender/render.py が描く",
-                "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは絵を借りる道が出てから
+                "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは値の元の道が出てから（自分のシートを持つ写しも同じ）
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={road_speed or w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
 
@@ -3227,7 +3227,7 @@ def write_all():
     for name, way in catalog.CANAL_CROSSINGS.items():
         put(name, canal_crossing_dat_text(name, way))
     for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
-        put(name, canal_crossing_dat_text(name, way, art, water_speed))
+        put(name, canal_crossing_dat_text(name, way, art, water_speed, sheet=name if name in catalog.LANE_CANAL_CROSSINGS else None))
     for name, alley in catalog.FOOT_CANAL_CROSSINGS.items():  # 歩道・石段の路地の水路の踏切（#2126）
         put(name, canal_crossing_dat_text(name, catalog.SIDEWALK_CROSSING_ROAD, catalog.ROAD_LOCAL, sheet=name,
                                           road_speed=FOOT_CROSSING_SPEED if alley else SIDEWALK_ROAD_VALUES["topspeed"]))
