@@ -40,9 +40,9 @@ LEAVES = ((204, 138, 52), (186, 94, 48), (214, 172, 74))        # 秋の落ち�
 
 REACH, FULL = 5.95, 4.85                                        # 帯の端: すぼみ終わる所と始まる所（升の端は 5）
 SIZES = (1.0, 0.68, 1.18, 0.84)                                 # 単独の山の高さ
-# 南・東の版は道の側の裾が画面の手前で、手前の升の植え込み・木立の地面の板（greenery.py の mask_keep。奥の辺を 0.48 外へ延ばす）が後から重なる。
-# 裾が板の直線で切れないように、山を升の内へ TOE_SHIFT 寄せ、それでも辺に近い所は波打つ下限（TOE の前後。辺からの距離）で押し戻す
-TOE, TOE_SHIFT = 0.92, 0.3
+# 南・東の版は道の側の裾が画面の手前で、手前の升の植え込み・低木・木立の地面の板（greenery.py の mask_keep。奥の辺を 0.48 以上外へ延ばす）が後から重なる。
+# 裾が板の直線で切れないように、山の形のまま升の内へ TOE_SHIFT 寄せ、辺に近い所だけ波打つ下限（TOE の前後。辺からの距離）で押し戻す
+TOE, TOE_SHIFT = 0.80, 0.65
 # 辺ごとの雪の見え方（ridge の引数）。裏が手前に見える北・西は、裏の汚れを濃くする
 SNOW_LOOK = {
     "S": dict(sun=SUN, cold=(166, 169, 184), dirt=0.42, grime=0.42, toe=TOE),
@@ -152,7 +152,7 @@ def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime
                 z += lump * wave(t, crest * 1.0, seed + 41, 1.0) * (s - 0.8) / 0.2
             d = pull(d) + shift
             if toe:                                           # なめらかな下限（t について 1 升で一巡する）
-                low = toe + 0.5 * wave(t, 0, seed + 81, 2.0) + 0.3 * wave(t, 0, seed + 82, 4.2)
+                low = toe + 0.3 * wave(t, 0, seed + 81, 2.0) + 0.15 * wave(t, 0, seed + 82, 4.2)
                 d = low + math.log1p(math.exp(min(30.0, 9 * (d - low)))) / 9
             col.append((fr(t, d, z), ("face", s, t)))
         for u in us:
