@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 TOWN_BOX = (350, 250, 1250, 750)
 VILLAGE_BOX = (500, 350, 1300, 750)
-DIRS_BOX = (505, 355, 1135, 690)
+DIRS_BOX = (375, 355, 1135, 755)  # 3 つ目の行（左下へ 128x64 ずつ）まで
 HALF_BOX = (500, 300, 1100, 700)
 BUS_BOX = (350, 280, 1130, 680)
 TIMES = (("day", "昼"), ("snow", "雪"), ("night", "夜"))

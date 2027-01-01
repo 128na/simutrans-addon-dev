@@ -13,6 +13,8 @@
 PORT=${PORT:?PORT を指定する（PORT+1 も使う）}
 GAME_DIR=${GAME_DIR:?GAME_DIR に検証用のフォルダを指定する}
 export GAME_DIR
+SHOT_MONTH=${MONTH:-6}  # 撮る月。game.sh の RUN・CAPTURE に渡ると返り値に行が混ざるので、MONTH は外す
+unset MONTH OX          # OX が残っていると、敷く所だけがずれる
 cd "$(dirname "$0")/.." || exit 1
 INGAME=ingame
 fail() { echo "[landmark] $*" >&2; exit 1; }
@@ -41,6 +43,10 @@ T=$(pairs "${town[@]}"); V=$(pairs "${village[@]}"); D=$(printf '"%s", ' "${dirs
 for stage in check before after bus; do
   sed -e 's/\r$//' -e "s/^local STAGE = .*;/local STAGE = \"$stage\";/" -e "s/^local TOWN = .*;/local TOWN = $T;/" \
     -e "s/^local VILLAGE = .*;/local VILLAGE = $V;/" -e "s/^local DIRS = .*;/local DIRS = $D;/" "$INGAME/landmark_scene.nut" > "$NUTS/$stage.nut" || exit 1
+  # nut の行の形が変わって置き換わらないと、空き地を撮って成功してしまう
+  for line in "local STAGE = \"$stage\";" "local TOWN = $T;" "local VILLAGE = $V;" "local DIRS = $D;"; do
+    grep -qxF "$line" "$NUTS/$stage.nut" || fail "landmark_scene.nut を置き換えられない: $line"
+  done
 done
 
 # sq <ポート> <squirrel>: 流して返り値を出す（失敗は 1）
@@ -65,7 +71,7 @@ start() {
     { cat "$OUT/log/game$1.log" >&2; return 1; }
 }
 stop() { PORT=$1 bash -o igncr "$INGAME/game.sh" STOP >> "$OUT/log/cap$1.log" 2>&1 || echo "[landmark] ポート $1 のゲームを閉じられない" >&2; }
-june() { python -X utf8 "$INGAME/month_wait.py" --port "$1" --month "${MONTH:-6}"; }
+june() { python -X utf8 "$INGAME/month_wait.py" --port "$1" --month "$SHOT_MONTH"; }
 # 敷いた直後の建物は工事中の絵（5000 ticks）なので、消えるまで待つ
 built() { sleep "${BUILD_WAIT:-8}"; }
 
@@ -102,25 +108,32 @@ day() {
   cap "$PORT" half 6 "$TOWN_SPOT" "$VILLAGE_SPOT" "$DIRS_SPOT" || return 1
   bus_shots "$PORT"
 }
-night() (
+# 起動の途中の中断は覚えておき、起動した後に閉じてから抜ける。night は { } のままにする（( ) にすると kill が本体に届かない）
+night() {
   port=$((PORT + 1))
   export DAYNIGHT_LEVEL=4
-  start "$port" || exit 1
+  cancel=
+  trap 'cancel=1' INT TERM
+  start "$port" || { [ -n "$cancel" ] && stop "$port"; exit 1; }
   trap 'stop $port' EXIT
   trap 'exit 130' INT TERM
+  [ -z "$cancel" ] || exit 130
   june "$port" && run "$port" before || exit 1
   built
   cap "$port" night_before 3 "$TOWN_SPOT" "$VILLAGE_SPOT" || exit 1
   run "$port" after || exit 1
   built
   cap "$port" night_after 3 "$TOWN_SPOT" "$VILLAGE_SPOT" "$DIRS_SPOT"
-)
+}
 
 night_pid=
 finish() { [ -n "$night_pid" ] && kill "$night_pid" 2> /dev/null && wait "$night_pid"; stop "$PORT"; }
-start "$PORT" || exit 1
+cancel=
+trap 'cancel=1' INT TERM
+start "$PORT" || { [ -n "$cancel" ] && stop "$PORT"; exit 1; }
 trap finish EXIT
 trap 'exit 130' INT TERM
+[ -z "$cancel" ] || exit 130
 run "$PORT" check || exit 1  # 名前の間違いは、夜のゲームを起こす前に止める
 # 前に撮った画面を消す（名前を間違えた回では、前の画面を残す）
 rm -rf "$OUT"/{day,snow,night}_{before,after} "$OUT/half" "$OUT/bus" "$OUT"/{town,village,dirs,half,bus}.png
