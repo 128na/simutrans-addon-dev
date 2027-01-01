@@ -24,7 +24,7 @@ VARIANTS = ("single", "back", "center", "front")
 # 壁の単独の名前（基盤の版を描くと一緒に書かれ、render.py の描く対象ではない）
 WALL_SINGLES = {"ami_wall_rail_single", "ami_wall_rail_back", "ami_wall_rail_center", "ami_wall_rail_front",
                 "ami_wall_rail_old_single", "ami_wall_rail_old_back", "ami_wall_rail_old_center", "ami_wall_rail_old_front"}
-OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign", "vehicle"}
+OBJS = {"way", "way-object", "bridge", "tunnel", "crossing", "building", "roadsign", "vehicle", "ground_obj"}
 WAYTYPES = {"road", "track", "tram_track", "monorail_track", "maglev_track", "narrowgauge_track", "water", "air", "power"}
 # obj ごとに、無いと値の検査が素通りするキー（building・roadsign は cost だけ。roadsign の cost は cr 単位）
 REQUIRED = {
@@ -36,6 +36,7 @@ REQUIRED = {
     "building": ("type", "cost", "intro_year"),
     "roadsign": ("waytype", "cost", "intro_year"),
     "vehicle": ("waytype", "cost", "speed", "intro_year"),
+    "ground_obj": ("climates", "cost", "distributionweight"),
 }
 
 
@@ -509,6 +510,9 @@ class DatTest(unittest.TestCase):
         names = [d["name"] for d, _ in self.objects if not (d["obj"] == "way" and f"{d['name']}_way" in old)]
         self.assertEqual([n for n, c in collections.Counter(names).items() if c > 1], [], "name= が重複している")
         for name, dat in self.dats.items():
+            if name == catalog.BEACH_CORNER:  # 名前順の最後に置くため zz_ を付ける（ADR 0081）
+                self.assertEqual(dat["name"], catalog.BEACH_CORNER_NAME)
+                continue
             self.assertEqual(dat["name"], name.removesuffix("_way") if name in old else landmark_names.new_name(name))  # 名所の建物は群の語を付けた名前（#1823）
             self.assertTrue(name.startswith("ami_"), name)
         for dat in self.donors:
@@ -540,7 +544,7 @@ class DatTest(unittest.TestCase):
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
                 # 旅客の付く名所の建物（#1765）も維持費なし（旅客を付ける前と同じ）。田んぼ（#1761）と畑・茶畑（#1786）は何百マスも敷くので維持費なし。土蔵（#1788）と坂の宅地の車庫・階段（#2106）と農家の母屋（#1789。町家と同じく旅客 0）も維持費なし
                 upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.ANTISLIP, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.SLOPE_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
-                for key, low, high in (("cost", 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
+                for key, low, high in (("cost", 0 if dat["obj"] == "ground_obj" else 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:
                         self.assertTrue(low <= int(dat[key]) <= high, f"{key}={dat[key]}（{low}〜{high}）")

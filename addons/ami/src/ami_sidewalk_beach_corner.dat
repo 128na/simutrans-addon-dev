@@ -1,6 +1,7 @@
 # AMI: 海岸の角の地面の置物（CC BY 4.0）。シートは blender/render.py が描く（beach_ground.py）
 obj=ground_obj
-name=ami_sidewalk_beach_corner
+# 名前は zz_ のまま変えない。v64_3_1 以前は、名前順の先頭の置物が重み 0 でも地図の生成で勝手に置かれる（ADR 0081）
+name=zz_ami_beach_corner
 copyright=AMI (CC BY 4.0)
 climates=water,desert,tropic,mediterran,temperate,tundra,rocky,arctic
 seasons=2

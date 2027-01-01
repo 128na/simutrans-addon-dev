@@ -1561,16 +1561,16 @@ def _season_way_images(sheet, keys, snow_rows, prefixes=("",)):
             for season in (0, 1) for key, idx, row, col in IMAGES if key in keys and idx not in SWITCH_IDX for prefix in prefixes]
 
 
-def beach_corner_dat_text(name):
+def beach_corner_dat_text(sheet, name):
     """海岸の角の地面の置物（#2218）の dat。image[坂の値][季節] を 0 から角の坂の最大まで並べる（本体は最初に欠けた番号で読むのを止める）。
     角でない坂は空の絵。distributionweight=0 は地図の生成で勝手に置かれないため。シートは列が坂（catalog.BEACH_CORNER_SLOPES の順）、行は夏・雪"""
-    out = [f"# AMI: 海岸の角の地面の置物（CC BY 4.0）。シートは blender/render.py が描く（beach_ground.py）",
-           "obj=ground_obj", f"name={name}", "copyright=AMI (CC BY 4.0)",
+    out = ["# AMI: 海岸の角の地面の置物（CC BY 4.0）。シートは blender/render.py が描く（beach_ground.py）",
+           "obj=ground_obj", "# 名前は zz_ のまま変えない。v64_3_1 以前は、名前順の先頭の置物が重み 0 でも地図の生成で勝手に置かれる（ADR 0081）", f"name={name}", "copyright=AMI (CC BY 4.0)",
            "climates=water,desert,tropic,mediterran,temperate,tundra,rocky,arctic",
            "seasons=2", "distributionweight=0", "cost=0", "trees_on_top=0"]
     for slope in range(max(catalog.BEACH_CORNER_SLOPES) + 1):
         for season in range(2):
-            image = f"{name}.{season}.{catalog.BEACH_CORNER_SLOPES.index(slope)},{OFFSET}" if slope in catalog.BEACH_CORNER_SLOPES else "-"
+            image = f"{sheet}.{season}.{catalog.BEACH_CORNER_SLOPES.index(slope)},{OFFSET}" if slope in catalog.BEACH_CORNER_SLOPES else "-"
             out.append(f"image[{slope}][{season}]={image}")
     return "\n".join(out) + "\n"
 
@@ -3163,7 +3163,7 @@ def write_all():
         put(name, sidewalk_dat_text(name, name))
     for name, base in catalog.SIDEWALK_ROADS.items():
         put(name, sidewalk_dat_text(name, base))
-    put(catalog.BEACH_CORNER, beach_corner_dat_text(catalog.BEACH_CORNER))  # 海岸の角（#2218）
+    put(catalog.BEACH_CORNER, beach_corner_dat_text(catalog.BEACH_CORNER, catalog.BEACH_CORNER_NAME))  # 海岸の角（#2218）
     put(catalog.STONE_ALLEY, sidewalk_dat_text(catalog.STONE_ALLEY, catalog.STONE_ALLEY))  # 石段の路地（#2099）
     put(catalog.SNOW_FENCE, snow_fence_dat_text(catalog.SNOW_FENCE))  # 防雪柵（#2174）
     for name in catalog.SIDEWALK_WEEDS:

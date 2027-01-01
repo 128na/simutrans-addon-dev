@@ -1,5 +1,5 @@
 // 砂浜と波打ち際の見本（#2218）: 四方の海岸と角 8 か所。池（格子の点 1..13）の中に島（点 6..8）を残す。直線の岸の升は陸側の 1 升から
-// 岸の坂へ向けて波打ち際の版を敷き、角の升は地面の置物（ami_sidewalk_beach_corner）で埋める。北の外に道路、西の外に白砂の歩道を 1 列ずつ敷いて境を見る。
+// 岸の坂へ向けて波打ち際の版を敷き、角の升は地面の置物（zz_ami_beach_corner）で埋める。北の外に道路、西の外に白砂の歩道を 1 列ずつ敷いて境を見る。
 // 雪は SNOW=1（OX を降雪の台地へずらす）。撮る所は原点 (OX, OY) から: 全体 (6,6)、北西の角 (0,0)、南東の角 (13,13)、島 (7,7)。
 local OX = 200;
 local OY = 300;
@@ -36,7 +36,7 @@ way(WAVE, 7, 6, 8, 6); way(WAVE, 7, 7, 8, 7);
 local put = command_x(tool_build_groundobj);
 foreach (p in [[0, 0], [13, 0], [0, 13], [13, 13], [5, 5], [8, 8], [5, 8], [8, 5]]) {
   local t = tile(p[0], p[1]);
-  local e = put.work(pl, coord3d(OX + p[0], OY + p[1], t.z), "1,,ami_sidewalk_beach_corner");
+  local e = put.work(pl, coord3d(OX + p[0], OY + p[1], t.z), "1,,zz_ami_beach_corner");
   local has = false;
   foreach (o in t.get_objects()) if (o.get_type() == mo_groundobj) has = true;
   report += p[0] + "," + p[1] + " 坂=" + t.get_slope() + (has ? " 置けた" : " 置けない " + e) + "; ";

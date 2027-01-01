@@ -431,6 +431,8 @@ ami_runway_shoulder_short_front air way 9 短 - 前 9前滑短
 ami_sidewalk road sidewalk 歩 - - - 歩
 ami_sidewalk_asphalt road sidewalk 歩 - - - 歩
 ami_sidewalk_asphalt_road road sidewalk 歩 - - 道 歩道
+ami_sidewalk_beach road sidewalk 砂 - - - 砂
+ami_sidewalk_beach_wave road sidewalk 波 - - - 波
 ami_sidewalk_brick road sidewalk 歩 - - - 歩
 ami_sidewalk_brick_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_bridge_arch road sidewalk 橋 - elev - 橋

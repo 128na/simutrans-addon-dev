@@ -358,6 +358,13 @@ function check_underground_way(n, wt, x, y) {
   return got == n ? null : "tile has " + got;
 }
 
+// 地面の置物（#2218）: 平らな升に置けて、置物が 1 つある。坂の絵は見ない
+function check_ground(n, x, y) {
+  local e = err(command_x(tool_build_groundobj).work(pl, c(x, y), "1,," + n));
+  if (e != null) return "build_groundobj: " + e;
+  return at(x, y).find_object(mo_groundobj) != null ? null : "no ground object on the tile";
+}
+
 // 送電線（waytype=power）は way ではないので、敷けて (2) に電線があることだけを見る（powerline_x は desc を読めない）
 function check_power(n, x, y) {
   local d = way_desc_x(n);
@@ -390,6 +397,7 @@ foreach (it in ITEMS) {
       else if (obj == "building" && it[4] == "harbour") r = check_harbour(n, ox, y);
       else if (obj == "building" && it[4] == "cur") r = check_cur(n, ox, y);
       else if (obj == "roadsign") r = check_sign(n, wt, ox, y);
+      else if (obj == "ground_obj") r = check_ground(n, ox, y);
       else if (obj == "vehicle") r = check_vehicle(n, wt, ox, y);
       else r = "unknown obj " + obj + " " + it[4];
     }
