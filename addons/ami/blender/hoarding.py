@@ -49,14 +49,11 @@ def _columns(a, b):
     return range(math.ceil(min(a, b) - 0.5), math.ceil(max(a, b) - 0.5))
 
 
-def _paint(im, x, foot, tall, drop, body, cap, span=0):
-    """列 x に、根元 foot から高さ tall の板を塗る。drop は根元を FOOT_DROP だけ下げるか（手前の柵。路面の縁に黒い線を出さない）。
-    span は、1 列の間に根元が上下する画素（急な所。笠木の上の線を隣の列まで届かせる）"""
-    top, end = foot - tall - span, foot + drop * FOOT_DROP * core.SCALE
+def _paint(im, x, foot, tall, drop, body, cap):
+    """列 x に、根元 foot から高さ tall の板を塗る。drop は根元を FOOT_DROP だけ下げるか（手前の柵。路面の縁に黒い線を出さない）。"""
+    top, end = foot - tall, foot + drop * FOOT_DROP * core.SCALE
     im[top:end, x] = (*body, 255)
     dim = (*(v - GRIME for v in body), 255)
-    im[top:top + span, x] = (*cap[0], 255)
-    top += span
     im[top + 2, x] = im[end - 2, x] = dim
     im[top, x], im[top + 1, x] = (*cap[0], 255), (*cap[1], 255)
     im[end - 1, x] = (*FOOT, 255)
@@ -125,7 +122,7 @@ def _bend(name, tall):
         near = L.is_near(n)
         half = L.PITCH / 2                  # 支柱は直線の柵と同じ所に立てる
         out += _wall(L.Line([start, (x, y)], [n, n], near, 4, inset=(half, half - (L.HALF - L.U))), flat, tall)
-        out += [(v, foot + 9, *rest) for v, foot, *rest in _post(px, math.floor(py + 0.5) - 9, near, tall + 1, BEND_PX)]
+        out += _post(px, math.floor(py + 0.5), near, tall + 1, BEND_PX)
     return out
 
 

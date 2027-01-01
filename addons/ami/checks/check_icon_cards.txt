@@ -572,9 +572,9 @@ ami_wall_rail_gate_back_catenary rail catenary 門 稲妻 - 後 稲妻+門後
 ami_wall_rail_gate_center_catenary rail catenary 門 稲妻 - 中 稲妻+門中
 ami_wall_rail_gate_front_catenary rail catenary 門 稲妻 - 前 稲妻+門前
 ami_wall_rail_gate_twin_catenary rail catenary 門 稲妻 - 双 稲妻+門双
-ami_wall_rail_hoarding_back rail wall 囲 - ell 後 囲後
-ami_wall_rail_hoarding_front rail wall 囲 - ell 前 囲前
-ami_wall_rail_hoarding_single rail wall 囲 - ell 単 囲単
+ami_wall_rail_hoarding_back rail wall 囲 - - 後 囲後
+ami_wall_rail_hoarding_front rail wall 囲 - - 前 囲前
+ami_wall_rail_hoarding_single rail wall 囲 - - 単 囲単
 ami_wall_rail_old_back rail wall - 旧 - 後 後
 ami_wall_rail_old_back_catenary rail catenary - 稲妻+旧 - 後 稲妻+後
 ami_wall_rail_old_center rail wall - 旧 - 中 中
@@ -618,9 +618,9 @@ ami_wall_road_guardrail_front road wall 柵 - - 前 柵前
 ami_wall_road_guardrail_single road wall 柵 - - 単 柵単
 ami_wall_road_guardrail_single_arc road wall 柵 - arc 単 柵単
 ami_wall_road_guardrail_single_ell road wall 柵 - ell 単 柵単
-ami_wall_road_hoarding_back road wall 囲 - ell 後 囲後
-ami_wall_road_hoarding_front road wall 囲 - ell 前 囲前
-ami_wall_road_hoarding_single road wall 囲 - ell 単 囲単
+ami_wall_road_hoarding_back road wall 囲 - - 後 囲後
+ami_wall_road_hoarding_front road wall 囲 - - 前 囲前
+ami_wall_road_hoarding_single road wall 囲 - - 単 囲単
 ami_wall_road_lane_back road wall 1 - - 後 1後
 ami_wall_road_lane_front road wall 1 - - 前 1前
 ami_wall_road_median_hedge road wall 垣 - - 6 垣

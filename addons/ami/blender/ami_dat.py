@@ -520,7 +520,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     median = name in ROAD_MEDIAN_VALUES
     light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
     v = ROAD_MEDIAN_VALUES[name] if median else ROAD_LIGHT_VALUES[name] if light else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else ROAD_GUARDS[name][1] if name in ROAD_GUARDS else WALL_VALUES
-    # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）
+    # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）。線路の仮囲いも道路の版のシートを借りるので同じ（#2143）
     icon_cell, cursor_cell = TWIN_ICON_CELLS if (twin and not catenary) or (name in catalog.HOARDINGS and not road) else ("0.0", "0.1")
     twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_PLANTER_TWIN_FROM if planter else ROAD_TWIN_FROM if road
                  else TWIN_FROM)

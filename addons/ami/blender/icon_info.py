@@ -103,7 +103,7 @@ def describe(d):
     m = re.search(r"_(single|back|center|front|twin)(_arc|_ell)?(_catenary|_divider|_planter|_pole)?(_light|_road)?$", name)
     info = dict(name=name, version=m.group(1) if m else None, speed=None, struct=None, label=None,
                 old=catalog.is_old(name))  # old: 旧描画位置（SIS に合う。#26）の物。アイコンの右上に「旧」
-    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] or ("ell" if name in catalog.HOARDINGS else None) or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
+    info["curve"] = catalog.ROAD_WALL_CURVED.get(name) or catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] or catalog.TUNNEL_WALL_CURVED.get(name, (None, None))[1]
     kind = catalog.name_kind(name)  # 地の色・字など、名前で決まる中身（知らない名前は失敗する。#751）
     info["way"] = kind.way
     if obj == "way-object" and not kind.icon:  # 電柱（ami_sidewalk_pole_<版>・柵つきの電柱 #120）などは右下に版
