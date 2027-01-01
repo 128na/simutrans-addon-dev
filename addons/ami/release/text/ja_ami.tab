@@ -1881,3 +1881,11 @@ ami_civic_airport_guardhouse
 空港の守衛所\n\n（AMI・公共の施設）
 ami_snow_fence
 防雪柵（AMI）
+ami_nature_yukigakoi_rope
+雪囲い（雪つり）\n\n（AMI・山と川）
+ami_nature_yukigakoi_frame
+雪囲い（三角の囲い）\n\n（AMI・山と川）
+ami_nature_yukigakoi_screen
+雪囲い（屏風）\n\n（AMI・山と川）
+ami_nature_yukigakoi_mix
+雪囲い（組み合わせ）\n\n（AMI・山と川）
