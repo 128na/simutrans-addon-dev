@@ -3,7 +3,7 @@
 - シートは列 = 向き、行 = 夏・雪。向きは 2 つ（物の長手が x に沿う・y に沿う）。180 度回した版は見え方の違いが小さいので持たない
 - 長さは単位（1 升 = 10）。画面では、高さ 1 = 7.8px、地面に沿う 1 = 横 6.4px・縦 3.2px。レールや車輪は、等倍で読めるように実物の比より大きくする
 - 見える側面は、向き 0 で -y と +x、向き 1 で -y と -x（作りの座標）。塗り分けと端の印は両方の端に付ける
-- 足元は、縁の崩れた砂利の敷き（GRAVEL_HALF）。外は下のタイルが見える。雪の行は砂利を描かず、雪の地面に物と影だけを置く
+- 足元は、升の縁までの砂利の敷き（#2166）。雪の行は砂利を描かず、雪の地面に物と影だけを置く
 - 束のレールは灰を混ぜた暗いさび色に鋼の線、木のまくらぎは焦げ茶にして、並べても同じ茶色の塊に見えないようにする。輪軸の置き台のレールは、明るいさび色のまま（TRACK・STOCK）
 - 井桁の一番上のすき間は、底と、向かい合う側面に暗い面を張る（斜めから見ると、底はほとんど隠れて側面が見える）。下の段が同じ色で見えると、低い山が 1 枚の板に見える（WOOD_GAP）
 - 部品の台・影・雪の積もり方は fishing.py の Kit と draw_cell（foot = grass）を使う
@@ -23,10 +23,12 @@ if __name__ == "__main__":
 import numpy as np
 import sheetlib as R
 from sheetlib import core as C
-from sheetlib.cells import save_rgba
+from sheetlib.cells import _ground_mask, save_rgba
 
+import construction_yard as Y
 import fishing as F
 import heliport as H
+import worksite as W
 
 LAYOUTS = 2
 CELL = R.CELL
@@ -45,7 +47,7 @@ PC, PC_PAD = (196, 194, 184), (62, 66, 70)
 CRANE, CRANE_DK = (246, 188, 36), (70, 74, 78)
 
 # ---------------------------------------------------------------- 寸法
-GRAVEL_HALF, GRAVEL_Z = 4.45, 0.03
+GRAVEL_Z = 0.03
 RAIL_H = 0.42
 RAIL_SECTION = ((-0.19, 0), (0.19, 0), (0.19, 0.07), (0.05, 0.11), (0.05, 0.28), (0.11, 0.31), (0.11, RAIL_H), (-0.11, RAIL_H), (-0.11, 0.31),
                 (-0.05, 0.28), (-0.05, 0.11), (-0.19, 0.07))
@@ -57,14 +59,10 @@ SLEEPER, SLEEPER_W, SLEEPER_H = 3.2, 0.44, 0.38
 
 
 def gravel(k, seed):
-    """縁の崩れた砂利の敷き"""
-    r, n, ring = random.Random(seed), 72, []
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        c, s = math.cos(a), math.sin(a)
-        q = GRAVEL_HALF / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7) * r.uniform(0.93, 1.03)      # 角の丸い四角
-        ring.append((q * c, q * s, GRAVEL_Z))
-    ob = k.add(ring, [tuple(range(n))], (128, 126, 122))
+    """升の縁までの砂利の敷き（持ち分の外は sheet が切る。worksite.fit_ground）"""
+    q = W.GROUND_HALF
+    ob = k.add([(-q, -q, GRAVEL_Z), (q, -q, GRAVEL_Z), (q, q, GRAVEL_Z), (-q, q, GRAVEL_Z)], [(0, 1, 2, 3)], (128, 126, 122))
+    ob["ground"] = True
     ob.data.materials[0] = R.noisy_material("ami_yard_gravel", *GRAVEL, scale=5.0, rough=0.95, ramp=(0.40, 0.60), world=True)
 
 
@@ -202,10 +200,14 @@ def sheet(name, path):
     """版 name（KINDS の名前）のシート 1 枚。列 = layout、行 0・1 = 夏・雪"""
     C.set_anchor(F.CY)
     out = np.zeros((2 * CELL, LAYOUTS * CELL, 4), np.uint8)
+    dia = _ground_mask(None, None, F.CY)
     for season, tail in enumerate(("", "_snow")):
         for layout in range(LAYOUTS):
-            out[season * CELL:(season + 1) * CELL, layout * CELL:(layout + 1) * CELL] = F.draw_cell(
-                f"yard_{name}_{layout}{tail}", f"yard_{name}{tail}", "grass", layout, H.ROAD_SNOW() if season else None)
+            part = f"yard_{name}_{layout}{tail}"
+            at = slice(season * CELL, (season + 1) * CELL), slice(layout * CELL, (layout + 1) * CELL)
+            out[at] = cell = F.draw_cell(part, f"yard_{name}{tail}", "grass", layout, H.ROAD_SNOW() if season else None).copy()
+            if not season:
+                W.fit_ground(out[at], Y._mask(part, "ground", cell, F.OBJ_ALPHA), dia, 61 + layout)
     rgb, _ = R.finalize(out)
     save_rgba(path, np.dstack([rgb, np.where(out[..., 3] == 0, 255, out[..., 3])]))
 

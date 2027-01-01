@@ -338,11 +338,14 @@ def sheet(kind, path):
             part = f"works_{kind}_{layout}{tail}"
             at = slice(season * CELL, (season + 1) * CELL), slice(layout * CELL, (layout + 1) * CELL)
             back[at] = cell = F.draw_cell(part, f"works_{kind}{tail}", "grass", layout, H.ROAD_SNOW() if season else None).copy()
+            ground = Y._mask(part, "ground", cell)
             if lights:
-                objects = (cell[..., 3] == 255) & ~Y._mask(part, "ground", cell)
+                objects = (cell[..., 3] == 255) & ~ground
                 for key in lit:
                     lit[key][at] = Y._mask(part, key, cell)
                 front[at] = W.pool(dia, dia & ~objects)
+            if not season:
+                W.fit_ground(back[at], Y._mask(part, "ground", cell, F.OBJ_ALPHA), dia, 51 + layout)
             if season:
                 print(f"[snow] {kind} 向き {layout}: 土がのぞく割合 {Y._trample(back[at], kind, layout, dia, 31 + layout):.0%}")
     rgb, _ = R.finalize(back)
