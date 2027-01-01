@@ -778,11 +778,11 @@ def rock_dat_text(name):
 PARKING_INTRO_YEAR = 1960
 
 
-def parking_dat_text(name):
+def parking_dat_text(name, note="送迎の駐車場・タクシー待機場の建物。シートは blender/render.py が描く（sheetlib の parking.py）"):
     """駐車場の建物の dat。シートの列は layout（枠の向き 4 つ）、行は 夏の奥・夏の手前（夜の線の光）・雪の奥・雪の手前（sheetlib の parking.py）。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     layouts = catalog.PARKING_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。送迎の駐車場・タクシー待機場の建物。シートは blender/render.py が描く（sheetlib の parking.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{note}", "building", name,
                 PARKING_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
@@ -3029,6 +3029,8 @@ def write_all():
         put(name, rock_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.PARKING_TRUCK_BUILDINGS:
+        put(name, parking_dat_text(name, "大型車の駐車場の建物（#2109）。シートは blender/render.py が描く（sheetlib の parking_truck.py）"))
     for name in catalog.PARKING_TOWERS:
         put(name, parking_tower_dat_text(name))
     for name in catalog.QUAY_BUILDINGS:
