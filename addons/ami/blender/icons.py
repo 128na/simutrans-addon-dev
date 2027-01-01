@@ -689,6 +689,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
+    if info["name"] == catalog.SNOW_POLE:  # 細い柱 2 本は、ほかの壁の 1/2 では分からない（#2197）
+        return snow_pole_picture(layers(d, keys))
     if info["kind"] == "guideway_footbridge":  # 升より高く長いので、1/4 で全体を見せる（#1766）
         return down(center_crop(layers(d, keys, extend=True), 4 * ICON * SCALE), 4 * SCALE)
     if info["name"] == catalog.SUZURAN_LAMP:  # すずらん灯（#2199）: 手前の灯 1 本の上の 32px（玉の房）を等倍で見せる。2 本入れると縮めて玉が点になる
@@ -730,6 +732,20 @@ def shelter_picture(c):
     if len(ys):
         over(out, c, size // 2 - (xs.min() + xs.max()) // 2 - 3 * SCALE, size // 2 - (ys.min() + ys.max()) // 2 + 2 * SCALE)
     return down(out.repeat(4, 0).repeat(4, 1), n)
+
+
+def snow_pole_picture(c):
+    """道路のスノーポール（#2197）のアイコン: 柱は升の両端に立つ幅 3px で、ほかの壁と同じ切り方では字の下と右の端に隠れる。直線の絵の左の柱を取り、
+    根元の上を詰めて（赤・白・赤と根元の 13px）画素のまま 2 倍にし、左上の字を避けて右に 2 本並べる"""
+    ys, xs = np.nonzero(c[..., 3] > 0.05)
+    left = xs.min()
+    rows = ys[xs < left + 3 * SCALE]
+    pole = c[rows.min():rows.max() + 1, left:left + 3 * SCALE]
+    pole = np.concatenate([pole[:12 * SCALE], pole[-SCALE:]]).repeat(2, 0).repeat(2, 1)
+    out = np.zeros((ICON * SCALE, ICON * SCALE, 4), np.float32)
+    for x in (15, 24):
+        over(out, pole, x * SCALE, 3 * SCALE)
+    return down(out, SCALE)
 
 
 def crosswalk_picture(c):
