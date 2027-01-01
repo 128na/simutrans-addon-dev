@@ -21,5 +21,18 @@ class BeachPlotDatTest(unittest.TestCase):
                 self.assertEqual(images, expected)
 
 
+class BeachHouseDatTest(unittest.TestCase):
+    def test_dat(self):
+        with open(os.path.join(ADDON, "src", "ami_beach_house.dat"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("\ncost=8000\n", text)
+        self.assertIn("\nintro_year=1955\n", text)
+        self.assertIn("\ndims=2,2,4\n", text)
+        images = re.findall(r"^backimage\[(\d)\]\[(\d)\]\[(\d)\]\[0\]\[0\]\[(\d)\]=\w+\.(\d)\.(\d+)", text, re.M)
+        expected = [(str(d), str(y), str(x), str(s), str(row), str(d * 4 + 2 * y + x))
+                    for d in range(4) for y in range(2) for x in range(2) for s, row in enumerate((0, 1, 1, 1, 2))]
+        self.assertEqual(images, expected)
+
+
 if __name__ == "__main__":
     unittest.main()
