@@ -48,7 +48,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 公園の土の園路（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#町の公園)） | 水路を引く道具（敷石の歩道と同じ） |
 | 幹を円いベンチで囲む大きな木（ケヤキ・クスノキ）、公園の桜の並木、児童遊園（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#町の公園)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 落石防護柵の両側の版の曲がり（円弧のカーブ・L 字のカーブ。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ガードレールと落石防護柵)） | 道路のメニュー（重ねる道具） |
-| 道路の路肩の両側に立つスノーポール（重ねる物。雪国の道向け。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#スノーポール)） | 道路のメニュー（重ねる道具） |
+| 道路の路肩の両側に立つスノーポール（重ねる物。雪国の道向け。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#スノーポール)） | 道路のメニュー（重ねる道具。アイコンの左上が「雪」） |
 | 道路と線路の脇に引く防雪柵（隣の升に引く。雪の地では足元に吹きだまり。横切らせないでください。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#防雪柵)） | 水路を引く道具 |
 
 ### 坂の町
@@ -95,6 +95,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 物 | 置き場所 |
 |---|---|
 | 軒の下が通路になる町家「町家（雁木・板壁）」「町家（雁木・白壁）」（続けて並べると通路がつながります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪国の町雁木の町家)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 裏庭に置く雪囲い「雪囲い（雪つり）」「雪囲い（三角の囲い）」「雪囲い（屏風）」「雪囲い（組み合わせ）」（[雪囲い](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪囲い)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ## できるようになったこと・変わったこと
 
@@ -124,6 +125,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 
 ## 見た目が変わる所（置き直しは要りません）
 
+- 田んぼ・畑・茶畑の縁に出ていた草の点線が消えます。
 - 誘導線付きのエプロンの斜めの線と分かれ目の形。
 - 斜めが横へ 1 マスだけずれる短い誘導路で、画面で縦に見える路肩の上下の端の小さな段と、雪の日の白い切れ目を直しました。
 - 雪の日の空港の格納庫・ゲート・搭乗橋の屋根と路肩の雪の色を、地面の雪に合わせました。展望デッキの日よけの下の灰色の壁も直しました。
