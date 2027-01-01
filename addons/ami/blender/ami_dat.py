@@ -911,12 +911,12 @@ def lighthouse_dat_text(name):
     return NL.join(out) + NL
 
 
-def _cur_wa_dat_text(name, table, title, module):
+def _cur_wa_dat_text(name, table, title, module, intro_year=None):
     """type=cur の名所の建物（休憩所 #2110・給油所 #2111）の dat。シートの並びは旅館と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     _kind, (w, h), cost = table[name]
     n = w * h
     out = _head(f"# AMI: {name}（CC BY 4.0）。{title}。シートは blender/render.py が描く（{module}）", "building", name,
-                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                intro_year or EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(4):
@@ -936,6 +936,11 @@ def rest_area_dat_text(name):
 def gas_station_dat_text(name):
     """給油所（#2111）の dat"""
     return _cur_wa_dat_text(name, catalog.GAS_STATION_BUILDINGS, "給油所", "gas_station.py")
+
+
+def koban_dat_text(name):
+    """昭和の交番（#2202）の dat"""
+    return _cur_wa_dat_text(name, catalog.KOBAN_BUILDINGS, "昭和の交番", "koban.py", catalog.KOBAN_INTRO_YEAR)
 
 
 def ryokan_dat_text(name):
@@ -2717,6 +2722,30 @@ def plaza_item_dat_text(name, kind):
     return NL.join(out) + NL
 
 
+PHONE_BOOTH_INTRO_YEAR = 1954  # 丹頂形の登場（NTT の技術史料館のパネル hct.rd.ntt/panel/pdf/2_F_3_1_1.pdf）
+PHONE_BOOTH_COST = 10          # cr
+PHONE_BOOTH_BACK = (0, 3)      # walk の image[0]〜[3] のうち、奥の側（北向き = 西の側・東向き = 北の側）の番号
+
+
+def phone_booth_dat_text(name, kind):
+    """丹頂形の電話ボックス（#2203）。シートの行 0 の列 0〜3 が image[0]〜[3] の絵。
+    walk は free_route=1 で 1 方向の標識にし、もう一度押すと反対側へ移る。奥の側の絵は frontimage に入れる（image だと歩道の柵の奥の物より下に描かれる）。
+    back・front は道路用。no_foreground=1 で、つながりの形によらず 1 つだけ車の下に描く"""
+    walk = kind == "walk"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。丹頂形の電話ボックス。シートは blender/render.py が描く（phone_booth.py。#2203）",
+                "roadsign", name, PHONE_BOOTH_INTRO_YEAR, before=[f"waytype={'water' if walk else 'road'}"],
+                after=[f"cost={PHONE_BOOTH_COST}", "offset_left=0", "free_route=1" if walk else "no_foreground=1",
+                       f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},{ROADSIGN_OFFSET}"])
+    for i in range(4):
+        cell = f"{name}.0.{i},{ROADSIGN_OFFSET}"
+        if walk:
+            back = i in PHONE_BOOTH_BACK
+            out += [f"image[{i}]={'-' if back else cell}", f"frontimage[{i}]={cell if back else '-'}"]
+        else:
+            out.append(f"image[{i}]={cell}")
+    return NL.join(out) + NL
+
+
 SIGN_TORII_FRONT = (4, 0, 3, 5)  # 北・南・西・東の frontimage の列（TORII_COLUMN から）
 
 
@@ -3228,6 +3257,8 @@ def write_all():
         put(name, rest_area_dat_text(name))
     for name in catalog.GAS_STATION_BUILDINGS:
         put(name, gas_station_dat_text(name))
+    for name in catalog.KOBAN_BUILDINGS:
+        put(name, koban_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
@@ -3402,6 +3433,8 @@ def write_all():
         put(name + "_way", onsen_way_dat_text(name, base))
     put(catalog.SUSPENSION_BRIDGE, suspension_bridge_dat_text(catalog.SUSPENSION_BRIDGE))
     put(catalog.SIDEWALK_STAIRS_BRIDGE, stairs_bridge_dat_text(catalog.SIDEWALK_STAIRS_BRIDGE))
+    for name, kind in catalog.PHONE_BOOTHS.items():
+        put(name, phone_booth_dat_text(name, kind))
     for name, kind in catalog.PLAZA_ITEMS.items():
         put(name, plaza_item_dat_text(name, kind))
     for name in catalog.SIGN_GATES:

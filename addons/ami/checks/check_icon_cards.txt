@@ -490,6 +490,9 @@ ami_sign_deck_lamp road sign 灯 - - - 灯
 ami_sign_gate_romon road sign 門 - - - 門
 ami_sign_min_50 road sign - - - - -
 ami_sign_one_way road sign - - - - -
+ami_sign_phone_booth road sign - - - - -
+ami_sign_phone_booth_road_back road sign - - - 後 後
+ami_sign_phone_booth_road_front road sign - - - 前 前
 ami_sign_plaza_bench road sign - - - - -
 ami_sign_plaza_board road sign - - - - -
 ami_sign_plaza_clock road sign - - - - -

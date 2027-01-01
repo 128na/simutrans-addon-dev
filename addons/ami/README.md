@@ -103,6 +103,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 草の生えた歩道 | `ami_sidewalk_weeds_<量>`（`sparse` 少なめ・`dense` 多め。敷石の歩道の way の版。#1517。[「作り」](docs/objects/roadside.md#草の生えた歩道の作り1517)） |
 | 鳥居の標識 | `ami_sign_torii_<材>`（歩道用。水の道に置く）・`ami_sign_torii_<材>_road`（道路用。道路に置く）。材は `red` 朱塗り・`stone` 石・`wood` 素木。敷いた道の上に立つので下の路面を選べる。#1595。[「作り」](docs/objects/roadside.md#鳥居の標識の作り1595) |
+| 丹頂形の電話ボックス | `ami_sign_phone_booth`（歩道。もう一度押すと反対側に移る）・`ami_sign_phone_booth_road_back`（道路の奥の側）・`ami_sign_phone_booth_road_front`（道路の手前の側）。道路標識で、灯や柵と同じマスに置ける。1954 年から。#2203。[「丹頂形の電話ボックスの作り」](docs/objects/roadside.md#丹頂形の電話ボックスの作り2203) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_nature_riverbed_reed`（葦原）・`ami_nature_riverbed_gravel`（丸石の河原）・`ami_nature_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_plaza_parking_car_a`・`ami_plaza_parking_car_b`・`ami_plaza_parking_car_c`・`ami_plaza_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_plaza_parking_taxi_a`・`ami_plaza_parking_taxi_b`・`ami_plaza_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
@@ -141,6 +142,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 工事現場の重機 | `ami_civic_worksite_earth`・`_crane`・`_roller`（土工・クレーン・ローラーとダンプ。1×1 の名所の建物。向き 4 つ、夏・雪、投光器の夜の光）。#2152。[「作り」](docs/objects/construction.md) |
 | 工事現場の土砂の山と現場事務所 | `ami_civic_worksite_spoil`・`_office`（土砂の山と、2 階建ての仮設の現場事務所。1×1 の名所の建物。向き 4 つ、夏・雪。事務所は窓と投光器の夜の光）。#2153。[「作り」](docs/objects/construction.md) |
 | 鉄道の信号扱所 | `ami_civic_rail_signal_box`（線路を見下ろす 2 階建ての信号扱所。1×1 の名所の建物。4 向き、夏・雪、夜の窓の灯）。#2124。[「作り」](docs/objects/depot.md#鉄道の信号扱所の作り2124) |
+| 昭和の交番 | `ami_civic_koban`（1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜の赤い灯と窓）。#2202。[「作り」](docs/objects/koban.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
 | 田んぼ | `ami_farm_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_farm_paddy_end`（外周の端の版。3 辺に畦）・`ami_farm_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
@@ -297,6 +299,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立・杉林・ベンチを囲む大きな木・児童遊園 |
 | [rest-area.md](docs/objects/rest-area.md) | 高速道路の休憩所の建物 |
 | [gas-station.md](docs/objects/gas-station.md) | 給油所 |
+| [koban.md](docs/objects/koban.md) | 昭和の交番 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |
@@ -316,7 +319,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
 | [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [guideway.md](docs/objects/guideway.md) | 1 マス複線の新交通 |
-| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
+| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、丹頂形の電話ボックス、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |

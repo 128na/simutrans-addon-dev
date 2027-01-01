@@ -1,0 +1,22 @@
+# AMI: ami_sign_phone_booth（CC BY 4.0）。丹頂形の電話ボックス。シートは blender/render.py が描く（phone_booth.py。#2203）
+obj=roadsign
+name=ami_sign_phone_booth
+copyright=AMI (CC BY 4.0)
+waytype=water
+intro_year=1954
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=10
+offset_left=0
+free_route=1
+icon=> ami_sign_phone_booth.0.4
+cursor=ami_sign_phone_booth.1.4,-64,-32
+image[0]=-
+frontimage[0]=ami_sign_phone_booth.0.0,-64,-32
+image[1]=ami_sign_phone_booth.0.1,-64,-32
+frontimage[1]=-
+image[2]=ami_sign_phone_booth.0.2,-64,-32
+frontimage[2]=-
+image[3]=-
+frontimage[3]=ami_sign_phone_booth.0.3,-64,-32

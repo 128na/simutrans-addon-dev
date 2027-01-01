@@ -987,6 +987,12 @@ ami_sign_min_50
 最低速度 50 km/h の標識（AMI。50 km/h 未満の車は通れない）
 ami_sign_one_way
 一方通行の標識（AMI）
+ami_sign_phone_booth
+丹頂形の電話ボックス（AMI。歩道に置く。もう一度押すと反対側に移る。夜は光る）
+ami_sign_phone_booth_road_back
+丹頂形の電話ボックス・奥（AMI。道路の奥の側に置く。夜は光る）
+ami_sign_phone_booth_road_front
+丹頂形の電話ボックス・手前（AMI。道路の手前の側に置く。夜は光る）
 ami_sign_plaza_bench
 ベンチ（AMI。歩道・広場に置く。もう一度押すと向きが変わる）
 ami_sign_plaza_board
@@ -1571,6 +1577,8 @@ ami_civic_gas_station_2x1
 給油所\n\n（AMI・公共の施設）
 ami_civic_gas_station_2x2
 大きな給油所\n\n（AMI・公共の施設）
+ami_civic_koban
+昭和の交番\n\n（AMI・公共の施設）
 ami_nature_cedar_plantation
 杉林（植林）\n\n（AMI・山と川）
 ami_nature_cedar_shrine

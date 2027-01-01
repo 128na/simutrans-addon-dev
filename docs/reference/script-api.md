@@ -43,6 +43,8 @@
 | `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物と、停留所の `LKW_Ladezone`〔2027-01-01、OTRP v64_3_1〕。同じ日の #2133 でも、ほかの作者の `Lagerplatz_Sand`〔付属の建物〕と `JHSDF_tower_crane1`〔停留所〕で落ちた） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
 | `cursor` も `icon` も無い駅の建物を `command_x.build_station` で建てる | 建てる道具の初期化が、絵の節の有無を確かめずに読む。試しの pak でも `cursor` か `icon` を持たせる（どちらかがあれば節ができる。`descriptor/writer/building_writer.cc`）。メニューに出さないだけなら `icon` を抜いて `cursor` は残す | 本体の `simtool.cc` の `tool_build_station_t::init`（`get_cursor()->get_image_id(0)`。同上、コードの読み）。ゲームで確認（2026-12-30、同上。`cursor` のある版は同じ場所で断りの文が返った） |
 
+ほかの作者の建物は、建てる前に `building_desc_x("名前").get_type()` で種類を見る。1 = 市内の名所、2 = 郊外の名所、34 = 停留所、35 = 駅の付属の建物、37・38・39 = 都市の住宅・商業・工業（本体の `descriptor/building_desc.h` の `building_desc_t::btype`。OTRP-KUTAv6。ゲームでも 1・2・34・35・38 を読んだ。2027-01-01、OTRPv64_3_1、#2211）。34・35 は `tool_build_house` で建てない（上の表）。
+
 `noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
 
 ## 3. 3 タイルの連なりは、端から順に建てる
@@ -187,6 +189,7 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 | 敷けたかを確かめる | `build_way`・`build_wayobj` などは、返りが成功（空文字か `null`）でも何も置かないことがある（坂に沿う向きの歩道など）。タイルを読んで確かめる |
 | `command_x.build_way` で滑走路・エプロン（`wt_air`）を、道路のあるタイルを通る線に引く | 返りは空文字で、例外にならないまま、線の全部が敷かれない（道路の手前のタイルにも置かれない）。敷けた時の返りは `null` | ゲームで確認（2027-01-01、OTRPv64_3_1、`flat_1024_left_3.sve`。AMI の `ami_apron` と `ami_road_local`。[#2083](https://github.com/128na/simutrans-addon-dev/issues/2083)） |
 | 船揚場の斜路 | 歩道の舗装を海岸の 1 段の坂へ下ろすと、石段にならず斜路の絵になる |
+| 砂浜を海まで敷く | 歩道の舗装（白砂は `ami_sidewalk_gravel_white`）は、海岸の坂に沿う向き（東西の海岸なら東西）では敷けない。列ごとに、平らな升から坂の升へ下る向き（南北）に引くと、海まで砂が続く（2027-01-01、OTRPv64_3_1、#2211） |
 | 船の車庫 | 海岸の坂を通って海へ出る水路 1 本の行き止まり（平らなマス）に建ち、船が海へ出られる。開けた海のマスに会社 0 で置くと「Depots must be built on flat dead-end way tiles!」で断られた（1 か所。理由は調べていない） |
 | 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |
 | 種類の違う道の T 字 | 後から敷いた道の絵になる。幹線の絵を通すときは、枝の道を先に敷く |
@@ -235,3 +238,11 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 | 欄がある窓と版 | 名所の建物（`dialog_tool[21]`）の欄は遅くとも OTRP v62_5_2 から。way（37）・wayobj（38）・駅（39）・標識（40）の窓は v63_4 から。本家の trunk の `curiosity_edit`・`way_builder_frame` には無い | タグ `v62_5_2`・`v63_3`・`v63_4`・`v64`〜`v64_3` のソース（teamhimeh/simutrans）と simutrans/simutrans の master（コードの読み。2026-12-29、#1830） |
 | pak128 の `menuconf.tab` で開ける窓 | 名所の建物は地図の編集ツール。way の窓はメインのツールバーの王冠のボタン（`toolbar[0][22]=dialog_tool[37]`。pak128 2.10.1・2.10.3 にあり、2.8.2 のタグには無い。simutrans/pak128 の `pak128.prototype/config/menuconf.tab`、コードの読み）。`dialog_tool[37]=38,F7` の行は、同じキーの先の行が勝つので読まれず、F7 は効かない。wayobj・駅・標識の窓は割り当てが無い（下の行のスクリプトツールで開ける） | pak128 の `menuconf.tab` と `dataobj/tabfile.cc` の `tabfileobj_t::put`（F7 はコードの読み）。王冠のボタンで開くことはゲームで確認（`gui.click`。2026-12-29、#1830。`addon_check` の v64_3） |
 | スクリプトツールから窓を開く | `gui.open_dialog_tool(38)`（wayobj）・`39`（駅）・`40`（標識・信号）は、配るスクリプトツールの `init` の中からも呼べる。地図を押さず、道具を選んだだけで開く。`init` が false を返せば、ふつうの道具を選んでいるときは替わらない。1 クリックのスクリプトツールは 1 つの実体（`general_tool[TOOL_EXEC_SCRIPT]`）に読み込むので、直前がスクリプトツールだと、選択中の実体が新しい道具の中身に替わる（地図を押すと新しい道具の `work` が呼ばれる）。3 つは初めは同じ場所に重なって開く（ずらした位置は本体が覚える）。`gui.open_dialog_tool` はタグ `v64` にある（本家は無し） | `script/api/api_gui.cc`（`export_gui`）・`simworld.cc`（`local_set_tool`）・`gui/script_tool_frame.cc`（`item_action`）のコードの読み。開くことと、直前がスクリプトツールのときに地図を押すと新しい道具の `work` が呼ばれることはゲームで確認（2026-12-29、#1851。`addon_check` の v64_3・pak128） |
+
+## 23. スクリプトツールが黙って選ばれないとき・一時停止
+
+| 物 | 挙動 | 根拠 |
+|---|---|---|
+| ゲームのフォルダの `script/tool_base.nut` か `script/script_base.nut` が無い | 配るスクリプトツールが、画面に何も出さずに選ばれず、直前の道具のままになる（照会の道具なら、地図を押すとマスの詳細の窓が開く）。`ami_place_taxiway_shoulder` と `ami_place_auto` で同じ。読み込めたときは、カーソルが虫眼鏡からショベルカーに変わる。ログを有効にすると `simu.log` に `load_base_script: error [Reading / compiling script failed]` が残る。`script/` を本家 125.0.1 の配布版にすると敷けた。OTRP v65 の Windows 版の配布物は実行ファイルだけで `script/` は入っていない | 公式の v65 の exe と AMI v1.22 で再現（`flat_1024_left_3.sve`、画面の操作と同じ経路。2027-01-01、#2204）。黙って終わり、直前の道具が残るのは `simworld.cc` の `local_set_tool`（タグ `v65`、コードの読み） |
+| 一時停止中に `ami_place_taxiway_shoulder` で押す | 路肩が一部だけ敷かれ、解除すると残りが敷かれる。途中で止まる理由は未確認 | 同上（2027-01-01、#2204。OTRP v65） |
+| ゲームのフォルダのパスに ASCII でない文字がある | OTRP v65 の Windows 版は `script/*.nut` を読めず、2 つのファイルがあってもスクリプトツールが選ばれない。確かめた文字は `ß` だけ。日本語などほかの文字は、同じ経路を通るための推測 | 公式の v65 の exe で、同じファイルのままフォルダ名だけを変えて再現（シナリオの起動。2027-01-01、#2204）。本体の `squirrel/sqstdlib/sqstdio.cc` の `sqstd_fopen` が UTF-8 のパスをふつうの `fopen` に渡す（タグ `v65`、コードの読み）。ツールも同じ読み込みの処理を通る（コードの読み）。本体の issue: [128na/simutrans#81](https://github.com/128na/simutrans/issues/81) |

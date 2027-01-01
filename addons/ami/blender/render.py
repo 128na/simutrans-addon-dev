@@ -78,6 +78,7 @@
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_civic_gas_station_<2x1|2x2>.png  給油所（向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
+    src/ami_civic_koban.png  昭和の交番（向き 4 つ、夏・雪と足元の光。koban.py・wa_parts.py。#2202）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
     src/ami_civic_worksite_<earth|crane|roller>.png  工事現場の重機の区画（向き 4 つ、夏・雪と投光器の光。construction_yard.py・worksite.py。#2152）
@@ -139,6 +140,7 @@ import power  # noqa: E402  高圧の送電線（#1523）
 import power_scenic  # noqa: E402  景観用の送電線（#1767）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
+import phone_booth  # noqa: E402  丹頂形の電話ボックス（#2203）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import guideway  # noqa: E402  新交通（#1702）
@@ -161,6 +163,7 @@ import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import rest_area  # noqa: E402  高速道路の休憩所の建物（#2110）
 import gas_station  # noqa: E402  給油所（#2111）
+import koban  # noqa: E402  昭和の交番（#2202）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
@@ -2284,6 +2287,9 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 高速道路の休憩所の建物（#2110）: 名前ごとに 1 枚（rest_area.py。シートの並びは旅館と同じ）
 for _name, (_kind, _size, _cost) in catalog.REST_AREA_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: rest_area.sheet(n, k))(_name, _kind)
+# 昭和の交番（#2202）: 名前ごとに 1 枚（koban.py。シートの並びは旅館と同じ）
+for _name, (_kind, _size, _cost) in catalog.KOBAN_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: koban.sheet(n, k))(_name, _kind)
 # 給油所（#2111）: 名前ごとに 1 枚（gas_station.py。シートの並びは旅館と同じ）
 for _name, (_kind, _size, _cost) in catalog.GAS_STATION_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: gas_station.sheet(n, k))(_name, _kind)
@@ -2602,6 +2608,9 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
 for _n, _k in catalog.PLAZA_ITEMS.items():
     SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
+# 丹頂形の電話ボックス（ami_sign_phone_booth*。#2203。phone_booth.py）
+for _n, _k in catalog.PHONE_BOOTHS.items():
+    SHEETS[_n] = (lambda n, k: lambda: phone_booth.sheet(n, k))(_n, _k)
 # 楼門の標識（ami_sign_gate_romon。#1822・#1859。temple_gate.py）
 for _n in catalog.SIGN_GATES:
     SHEETS[_n] = (lambda n: lambda: temple_gate.sheet(n))(_n)

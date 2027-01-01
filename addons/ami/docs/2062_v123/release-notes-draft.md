@@ -78,6 +78,12 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 鉄道の資材置き場（車輪・レール・まくらぎ。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#鉄道の資材置き場)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 鉄道の信号扱所（線路を見下ろす 2 階建て。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#鉄道の信号扱所)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
+### 町の角
+
+| 物 | 置き場所 |
+|---|---|
+| 昭和の交番（2 階建て。町の角や駅前に。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#昭和の交番)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+
 ### 工事中の景観
 
 | 物 | 置き場所 |
