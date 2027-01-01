@@ -614,7 +614,15 @@ class DatTest(unittest.TestCase):
             d, g = self.dats[name], self.dats[ground]
             self.assertEqual((d["waytype"], d["topspeed"], d["system_type"]), (waytype, "20", "1"))
             self.assertEqual((int(d["cost"]), int(d["maintenance"])), (int(g["cost"]) * 2, int(g["maintenance"]) * 2))
-            self.assertFalse([k for k in d if k.startswith(("switch", "diagonal_switch"))])
+            self.assertFalse([k for k in d if re.match(r"image\[\w+[12]\]", k)])
+            # 絵のキーと指すセルは、敷き替える完成した高架（single）の分岐の絵を除く物と同じ
+            finished = catalog.ROAD_GENERAL.elev("single") if waytype == "road" else catalog.RAIL_CONCRETE.elev("single")
+
+            def cells(n):
+                return {k: v.replace(n, "X") for k, v in self.dats[n].items() if k.split("[")[0].rstrip("123") in
+                        ("image", "imageup", "diagonal", "frontimage", "frontimageup", "frontdiagonal")
+                        and not re.match(r"image\[\w+[12]\]", k)}
+            self.assertEqual(cells(name), cells(finished))
 
     def test_rail_construction(self):
         # 造成中の線路（#2142）: 敷き替えるどの線路よりも遅く、絵のキーと指すセルは在来線と同じ

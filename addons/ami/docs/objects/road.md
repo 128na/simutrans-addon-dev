@@ -301,7 +301,7 @@ SIS の透明な曲面防音壁（`SIS_E_ROsw2LS_E03F`・`E03B`。半透明の�
 
 ## 造成中の道路（#2141）
 
-舗装前の路盤 `ami_road_construction`（20 km/h。[ADR 0080](../../../../docs/adr/0080-ami-include-road-under-construction.md)）。値は土の道と同じ（費用 1500・維持費 30・登場年 1900）。地上の平らな所と坂だけで、基盤・高架・橋・トンネル・壁・分岐の絵・近い斜め（`close`）の絵・専用の踏切は無い。
+舗装前の路盤 `ami_road_construction`（20 km/h。[ADR 0080](../../../../docs/adr/0080-ami-include-road-under-construction.md)）。値は土の道と同じ（費用 1500・維持費 30・登場年 1900）。地上の平らな所と坂だけで（高架の建設中は[造成中の高架](#造成中の高架2154)）、基盤・橋・トンネル・壁・分岐の絵・近い斜め（`close`）の絵・専用の踏切は無い。
 
 - 絵は細い田舎道と同じ作り方で、生活道路のシートの持ち分と坂の明るさを下地に、地面の座標で塗る（`tools/blender/sheetlib/construction_road.py` の `make_sheet`）。生活道路の後に描く（`blender/render_after.py`）。生活道路の形を描き直したら、このシートも描き直す。
 - 1 列ごとに描くので、2 列に並べると間に草の帯が残る。

@@ -1475,7 +1475,7 @@ for _table, _top, _tag in ((R.TRACK_PROFILES, 0.0, "rail"), (R.ROAD_PROFILES, -R
 # 造成中の高架（#2154）: 完成した高架（一般道路・コンクリートまくらぎの single）の床と桁を写す。上の段の塗り分けを含めて写すので、ここに置く
 _wip_deck = _track_concrete("elev_wip_deck", elev_construction.DECK_RGB)
 R.ROAD_PROFILES[_p(catalog.ROAD_CONSTRUCTION_ELEV)] = elev_construction.profile(
-    R.ROAD_PROFILES[_p(catalog.ROAD_GENERAL.elev("single"))], catalog.ROAD_CONSTRUCTION_ELEV, R.WALL_U,
+    R.ROAD_PROFILES[_p(catalog.ROAD_GENERAL.elev("single"))], catalog.ROAD_CONSTRUCTION_ELEV, R.EXPWY_WALL_U,
     prefix=catalog.ROAD_CONSTRUCTION_ELEV + "_", groups=("body", "wall"), skin={"asphalt": _wip_deck})
 R.TRACK_PROFILES[_p(catalog.RAIL_CONSTRUCTION_ELEV)] = elev_construction.profile(
     R.TRACK_PROFILES[_p(catalog.RAIL_CONCRETE.elev("single"))], catalog.RAIL_CONSTRUCTION_ELEV, R.WALL_U, groups=("base", "wall"))

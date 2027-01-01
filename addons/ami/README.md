@@ -203,6 +203,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
 | 里道・土の道 | 30・20 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり。里道は第 3 種、土の道は第 4 種） |
+| 造成中の高架の道路 | 20 km/h | なし | `ami_road_construction_elev` | 高架だけ（完成した高架を上に引いて敷き替える。#2154） |
 | 造成中の道路 | 20 km/h | なし | `ami_road_construction` | 地上だけ（完成した道を上に引いて敷き替える。専用の踏切は無い） |
 | 石段の路地 | 2 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
