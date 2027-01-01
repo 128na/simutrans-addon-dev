@@ -4,9 +4,9 @@
 - 見える側面は、layout 0 = 正面と右の妻（外階段）、1 = 正面と左の妻、2 = 背面と左の妻、3 = 背面と右の妻。外階段は右の妻から背面の踊り場へ回し、正面の見えない向きにも手がかりを残す
 - 長さは単位（1 升 = 10）。画面では、高さ 1 = 7.8px、地面に沿う 1 = 横 6.4px・縦 3.2px。庇は、出の 0.82 倍の高さだけ下の壁を隠すので、窓の上の端はそれより低い所まで延ばす
 - 夜の灯り: 窓ガラスの画素を特殊色で塗る（ob["lamp"]）。夜はどれも同じ黄で、昼は下が LAMP（青みの灰）、庇の陰の上の段が LAMP_DIM（暗い灰）。窓の方立と、窓ぎわの制御盤の影は普通の色
-- 壁の色は WALLS の 2 案。部品の台・影・雪の積もり方は fishing.py の Kit と draw_cell（foot = grass）、足元の砂利は rail_material_yard.py を使う（雪の行は砂利を描かない）
+- 部品の台・影・雪の積もり方は fishing.py の Kit と draw_cell（foot = grass）、足元の砂利は rail_material_yard.py を使う（雪の行は砂利を描かない）
 
-確認用のシートは、アドオンのディレクトリで次を流す（work/2124/signal_box.png。-- の後に A・B を並べると、壁の色ごとに signal_box_A.png・_B.png）:
+確認用のシートは、アドオンのディレクトリで次を流す（work/2124/signal_box.png）:
     blender -b --factory-startup --python-exit-code 1 --python blender/signal_box.py
 """
 import os
@@ -30,10 +30,7 @@ CELL = R.CELL
 LAMP_DIM = SPECIAL["window_lit2"][0]                            # 庇の陰になるガラスの上の段
 
 # ---------------------------------------------------------------- 色（sRGB）
-# 壁・1 階の壁（少し沈める）・目地と雨だれ
-WALLS = {"A": ((236, 226, 198), (222, 211, 182), (190, 178, 150)),   # 薄いクリーム
-         "B": ((197, 201, 201), (180, 185, 186), (146, 152, 154))}   # 明るい灰
-DEFAULT = "A"
+WALL = ((236, 226, 198), (222, 211, 182), (190, 178, 150))  # 薄いクリーム: 壁・1 階の壁（少し沈める）・目地と雨だれ
 SLAB, SLAB_DK = (230, 230, 224), (150, 150, 146)                # 庇・床の帯の縁と、その下の面
 ROOF, ROOF_LINE = (150, 158, 152), (126, 134, 130)              # 屋上の防水と継ぎ目
 ROOF_TONES = (1.0, 0.95, 1.03, 0.97, 1.01)                      # 防水の帯ごとの色の差
@@ -183,9 +180,9 @@ def roof(k, snow):
     k.tube([(2.45, 1.45, z + 0.4), (2.45, 1.45, z + 1.7)], 0.07, LOUVER, 6)
 
 
-def body(k, wall):
+def body(k):
     """躯体・窓・扉"""
-    upper, lower, line = wall
+    upper, lower, line = WALL
     cx, cy, sx, sy = (X0 + X1) / 2, (Y0 + Y1) / 2, X1 - X0, Y1 - Y0
     for z0, z1, rgb in ((0, FLOOR, lower), (FLOOR, TOP, upper)):
         ob = k.add(*C.box(cx, cy, (z0 + z1) / 2, sx, sy, z1 - z0, 0.0), rgb)
@@ -237,10 +234,10 @@ def yard(k):
     k.lathe((-2.9, 3.03, 0.57), (0, 1, 0), ((0.29, 0), (0.29, 0.03)), UNIT_DK, 14, smooth=False)
 
 
-def build(k, wall, snow):
+def build(k, snow):
     if not snow:
         gravel(k, 11)
-    body(k, WALLS[wall])
+    body(k)
     stair(k)
     roof(k, snow)
     yard(k)
@@ -258,13 +255,13 @@ def lamps(part, cell):
     return out
 
 
-def sheet(path, wall=DEFAULT):
+def sheet(path):
     """シート 1 枚。列 = layout（正面が南・東・北・西）、行 0・1 = 夏・雪"""
     C.set_anchor(F.CY)
     out, lit = np.zeros((2 * CELL, LAYOUTS * CELL, 4), np.uint8), []
     for season in (0, 1):
-        kind = f"signal_box_{wall}_{season}"
-        F.KINDS[kind] = lambda k, s=season: build(k, wall, s)
+        kind = f"signal_box_{season}"
+        F.KINDS[kind] = lambda k, s=season: build(k, s)
         for layout in range(LAYOUTS):
             at = slice(season * CELL, (season + 1) * CELL), slice(layout * CELL, (layout + 1) * CELL)
             part = f"{kind}_{layout}"
@@ -281,6 +278,4 @@ if __name__ == "__main__":
     os.makedirs(R.WORK, exist_ok=True)
     os.makedirs(_OUT, exist_ok=True)
     C.setup_scene()
-    _WALLS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for _w in _WALLS or [None]:
-        sheet(os.path.join(_OUT, f"signal_box_{_w}.png" if _w else "signal_box.png"), _w or DEFAULT)
+    sheet(os.path.join(_OUT, "signal_box.png"))
