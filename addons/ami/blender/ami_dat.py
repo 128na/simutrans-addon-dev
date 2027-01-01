@@ -943,6 +943,19 @@ def koban_dat_text(name):
     return _cur_wa_dat_text(name, catalog.KOBAN_BUILDINGS, "昭和の交番", "koban.py", catalog.KOBAN_INTRO_YEAR)
 
 
+def beach_plot_dat_text(name):
+    """海水浴場の区画（#2219）の dat。季節の絵は 5 枚（夏・秋・冬・春・雪）で、夏の外の 3 つは同じ行を指す（beach_plots.py）"""
+    _kind, cost, intro = catalog.BEACH_PLOTS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。海水浴場の区画。シートは blender/render.py が描く（beach_plots.py）", "building", name,
+                intro, before=["type=cur"],
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season, row in enumerate((0, 1, 1, 1, 2)):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{row}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def ryokan_dat_text(name):
     """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3276,6 +3289,8 @@ def write_all():
         put(name, gas_station_dat_text(name))
     for name in catalog.KOBAN_BUILDINGS:
         put(name, koban_dat_text(name))
+    for name in catalog.BEACH_PLOTS:
+        put(name, beach_plot_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

@@ -17,6 +17,7 @@ GROUPS = {
     "plaza": ("駅まわり", "plaza"),
     "embank": ("盛土", "embank"),
     "civic": ("公共の施設", "civic"),
+    "beach": ("海辺", "beach"),
 }
 
 # 描く側の名前（dat のファイル名・シートの名前） → 名所の建物の name=

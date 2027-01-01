@@ -26,7 +26,7 @@ RIPPLE, RIPPLE_K, RIPPLE_WARP = 0.050, (3, 8), 1.5   # 風紋の明暗、1 升�
 PRINTS, PRINT_DEPTH = 26, 0.10                 # 踏み跡の数（1 升）と濃さ
 SPECKS = (((246, 238, 220), 9), ((170, 146, 112), 9), ((232, 196, 172), 4))   # 貝・小石・桜貝（色, 1 升の数）
 # つながらない辺: すき間なく塗る幅（最小, 最大。1 = 約 5.7px）の外へ、砂の粒が遠いほどまばらにこぼれる
-SOLID, SPILL, SPILL_DENSITY = (0.16, 0.34), 1.15, 0.70   # SPILL = 粒の届く幅、SPILL_DENSITY = 塗りのすぐ外の粒の割合
+SOLID, SPILL, SPILL_DENSITY = (0.16, 0.34), 1.15, 0.35   # SPILL = 粒の届く幅、SPILL_DENSITY = 塗りのすぐ外の粒の割合
 SPILL_SEED = SEED + 13
 
 # ---- 波打ち際。s = 坂を下る向きの位置（-5 = 上の辺、5 = 海の辺）

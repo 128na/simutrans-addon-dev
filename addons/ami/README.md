@@ -143,6 +143,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 工事現場の重機 | `ami_civic_worksite_earth`・`_crane`・`_roller`（土工・クレーン・ローラーとダンプ。1×1 の名所の建物。向き 4 つ、夏・雪、投光器の夜の光）。#2152。[「作り」](docs/objects/construction.md) |
 | 工事現場の土砂の山と現場事務所 | `ami_civic_worksite_spoil`・`_office`（土砂の山と、2 階建ての仮設の現場事務所。1×1 の名所の建物。向き 4 つ、夏・雪。事務所は窓と投光器の夜の光）。#2153。[「作り」](docs/objects/construction.md) |
 | 鉄道の信号扱所 | `ami_civic_rail_signal_box`（線路を見下ろす 2 階建ての信号扱所。1×1 の名所の建物。4 向き、夏・雪、夜の窓の灯）。#2124。[「作り」](docs/objects/depot.md#鉄道の信号扱所の作り2124) |
+| 海水浴場の区画 | `ami_beach_parasol`・`ami_beach_tower`・`ami_beach_hut`（パラソルと人・監視台・よしず張りの休憩所の 1×1 の名所の建物。4 向き、夏だけ人が出る 5 季節と雪。夜の灯なし。旅客はパラソル 0・監視台 1・休憩所 2）。#2219。[「作り」](docs/objects/roadside.md#海水浴場の区画の作り2219) |
 | 昭和の交番 | `ami_civic_koban`（1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜の赤い灯と窓）。#2202。[「作り」](docs/objects/koban.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |

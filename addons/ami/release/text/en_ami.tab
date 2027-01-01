@@ -1585,6 +1585,12 @@ ami_civic_gas_station_2x2
 Large gas station\n\n(AMI, civic)
 ami_civic_koban
 Koban (old police box)\n\n(AMI, civic)
+ami_beach_parasol
+Bathing beach (parasols)\n\n(AMI, beach)
+ami_beach_tower
+Bathing beach (lifeguard tower)\n\n(AMI, beach)
+ami_beach_hut
+Bathing beach (rest hut)\n\n(AMI, beach)
 ami_nature_cedar_plantation
 Cedar plantation\n\n(AMI, nature)
 ami_nature_cedar_shrine
