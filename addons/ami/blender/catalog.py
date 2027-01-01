@@ -646,8 +646,9 @@ def sidewalk_wall(variant):
 
 # 人の訪れる建物の旅客（#1765。名前は PREFIX を除いた物。ここに無い名所の建物は 0 = 行き先にならない）。値は 1 升あたりで、郵便も同じ値になる。
 # 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
+# 休憩所（#2110）は 1（6 升で重み 36 = 寺の本堂）: 客は高速の車で来て町からは主に働く人で、停留所が無い所に建つことが多く、大きいと「行けない」旅客が増える
 VISITOR_PASSENGERS = {
-    "civic_rest_area": 8, "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
+    "civic_rest_area": 1, "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4,
     "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
