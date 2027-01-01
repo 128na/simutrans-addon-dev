@@ -53,12 +53,12 @@ ami_ropeway_base ami_ropeway_hall ami_ropeway_summit ami_runway_overrun ami_shru
 ami_temple_belfry ami_temple_main_hall ami_tram_depot ami_wave_stop_left ami_wave_stop_right
 """.split())
 
-# 掛けない物 2: 欠けは 8 列以上あるが、ゲームで直す前と後を撮り比べて点線が出なかった物（#1780 の記録。漁港・岸壁・市場・灯台・高架下の店と門と駐輪場）
+# 掛けない物 2: 欠けは 8 列以上あるが、ゲームで直す前と後を撮り比べて点線が出なかった物（#1780 の記録。漁港・岸壁・市場・灯台・高架下の店と門と駐輪場。河川敷のグラウンドは土の縁を升の内側で草に混ぜるので点線にならない〔#2251 の画面〕）
 NO_DOTS = set("""
 ami_fishing_banya ami_fishing_boat ami_fishing_boxes ami_fishing_forklift ami_fishing_gear_shed ami_fishing_kei_truck
 ami_fishing_net ami_fishing_pots ami_fishing_wooden_boat ami_lighthouse_red ami_lighthouse_white ami_market_cart
 ami_market_empty ami_market_fish ami_quay_corner ami_quay_inner ami_quay_straight ami_quay_wall_corner
-ami_quay_wall_inner ami_viaduct_bicycle ami_viaduct_gate ami_viaduct_shop_a ami_viaduct_shop_b
+ami_quay_wall_inner ami_civic_riverside_ground ami_viaduct_bicycle ami_viaduct_gate ami_viaduct_shop_a ami_viaduct_shop_b
 """.split())
 
 # 下の行でなく向かいの辺を写す物（#2181）。抜けると、描き直したときに田畑の継ぎ目が崩れる

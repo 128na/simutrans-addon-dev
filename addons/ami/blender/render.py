@@ -180,6 +180,7 @@ import cedar  # noqa: E402  杉林（#1800）
 import yukigakoi  # noqa: E402  裏庭の雪囲い（#2188）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
+import riverside_ground  # noqa: E402  河川敷のグラウンドとバックネット（#2251）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
 import construction_yard  # noqa: E402  工事現場の重機の区画（#2152）
@@ -2249,6 +2250,11 @@ for _name, _kind in catalog.GREENERY_BUILDINGS.items():
 # 木立（#1462）: 種類ごとに 1 枚（sheetlib の grove.py。並びは植え込みと同じ）
 for _name, _kind in catalog.GROVE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.grove_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
+# 河川敷のグラウンド（列 = x + y*3、行 = 向き*2 + 季節）とバックネット（列 = 向き、行 = 季節）（#2251。riverside_ground.py）
+for _name, _full in catalog.RIVERSIDE_GROUNDS.items():
+    SHEETS[_name] = (lambda n, f: lambda: riverside_ground.sheet_ground(n, f))(_name, _full)
+SHEETS[catalog.BACKSTOP] = lambda: riverside_ground.sheet_net(catalog.BACKSTOP)
+
 # 空港の外周の柵（#2083）: 形ごとに 1 枚（airport_fence.py。列 = 向き、行 = 夏・雪）
 for _name, (_kind, _layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: airport_fence.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)

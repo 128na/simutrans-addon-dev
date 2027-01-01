@@ -1853,6 +1853,12 @@ ami_civic_fire_station
 Fire station\n\n(AMI, civic)
 ami_civic_airport_fuel_farm
 Airport fuel tanks\n\n(AMI, civic)
+ami_civic_riverside_ground
+Riverside ball ground (all dirt)\n\n(AMI, civic)
+ami_civic_riverside_ground_grass
+Riverside ball ground (dirt infield)\n\n(AMI, civic)
+ami_civic_backstop
+Baseball backstop\n\n(AMI, civic)
 ami_civic_airport_fence_straight
 Airport perimeter fence (straight)\n\n(AMI, civic)
 ami_civic_airport_fence_corner
