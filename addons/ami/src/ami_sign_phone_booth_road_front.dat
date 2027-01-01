@@ -9,7 +9,6 @@ retire_year=2999
 retire_month=1
 cost=10
 offset_left=0
-no_foreground=1
 icon=> ami_sign_phone_booth_road_front.0.4
 cursor=ami_sign_phone_booth_road_front.1.4,-64,-32
 image[0]=ami_sign_phone_booth_road_front.0.0,-64,-32
