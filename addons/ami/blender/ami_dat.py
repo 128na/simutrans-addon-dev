@@ -1667,6 +1667,7 @@ def stairs_bridge_dat_text(name):
 # 鳥居と楼門の標識（catalog.SIGN_TORII・SIGN_GATES）の絵の列（列 0・1 はアイコンとカーソル）と値段（cr）
 TORII_COLUMN = 2
 AIRPORT_GATE_COST = 50  # 空港の門の値段（cr。#2090）
+WORKSITE_BARRIER_COST = 20  # 工事の通行止めの柵の値段（cr。#2155）
 TORII_SIGN_COSTS = {"red": 50, "stone": 80, "wood": 30}
 GATE_COLUMN = 2
 GATE_SIGN_COST = 200
@@ -2725,6 +2726,17 @@ def airport_gate_dat_text(name):
     return NL.join(out) + NL
 
 
+def worksite_barrier_dat_text(name):
+    """工事の通行止めの柵（#2155）。道路の標識で、車の動きは変えない。絵の並びと frontimage の使い方は空港の門と同じ"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。工事の通行止めの柵（道路に置く）。シートは blender/render.py が描く（worksite_barrier.py。#2155）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=road"],
+                after=[f"cost={WORKSITE_BARRIER_COST}", "offset_left=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    for i in range(4):
+        out += [f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}",
+                f"frontimage[{i}]={name}.0.{TORII_COLUMN + SIGN_TORII_FRONT[i]},{ROADSIGN_OFFSET}"]
+    return NL.join(out) + NL
+
+
 def airport_guard_dat_text(name):
     """空港の守衛所（#2090。ADR 0074）。1x1 の建物。シートの列は道のある辺（南・東・北・西）で、本体は地図を回すと番号を 1 つ戻す。行は夏・雪。費用は盛土の建物と同じ"""
     v = EMBANKMENT_BUILDING_VALUES
@@ -3369,6 +3381,7 @@ def write_all():
     for name, (material, road) in catalog.SIGN_TORII.items():
         put(name, sign_torii_dat_text(name, material, road))
     put(catalog.AIRPORT_GATE_SIGN, airport_gate_dat_text(catalog.AIRPORT_GATE_SIGN))
+    put(catalog.WORKSITE_BARRIER_SIGN, worksite_barrier_dat_text(catalog.WORKSITE_BARRIER_SIGN))
     put(catalog.AIRPORT_GUARDHOUSE, airport_guard_dat_text(catalog.AIRPORT_GUARDHOUSE))
 
 

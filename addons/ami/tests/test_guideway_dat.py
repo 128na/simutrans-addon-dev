@@ -5,6 +5,8 @@ import sys
 import unittest
 from unittest import mock
 
+from PIL import Image
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pack"))
 sys.path.insert(0, os.path.join(ROOT, "blender"))
@@ -64,9 +66,27 @@ class GuidewayDatTest(unittest.TestCase):
         want = [f"image[{s * 4 + d}]=ami_guideway_signal.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
         self.assertEqual([x for x in lines if x.startswith("image[")], want)
         # 階段状の斜めは diagonal[状態 * 8 + 曲がり * 2 + 向き]。シートの 4・5 行目（frontdiagonal は 6・7 行目）
-        for key, row in (("diagonal", 4), ("frontdiagonal", 6)):
-            want = [f"{key}[{s * 8 + d}]=ami_guideway_signal.{s + row}.{d},-64,-64" for s in range(2) for d in range(8)]
+        for key, row, cols in (("frontimage", 2, 4), ("diagonal", 4, 8), ("frontdiagonal", 6, 8)):
+            want = [f"{key}[{s * cols + d}]=ami_guideway_signal.{s + row}.{d},-64,-64" for s in range(2) for d in range(cols)]
             self.assertEqual([x for x in lines if x.startswith(key + "[")], want)
+
+    def test_signal_sheet(self):
+        # image・diagonal はどの向きも柱の絵（両方向の信号は frontimage を使わない。#2159）。
+        # frontimage・frontdiagonal は、手前の向きだけ柱の絵で、奥の向きは 1 画素
+        sheet = Image.open(os.path.join(ROOT, "src", "ami_guideway_signal.png")).convert("RGB")
+        size = sheet.width // 8
+        clear = sheet.getpixel((size - 1, size - 1))
+
+        def dots(row, col):
+            cell = sheet.crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
+            return sum(n for n, colour in cell.getcolors(size * size) if colour != clear)
+
+        for state in range(2):
+            for back, front, cols, near in ((0, 2, 4, (1, 2)), (4, 6, 8, (3, 5))):
+                for col in range(cols):
+                    self.assertGreater(dots(state + back, col), 20, (state + back, col))
+                    want = dots(state + back, col) if col in near else 1
+                    self.assertEqual(dots(state + front, col), want, (state + front, col))
 
     def test_switch_images(self):
         # 分岐の絵の番号（docs/reference/way-switch-images.md の 9.2）。列は「1」が 25〜29、「2」が 30〜34（並びは nse・new・nsw・sew・nsew）

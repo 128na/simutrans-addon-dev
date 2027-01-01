@@ -83,6 +83,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 床が途中で切れて鉄筋の出た「造成中の高架」（道路と線路。20 km/h。上に完成した高架を引くと替わります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#造成中の高架)） | 道路のメニュー・線路のメニュー |
 | 工事現場の鋼板の仮囲い（道路と線路に重ねる。両側・奥・手前の版。車の通る道は奥の版を使います。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事の仮囲い)） | 道路のメニュー・鉄道のメニュー（重ねる道具） |
 | 工事現場の重機の区画（土工・クレーン・ローラーとダンプ。夜は投光器がともります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事現場の重機)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 工事の通行止めの柵（完成した道路と造成中の道路の境に置く。車は止まりません。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事の通行止めの柵)） | 道路のメニュー（標識の道具。アイコンの字は「工」） |
 | 工事現場の土砂の山と現場事務所（夜は事務所の窓と投光器がともります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事現場の土砂の山と現場事務所)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ## できるようになったこと・変わったこと
