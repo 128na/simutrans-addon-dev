@@ -19,7 +19,8 @@ function r(n, v) { if (v == null || v == true) { made++; return; } bad(n + "=[" 
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } r(n, e); }
 function tile(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function g(x, y) { return coord3d(OX + x, OY + y, tile(x, y).z); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true)); }
+// 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() (n.find("ami_mark_") == 0 ? command_x.build_road(pl, g(a, b), g(p, q), way_desc_x(n), true, {allow_closed_diagonal = false}) : command_x.build_way(pl, g(a, b), g(p, q), way_desc_x(n), true))); }
 function obj(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, g(a, b), g(p, q), wayobj_desc_x(n))); }
 function house(n, x, y, rot = 0) { tr(n + " " + x + "," + y, @() command_x(tool_build_house).work(pub, g(x, y), "1" + rot + n)); }
 

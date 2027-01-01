@@ -22,7 +22,9 @@ function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = way_desc_x(n.find("ami_mark_") == 0 ? n + SUFFIX : n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
-  report += r(tag + " " + n, command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
+  // 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+  local res = n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(x0, y0), c(x1, y1), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true);
+  report += r(tag + " " + n, res);
 }
 function one(tag, n, x, y) { way(tag, n, x, y, x, y); }
 // d は表示のつながる向き（北 1・東 2・南 4・西 8 の和）。null なら比べない。絵はつながる向きで決まる（docs/objects/marking.md の「路面表示の作り」）ので、

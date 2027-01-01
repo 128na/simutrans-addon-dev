@@ -44,7 +44,10 @@ if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_di
 return s;
 }
 '''
-HEAD = ('function bw(n, x0, y0, x1, y1) { command_x.build_way(player_x(0), coord3d(x0, y0, 0), coord3d(x1, y1, 0), way_desc_x(n), true); }\n'
+# 路面表示は「斜めの併設」を閉じて敷く（v65 では build_way の曲がりへの重ね敷きが 2 枚目になる。#2229）
+HEAD = ('function bw(n, x0, y0, x1, y1) { local a = coord3d(x0, y0, 0), b = coord3d(x1, y1, 0), w = way_desc_x(n);\n'
+        '  if (n.find("ami_mark_") == 0) command_x.build_road(player_x(0), a, b, w, true, {allow_closed_diagonal = false});\n'
+        '  else command_x.build_way(player_x(0), a, b, w, true); }\n'
         'local G = "ami_road_general", RA = "ami_mark_roundabout", RB = "ami_mark_roundabout_b";\n'
         'function ring(cx, cy, marks) {\n'
         '  bw(G, cx - 1, cy - 1, cx + 1, cy - 1); bw(G, cx + 1, cy - 1, cx + 1, cy + 1); bw(G, cx + 1, cy + 1, cx - 1, cy + 1); bw(G, cx - 1, cy + 1, cx - 1, cy - 1);\n'
