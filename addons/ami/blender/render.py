@@ -69,6 +69,7 @@
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_plaza_parking_tower_<steel|rc>.png  立体駐車場（鉄骨 2×1・RC 造 2×2。列 = 向き 4 つ × マス、行 = 夏・雪と夜の光の夏・雪。sheetlib の parking_tower.py。#2097）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
+    src/ami_civic_gas_station_<a|b>.png  給油所（a = 2×1・b = 2×2。向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
@@ -143,6 +144,7 @@ import fuel_farm  # noqa: E402  空港の燃料タンク（#2022）
 import apron_light  # noqa: E402  駐機場の照明塔（#1694）
 import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
+import gas_station  # noqa: E402  給油所（#2111）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
@@ -2151,6 +2153,9 @@ for _name, _kind in catalog.ROCK_BUILDINGS.items():
 # 和風の旅館（#1508）: 名前ごとに 1 枚（ryokan.py。列 = 向き 4 つ × マス、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: ryokan.sheet(n, k))(_name, _kind)
+# 給油所（#2111）: 名前ごとに 1 枚（gas_station.py。シートの並びは旅館と同じ）
+for _name, (_kind, _size, _cost) in catalog.GAS_STATION_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: gas_station.sheet(n, k))(_name, _kind)
 # 山の小さな神社の社殿と手水舎（#1510）: 名前ごとに 1 枚（shrine.py。列 = 向き 4 つ、行 = 夏・雪と、足元の光の夏・雪）
 for _name, (_kind, _cost) in catalog.SHRINE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: shrine.sheet(n, k))(_name, _kind)

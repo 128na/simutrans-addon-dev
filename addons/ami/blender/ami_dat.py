@@ -889,6 +889,23 @@ def lighthouse_dat_text(name):
     return NL.join(out) + NL
 
 
+def gas_station_dat_text(name):
+    """給油所（#2111）の dat。シートの並びは旅館と同じ（gas_station.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = catalog.GAS_STATION_BUILDINGS[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。給油所。シートは blender/render.py が描く（gas_station.py）", "building", name,
+                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season in (0, 1):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
+                out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def ryokan_dat_text(name):
     """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3060,6 +3077,8 @@ def write_all():
         put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     put(catalog.AIRPORT_FUEL_FARM, fuel_farm_dat_text(catalog.AIRPORT_FUEL_FARM))
+    for name in catalog.GAS_STATION_BUILDINGS:
+        put(name, gas_station_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

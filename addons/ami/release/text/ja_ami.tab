@@ -1521,6 +1521,10 @@ ami_nature_grove_sakura
 桜の並木\n\n（AMI・山と川）
 ami_civic_playground
 児童遊園\n\n（AMI・公共の施設）
+ami_civic_gas_station_a
+給油所（小型）\n\n（AMI・公共の施設）
+ami_civic_gas_station_b
+給油所（大型）\n\n（AMI・公共の施設）
 ami_nature_cedar_plantation
 杉林（植林）\n\n（AMI・山と川）
 ami_nature_cedar_shrine
