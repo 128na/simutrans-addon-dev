@@ -70,7 +70,7 @@ def name_rows(md):
 
 def name_patterns(rows):
     """表の語 -> 名前に当てる正規表現（読み方は先頭の説明）"""
-    literals = {t for row in rows for t in row if re.fullmatch(r"ami_\w+", t)}
+    literals = {t for row in rows for t in row if re.fullmatch(r"(?:zz_)?ami_\w+", t)}
     bare = [[t for t in row if re.fullmatch(r"[a-z0-9]\w*", t) and not t.startswith("ami_")] for row in rows]
     words = {}  # <ほか> -> その語を使う行の値
     for row, values in zip(rows, bare):
@@ -109,7 +109,7 @@ def name_patterns(rows):
 
     patterns = []
     for row, values in zip(rows, bare):
-        full = [t for t in row if t.startswith(("ami_", "<way の名前>"))]
+        full = [t for t in row if t.startswith(("ami_", "zz_ami_", "<way の名前>"))]  # zz_ami_ は名前順の最後に置く置物（ADR 0081）
         short, last = [], ""  # 省いて書いた名前は、直前の名前の前の方に付ける
         for t in row:
             if t in literals:

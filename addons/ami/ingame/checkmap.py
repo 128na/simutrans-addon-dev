@@ -110,7 +110,7 @@ def read_items(dat_dir):
         for d in dat_objects(path):
             if any(build.belongs(p, d.get("name", "")) for p in build.UNRELEASED):  # 配らない pak の物は zip に無い（#1702）
                 continue
-            if "name" not in d or d.get("obj") == "vehicle" or check_lib.is_hidden_way(d):  # 車両は地図に置かない（#1513）。隠した道は敷けない（#1594）
+            if "name" not in d or d.get("obj") in ("vehicle", "ground_obj") or check_lib.is_hidden_way(d):  # 車両は地図に置かない（#1513）。隠した道は敷けない（#1594）
                 continue
             obj, wt = d.get("obj", ""), d.get("waytype", "")
             st = int(d.get("system_type") or 0)

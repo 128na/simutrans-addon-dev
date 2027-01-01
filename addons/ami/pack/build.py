@@ -62,7 +62,7 @@ KINDS = {
     "ami_canal.pak": ("ami_canal", "ami_ravine_"),  # 運河（#114。ADR 0008）。船の車庫 ami_canal_depot と谷川の way（#1512）も入る
     "ami_maglev.pak": ("ami_maglev",),  # リニア（#371。ADR 0017）。ガイドと車庫 ami_maglev_depot も入る
     "ami_narrow.pak": ("ami_narrow_",),  # 狭軌（#370）。トンネルと車庫 ami_narrow_depot も入る
-    "ami_extra.pak": ("ami_wall_", "ami_tunnel_", "ami_pier_", "ami_sidewalk", "ami_crossing_", "ami_snow_fence"),  # 踏切（#111）は線路・道路と組で使うので付属に入れる
+    "ami_extra.pak": ("ami_wall_", "ami_tunnel_", "ami_pier_", "ami_sidewalk", "zz_ami_beach_corner", "ami_crossing_", "ami_snow_fence"),  # 踏切（#111）は線路・道路と組で使うので付属に入れる
     "ami_scenery.pak": ("ami_embankment_", "ami_sign_", "ami_stayed_", "ami_taxiway_", "ami_apron", "ami_runway_", "ami_tollgate_",
                         "ami_air_stop_", "ami_hangar_", "ami_airport_", "ami_control_tower", "ami_ground_", "ami_fire_", "ami_heliport", "ami_viaduct_", "ami_riverbed_", "ami_rock_", "ami_deck_elevator_", "ami_parking_", "ami_flowerbed_", "ami_shrubbery_", "ami_grove_", "ami_cedar_", "ami_paddy", "ami_field_", "ami_tea_field", "ami_ryokan_", "ami_quay_", "ami_wave_", "ami_lighthouse_", "ami_fishing_", "ami_shrine_", "ami_chozuya_", "ami_temple_", "ami_machiya_", "ami_dozo_",  "ami_farmhouse_", "ami_shop_", "ami_market_", "ami_footbath_", "ami_onsen_",
                         # 群の語を付けて新しく作る名所の建物（改名した物は、描く側の名前で上の頭に当たる。#1823）

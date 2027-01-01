@@ -95,7 +95,7 @@ def check_paks(old, new, compat=(), removed=()):
 
 
 def check_items(items, before):
-    """敷いた物（踏切を除く。名前が script から読めない）が全部数に入っているか。(失敗か, 出力の行)
+    """敷いた物（踏切と地面の置物を除く。名前が script から読めない）が全部数に入っているか。(失敗か, 出力の行)
 
     送電線（waytype が power の way）も名前が読めず、電線のある升を位置で数える。位置ごとの増減は compare が見て、
     名前の違いは check_paks と check_log（"Unknown powerline ... replaced by"）が見るので、ここは升の数が送電線の数以上かだけを見る。
@@ -106,7 +106,7 @@ def check_items(items, before):
         return True, ["敷いた物の一覧が空"]
     power = [r[1] for r in rows if r[0] == "way" and r[2:] == ["power"]]
     lines = [f"敷いたのに数に入っていない: {r[0]} {r[1]}" for r in rows
-             if r[0] != "crossing" and r[1] not in power and r[1] not in counted]
+             if r[0] not in ("crossing", "ground_obj") and r[1] not in power and r[1] not in counted]
     wires = sum(1 for k in counted if k.startswith("powerline@"))
     if wires < len(power):
         lines.append(f"敷いたのに数に入っていない: 送電線 {len(power)} 本（{'・'.join(power)}）に対して、電線の升が {wires}")

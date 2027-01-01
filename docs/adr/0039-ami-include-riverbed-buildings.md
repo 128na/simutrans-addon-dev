@@ -1,6 +1,6 @@
 # ADR: AMI の範囲に河原の建物を入れる（水際の護岸は入れない）
 
-> ステータス: Accepted (2026-12-25。進捗管理の判断。ユーザー「取捨選択は進捗管理の裁量で決めてok」)。天端が平らな岸壁の護岸は、[ADR 0058](0058-ami-include-harbor-items.md) が例外として入れた
+> ステータス: Accepted (2026-12-25。進捗管理の判断。ユーザー「取捨選択は進捗管理の裁量で決めてok」)。天端が平らな岸壁の護岸は、[ADR 0058](0058-ami-include-harbor-items.md) が例外として入れた。海岸の角の置物は、[ADR 0081](0081-ami-include-beach-corner-ground-obj.md) が例外として入れた
 > 由来: [#1332](https://github.com/128na/simutrans-addon-dev/issues/1332)・川と堤防の場面の洗い出し [#1325](https://github.com/128na/simutrans-addon-dev/issues/1325)（[記録](../records/2026-12-25_ami-riverbed.md)）
 
 ## 背景と問題

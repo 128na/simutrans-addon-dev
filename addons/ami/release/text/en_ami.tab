@@ -941,6 +941,12 @@ ami_sidewalk_gravel_white
 Sidewalk (white sand) (AMI)
 ami_sidewalk_path
 Sidewalk (park earth path) (AMI)
+ami_sidewalk_beach
+Sidewalk (sandy beach) (AMI)
+ami_sidewalk_beach_wave
+Sidewalk (beach surf line) (AMI)
+zz_ami_beach_corner
+Beach corner (sandy coast) (AMI)
 ami_sidewalk_soil
 Sidewalk (worksite soil) (AMI)
 ami_sidewalk_soil_road

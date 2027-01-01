@@ -941,6 +941,12 @@ ami_sidewalk_gravel_white
 歩道（白砂）（AMI）
 ami_sidewalk_path
 歩道（公園の土の園路）（AMI）
+ami_sidewalk_beach
+歩道（砂浜）（AMI）
+ami_sidewalk_beach_wave
+歩道（波打ち際）（AMI）
+zz_ami_beach_corner
+海岸の角（砂浜）（AMI）
 ami_sidewalk_soil
 歩道（工事現場の土）（AMI）
 ami_sidewalk_soil_road

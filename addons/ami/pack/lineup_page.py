@@ -46,7 +46,7 @@ TITLE = "AMI アドオン一覧"
 RASTER = 128  # pak128 の 1 タイルの幅
 NEVER = "2999"  # 引退しない（本体の既定の引退年）
 GROUPS = {"way": "道（線路・道路など）", "bridge": "橋", "tunnel": "トンネル", "way-object": "道に重ねる物（架線・壁など）", "crossing": "踏切・平面交差",
-          "building": "建物", "roadsign": "標識・信号", "vehicle": "車両"}  # 大きい絞り込み（dat の obj）
+          "building": "建物", "roadsign": "標識・信号", "vehicle": "車両", "ground_obj": "地面の置物"}  # 大きい絞り込み（dat の obj）
 # dat の waytype → pak128 のツールバー（menuconf.tab）のメニューの呼び方。waytype の呼び方（lineup.WAYTYPES）とは違う
 MENUS = {"track": "鉄道", "road": "道路", "tram_track": "路面軌道", "water": "船", "monorail_track": "モノレール", "maglev_track": "リニア",
          "narrowgauge_track": "ナローゲージ", "air": "航空機", "power": "特別建築物"}
@@ -100,6 +100,8 @@ def layers(o):
         return [(r, 0, 0) for r in refs("openimage[ns][0]", "front_openimage[ns][0]")]
     if o["obj"] == "vehicle":
         return [(r, 0, 0) for r in refs("emptyimage[w]")]
+    if o["obj"] == "ground_obj":  # 海岸の角（#2218）。絵は坂ごとなので、池のへこみの 1 つを出す
+        return [(r, 0, 0) for r in refs("image[13][0]")]
     if o["obj"] == "building":
         w, h = (int(v) for v in o["dims"].split(",")[:2])
         return [(r, (x - y) * RASTER // 2, (x + y) * RASTER // 4)
@@ -161,6 +163,8 @@ def menu(o):
         return "地図の編集ツールの「ランドマーク建設ツール」", True
     if obj == "building" and kind == "harbour":
         return "船（停留所の道具）", False
+    if obj == "ground_obj":  # 本体の「地面の置物」の窓（pak128 の menuconf.tab の編集ツール）
+        return "地図の編集ツールの修景物設置ツール", False
     if wt not in MENUS:
         raise ValueError(f"{o['name']}: メニューが決まらない（waytype={wt}）。lineup_page.py の menu に足す")
     if (obj, wt) in NOT_IN_MENU:
