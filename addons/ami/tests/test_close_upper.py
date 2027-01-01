@@ -17,7 +17,7 @@ import close_upper  # noqa: E402
 from check_lib import CELL, cell_of, offset_of, read_dats  # noqa: E402
 
 
-# 直すと決めた物（#1780 の記録の表）。SHEETS から抜けると、描き直したときに点線が戻る
+# 直すと決めた物（#1780 の記録の表と #2181）。SHEETS から抜けると、描き直したときに点線が戻る
 EXPECTED = set("""
 ami_airport_cargo_shed ami_airport_lounge ami_airport_terminal_annex ami_airport_terminal_annex_solar
 ami_airport_terminal_corner ami_airport_terminal_corridor ami_airport_terminal_deck ami_chozuya_red ami_chozuya_wood
@@ -61,6 +61,11 @@ ami_market_empty ami_market_fish ami_quay_corner ami_quay_inner ami_quay_straigh
 ami_quay_wall_inner ami_viaduct_bicycle ami_viaduct_gate ami_viaduct_shop_a ami_viaduct_shop_b
 """.split())
 
+# 下の行でなく向かいの辺を写す物（#2181）。抜けると、描き直したときに田畑の継ぎ目が崩れる
+EXPECTED_WRAP = set("ami_field_leaf ami_field_negi ami_field_soil ami_paddy ami_paddy_end ami_paddy_hasa ami_tea_field".split())
+# 向かいの辺と同じ色でなければならない列の下限（1 シート 20 セル x 128 列 = 2560。稲架の 120 列は描いた絵がもともと塗る）
+WRAP_MATCH = 2440
+
 FULL = 0.97  # 升の菱形の内側をこれ以上塗るセルを「升いっぱいに舗装」とする
 
 
@@ -71,13 +76,13 @@ def building_sheets():
         if o["obj"] != "building":
             continue
         for key, value in o["keys"].items():
-            if not key.startswith("backimage[") or not cell_of(value) or offset_of(value) is None:
+            if not key.startswith("backimage[") or not cell_of(value):
                 continue
             index = key[len("backimage["):].rstrip("]").split("][")
             if len(index) >= 4 and index[3] != "0":
                 continue
             sheet, row, col = cell_of(value)
-            sheets.setdefault(sheet, set()).add((row, col, *offset_of(value)))
+            sheets.setdefault(sheet, set()).add((row, col, *(offset_of(value) or (0, 0))))
     return sheets
 
 
@@ -116,16 +121,29 @@ class CloseUpper(unittest.TestCase):
         self.assertEqual({n: full[n] for n in SMALL_GAP if n in full and full[n] >= 8}, {}, "欠けが 8 列以上になった")
 
     def test_wrap_copies_the_opposite_edge(self):
-        # wrap は、下の行でなく (x+64, y+32) の画素（奥の隣に同じ物があるときに見える画素）を写す
+        # wrap は、下の行でなく (x±64, y+32) の画素（奥の隣に同じ物があるときに見える画素）を写す。そこが透明なら下の行
         cell = close_upper.CELL
         img = np.zeros((cell, cell, 3), np.uint8)
         img[:] = close_upper.TRANSPARENT
-        x, top = 10, 95 - 10 // 2
-        img[top + 1, x] = (10, 20, 30)
-        img[top + 32, x + 64] = (40, 50, 60)
-        self.assertEqual(close_upper.apply(img, [(0, 0, 0, 0)], wrap=True), 1)
-        self.assertEqual(tuple(img[top, x]), (40, 50, 60))
-        self.assertLessEqual(set(close_upper.WRAP), set(close_upper.SHEETS))
+        left, right, bare = 10, 100, 20
+        for x in (left, right, bare):
+            img[close_upper.upper_row(x) + 1, x] = (10, 20, 30)
+        img[close_upper.upper_row(left) + 32, left + 64] = (40, 50, 60)
+        img[close_upper.upper_row(right) + 32, right - 64] = (70, 80, 90)
+        self.assertEqual(close_upper.apply(img, [(0, 0, 0, 0)], wrap=True), 3)
+        for x, color in ((left, (40, 50, 60)), (right, (70, 80, 90)), (bare, (10, 20, 30))):
+            self.assertEqual(tuple(img[close_upper.upper_row(x), x]), color)
+
+    def test_wrap_sheets(self):
+        self.assertEqual(set(close_upper.WRAP), EXPECTED_WRAP)
+        self.assertLessEqual(EXPECTED_WRAP, set(close_upper.SHEETS))
+        for name in sorted(EXPECTED_WRAP):
+            with Image.open(os.path.join(close_upper.SRC, name + ".png")) as im:
+                img = np.array(im)
+            same = sum(tuple(img[row * CELL + close_upper.upper_row(x) - dy, col * CELL + x - dx])
+                       == tuple(img[row * CELL + close_upper.upper_row(x) + 32 - dy, col * CELL + x - dx + (64 if x < 64 else -64)])
+                       for row, col, dx, dy in close_upper.refs_of(name) for x in range(128))
+            self.assertGreaterEqual(same, WRAP_MATCH, name)
 
     def test_apply_copies_one_row_up(self):
         # 2 行 2 列のシートの (1, 1) のセルを offset (-3, 5) で引く。舗装は ami_apron より 1px 低い行から下
