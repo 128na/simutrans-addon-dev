@@ -1201,6 +1201,18 @@ ami_wall_road_front_planter
 Road wall (front, planted median) (AMI)
 ami_wall_road_front_planter_light
 Road wall (front, planted median with street light) (AMI)
+ami_wall_road_hoarding_back
+Construction hoarding (back) (AMI)
+ami_wall_road_hoarding_front
+Construction hoarding (front) (AMI)
+ami_wall_road_hoarding_single
+Construction hoarding (both sides) (AMI)
+ami_wall_rail_hoarding_back
+Rail construction hoarding (back) (AMI)
+ami_wall_rail_hoarding_front
+Rail construction hoarding (front) (AMI)
+ami_wall_rail_hoarding_single
+Rail construction hoarding (both sides) (AMI)
 ami_wall_road_guardrail_back
 Guardrail (back) (AMI)
 ami_wall_road_guardrail_front

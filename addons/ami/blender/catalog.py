@@ -377,6 +377,10 @@ for _n, _k in (("guardrail", "guard"), ("rockfall", "rock")):
 ROAD_GUARDS.update({"ami_wall_road_rockfall_guardrail_back": ("rock", "guard", None), "ami_wall_road_rockfall_guardrail_front": ("guard", "rock", None)})
 # 落石防護柵の両側の版（#2085）。曲がりの升に置く物なので、曲がりの形（円弧・L 字）を持つ版だけ
 ROAD_GUARDS.update({f"ami_wall_road_rockfall_single_{_s}": ("rock", "rock", _s) for _s in ("arc", "ell")})
+# 工事現場の鋼板の仮囲い（#2143）: 道路と線路に 3 版ずつ。名前 → (奥の版に板があるか, 手前の版に板があるか)。
+# 曲がりの升は L 字（曲がりのセルが自分の絵）。線路の版は道路の版のシートを借りる。描くのは blender/hoarding.py
+HOARDINGS = {f"ami_wall_{_w}_hoarding_{_v}": _s for _w in ("road", "rail")
+             for _v, _s in (("single", (True, True)), ("back", (True, False)), ("front", (False, True)))}
 PIER_ROAD = "ami_pier_road"  # 道路用の橋脚の way
 PIER_ROAD_ELEV = "ami_pier_road_elev"  # 高架属性の版（2 層の高架の下の段に敷く。#661）
 # 高架属性の橋脚の way（線路・旧・道路の単柱）: 名前 → 真下に敷く地上の橋脚の way
@@ -1324,10 +1328,12 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_.*_divider$", NameKind("road", "中央分離帯", mark="分")),  # #118
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
+    ("wall_road_hoarding_", NameKind("road", "工事の仮囲い", mark="囲")),  # #2143
     ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
     ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
     ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511
     ("wall_road_", NameKind("road", "{wt}の壁")),
+    ("wall_rail_hoarding_", NameKind("rail", "線路の工事の仮囲い", mark="囲")),  # #2143
     ("wall_rail_truss_catenary$", NameKind("rail", "鉄橋の架線", mark="橋")),  # #1329
     ("wall_rail_pole_", NameKind("rail", "線路の架線柱", mark="柱")),  # #1499
     ("wall_rail_woodpole_", NameKind("rail", "線路の架線の木柱", mark="木")),  # #1535
