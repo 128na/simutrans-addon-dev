@@ -13,7 +13,6 @@
 import math
 import os
 
-import half_zoom
 import numpy as np
 import sheetlib as R
 from sheet_rows import WALL_FRONT_ROW
@@ -91,10 +90,13 @@ def _lamp(p, across, base):
     return out
 
 
-def _snap(p, along):
-    """柱の中心が画面の画素の境に来るよう、along の向きにわずかにずらす（どのセルでも柱が同じ太さになる）"""
+def _snap(p, along, half_safe=False):
+    """柱の中心が画面の画素の境に来るよう、along の向きにわずかにずらす（どのセルでも柱が同じ太さになる）。
+    half_safe は、幅 2px の柱が偶数の列から始まる境（奇数の x）にする。本体の 1/2 は 2x2 に半透明があるとそれだけを出すので、
+    光だまりと同じ絵の柱が 2 区画にまたがると切れる（#2250）"""
     x = (p.x + p.y) * KX
-    return p + along * ((round(x) - x) / KX / (along.x + along.y))
+    to = 2 * math.floor(x / 2) + 1 if half_safe else round(x)
+    return p + along * ((to - x) / KX / (along.x + along.y))
 
 
 def draw_parts(name, parts):
@@ -215,7 +217,7 @@ def sheet(name, base, version):
         if planted and not six and not d:
             p = p + along * (-TREE_GAP if axis == "ew" else TREE_GAP)
         if d not in VERTICAL:
-            p = _snap(p, along)
+            p = _snap(p, along, half_safe=not six and version != "back")
         p.z = slope(p.x, p.y) if slope else 0.0
         lamp, _lens = draw_parts(f"{name}_{r}_{c}", _lamp(p, across, BASE6 if six else BASE4))
         on = lamp[..., 3] > 0
@@ -229,8 +231,6 @@ def sheet(name, base, version):
         low = on & (rows > foot - SPLIT6) if six else on & (version != "back" and d is None)
         back[low] = lamp[low]
         front[on & ~low] = lamp[on & ~low]
-        if not six:  # 光だまりと影の中の柱が 1/2 で切れないように（#2250）。6 車線は切れないので触らない
-            half_zoom.clear_glow(back, low)
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
     C.save_rgba(R.sheet_path(name + ".png"), out)
     print(f"[sheet] {name}: {base} に街灯を重ねた")

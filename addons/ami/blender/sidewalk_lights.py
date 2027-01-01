@@ -8,7 +8,6 @@ center は広場の灯（3 灯）で、マスの真ん中に立てる。シー�
 """
 import math
 
-import half_zoom
 import median_lights as ML
 import numpy as np
 import sheetlib as R
@@ -142,10 +141,9 @@ def sheet(name, version):
     n = C.CELL
     out = np.zeros((2 * FRONT * n, 10 * n, 4), np.uint8)
     cell = lambda r, c: out[r * n:(r + 1) * n, c * n:(c + 1) * n]
-    posts = np.zeros(out.shape[:2], bool)  # 奥の絵の灯の画素（光だまりと同じ絵）
     for (r, c), (cname, _exits, slope) in S._jobs().items():
         for i, (foot, along, front) in enumerate(_lamps(cname, version)):
-            p = ML._snap(Vector((*foot, Z0)), along)
+            p = ML._snap(Vector((*foot, Z0)), along, half_safe=not front)  # 手前の絵の柱は光だまりと別の絵なので切れない
             light = _pool((p.x, p.y), slope, *pool)
             back = cell(r, c)                # 光だまりはいつも奥の絵
             brighter = light[..., 3] > back[..., 3]
@@ -156,9 +154,6 @@ def sheet(name, version):
             _glass(lamp, lens)
             on = lamp[..., 3] == 255
             cell(r + (FRONT if front else 0), c)[on] = lamp[on]
-            if not front:
-                posts[r * n:(r + 1) * n, c * n:(c + 1) * n] |= on
-    half_zoom.clear_glow(out, posts)  # 光だまりの中の柱が 1/2 で切れないように（#2250）
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
     C.save_rgba(R.sheet_path(name + ".png"), out)
     print(f"[sheet] {name}")
