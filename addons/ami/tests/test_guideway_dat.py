@@ -63,6 +63,10 @@ class GuidewayDatTest(unittest.TestCase):
             self.assertIn(line, lines)
         want = [f"image[{s * 4 + d}]=ami_guideway_signal.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
         self.assertEqual([x for x in lines if x.startswith("image[")], want)
+        # 階段状の斜めは diagonal[状態 * 8 + 曲がり * 2 + 向き]。シートの 4・5 行目（frontdiagonal は 6・7 行目）
+        for key, row in (("diagonal", 4), ("frontdiagonal", 6)):
+            want = [f"{key}[{s * 8 + d}]=ami_guideway_signal.{s + row}.{d},-64,-64" for s in range(2) for d in range(8)]
+            self.assertEqual([x for x in lines if x.startswith(key + "[")], want)
 
     def test_switch_images(self):
         # 分岐の絵の番号（docs/reference/way-switch-images.md の 9.2）。列は「1」が 25〜29、「2」が 30〜34（並びは nse・new・nsw・sew・nsew）

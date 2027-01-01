@@ -2635,14 +2635,17 @@ def traffic_light_dat_text(name):
 
 
 def guideway_signal_dat_text(name):
-    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。描画位置は高架の軌道と同じ -64,-64。
-    offset_left=0 は、中央の通路に立てた絵を左右の通行でずらさないため"""
+    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。階段状の斜めは diagonal[状態 * 8 + 曲がり * 2 + 向き]。
+    frontimage・frontdiagonal は、車両より手前に描く絵。描画位置は高架の軌道と同じ -64,-64。
+    offset_left=0 は、左右の通行で絵をずらさないため（どちらでも進む向きの左に立つ。#2159）"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の信号機。シートは blender/render.py が描く（guideway_signal.py。#1734）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=monorail_track"],
                 after=[f"cost={ROADSIGN_COST}", "is_signal=1", "offset_left=0",
                        f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},-64,-64"])
     out += [f"image[{s * 4 + d}]={name}.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
     out += [f"frontimage[{s * 4 + d}]={name}.{s + 2}.{d},-64,-64" for s in range(2) for d in range(4)]
+    out += [f"diagonal[{s * 8 + d}]={name}.{s + 4}.{d},-64,-64" for s in range(2) for d in range(8)]
+    out += [f"frontdiagonal[{s * 8 + d}]={name}.{s + 6}.{d},-64,-64" for s in range(2) for d in range(8)]
     return NL.join(out) + NL
 
 
