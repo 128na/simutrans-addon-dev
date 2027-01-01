@@ -62,6 +62,7 @@ EXPECTED = {
     "civic_airport_fence_corner": ("air", "空港の外周の柵", None),  # #2083
     "civic_airport_guardhouse": ("air", "空港の守衛所", None),  # #2090
     "sign_airport_gate": ("road", "空港の門", "空"),  # #2090
+    "sign_worksite_barrier": ("road", "工事の通行止めの柵", "工"),  # #2155
     "civic_airport_windsock": ("air", "空港の吹き流し", None),  # #2092
     "civic_rail_material_wheel": ("rail", "鉄道の資材置き場", None),  # #2123
     "civic_worksite_earth": ("road", "工事現場の重機", None),  # #2152

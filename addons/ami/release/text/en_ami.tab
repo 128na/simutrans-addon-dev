@@ -1863,6 +1863,8 @@ ami_taxiway_shoulder_outer_solo_front_s
 Single-tile taxiway shoulder end at bend, outside, front side, south (AMI)
 ami_taxiway_shoulder_outer_solo_front_w
 Single-tile taxiway shoulder end at bend, outside, front side, west (AMI)
+ami_sign_worksite_barrier
+Worksite road-closed barrier (AMI)
 ami_sign_airport_gate
 Airport gate (barrier) (AMI)
 ami_civic_airport_guardhouse

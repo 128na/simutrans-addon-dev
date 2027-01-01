@@ -188,6 +188,7 @@ import temple_ground  # noqa: E402  寺社の玉砂利の地面（#1715）
 import temple_gate  # noqa: E402  楼門の標識（#1822）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
 import airport_gate  # noqa: E402  空港の門の標識（#2090）
+import worksite_barrier  # noqa: E402  工事の通行止めの柵の標識（#2155）
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
@@ -2584,6 +2585,7 @@ for _n, (_k, _r) in catalog.SIGN_TORII.items():
 
 # 空港の門（上がった遮断機の標識）と守衛所（#2090。airport_gate.py・airport_guard.py）
 SHEETS[catalog.AIRPORT_GATE_SIGN] = lambda: airport_gate.sheet(R.sheet_path(catalog.AIRPORT_GATE_SIGN + ".png"))
+SHEETS[catalog.WORKSITE_BARRIER_SIGN] = lambda: worksite_barrier.sheet(R.sheet_path(catalog.WORKSITE_BARRIER_SIGN + ".png"))
 SHEETS[catalog.AIRPORT_GUARDHOUSE] = lambda: airport_guard.sheet(R.sheet_path(catalog.AIRPORT_GUARDHOUSE + ".png"))
 
 # 温泉街の橋（ami_sidewalk_bridge_<形>。#1505。onsen_bridge.py）。道路用は床の広い別の絵（#1564）
