@@ -1,4 +1,4 @@
-// 雪国の町の場面（#2182）。同じ配置を 2 つ敷く: 上 = 足す前（今までの町家）、下 = 足した後（雁木の町家・スノーポール・防雪柵）。
+// 雪国の町の場面（#2182）。同じ配置を 2 つ敷く: 上 = 足す前（今までの町家）、下 = 足した後（雁木の町家・スノーポール・防雪柵・雪囲い・雪の山）。
 // 使い方: addons/ami で AMI の pak（dist/ami.pak）を作り、
 //   GAME_DIR=<検証用のフォルダ> PORT=<番号> GAME_ARGS="-screensize 1600x1000" NUT=ingame/snow_town_scene.nut bash ingame/game.sh
 // 降雪の台地は SNOW=1、夜は DAYNIGHT_LEVEL=4 を足す。前は (OX, OY)、後は (OX, OY+30) を原点に敷く（雪では OX が +512）。
@@ -41,6 +41,8 @@ local PD = "ami_farm_paddy";
 local LF = "ami_farm_field_leaf";
 local NG = "ami_farm_field_negi";
 local SL = "ami_farm_field_soil";
+local SP = "ami_nature_snow_pile_single";
+local SB = "ami_nature_snow_pile_strip";
 
 function site(by, after) {
   BY = by;
@@ -77,6 +79,12 @@ function site(by, after) {
   if (after) {
     obj("ami_wall_road_snow_pole", 1, 0, 20, 0);
     way("ami_snow_fence", 2, -1, 16, -1);
+    // 町はずれの道沿いは、道のすぐ南の空いた升に雪の帯（向き 2 = 北の辺）。町の中は裏庭の切れ目に雪囲いと単独の山
+    for (local x = 2; x <= 16; x++) house(SB, x, 1, 2);
+    local yk = [[-11, "rope"], [-9, "frame"], [-8, "screen"], [-3, "mix"]];
+    foreach (p in yk) house("ami_nature_yukigakoi_" + p[1], p[0], 2, 0);
+    house(SP, -14, 2, 0);
+    house(SP, -2, 2, 1);
   }
 }
 site(0, false);
