@@ -13,7 +13,8 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 KEY = (231, 255, 255)          # 透明色
 CELL = 256
 SHEETS = ("ami_wall_road_suzuran_lamp", "ami_sidewalk_light_back", "ami_wall_road_front_divider_light",
-          "ami_wall_road_center_divider_light", "ami_wall_road_front_planter_light", "ami_wall_road_center_planter_light")
+          "ami_wall_road_center_divider_light", "ami_wall_road_front_planter_light", "ami_wall_road_center_planter_light",
+          "ami_sidewalk_light_andon_back", "ami_sidewalk_light_quay", "ami_wall_road_median_hedge_light")
 
 
 def _blocks(mask):
@@ -47,6 +48,8 @@ class LampHalfZoomTest(unittest.TestCase):
                 with Image.open(SRC / f"{name}.png") as f:
                     sheet = np.array(f.convert("RGBA"))
                 sheet[(sheet[..., :3] == KEY).all(-1), 3] = 0
+                alpha = sheet[..., 3]
+                self.assertTrue(((alpha > 0) & (alpha < 255)).any(), "光の輪の無いシートは、調べたことにならない")
                 bad = [(y // CELL, x // CELL) for y in range(0, sheet.shape[0], CELL) for x in range(0, sheet.shape[1], CELL)
                        if breaks(sheet[y:y + CELL, x:x + CELL])]
                 self.assertEqual(bad, [])
