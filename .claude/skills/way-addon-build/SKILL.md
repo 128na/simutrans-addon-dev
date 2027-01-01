@@ -101,7 +101,7 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 | 升の地面いっぱいに舗装の画素を塗る建物（エプロンと同じく下の辺から 1px 出る）: `checks/check_depot.py` の `FLAT_PAVEMENT`（#1858） | `check_depot.py` |
 | 新しい種類の物（scenario が列挙していない obj・建物の type）: `tools/ci/pak_names_scenario/scenario.nut` | `tools/ci/check_pak_load.py`（手元の Windows では飛ばすことがある） |
 | 軒や庇が 1 升の箱の外へ出る建物: `checks/check_depot.py` の `OVERHANG`（上限の画素。ゲームの画面で隣の升との重なりに欠けが無いかを見てから足す。#2020） | `check_depot.py` |
-| 屋根の奥の 2 辺を延ばして点線を消す建物: `blender/close_upper.py` の `SHEETS` と `tests/test_close_upper.py` の `EXPECTED`（#1780・#2020） | `test_close_upper.py`（`SHEETS` と `EXPECTED` の食い違いだけ。両方に足し忘れても落ちない） |
+| 升いっぱいに舗装する建物（奥の 2 辺の点線）: `blender/close_upper.py` の `SHEETS`（田畑は `WRAP` も）と `tests/test_close_upper.py` の `EXPECTED`、掛けないなら同じテストの `SMALL_GAP`・`NO_DOTS`（#1780・#2181。決まりは [way-addon.md](../../../docs/reference/way-addon.md)） | `test_close_upper.py`（どの一覧にも無い建物があれば落ちる） |
 
 手で見るもの（忘れても止まらない）:
 

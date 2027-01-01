@@ -2705,7 +2705,7 @@ def _close_upper(name, draw):
             return
         path = R.sheet_path(name + ".png")
         rgba = R.load_rgba8(path).copy()
-        print(f"[sheet] {path} close_upper {close_upper.apply(rgba, close_upper.refs_of(name))}")
+        print(f"[sheet] {path} close_upper {close_upper.apply(rgba, close_upper.refs_of(name), name in close_upper.WRAP)}")
         if (rgba[..., 3] == 255).all():
             R.save_rgb(path, rgba[..., :3])
         else:

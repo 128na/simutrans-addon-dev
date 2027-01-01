@@ -18,8 +18,20 @@ SHEETS = (
     "ami_airport_terminal_deck",
     "ami_chozuya_red",
     "ami_chozuya_wood",
+    "ami_civic_gas_station_2x1",
+    "ami_civic_rail_material_rail",
+    "ami_civic_rail_material_sleeper",
+    "ami_civic_rail_material_wheel",
+    "ami_civic_worksite_crane",
+    "ami_civic_worksite_earth",
+    "ami_civic_worksite_office",
+    "ami_civic_worksite_roller",
+    "ami_civic_worksite_spoil",
     "ami_control_tower",
     "ami_control_tower_tall",
+    "ami_field_leaf",
+    "ami_field_negi",
+    "ami_field_soil",
     "ami_footbath_gable",
     "ami_footbath_pavilion",
     "ami_machiya_board",
@@ -27,6 +39,11 @@ SHEETS = (
     "ami_machiya_plaster",
     "ami_onsen_derrick",
     "ami_onsen_wellhouse",
+    "ami_paddy",
+    "ami_paddy_end",
+    "ami_paddy_hasa",
+    "ami_plaza_parking_tower_rc",
+    "ami_plaza_parking_tower_steel",
     "ami_power_substation_1x1",
     "ami_power_substation_2x2",
     "ami_ryokan_2f",
@@ -35,11 +52,24 @@ SHEETS = (
     "ami_ryokan_garden",
     "ami_shop_souvenir",
     "ami_shop_teahouse",
-    "ami_town_machiya_gangi",
-    "ami_town_machiya_gangi_plaster",
     "ami_shrine_red",
     "ami_shrine_wood",
+    "ami_tea_field",
+    "ami_town_machiya_gangi",
+    "ami_town_machiya_gangi_plaster",
     "ami_viaduct_bicycle_open",
+)
+
+# 隣り合わせて敷き詰める物（田畑。#2181）: 下の行ではなく、奥の隣に同じ物があるときに見える画素（同じセルの向かいの下の辺）を写す。
+# 下の行を写すと、隣の田畑との継ぎ目で畝がずれて点の列に見える
+WRAP = (
+    "ami_field_leaf",
+    "ami_field_negi",
+    "ami_field_soil",
+    "ami_paddy",
+    "ami_paddy_end",
+    "ami_paddy_hasa",
+    "ami_tea_field",
 )
 
 
@@ -68,15 +98,21 @@ def upper_row(x):
     return 95 - x // 2 if x < 64 else 64 + (x - 64) // 2
 
 
-def apply(img, refs):
-    """img（高さ x 幅 x 3 か 4 の uint8。上の行が先）を直し、写した画素の数を返す。透明な画素は #E7FFFF。何度掛けても同じ"""
+def apply(img, refs, wrap=False):
+    """img（高さ x 幅 x 3 か 4 の uint8。上の行が先）を直し、写した画素の数を返す。透明な画素は #E7FFFF。何度掛けても同じ。
+    wrap は WRAP の物: 写す元は (x±64, upper_row(x)+32)。そこが透明なら下の行"""
     count = 0
     for row, col, dx, dy in refs:
         for x in range(128):
             y, cx = row * CELL + upper_row(x) - dy, col * CELL + x - dx
             here, below = tuple(img[y, cx, :3]), tuple(img[y + 1, cx, :3])
             if here == TRANSPARENT and below != TRANSPARENT and (img.shape[2] == 3 or img[y + 1, cx, 3] == 255):
-                img[y, cx] = img[y + 1, cx]
+                sy, sx = y + 1, cx
+                if wrap:
+                    wy, wx = y + 32, cx + (64 if x < 64 else -64)
+                    if tuple(img[wy, wx, :3]) != TRANSPARENT and (img.shape[2] == 3 or img[wy, wx, 3] == 255):
+                        sy, sx = wy, wx
+                img[y, cx] = img[sy, sx]
                 count += 1
     return count
 
@@ -93,7 +129,7 @@ if __name__ == "__main__":
         with Image.open(path) as im:
             mode = im.mode
             arr = np.array(im)
-        n = apply(arr, refs_of(name))
+        n = apply(arr, refs_of(name), name in WRAP)
         if n:
             Image.fromarray(arr, mode).save(path, optimize=True)
         print(f"{name}: {n} 画素")
