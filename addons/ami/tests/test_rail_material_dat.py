@@ -17,6 +17,7 @@ class RailMaterialTest(unittest.TestCase):
                 text = f.read()
             k = dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
             self.assertEqual(("building", "cur", "1,1,2", "0", "0"), (k["obj"], k["type"], k["dims"], k["passengers"], k["chance"]), name)
+            self.assertEqual(("1000", "1", "1"), (k["cost"], k["noconstruction"], k["needs_ground"]), name)
             cells = re.findall(rf"^backimage\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]={name}\.(\d+)\.(\d+),", text, re.M)
             self.assertEqual(sorted((l, s, s, l) for l in "01" for s in "01"), sorted(cells), name)
 
