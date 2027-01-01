@@ -1,6 +1,7 @@
 """町家と、茶屋・土産物屋（#1718。catalog.MACHIYA_BUILDINGS）の形。どれも 1×1 の名所の建物で、正面は -y。特定の店や家の写しにしない。朱は使わない。
 
     plaster = 白壁の町家 2 軒（3:2。境に卯建）    board = 板壁の町家 2 軒（2:3。煙出し）    low = 低い板壁の町家 2 軒（漁村の民家を兼ねる）
+    gangi = 板壁の町家 2 軒（3:2）の通り側に、雁木（柱で支えた低い屋根の通路）
     teahouse = 茶屋と細い町家    souvenir = 土産物屋と細い町家
 1 マス（26.4m）は町家 1 軒の間口より広いので、どの版も 2 軒に割る。左が棟の高い家、右が低い家で、並べるとマスの境にも棟の段が出る。
 どの版も壁の線（YF・YB）と棟の線（YR）をそろえ、x はマスの端から端まで。マスの端の妻の壁は面一にして、隣のマスの絵が隠す（列の端だけ妻が見える）。
@@ -30,6 +31,11 @@ KERB = mottled("ma_kerb", (0.47, 0.455, 0.42), 0.06, 2.2, 0.08)
 GOODS = tuple(flat(f"ma_goods_{i}", c, 0.9) for i, c in enumerate(((0.62, 0.46, 0.20), (0.74, 0.69, 0.56), (0.18, 0.28, 0.38), (0.52, 0.24, 0.11))))
 INSIDE = flat("ma_inside", (0.56, 0.37, 0.20), 0.9)         # 土産物屋の奥の壁
 TRACK_SNOW = flat("ma_track_snow", (0.51, 0.55, 0.60), 0.9)   # 戸口の雪かきの跡。薄い踏み跡
+GANGI_ROOF = (mottled("ma_gangi_roof", (0.300, 0.262, 0.215), 0.07, 2.2, 0.10), flat("ma_gangi_batten", (0.175, 0.145, 0.112), 0.9), flat("ma_gangi_cap", (0.175, 0.145, 0.112), 0.9))      # 雁木の屋根: 風雨で灰色がかった板葺きと押縁（瓦の庇と見分ける）
+GANGI_EDGE = flat("ma_gangi_edge", (0.60, 0.43, 0.26), 0.85)      # 雁木の軒先の、明るい木の線
+GANGI_FLOOR = flat("ma_gangi_floor", (0.49, 0.44, 0.365), 0.9)      # 通路の床（たたき。軒の影の中でも床と分かる明るさ。むらを付けると、影の中で赤と緑の点に散る）
+GANGI_Y, GANGI_Z, GANGI_RISE = -4.86, 1.82, 0.34      # 雁木の軒先の y・高さと、壁ぎわまでに上がる量。どの家・どの区画でも同じ
+GANGI_POST, GANGI_STEP = -4.62, 2.5                  # 柱の中心の y と間隔。マスの端から間隔の半分に置くので、境をまたいでも同じ間隔になる
 P.EMIT.update({INSIDE: 0.16, **{g: 0.10 for g in GOODS}})      # 庇の影の中でも沈まないように、わずかに発光させる
 
 
@@ -337,6 +343,85 @@ def board(k):
     k.bush(-2.6, 3.25, 0.42, 0.85, 36)
 
 
+def gangi_ground(k):
+    """雁木の地面: 通路の床（雪でも出したまま）と、柱より外の細い帯（夏は石の縁、雪では雪）。裏は front_ground と同じ"""
+    y = GANGI_POST + 0.10
+    if k.snow:
+        k.ground(M.SNOW_OPEN, box(-5, 5, -5, y, M.UNDER, 0.0), box(-5, 5, YB, SNOW_YARD, M.UNDER, 0.0))
+        k.add(wa_parts.TIMBER, fbox("n", YB, -EX, EX, 0, 0.26, 0, 0.14))
+    else:
+        k.ground(KERB, box(-5, 5, -5, y, M.UNDER, 0.0))
+        k.ground(EARTH, box(-5, 5, YB, YB + 0.55, M.UNDER, 0.0))
+    k.ground(GANGI_FLOOR, box(-5, 5, y, YF, M.UNDER, 0.03))
+
+
+def arcade(k):
+    """雁木: 壁から柱まで張り出す低い片流れの板屋根。x はマスの端から端までで、家の境でも切らない。雪は軒先で庇の約 4 倍の厚さ（二階の窓を埋めないよう、壁ぎわは薄くする）"""
+    y0, z, slope = GANGI_Y, GANGI_Z, GANGI_RISE / (YF - GANGI_Y)
+    zf = lambda x, y: z + (y - y0) * slope
+    roof = [(-EX, y0), (EX, y0), (EX, YF), (-EX, YF)]
+    k.roof = GANGI_ROOF
+    if k.snow:
+        k.add(GANGI_ROOF[0], wa_parts.slab(roof, zf, 0, 0.16))
+        for y, lo, hi, mat in ((y0, 0.16, 0.50, P.ROOF_SNOW[1]), (y0 + 0.20, 0.50, 0.64, P.ROOF_SNOW[0])):      # 上の段を少し引き、軒先の切り口を少し暗くして厚さを見せる
+            at = lambda x, y_, d_: (x, y_, zf(x, y_) + d_ - (0.24 * (y_ - y0) / (YF - y0) if d_ > 0.16 else 0))
+            ring = [(-EX, y), (EX, y), (EX, YF), (-EX, YF)]
+            k.add(mat, M._prism([at(*q, lo) for q in ring], [at(*q, hi) for q in ring]))
+    else:
+        k.plane(roof, zf, 1, STEP, 0.24)
+        k.add(wa_parts.TIMBER, box(-EX, EX, YF - 0.08, YF, z + GANGI_RISE + 0.1, z + GANGI_RISE + 0.28))
+    k.add(GANGI_EDGE, box(-EX, EX, y0 - 0.03, y0 + 0.11, z - 0.10, z + 0.14))            # 軒先の明るい線
+    k.add(wa_parts.TIMBER, box(-EX, EX, GANGI_POST - 0.13, GANGI_POST + 0.13, z - 0.26, z + 0.04))      # 桁
+    for i in range(4):
+        x = -5 + GANGI_STEP * (i + 0.5)
+        k.add(wa_parts.RAIL, box(x - 0.16, x + 0.16, GANGI_POST - 0.16, GANGI_POST + 0.16, 0, z - 0.24))
+        k.add(H.STONE, box(x - 0.24, x + 0.24, GANGI_POST - 0.24, GANGI_POST + 0.24, 0, 0.14))
+        k.add(wa_parts.TIMBER, box(x - 0.11, x + 0.11, GANGI_POST, YF, z - 0.20, z + 0.02))      # 柱と壁をつなぐ梁
+    k.m.add("ghost", wa_parts.TIMBER, *(box(*sorted((s * EX, s * 7.5)), y0, YF, z, z + 0.16) for s in (-1, 1)))
+
+
+def gangi(k):
+    """雁木の町家: 板壁の二階建て 2 軒（3:2）。通り側に、どの家でも同じ高さで続く雁木。
+    軒が低く、戸と格子は下の端だけが見えるので、灯る所を床の近くまで下げる。戸と格子は、斜めの 2 つの見え方のどちらでも柱に隠れない間（柱の間隔ごとに 1.7）に置く"""
+    gangi_ground(k)
+    f, b_, xb, ze = -YF, YB, 1.0, 3.625
+    zw, _, _, t = pair_of(k, xb, ze, 0.45, 0.30, 0.5, wa_parts.BOARD, tones=(1.04, 0.94))
+    arcade(k)
+    band(k, "s", f, zw - 0.30)
+    k.add(wa_parts.CREAM["s" == k.shade], fbox("s", f, xb, EX, 2.3, zw - 0.28, 0, 0.05))           # 低い家の二階は白壁
+    posts(k, "s", f, (xb,), 0, zw, 0.40)
+    door(k, "s", f, -4.55, 2, 0.80, 1.45, (0, 1), -0.06, 0.12)
+    grid(k, "s", f, -2.05, -0.45, 0.12, 1.32, wa_parts.RAIL)
+    grid(k, "s", f, 1.35, 2.15, 0.12, 1.32, wa_parts.RAIL)
+    door(k, "s", f, 2.95, 2, 0.80, 1.45, (0, 1), -0.06, 0.12)
+    grid(k, "s", f, -4.2, -2.3, 2.64, 3.18, wa_parts.RAIL, lit=False)
+    grid(k, "s", f, -1.5, 0.3, 2.64, 3.18, wa_parts.RAIL)
+    grid(k, "s", f, 2.1, 4.1, 2.64, 3.18, wa_parts.RAIL, lit=False)
+    for x in (-2.5, 2.5):                                   # 桁に吊る灯り（壁ぎわでは軒に隠れて見えない）。マスの境をまたいでも同じ間隔
+        y = GANGI_POST
+        k.add(wa_parts.TIMBER, box(x - 0.22, x + 0.22, y - 0.22, y + 0.22, 1.22, 1.34), box(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 1.34, GANGI_Z - 0.24))
+        k.add(M.LIT, box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.80, 1.22))
+        k.add(wa_parts.PAPER, box(x - 0.20, x + 0.20, y - 0.20, y + 0.20, 0.68, 0.80))
+    k.spills += [(0, -4.0, 60, 1.35, 8), (-3.75, -3.9, 1.7, 1.4, 11), (3.75, -3.9, 1.7, 1.4, 11)]      # 通路に切れずに続く灯りと、戸の前
+    # 裏
+    k.roof = t[0]
+    k.add(wa_parts.CREAM["n" == k.shade], fbox("n", b_, xb, EX, 1.85, zw - 0.28, 0, 0.06))
+    band(k, "n", b_, 1.72)
+    band(k, "n", b_, zw - 0.32)
+    posts(k, "n", b_, (xb,), 0, zw, 0.32)
+    grid(k, "n", b_, -4.0, -2.2, 2.52, 3.08, wa_parts.RAIL, lit=False)
+    win(k, "n", b_, -0.5, 0.95, 2.52, 3.08, lit=True)
+    win(k, "n", b_, 3.1, 0.95, 2.52, 3.08)
+    lean_to(k, -4.3, -1.2, 3.4, 1.40, 0.45, wa_parts.BOARD)
+    win(k, "n", 3.4, -2.8, 0.9, 0.62, 1.10, lit=True)
+    door(k, "n", b_, -0.75, 2, 0.65, 1.40, (0,))
+    win(k, "n", b_, 3.2, 0.95, 0.78, 1.28)
+    yard_patch(k, 1.5, 4.5, 4.2)
+    k.fence("n", 4.2, 1.9, 4.5, 0.85)
+    k.bush(2.6, 3.2, 0.50, 1.05, 131)
+    k.bush(3.7, 3.25, 0.42, 0.85, 136)
+
+
 def low(k):
     """ウ: 平屋に近い低い板壁 2 軒。境は屋根の段だけ。漁村の民家を兼ねる"""
     front_ground(k)
@@ -456,7 +541,7 @@ def souvenir(k):
     pots(k, (2.9,), 2.9, 81)
 
 
-KINDS = {"plaster": plaster, "board": board, "low": low, "teahouse": teahouse, "souvenir": souvenir}
+KINDS = {"plaster": plaster, "board": board, "low": low, "gangi": gangi, "teahouse": teahouse, "souvenir": souvenir}
 LOOK = wa_materials.Look(tile=0.7, wall=1.0)      # 小さい屋根なので、瓦の濃淡は旅館・本堂より控えめ
 GHOSTS = set()                     # いま描いている絵の、影だけを落とす物の名前
 
