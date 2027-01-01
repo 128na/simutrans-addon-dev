@@ -1,0 +1,24 @@
+# AMI: ami_civic_soccer_goal（CC BY 4.0）。河川敷の運動場。シートは blender/render.py が描く（riverside_props.py）
+obj=building
+name=ami_civic_soccer_goal
+copyright=AMI (CC BY 4.0)
+type=cur
+intro_year=1950
+intro_month=1
+retire_year=2999
+retire_month=1
+dims=1,1,4
+passengers=0
+chance=0
+noconstruction=1
+needs_ground=1
+climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic
+cost=3000
+backimage[0][0][0][0][0][0]=ami_civic_soccer_goal.0.0,-64,-96
+backimage[0][0][0][0][0][1]=ami_civic_soccer_goal.1.0,-64,-96
+backimage[1][0][0][0][0][0]=ami_civic_soccer_goal.0.1,-64,-96
+backimage[1][0][0][0][0][1]=ami_civic_soccer_goal.1.1,-64,-96
+backimage[2][0][0][0][0][0]=ami_civic_soccer_goal.0.2,-64,-96
+backimage[2][0][0][0][0][1]=ami_civic_soccer_goal.1.2,-64,-96
+backimage[3][0][0][0][0][0]=ami_civic_soccer_goal.0.3,-64,-96
+backimage[3][0][0][0][0][1]=ami_civic_soccer_goal.1.3,-64,-96

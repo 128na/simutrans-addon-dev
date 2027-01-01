@@ -206,7 +206,7 @@ def gallery(cv, r, z, h, snow):
         cv.line(b, rb, (metal[1] if front else dim,), 0.1)
 
 
-def landing(cv, r, z, h, snow):
+def landing(cv, r, z, h):
     """中の張り出し: 床は網目なので塗らず、暗い縁と手すりの細い線だけにして向こうを見せる"""
     metal = steel(cv)[0]
     deck, rail = ring(r, z), ring(r, z + h)
@@ -236,6 +236,7 @@ def steel_tower(turn, snow):
     cv = Canvas(turn, snow)
     metal, brace, dim = steel(cv)
     M, TOP, H = 3.05, 5.15, 0.36                                       # 中の張り出し・見張り台の床・手すりの高さ
+    CROWN = 6.95                                                       # 見張り台の柱の頭（屋根の軒）の高さ
     zs = (0.0, 1.68, M, 4.10, TOP)
     half = lambda z: np.interp(z, (0, M, TOP), (1.22, 0.56, 0.38))
     for k in range(4):                                                 # 脚と基礎石
@@ -261,14 +262,14 @@ def steel_tower(turn, snow):
     f = cv.side("s")
     for a, b in ((0.0, M), (M, TOP)):
         ladder(cv, (0, -half(a) - 0.06, a), (0, -half(b) - 0.06, b), 0.2, *(((metal[0], metal[1]), metal[1]) if f == "s" else ((metal[1], metal[1]), metal[2]) if f == "e" else ((dim, dim), dim)), 3, 0.12 if f in "se" else -0.1)
-    landing(cv, 0.96, M, H, snow)
+    landing(cv, 0.96, M, H)
     gallery(cv, 0.90, TOP, H, snow)
-    for p, q in zip(ring(0.84, TOP, 4, 0), ring(0.84, 6.95, 4, 0)):   # 見張り台の柱。面の中央に立て、正面の鐘を隠さない
+    for p, q in zip(ring(0.84, TOP, 4, 0), ring(0.84, CROWN, 4, 0)):   # 見張り台の柱。面の中央に立て、正面の鐘を隠さない
         x, y, _ = cv.w(p)
         cv.line(p, q, (metal[0] if x + y < 0 else metal[1],) if x - y > 0 else (dim,), 0.05)
-    cv.line((0, 0, 6.12), (0, 0, 6.95), (metal[2],), 0.1)               # 半鐘の吊り金具
+    cv.line((0, 0, 6.12), (0, 0, CROWN), (metal[2],), 0.1)               # 半鐘の吊り金具
     bell(cv, (0, 0, 6.12), 0.3)
-    cone(cv, 1.34, 6.95, 7.76, TIN, snow, (56, 64, 72))
+    cone(cv, 1.34, CROWN, 7.76, TIN, snow, (56, 64, 72))
     cv.line((0, 0, 7.74), (0, 0, 8.05), (metal[0],), 0.5)
     return cv.done()
 

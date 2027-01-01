@@ -614,7 +614,7 @@ GAS_STATION_BUILDINGS = {f"{PREFIX}civic_gas_station_2x1": ("a", (2, 1), 20000),
 KOBAN_BUILDINGS = {f"{PREFIX}civic_koban": ("koban", (1, 1), 30000)}
 KOBAN_INTRO_YEAR = 1950
 # 火の見やぐら（#2265）: type=cur の 1x1。名前 → (fire_tower.py の kind, 費用〔cost の値。100 が 1 cr〕, 登場年)。1900 は AMI の「昔からある物」の値（形は江戸の時代からある）、
-# 1926 は大正15年竣工の鉄骨の櫓（現存する最初期の物。ja.wikipedia「火の見櫓」）
+# 1926 は大正15年竣工の鉄骨の櫓（鉄骨造としては最初期。ja.wikipedia「火の見櫓」）
 FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926), f"{PREFIX}civic_fire_tower_wood": ("wood", 15000, 1900)}
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
@@ -652,6 +652,11 @@ RIVERSIDE_GROUND_COST = 10000
 # バックネット（#2251）: type=cur の 1x1。グラウンドの本塁の角の斜め外の升に、同じ向きの番号で建てる
 BACKSTOP = f"{PREFIX}civic_backstop"
 BACKSTOP_COST = 3000
+# 移動式のサッカーゴールと、簡易テントとベンチ（#2262）: type=cur の 1x1。向き 4 つは口（テントはベンチの側）が右下・右上・左上・左下。描くのは blender/riverside_props.py
+SOCCER_GOAL = f"{PREFIX}civic_soccer_goal"
+SOCCER_GOAL_COST = 3000
+SPORTS_TENT = f"{PREFIX}civic_sports_tent"
+SPORTS_TENT_COST = 5000
 RIVERSIDE_INTRO_YEAR = 1950
 RIVERSIDE_LAYOUTS = 4
 
@@ -1333,6 +1338,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_airport_windsock$", NameKind("air", "空港の吹き流し", speed=False)),  # #2092
     ("civic_riverside_ground", NameKind("road", "河川敷のグラウンド", speed=False)),  # #2251
     ("civic_backstop$", NameKind("road", "バックネット", speed=False)),  # #2251
+    ("civic_soccer_goal$", NameKind("road", "サッカーゴール", speed=False)),  # #2262
+    ("civic_sports_tent$", NameKind("road", "運動場のテント", speed=False)),  # #2262
     ("civic_rail_material_", NameKind("rail", "鉄道の資材置き場", speed=False)),  # #2123
     ("civic_worksite_spoil$", NameKind("road", "工事現場の土砂の山", speed=False)),  # #2153
     ("civic_worksite_office$", NameKind("road", "工事現場の事務所", speed=False)),  # #2153
