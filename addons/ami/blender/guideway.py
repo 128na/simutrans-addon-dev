@@ -294,6 +294,8 @@ def diag_nw(u):
     return [(-5.0, -u), (u, 5.0)]
 
 
+# 斜めの側壁: 隅 (x の向き, y の向き) -> (線, 外向きの角度)
+CHAMFERS = {(-1, -1): (diag_sw, 225), (1, -1): (diag_se, 315), (1, 1): (diag_ne, 45), (-1, 1): (diag_nw, 135)}
 KEEP = 1.6                         # 同じ辺の点から分かれる走行路の線を、辺からこの長さまでは切らない
 _FAR = [(99.0, 99.0), (99.0, 98.0)]   # 自分の走行路の代わり（番号をそろえる）
 
@@ -324,7 +326,31 @@ def _spans(line, others, margin, short=0.02, keep=()):
     return out
 
 
-def junction(m, cross, switch=None):
+RAIL_STOP = 0.4                    # 斜めの案内軌条を、枝の無い辺の側壁の手前で止める長さ
+FRONT_TRIM = 0.08                  # 画面の下の角の短い壁の右端を詰める量（画面の横の位置 x + y で測る）
+
+
+def _front_cut(line, rot):
+    """斜めの側壁 line が画面の下の角に来るとき（rot は升を回す角度）の、右端を画面で縦に切った線。
+    升の辺で切ると笠の角が隣の側壁より右へ出て、段に見える"""
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+
+    def across_screen(p):
+        return p[0] * (c + s) + p[1] * (c - s)
+
+    k = max((0, 1), key=lambda i: across_screen(line(-D.HALF)[i]))
+    limit = across_screen(line(-D.HALF)[k]) - FRONT_TRIM
+
+    def cut(u):
+        pts = list(line(u))
+        p, q = pts[k], pts[1 - k]
+        t = (across_screen(p) - limit) / (across_screen(p) - across_screen(q))
+        pts[k] = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+        return pts
+    return cut
+
+
+def junction(m, cross, switch=None, rot=0):
     """東西の軌道に南の枝（cross なら北も）。switch は分岐の絵: T 字は斜めに入る側 "w"・"e"、十字は 1（南西と北東）・2（北西と南東）"""
     ends = (LAP, LAP)
     straights = [across] + ([straight] if cross else [])
@@ -344,7 +370,13 @@ def junction(m, cross, switch=None):
         arm = lambda u, sy=sy: [(u, sy * D.HALF), (u, sy * (5.0 + LAP))] if sy > 0 else [(u, sy * (5.0 + LAP)), (u, sy * D.HALF)]
         deck(m, arm, 0, 0)
         for sx in (-1, 1):            # 隅の床は、床の帯の縁（側壁の内の面）から斜めの側壁の下まで
-            pts = [(sx * edge, sy * edge), (sx * 5.0, sy * edge), (sx * 5.0, sy * D.HALF), (sx * D.HALF, sy * 5.0), (sx * edge, sy * 5.0)]
+            ends_x, ends_y = (sx * 5.0, sy * D.HALF), (sx * D.HALF, sy * 5.0)
+            line, normal = CHAMFERS[sx, sy]
+            if (normal + rot) % 360 == 315:      # 下の角の床は、切った側壁の端に合わせる
+                front = _front_cut(line, rot)(-D.HALF)
+                near = lambda p: min(front, key=lambda q: math.dist(p, q))
+                ends_x, ends_y = near(ends_x), near(ends_y)
+            pts = [(sx * edge, sy * edge), (sx * 5.0, sy * edge), ends_x, ends_y, (sx * edge, sy * 5.0)]
             if sx * sy < 0:
                 pts.reverse()
             m.add("b", CONC, _prism([(x, y, -D.SLAB) for x, y in pts], [(x, y, -0.001) for x, y in pts]))
@@ -393,6 +425,9 @@ def junction(m, cross, switch=None):
                 keep += [(q, j) for j in shared]
         for s in (-1, 1):
             u = c + s * GUIDE[0]
+            if not cross and i >= n_straight:      # 枝の無い辺の側壁まで来る軌条は、壁の手前で止める（壁の上に点が出る）
+                near = [-RAIL_STOP if p[1] > D.TRACK else 0 for p in (line(u)[0], line(u)[-1])]
+                cut = lambda v, line=line, e=near: _extend(line(v), *e)
             for span in _spans(cut(u), others, RUN_W + GUIDE[1], 0.14, keep):
                 m.add("thin", GUIDE_RAIL, sweep(cut, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), span=span))
                 m.add("thin", SHINE, sweep(cut, rect(u - 0.05, u + 0.05, D.RUN_Z + 0.10, D.RUN_Z + 0.115), span=span))
@@ -419,11 +454,12 @@ def junction(m, cross, switch=None):
                 m.add("b", SNOW, sweep(stub, rect(-SNOW_IN, SNOW_IN, 0, SNOW_Z)))
 
     # 側壁: 枝の両脇は斜め、枝の無い辺はまっすぐ
-    chamfers = [(diag_sw, -1, 225), (diag_se, -1, 315)] + ([(diag_ne, -1, 45), (diag_nw, -1, 135)] if cross else [])
+    chamfers = [(CHAMFERS[k][0], -1, CHAMFERS[k][1]) for k in ([(-1, -1), (1, -1)] + ([(1, 1), (-1, 1)] if cross else []))]
     for line, side, normal in chamfers:
-        wall(m, line, side, normal, 0, 0, joint=False)     # 端は升の辺ちょうど（延ばすと隣の側壁より突き出す）
+        front = (normal + rot) % 360 == 315                # 端は升の辺ちょうど（延ばすと隣の側壁より突き出す）
+        wall(m, _front_cut(line, rot) if front else line, side, normal, 0, 0, joint=False)
     if not cross:
-        wall(m, across, 1, 90, LAP, LAP)
+        wall(m, across, 1, 90, 0, 0, joint=False)     # 端を隣へ延ばすと、手前では端の面が点に見える
         if m.snow:
             snow_edge(m, across, 1, LAP, LAP)
     beyond(m, "swen" if cross else "swe")
@@ -500,7 +536,7 @@ def tile(col, pillar, snow=False, ramp=_chord):
     else:
         base, switch = SWITCH_COLS.get(col, (col, None))
         rot = 0 if base == 22 else 90 * ropeway.JUNCTIONS[base][1]
-        junction(m, base == 22, switch)
+        junction(m, base == 22, switch, rot)
     if slope:                     # 坂: 南の辺から北の辺へ持ち上げる
         for (tag, _), geos in m.parts.items():
             height = _chord if tag == "x" else ramp      # 隣のマスの続き（影だけ）は、升の外で平ら
