@@ -643,6 +643,7 @@ ami_wall_road_rockfall_guardrail_back road wall 落柵 - - 後 落柵後
 ami_wall_road_rockfall_guardrail_front road wall 落柵 - - 前 落柵前
 ami_wall_road_rockfall_single_arc road wall 落 - arc 単 落単
 ami_wall_road_rockfall_single_ell road wall 落 - ell 単 落単
+ami_wall_road_shotengai_gate road wall 門 - - - 門
 ami_wall_road_single road wall - - - 単 単
 ami_wall_road_single_arc road wall - - arc 単 単
 ami_wall_road_single_ell road wall - - ell 単 単

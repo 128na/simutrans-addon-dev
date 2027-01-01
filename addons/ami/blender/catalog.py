@@ -758,6 +758,8 @@ STONE_ALLEY = f"{PREFIX}road_stone_steps"
 SNOW_POLE = f"{PREFIX}wall_road_snow_pole"
 # 商店街のすずらん灯（#2199）: 道路に重ねる way-object。道の両側の縁に灯が立つ。曲がりと斜めは別の絵。絵は blender/suzuran_lamp.py
 SUZURAN_LAMP = f"{PREFIX}wall_road_suzuran_lamp"
+# 商店街の入口の門（#2200）: 道路に重ねる way-object。直線と行き止まりは道をまたぐ門、向きの決まらない 1 升は角の標柱。絵は blender/shotengai_gate.py
+SHOTENGAI_GATE = f"{PREFIX}wall_road_shotengai_gate"
 # 防雪柵（#2174）: 道路・線路の隣のマスに敷く、waytype=water の way。絵は blender/snow_fence.py。並びは歩道のシートと同じで、斜めの絵も持つ
 SNOW_FENCE = f"{PREFIX}snow_fence"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
@@ -982,7 +984,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset(PHONE_BOOTHS) | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset(PHONE_BOOTHS) | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP, SHOTENGAI_GATE)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -1365,6 +1367,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_hoarding_", NameKind("road", "工事の仮囲い", mark="囲")),  # #2143
     ("wall_road_snow_pole$", NameKind("road", "スノーポール", speed=False, mark="雪")),  # #2175
     ("wall_road_suzuran_lamp$", NameKind("road", "すずらん灯", speed=False, mark="灯")),  # #2199
+    ("wall_road_shotengai_gate$", NameKind("road", "商店街の門", speed=False, mark="門")),  # #2200
     ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
     ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
     ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511
