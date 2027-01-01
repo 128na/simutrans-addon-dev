@@ -29,7 +29,6 @@ HANDRAIL = (0.88, 0.05, 0.40)   # 手すりの中心・太さの半分・上面�
 GIRDER_W = (1.7, 2.3)     # 桁の下と上の半幅。手前の床版の縁に隠れる幅
 END = 4.2                 # 行き止まりの床の端
 STOP_Y = 3.4              # 車止め
-CROSS = D.TRACK + RUN_W   # 分岐の中央の舗装の半幅
 LAP = 0.06                # 隣のマスへ重ねる長さ（継ぎ目の透け防止）
 PILLAR_R = 0.62           # 柱の半径。6 車線道路の右折車線の横の細い分離帯に立つように、足元は広げない
 STEP = core.H             # 高さ 1 段
@@ -83,14 +82,13 @@ def _rut_mat(name, rgb):
 
 
 def _rut_tones(level):
-    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質。交わる所は段を使わず RUT_CROSS"""
+    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質"""
     band = tuple(c - level * RUT_STEP for c in RUT_RGB)
     return (_rut_mat(f"gw_rut_soft{level}", _mix(band, RUN_RGB, 0.55)), _rut_mat(f"gw_rut{level}", band),
             _rut_mat(f"gw_rut_core{level}", tuple(c * 0.82 for c in band)))
 
 
 RUT_TONES = {level: _rut_tones(level) for level in RUT_LEVELS}
-RUT_CROSS = _rut_mat("gw_rut_cross", _mix(RUT_RGB, RUN_RGB, 0.5))     # 分岐の交わる所は半分の濃さ
 SNOW_Z = 0.14             # 床の雪の上面。手すり（下面 0.30）と案内軌条（0.22）より低く
 SNOW_IN = 0.96            # 中央の雪の半幅（手すりの足元まで。走行路との間の溝は残す）
 SNOW_OUT = D.TRACK + GUIDE[0] + GUIDE[1]    # 外の雪の内の縁（外の案内軌条の外）
@@ -160,16 +158,14 @@ def track(m, line, c, a, b):
         m.add("thin", OIL, sweep(line, rect(o - 0.05, o + 0.05, D.RUN_Z, D.RUN_Z + 0.008), a, b))
 
 
-def run(m, line, c, a, b, lift=0.0, cross=False):
-    """走行路の明るい帯と轍。lift は、分岐で重なる 2 本の高さをずらす量。cross は交わる所（轍を薄くする）"""
-    m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z + lift), a, b))
-    z = D.RUN_Z + lift
+def run(m, line, c, a, b):
+    """走行路の明るい帯と轍"""
+    m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), a, b))
+    z = D.RUN_Z
     for s in (-1, 1):
         u = c + s * RUT_U
         if m.snow:
             m.add("b", RUT_SNOW, sweep(line, rect(u - 0.15, u + 0.15, z, z + 0.004), a, b))
-        elif cross:
-            m.add("b", RUT_CROSS, sweep(line, rect(u - RUT_HALF, u + RUT_HALF, z, z + 0.004), a, b))
         else:
             rut(m, line, u, z, a, b, (c > 0) * 2 + (s > 0))
 
@@ -278,42 +274,198 @@ def corner_outside(m):
     wall(m, corner, 1, 45, LAP, LAP)
 
 
-def junction(m, cross):
-    """東西の軌道に南の枝（cross なら北も）。中央は走行路の帯だけを交わらせる"""
-    arms = [("s", lambda u: [(u, -5.0), (u, -CROSS)], LAP, 0), ("w", lambda u: [(-5.0, u), (-CROSS, u)], LAP, 0), ("e", lambda u: [(CROSS, u), (5.0, u)], 0, LAP)]
+# ---- 分岐（#2160）。線路と同じつなぎ方: まっすぐの走行路と、隣り合う辺を斜めに結ぶ走行路。座標は南の辺に枝のある T 字
+def diag_sw(u):                    # 南の辺から西の辺へ（角の走行路と同じ線）
+    return corner(u)
+
+
+def diag_se(u):                    # 南の辺から東の辺へ（西の線の左右を返し、面の向きがそろうように端も逆にする）
+    return [(5.0, u), (-u, -5.0)]
+
+
+def diag_ne(u):                    # diag_sw を 180 度回した線
+    return [(-u, 5.0), (5.0, -u)]
+
+
+def diag_nw(u):
+    return [(-5.0, -u), (u, 5.0)]
+
+
+# 斜めの側壁: 隅 (x の向き, y の向き) -> (線, 外向きの角度)
+CHAMFERS = {(-1, -1): (diag_sw, 225), (1, -1): (diag_se, 315), (1, 1): (diag_ne, 45), (-1, 1): (diag_nw, 135)}
+KEEP = 1.6                         # 同じ辺の点から分かれる走行路の線を、辺からこの長さまでは切らない
+_FAR = [(99.0, 99.0), (99.0, 98.0)]   # 自分の走行路の代わり（番号をそろえる）
+
+
+def _seg_dist(p, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - ax) * bx + (p[1] - ay) * by) / (bx * bx + by * by)))
+    return math.hypot(p[0] - ax - bx * t, p[1] - ay - by * t)
+
+
+def _spans(line, others, margin, short=0.02, keep=()):
+    """線 line(両端の 2 点)のうち、ほかの走行路の中心線 others から margin より離れている区間を (t0, t1) で返す。
+    線の端につかない区間は、割合が short 以下なら返さない。
+    keep は (点, 走行路の番号) で、その点から KEEP 以内はその走行路に当たっていても残す（同じ辺の点から分かれる走行路どうし）"""
+    (x0, y0), (x1, y1) = line
+    n, out, start = 240, [], None
+    for i in range(n + 1):
+        t = i / n
+        p = (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+        free = all(_seg_dist(p, *o) >= margin or any(j == k and math.dist(p, q) < KEEP for q, k in keep) for j, o in enumerate(others))
+        if free and start is None:
+            start = t
+        if start is not None and (not free or i == n):
+            end = t if free else (i - 1) / n
+            if end - start > (0.02 if start == 0 or end == 1 else short):
+                out.append((start, end))
+            start = None
+    return out
+
+
+RAIL_STOP = 0.4                    # 斜めの案内軌条を、枝の無い辺の側壁の手前で止める長さ
+FRONT_TRIM = 0.08                  # 画面の下の角の短い壁の右端を詰める量（画面の横の位置 x + y で測る）
+
+
+def _front_cut(line, rot):
+    """斜めの側壁 line が画面の下の角に来るとき（rot は升を回す角度）の、右端を画面で縦に切った線。
+    升の辺で切ると笠の角が隣の側壁より右へ出て、段に見える"""
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+
+    def across_screen(p):
+        return p[0] * (c + s) + p[1] * (c - s)
+
+    k = max((0, 1), key=lambda i: across_screen(line(-D.HALF)[i]))
+    limit = across_screen(line(-D.HALF)[k]) - FRONT_TRIM
+
+    def cut(u):
+        pts = list(line(u))
+        p, q = pts[k], pts[1 - k]
+        t = (across_screen(p) - limit) / (across_screen(p) - across_screen(q))
+        pts[k] = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+        return pts
+    return cut
+
+
+def junction(m, cross, switch=None, rot=0):
+    """東西の軌道に南の枝（cross なら北も）。switch は分岐の絵: T 字は斜めに入る側 "w"・"e"、十字は 1（南西と北東）・2（北西と南東）"""
+    ends = (LAP, LAP)
+    straights = [across] + ([straight] if cross else [])
     if cross:
-        arms.append(("n", lambda u: [(u, CROSS), (u, 5.0)], 0, LAP))
-    deck(m, across, LAP, LAP)
-    for edge, arm, a, b in arms:
-        if edge in "sn":
-            deck(m, arm, a, b)
-        for c in (-D.TRACK, D.TRACK):
-            track(m, arm, c, a, b)
-        walkway(m, arm, a, b)
+        diags = {None: (diag_sw, diag_se, diag_ne, diag_nw), 1: (diag_sw, diag_ne), 2: (diag_nw, diag_se)}[switch]
+    else:
+        diags = {None: (diag_sw, diag_se), "w": (diag_sw,), "e": (diag_se,)}[switch]
+    lanes = [(line, c) for line in straights + list(diags) for c in (-D.TRACK, D.TRACK)]
+    center = [_extend(line(c), *ends) for line, c in lanes]
     edge = D.HALF - D.WALL
-    m.add("b", GROOVE, box(-CROSS, CROSS, -CROSS, edge if not cross else CROSS, 0, 0.02))
-    for c in (-D.TRACK, D.TRACK):
-        run(m, lambda u: [(-CROSS, u), (CROSS, u)], c, 0, 0, cross=True)
-        run(m, lambda u: [(u, -CROSS), (u, CROSS if cross else D.TRACK)], c, 0, 0, lift=0.006, cross=True)
-    grating(m, lambda u: [(-WALK, u), (WALK, u)], 0, 0)       # 走行路に囲まれた中央にも、通路の床を続ける
-    if m.snow:
-        m.add("b", SNOW, box(-SNOW_IN, SNOW_IN, -SNOW_IN, SNOW_IN, 0, SNOW_Z))
-    inner = edge
-    for sx in (-1, 1):            # 隅の側壁
-        for sy in (-1, 1) if cross else (-1,):
-            x0, x1 = sorted((sx * 5.0, sx * inner))
-            y0, y1 = sorted((sy * 5.0, sy * D.HALF))
-            wall(m, lambda u, x0=x0, x1=x1: [(x0, u), (x1, u)], sy, 90 * sy, LAP if sx < 0 else 0, LAP if sx > 0 else 0, joint=False)
-            wall(m, lambda u, y0=y0, y1=y1: [(u, y0), (u, y1)], sx, 0 if sx > 0 else 180, LAP if sy < 0 else 0, LAP if sy > 0 else 0, joint=False)
+
+    # 床版と桁。南（cross なら北も）の枝と、斜めの壁の内の三角の隅を足す
+    deck(m, across, LAP, LAP)
+    arms = "sn" if cross else "s"
+    for e in arms:
+        sy = -1 if e == "s" else 1
+        arm = lambda u, sy=sy: [(u, sy * D.HALF), (u, sy * (5.0 + LAP))] if sy > 0 else [(u, sy * (5.0 + LAP)), (u, sy * D.HALF)]
+        deck(m, arm, 0, 0)
+        for sx in (-1, 1):            # 隅の床は、床の帯の縁（側壁の内の面）から斜めの側壁の下まで
+            ends_x, ends_y = (sx * 5.0, sy * D.HALF), (sx * D.HALF, sy * 5.0)
+            line, normal = CHAMFERS[sx, sy]
+            if (normal + rot) % 360 == 315:      # 下の角の床は、切った側壁の端に合わせる
+                front = _front_cut(line, rot)(-D.HALF)
+                near = lambda p: min(front, key=lambda q: math.dist(p, q))
+                ends_x, ends_y = near(ends_x), near(ends_y)
+            pts = [(sx * edge, sy * edge), (sx * 5.0, sy * edge), ends_x, ends_y, (sx * edge, sy * 5.0)]
+            if sx * sy < 0:
+                pts.reverse()
+            m.add("b", CONC, _prism([(x, y, -D.SLAB) for x, y in pts], [(x, y, -0.001) for x, y in pts]))
+            m.add("b", GROOVE, _prism([(x, y, 0) for x, y in pts], [(x, y, 0.019) for x, y in pts]))
+    m.add("b", GROOVE, box(-5 - LAP, 5 + LAP, -edge, edge, 0, 0.02))
+    for e in arms:
+        sy = -1 if e == "s" else 1
+        y0, y1 = sorted((sy * edge, sy * (5 + LAP)))
+        m.add("b", GROOVE, box(-edge, edge, y0, y1, 0, 0.02))
+    if not m.snow:               # 床の横の筋。筋が無いと、走行路の間の床が濃い三角に見える
+        for i in range(SLATS):
+            x = -5 + (i + 0.25) * 10 / SLATS
+            m.add("thin", SLAT, box(x, x + 5 / SLATS, -edge, edge, 0.02, 0.022))
+    if m.snow:                   # 走行路より少し低く敷き、走行路の上は除雪した地の色を出す
+        top = D.RUN_Z - 0.01
+        m.add("b", SNOW, box(-5 - LAP, 5 + LAP, -edge, edge, 0.02, top))
+        for e in arms:
+            sy = -1 if e == "s" else 1
+            y0, y1 = sorted((sy * edge, sy * (5 + LAP)))
+            m.add("b", SNOW, box(-edge, edge, y0, y1, 0.02, top))
+
+    # 走行路の帯と轍。轍は交わる所も通して引き、走行路が 1 本ずつ読めるようにする
+    n_straight = 2 * len(straights)
+    for i, (line, c) in enumerate(lanes):
+        m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), *ends))
+        z = D.RUN_Z + 0.0002 * i
+        for s in (-1, 1):
+            u = c + s * RUT_U
+            if m.snow:
+                m.add("b", RUT_SNOW, sweep(line, rect(u - 0.15, u + 0.15, z, z + 0.004), *ends))
+            elif i < n_straight:
+                rut(m, line, u, z, *ends, (c > 0) * 2 + (s > 0))
+            else:
+                for k, (mat, half) in enumerate(zip(RUT_TONES[0], (RUT_HALF + RUT_SOFT, RUT_HALF, RUT_CORE_HALF))):
+                    m.add("b", mat, sweep(line, rect(u - half, u + half, z, z + 0.003 + 0.002 * k), *ends))
+
+    # 案内軌条は、ほかの走行路の上を横切る所だけを切る。同じ辺の点から分かれる所は、まっすぐの側（無い辺では斜めの 1 本）だけを残す。
+    # 斜めの軌条は升の辺で止める（延ばすと、隣の側壁の上に筋が掛かる）
+    for i, (line, c) in enumerate(lanes):
+        cut = lambda v, line=line, e=ends if i < n_straight else (0, 0): _extend(line(v), *e)
+        others = [o if j != i else _FAR for j, o in enumerate(center)]
+        keep = []
+        for q in center[i]:
+            shared = [j for j, o in enumerate(others) if any(math.dist(q, r) < 0.2 for r in o)]
+            if i < n_straight or not any(j < n_straight or j < i for j in shared):
+                keep += [(q, j) for j in shared]
+        for s in (-1, 1):
+            u = c + s * GUIDE[0]
+            if not cross and i >= n_straight:      # 枝の無い辺の側壁まで来る軌条は、壁の手前で止める（壁の上に点が出る）
+                near = [-RAIL_STOP if p[1] > D.TRACK else 0 for p in (line(u)[0], line(u)[-1])]
+                cut = lambda v, line=line, e=near: _extend(line(v), *e)
+            for span in _spans(cut(u), others, RUN_W + GUIDE[1], 0.14, keep):
+                m.add("thin", GUIDE_RAIL, sweep(cut, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), span=span))
+                m.add("thin", SHINE, sweep(cut, rect(u - 0.05, u + 0.05, D.RUN_Z + 0.10, D.RUN_Z + 0.115), span=span))
+
+    # 中央の通路は、升の辺から走行路に当たる手前まで（升の中ほどの格子は残さない）
+    u, w, z = HANDRAIL
+    walks = [("w", lambda v: [(-5.0 - LAP, v), (0.0, v)]), ("e", lambda v: [(5.0 + LAP, -v), (0.0, -v)])]
+    walks += [("s", lambda v: [(v, -5.0 - LAP), (v, 0.0)])] + ([("n", lambda v: [(-v, 5.0 + LAP), (-v, 0.0)])] if cross else [])
+    for _edge, walk in walks:
+        stops = []
+        for s in (-u, u):
+            spans = _spans(walk(s), center, RUN_W + w)
+            t = spans[0][1] if spans and spans[0][0] == 0 else 0.0
+            stops.append(t)
+            if t:
+                m.add("thin", RAILING, sweep(walk, rect(s - w, s + w, z - 2 * w, z), span=(0, t)))
+        t = min(stops)
+        if t > 0.04:
+            def stub(v, walk=walk, t=t):
+                (x0, y0), (x1, y1) = walk(v)
+                return [(x0, y0), (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)]
+            grating(m, stub, 0, 0)
+            if m.snow:
+                m.add("b", SNOW, sweep(stub, rect(-SNOW_IN, SNOW_IN, 0, SNOW_Z)))
+
+    # 側壁: 枝の両脇は斜め、枝の無い辺はまっすぐ
+    chamfers = [(CHAMFERS[k][0], -1, CHAMFERS[k][1]) for k in ([(-1, -1), (1, -1)] + ([(1, 1), (-1, 1)] if cross else []))]
+    for line, side, normal in chamfers:
+        front = (normal + rot) % 360 == 315                # 端は升の辺ちょうど（延ばすと隣の側壁より突き出す）
+        wall(m, _front_cut(line, rot) if front else line, side, normal, 0, 0, joint=False)
     if not cross:
-        u = D.TRACK + GUIDE[0]
-        m.add("thin", GUIDE_RAIL, sweep(across, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10)))
-        m.add("thin", SHINE, sweep(across, rect(u - 0.05, u + 0.05, D.RUN_Z + 0.10, D.RUN_Z + 0.115)))
-        m.add("thin", OIL, sweep(across, rect(u - 0.21, u - 0.11, D.RUN_Z, D.RUN_Z + 0.008)))
-        wall(m, across, 1, 90, LAP, LAP)
+        wall(m, across, 1, 90, 0, 0, joint=False)     # 端を隣へ延ばすと、手前では端の面が点に見える
         if m.snow:
             snow_edge(m, across, 1, LAP, LAP)
     beyond(m, "swen" if cross else "swe")
+
+
+# 分岐の絵の列（25〜29 が「1」、30〜34 が「2」。並びは nse・new・nsw・sew・nsew）-> (元の T 字・十字の列, junction の switch)。
+# 「1」「2」の向きは線路の分岐の絵と同じ（docs/reference/way-switch-images.md の 9.2）。枝を南にそろえた座標での側に直してある
+SWITCH_COLS = {25: (18, "e"), 26: (20, "w"), 27: (19, "e"), 28: (21, "w"), 29: (22, 1),
+               30: (18, "w"), 31: (20, "e"), 32: (19, "w"), 33: (21, "e"), 34: (22, 2)}
 
 
 def _chord(y, slope):
@@ -379,8 +531,9 @@ def tile(col, pillar, snow=False, ramp=_chord):
         corner_outside(m)
         beyond(m, "sw")
     else:
-        rot = 0 if col == 22 else 90 * ropeway.JUNCTIONS[col][1]
-        junction(m, col == 22)
+        base, switch = SWITCH_COLS.get(col, (col, None))
+        rot = 0 if base == 22 else 90 * ropeway.JUNCTIONS[base][1]
+        junction(m, base == 22, switch, rot)
     if slope:                     # 坂: 南の辺から北の辺へ持ち上げる
         for (tag, _), geos in m.parts.items():
             height = _chord if tag == "x" else ramp      # 隣のマスの続き（影だけ）は、升の外で平ら
@@ -429,8 +582,9 @@ class _Stage(ropeway.Stage):
 def way_sheet(name, pillar=True):
     """軌道の way のシート。pillar=False は柱の無い版（交差点の上など）で、ほかは同じ絵"""
     jobs, where = [], []
-    for snow in (False, True):
-        for col in range(23):
+    # 分岐の列は後ろにまとめる（描く順が変わると雪の粒が変わり、直線などの画素が動く）
+    for cols, snow in ((c, s) for c in (range(23), SWITCH_COLS) for s in (False, True)):
+        for col in cols:
             m, rot = tile(col, pillar, snow)
             if 6 <= col < 14 and rot >= 180:      # 南と東が上の坂
                 sink_handrail(m, rot, (1 + (col - 6) // 4) * STEP / 10, _chord)
@@ -440,7 +594,7 @@ def way_sheet(name, pillar=True):
                 jobs.append((m, rot, lambda t, rot=rot: _is_front(t, rot)))
                 where.append((2 * snow + 1, col))
     with _Stage(name) as st:
-        ropeway.write(name, 4, 25, dict(zip(where, st.render(jobs))))
+        ropeway.write(name, 4, 35, dict(zip(where, st.render(jobs))))
 
 
 # ---------------------------------------------------------------- 車両（+y が前。前後は同じ形で、灯だけ前が白・後ろが赤）

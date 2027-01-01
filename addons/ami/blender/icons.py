@@ -287,7 +287,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIGN_TORII or sheet == catalog.AIRPORT_GATE_SIGN or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIGN_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIGN_TORII or sheet in (catalog.AIRPORT_GATE_SIGN, catalog.WORKSITE_BARRIER_SIGN) or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIGN_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1

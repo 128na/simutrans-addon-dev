@@ -4,7 +4,8 @@
 //
 // 原点 (OX, OY)。柵は、完成した道路の最後の直線の升に置き、その先は造成中の道路。車庫は完成した道路の端で、柵を通る車が 1 台走る。
 //   1 南北の道・南が造成中 (0,5)    2 南北の道・北が造成中 (7,6)    3 東西の道・東が造成中 (5,16)    4 東西の道・西が造成中 (6,22)
-//   5 仮囲いと重機の区画の隣 (32,5)    6 踏切と並べる (48,5)（道を (48,2) で線路が横切る。列車が往復する）
+//   5 仮囲いと重機の区画の隣 (32,5)（仮囲いは柵の升にも重ねる。区画は柵の両隣）    7 ガードレールと並べる (64,5)
+//   6 踏切と並べる (48,5)（道を (48,2) で線路が横切る。列車が往復する）
 local OX = 100;
 local OY = 300;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -42,10 +43,13 @@ way(WIP, 5, 16, 11, 16); way(DONE, 0, 16, 5, 16); sign(5, 16); car(0, 16, [[11, 
 way(WIP, 0, 22, 6, 22); way(DONE, 6, 22, 11, 22); sign(6, 22); car(11, 22, [[0, 22], [10, 22]]);
 // 5: 仮囲いと重機の区画の隣
 way(WIP, 32, 5, 32, 11); way(DONE, 32, 0, 32, 5); sign(32, 5);
-tr("hoarding", @() command_x.build_wayobj(pl, g(32, 6), g(32, 11), wayobj_desc_x("ami_wall_road_hoarding_back")));
-foreach (b in [[1, 6, "ami_civic_worksite_earth"], [1, 8, "ami_civic_worksite_crane"], [-1, 6, "ami_civic_worksite_spoil"], [-1, 4, "ami_civic_worksite_office"]]) {
+tr("hoarding", @() command_x.build_wayobj(pl, g(32, 5), g(32, 11), wayobj_desc_x("ami_wall_road_hoarding_back")));
+foreach (b in [[1, 5, "ami_civic_worksite_earth"], [1, 8, "ami_civic_worksite_crane"], [-1, 6, "ami_civic_worksite_spoil"], [-1, 5, "ami_civic_worksite_office"]]) {
   tr(b[2], @() command_x(tool_build_house).work(pub, g(32 + b[0], b[1]), "10" + b[2]));
 }
+// 7: ガードレールと並べる
+way(WIP, 64, 5, 64, 11); way(DONE, 64, 0, 64, 5); sign(64, 5);
+tr("guardrail", @() command_x.build_wayobj(pl, g(64, 0), g(64, 11), wayobj_desc_x("ami_wall_road_guardrail_single")));
 // 6: 踏切と並べる
 way(WIP, 48, 5, 48, 11); way(DONE, 48, 0, 48, 5); sign(48, 5);
 way("ami_rail_ballast_yard", 42, 2, 56, 2);
@@ -66,4 +70,4 @@ local cnv = list[list.len() - 1];
 cnv.change_schedule(pl, schedule_x(wt_rail, [schedule_entry_x(g(44, 2), 0, 0), schedule_entry_x(g(55, 2), 0, 0)]));
 if (!dp.start_convoy(pl, cnv) || cnv.is_in_depot()) report += "列車の出発=failed\n";
 gui.close_all_windows();
-return "ok\n" + report;
+return report == "" ? "ok\n" : "check\n" + report;

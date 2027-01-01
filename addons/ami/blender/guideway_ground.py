@@ -136,7 +136,11 @@ def lines_of(col):
         return [(end, 1, 0, LAP, 0), (end, -1, 180, LAP, 0)]
     if col < 18:
         return [(G.corner, 1, 45, LAP, LAP), (G.corner, -1, 225, LAP, LAP)]
-    return [] if col == 22 else [(G.across, 1, 90, LAP, LAP)]
+    base = G.SWITCH_COLS.get(col, (col,))[0]
+    chamfers = [(G.diag_sw, -1, 225, LAP, LAP), (G.diag_se, -1, 315, LAP, LAP)]
+    if base == 22:
+        return chamfers + [(G.diag_ne, -1, 45, LAP, LAP), (G.diag_nw, -1, 135, LAP, LAP)]
+    return chamfers + [(G.across, 1, 90, LAP, LAP)]
 
 
 def foot(m, line, s, a, b, snow, seed):
@@ -173,19 +177,6 @@ def ground_tile(col, snow=False):
         edge = D.HALF - D.WALL      # 車止めの奥の床（高架は床版の上面が見える所）
         p.add("b", G.CONC, box(-edge, edge, G.STOP_Y - 0.2, G.END - D.WALL + 0.02, 0, 0.015))
         p.add("b", G.SNOW if snow else APRON_M, sweep(back, rect(G.END - 0.02, EDGE_U, 0, SNOW_FOOT if snow else 0.035)))
-    if col >= 18:               # 分岐の隅
-        for sx in (-1, 1):
-            for sy in (-1, 1) if col == 22 else (-1,):
-                def corner_box(lo, hi, z, mat, sx=sx, sy=sy):
-                    x0, x1 = sorted((sx * lo, sx * (5 + LAP)))
-                    y0, y1 = sorted((sy * lo, sy * hi))
-                    p.add("b", mat, box(x0, x1, y0, y1, 0, z))
-                    x0, x1 = sorted((sx * lo, sx * hi))
-                    y0, y1 = sorted((sy * lo, sy * (5 + LAP)))
-                    p.add("b", mat, box(x0, x1, y0, y1, 0, z))
-                corner_box(D.HALF, EDGE_U, SNOW_FOOT if snow else 0.03, G.SNOW if snow else GRAVEL)
-                if not snow:
-                    corner_box(D.HALF, APRON[1], 0.07, APRON_M)
     if slope:
         for geos in p.parts.values():
             for vs, _ in geos:
@@ -219,14 +210,15 @@ def run(name, jobs):
 
 def ground_sheet(name):
     jobs = {}
-    for snow in (False, True):
-        for col in range(23):
+    # 分岐の列は後ろ（guideway.way_sheet と同じ理由）
+    for cols, snow in ((c, s) for c in (range(23), G.SWITCH_COLS) for s in (False, True)):
+        for col in cols:
             m, rot = ground_tile(col, snow)
             jobs[2 * snow, col] = (m, rot, lambda t: t != "x")
             near = lambda t, rot=rot: normal_front(t, rot)
             if col >= 6 and any(near(t) for t, _ in m.parts):     # 高架と同じく坂・角・分岐だけ
                 jobs[2 * snow + 1, col] = (miter(m, rot, slope_of(col)) if slope_of(col) else m, rot, near)
-    ropeway.write(name, 4, 25, run(name, jobs))
+    ropeway.write(name, 4, 35, run(name, jobs))
 
 
 # ---------------------------------------------------------------- 橋
