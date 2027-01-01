@@ -40,10 +40,13 @@ LEAVES = ((204, 138, 52), (186, 94, 48), (214, 172, 74))        # 秋の落ち�
 
 REACH, FULL = 5.95, 4.85                                        # 帯の端: すぼみ終わる所と始まる所（升の端は 5）
 SIZES = (1.0, 0.68, 1.18, 0.84)                                 # 単独の山の高さ
+# 南・東の版は道の側の裾が画面の手前で、手前の升の植え込み・低木・木立の地面の板（greenery.py の mask_keep。奥の辺を 0.48 以上外へ延ばす）が後から重なる。
+# 裾が板の直線で切れないように、山の形のまま升の内へ TOE_SHIFT 寄せ、辺に近い所だけ波打つ下限（TOE の前後。辺からの距離）で押し戻す
+TOE, TOE_SHIFT = 0.80, 0.65
 # 辺ごとの雪の見え方（ridge の引数）。裏が手前に見える北・西は、裏の汚れを濃くする
 SNOW_LOOK = {
-    "S": dict(sun=SUN, cold=(166, 169, 184), dirt=0.42, grime=0.42),
-    "E": dict(sun=SOFT_SUN, cold=(184, 185, 195), dirt=0.38, grime=0.42, grit=0.3, hem=0.3, lumps=True),
+    "S": dict(sun=SUN, cold=(166, 169, 184), dirt=0.42, grime=0.42, toe=TOE),
+    "E": dict(sun=SOFT_SUN, cold=(184, 185, 195), dirt=0.38, grime=0.42, grit=0.3, hem=0.3, lumps=True, toe=TOE),
     "N": dict(sun=SUN, cold=(166, 169, 184), dirt=0.42, grime=0.80),
     "W": dict(sun=SOFT_SUN, cold=(180, 181, 192), dirt=0.42, grime=0.62, grit=0.3, hem=0.3, lumps=True),
 }
@@ -110,12 +113,13 @@ def wave(t, u, seed, k=1.0):
     return noise.noise(Vector((math.cos(w) * 1.6 * k + seed * 3.1, math.sin(w) * 1.6 * k - seed * 1.7, u + seed * 0.37)))
 
 
-def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime, taper=None, grit=1.0, hem=1.0, lumps=False, calm=1.0, blunt=3.2, step=0.07):
+def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime, taper=None, grit=1.0, hem=1.0, lumps=False, calm=1.0, blunt=3.2, step=0.07, toe=None):
     """除雪の山。道の側（d = foot〜crest）は切り立ち、裏（crest〜back）はなだらか。height(t) は高さ。
     taper(t) は帯の端のすぼみ（0〜1。無ければ単独の山で、両端を丸める）、dirt・grime は断面と裏の汚れ、cold は日かげの色、grit は細かい汚れの強さ、
     hem は裾の出入りの強さ（どちらも強いと、裏の斜面の縦の筋に見える）、lumps は雪の丸い塊を足すか、
     calm は 1 より小さいと、塊の間の折れ目を無くし、塊と縦に通る出入りをその割合まで浅くする（並べたときに 1 升ごとの陰の模様が見える西の帯だけ）"""
     n = int(round((t1 - t0) / step))
+    shift = TOE_SHIFT if toe else 0.0
     ss = [i / 11 for i in range(12)]
     us = [(i + 1) / 20 for i in range(20)]
     mid = crest + 0.25 * (back - crest)
@@ -146,12 +150,16 @@ def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime
             d -= 0.9 * knob(t, -z / max(h, 0.1)) * e
             if s > 0.8:
                 z += lump * wave(t, crest * 1.0, seed + 41, 1.0) * (s - 0.8) / 0.2
-            col.append((fr(t, pull(d), z), ("face", s, t)))
+            d = pull(d) + shift
+            if toe:                                           # なめらかな下限（t について 1 升で一巡する）
+                low = toe + 0.3 * wave(t, 0, seed + 81, 2.0) + 0.15 * wave(t, 0, seed + 82, 4.2)
+                d = low + math.log1p(math.exp(min(30.0, 9 * (d - low)))) / 9
+            col.append((fr(t, d, z), ("face", s, t)))
         for u in us:
             d = crest + (back - crest) * u + wob * (1 - u) + calm * 0.35 * u * wave(t, 1, seed + 31, 1.6) + skirt * u
             z = h * (0.5 + 0.5 * math.cos(math.pi * u ** 0.85)) + lump * (wave(t, d * 1.0, seed + 41, 1.0) + 0.30 * wave(t, d * 2.6, seed + 42, 2.6) * min(1, u * 5)) * (1 - u ** 3)
             z += knob(t, d) * e * (1 - u ** 4)
-            col.append((fr(t, pull(d), max(0.0, z)), ("back", u, t)))
+            col.append((fr(t, pull(d) + shift, max(0.0, z)), ("back", u, t)))
         pts.append([p for p, _ in col])
         tag.append([q for _, q in col])
     k = len(pts[0])
@@ -290,6 +298,8 @@ def strip(m, turn, season, endless=False):
         look.update(calm=0.4, hem=0.12, cold=(194, 195, 205))
     ridge(m, fr, 7, -span, span, 0.42, 1.0, 3.3, line_height_low if edge == "W" else line_height, taper=taper, **look)
     near = [(r.uniform(-4.1, 4.1), r.uniform(0.04, 0.22)) for _ in range(7 if edge in "SE" else 0)]      # 北・西では道の側が山に隠れる
+    if look.get("toe"):                                         # 手前の升の板に切られない位置へ
+        near = [(t, d + TOE) for t, d in near]
     clods(m, fr, r, near + [(r.uniform(-4.0, 4.0), r.uniform(3.6, 4.4)) for _ in range(4)])
     return []
 
@@ -306,7 +316,7 @@ def single(m, turn, season):
             ridge(m, fr, 2 + n, *a, 0.40, 1.0, 3.3, lambda t: k * (1.35 + 0.4 * wave(t, 0, 8 + n, 0.9)), **look)
             ridge(m, fr, 4 + n, *b, 0.44, 0.98, 3.0, lambda t: k * (1.05 + 0.4 * wave(t, 0, 9 + n, 0.9)), **look)
             ridge(m, fr, 3 + n, *c, 0.36, 1.10, 3.4 + 0.5 * k, lambda t: k * (1.80 + 0.4 * wave(t, 0, 6 + n, 0.9)), **look)
-        clods(m, fr, r, [(r.uniform(-4.2, 4.2), r.uniform(0.02, 0.22)) for _ in range(8)] + [(r.uniform(-3.8, 3.8), r.uniform(3.9, 4.7)) for _ in range(5)])
+        clods(m, fr, r, [(r.uniform(-4.2, 4.2), r.uniform(0.02, 0.22) + look.get("toe", 0.0)) for _ in range(8)] + [(r.uniform(-3.8, 3.8), r.uniform(3.9, 4.7)) for _ in range(5)])
         if turn == 3:
             dump(m, fr(3.0, 1.15, 0.78), fr(3.1, 1.4, 1.05) - fr(3.0, 1.15, 0))
         return []
