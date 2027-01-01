@@ -61,9 +61,19 @@ building	ami_civic_airport_fuel_farm	ami-v1.23	プレリリース				dims=2x2;la
 building	ami_civic_airport_guardhouse	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_airport_windsock	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_fire_station	ami-v1.21	正式版				dims=1x1;layouts=4
+building	ami_civic_gas_station_2x1	ami-v1.23	プレリリース				dims=2x1;layouts=4
+building	ami_civic_gas_station_2x2	ami-v1.23	プレリリース				dims=2x2;layouts=4
 building	ami_civic_playground	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_power_substation_1x1	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_civic_power_substation_2x2	ami-v1.21	正式版				dims=2x2;layouts=4
+building	ami_civic_rail_material_rail	ami-v1.23	プレリリース				dims=1x1;layouts=2
+building	ami_civic_rail_material_sleeper	ami-v1.23	プレリリース				dims=1x1;layouts=2
+building	ami_civic_rail_material_wheel	ami-v1.23	プレリリース				dims=1x1;layouts=2
+building	ami_civic_rail_signal_box	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_rest_area	ami-v1.23	プレリリース				dims=3x2;layouts=4
+building	ami_civic_worksite_crane	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_worksite_earth	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_worksite_roller	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_control_tower	ami-v1.20	正式版				dims=1x1;layouts=4;waytype=air
 building	ami_control_tower_tall	ami-v1.23	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_deck_elevator_glass	ami-v1.16	正式版	ami-v1.21	ami_plaza_deck_elevator_glass	#1823 名所の建物の改名	dims=1x1;layouts=4
@@ -204,6 +214,13 @@ building	ami_plaza_parking_car_empty	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_plaza_parking_taxi_a	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_plaza_parking_taxi_b	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_plaza_parking_taxi_empty	ami-v1.21	正式版				dims=1x1;layouts=4
+building	ami_plaza_parking_tower_rc	ami-v1.23	プレリリース				dims=2x2;layouts=4
+building	ami_plaza_parking_tower_steel	ami-v1.23	プレリリース				dims=2x1;layouts=4
+building	ami_plaza_parking_truck_a	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_plaza_parking_truck_b	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_plaza_parking_truck_c	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_plaza_parking_truck_empty	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_plaza_parking_truck_light	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_plaza_viaduct_bicycle	ami-v1.21	正式版				dims=1x1;layouts=8
 building	ami_plaza_viaduct_bicycle_open	ami-v1.21	正式版				dims=1x1;layouts=8
 building	ami_plaza_viaduct_gate	ami-v1.21	正式版				dims=1x1;layouts=8
@@ -318,6 +335,8 @@ building	ami_town_machiya_low	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_town_machiya_plaster	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_town_shop_souvenir	ami-v1.21	正式版				dims=1x1;layouts=4
 building	ami_town_shop_teahouse	ami-v1.21	正式版				dims=1x1;layouts=4
+building	ami_town_slope_garage	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_town_slope_steps	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_tram_depot	ami-beta.2	正式版				dims=1x1;layouts=4;waytype=tram_track
 building	ami_tram_platform	ami-v1.5	正式版				dims=1x1;layouts=112;waytype=tram_track
 building	ami_tram_platform_curve	ami-v1.5	正式版				dims=1x1;layouts=112;waytype=tram_track
@@ -414,6 +433,7 @@ crossing	ami_crossing_road_narrow_paved_canal	ami-v1.21	正式版				waytype[0]=
 crossing	ami_crossing_road_narrow_paved_ditch	ami-v1.21	正式版				waytype[0]=road;waytype[1]=water
 crossing	ami_crossing_road_sidewalk_canal	ami-v1.21	正式版				waytype[0]=road;waytype[1]=water
 crossing	ami_crossing_road_sidewalk_ditch	ami-v1.21	正式版				waytype[0]=road;waytype[1]=water
+crossing	ami_crossing_road_stone_steps_canal	ami-v1.23	プレリリース				waytype[0]=road;waytype[1]=water
 crossing	ami_crossing_road_trunk_canal	ami-v1.21	正式版				waytype[0]=road;waytype[1]=water
 crossing	ami_crossing_road_trunk_ditch	ami-v1.21	正式版				waytype[0]=road;waytype[1]=water
 roadsign	ami_guideway_signal	ami-v1.20	正式版				waytype=monorail_track
@@ -519,6 +539,7 @@ way	ami_maglev_tube_elev_front	ami-beta.6	正式版				waytype=maglev_track;syst
 way	ami_maglev_tube_elev_single	ami-beta.6	正式版				waytype=maglev_track;system_type=1;topspeed=1200
 way	ami_maglev_tube_front	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
 way	ami_maglev_tube_single	ami-beta.6	正式版				waytype=maglev_track;topspeed=1200
+way	ami_mark_antislip	ami-v1.23	プレリリース				waytype=tram_track;topspeed=10
 way	ami_mark_bypass_a	ami-v1.2	正式版				waytype=tram_track;topspeed=1
 way	ami_mark_bypass_b	ami-v1.2	正式版				waytype=tram_track;topspeed=1
 way	ami_mark_bypass_ne	ami-v1.7	正式版				waytype=tram_track;topspeed=1
@@ -632,6 +653,7 @@ way	ami_rail_ballast_old_elev_back	ami-beta.2	正式版				waytype=track;system_
 way	ami_rail_ballast_old_elev_center	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=160
 way	ami_rail_ballast_old_elev_front	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=160
 way	ami_rail_ballast_old_elev_single	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=160
+way	ami_rail_ballast_yard	ami-v1.23	プレリリース				waytype=track;topspeed=160
 way	ami_rail_concrete	ami-beta.1	正式版				waytype=track;topspeed=240
 way	ami_rail_concrete_base_back	ami-beta.1	正式版				waytype=track;topspeed=240
 way	ami_rail_concrete_base_center	ami-beta.1	正式版				waytype=track;topspeed=240
@@ -650,6 +672,7 @@ way	ami_rail_concrete_old_elev_back	ami-beta.2	正式版				waytype=track;system
 way	ami_rail_concrete_old_elev_center	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
 way	ami_rail_concrete_old_elev_front	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
 way	ami_rail_concrete_old_elev_single	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
+way	ami_rail_construction	ami-v1.23	プレリリース				waytype=track;topspeed=20
 way	ami_rail_ffu	ami-v1.0	正式版				waytype=track;system_type=64;topspeed=360
 way	ami_rail_ladder	ami-beta.1	正式版				waytype=track;topspeed=360
 way	ami_rail_ladder_base_back	ami-beta.1	正式版				waytype=track;topspeed=360
@@ -708,6 +731,7 @@ way	ami_rail_wood_old_elev_front	ami-v1.22	正式版				waytype=track;system_typ
 way	ami_rail_wood_old_elev_single	ami-v1.22	正式版				waytype=track;system_type=1;topspeed=120
 way	ami_ravine_cascade	ami-v1.18	正式版				waytype=water;topspeed=20
 way	ami_ravine_fall	ami-v1.18	正式版				waytype=water;topspeed=20
+way	ami_road_construction	ami-v1.23	プレリリース				waytype=road;topspeed=20
 way	ami_road_expressway	ami-beta.1	正式版				waytype=road;topspeed=360
 way	ami_road_expressway_base_back	ami-beta.1	正式版				waytype=road;topspeed=360
 way	ami_road_expressway_base_center	ami-beta.1	正式版				waytype=road;topspeed=360
@@ -755,6 +779,7 @@ way	ami_road_local_elev_front	ami-beta.1	プレリリース	ami-beta.4	無し	AD
 way	ami_road_local_elev_single	ami-beta.1	正式版				waytype=road;system_type=1;topspeed=40
 way	ami_road_narrow_dirt	ami-v1.10	正式版				waytype=road;topspeed=20
 way	ami_road_narrow_paved	ami-v1.10	正式版				waytype=road;topspeed=30
+way	ami_road_stone_steps	ami-v1.23	プレリリース				waytype=road;topspeed=2
 way	ami_road_trunk	ami-beta.4	正式版				waytype=road;topspeed=240
 way	ami_road_trunk_base_back	ami-beta.4	正式版				waytype=road;topspeed=240
 way	ami_road_trunk_base_center	ami-beta.4	正式版				waytype=road;topspeed=240
@@ -953,6 +978,9 @@ way-object	ami_wall_rail_gate_back_catenary	ami-v1.17	正式版				waytype=track
 way-object	ami_wall_rail_gate_center_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1050
 way-object	ami_wall_rail_gate_front_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1050
 way-object	ami_wall_rail_gate_twin_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1051
+way-object	ami_wall_rail_hoarding_back	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
+way-object	ami_wall_rail_hoarding_front	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
+way-object	ami_wall_rail_hoarding_single	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
 way-object	ami_wall_rail_old_back	ami-beta.2	正式版				waytype=track;own_waytype=track;topspeed=1000
 way-object	ami_wall_rail_old_back_catenary	ami-beta.2	正式版				waytype=track;own_waytype=electrified_track;topspeed=1100
 way-object	ami_wall_rail_old_center	ami-beta.2	正式版				waytype=track;own_waytype=track;topspeed=1000
@@ -996,6 +1024,9 @@ way-object	ami_wall_road_guardrail_front	ami-v1.18	正式版				waytype=road;own
 way-object	ami_wall_road_guardrail_single	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_guardrail_single_arc	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_guardrail_single_ell	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_back	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_front	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_single	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_lane_back	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_lane_front	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_median_hedge	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1022
