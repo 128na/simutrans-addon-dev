@@ -1813,6 +1813,12 @@ ami_civic_rail_material_rail
 Material yard (rails)\n\n(AMI, civic)
 ami_civic_rail_material_sleeper
 Material yard (sleepers)\n\n(AMI, civic)
+ami_civic_worksite_earth
+Construction machines (earthwork)\n\n(AMI, civic)
+ami_civic_worksite_crane
+Construction machines (crane)\n\n(AMI, civic)
+ami_civic_worksite_roller
+Construction machines (roller and dump)\n\n(AMI, civic)
 ami_civic_rail_signal_box
 Signal box\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
