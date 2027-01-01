@@ -538,6 +538,8 @@ ROCK_LAYOUTS = 4
 # 4 向きは枠の向き（地図の回転で保たれる）。車の並びの違いは、向きでなく別の物で分ける
 PARKING_BUILDINGS = {f"{PREFIX}parking_{_k}": _k for _k in ("car_a", "car_b", "car_c", "car_empty", "taxi_a", "taxi_b", "taxi_empty")}
 PARKING_LAYOUTS = 4
+# 大型車の駐車場（#2109。ADR 0078）: 普通車の駐車場と同じ 1x1。名前 → 描く版（sheetlib の parking_truck.py の KINDS）。a・b・c は 3・2・1 台、light は照明の柱
+PARKING_TRUCK_BUILDINGS = {f"{PREFIX}plaza_parking_truck_{_k}": _k for _k in ("a", "b", "c", "empty", "light")}
 # 立体駐車場（#2097。ADR 0075）: type=cur の 2 マスと 4 マス。名前 → (parking_tower.py の kind, (幅, 奥行き), 1 マスの費用〔cost の値。100 が 1 cr〕)。
 # 向きは 4 つ（出入口が南・東・北・西）。向きが奇数なら幅と奥行きが入れ替わる
 PARKING_TOWERS = {f"{PREFIX}plaza_parking_tower_steel": ("steel", (2, 1), 60000), f"{PREFIX}plaza_parking_tower_rc": ("rc", (2, 2), 90000)}
@@ -1097,6 +1099,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rock_", NameKind("rail", "岩の建物", speed=False)),  # 岩壁・岩場（#1512）
     ("parking_", NameKind("road", "送迎の駐車場とタクシー待機場", speed=False)),  # #1457
     ("plaza_parking_tower_", NameKind("road", "立体駐車場", speed=False)),  # #2097
+    ("plaza_parking_truck_", NameKind("road", "大型車の駐車場", speed=False)),  # #2109
     ("flowerbed_", NameKind("rail", "草花の植え込み", speed=False)),  # 草花の植え込み（#1461）
     ("shrubbery_", NameKind("rail", "低木の寄せ植え", speed=False)),  # 低木の寄せ植え（#1461）
     ("grove_", NameKind("rail", "木立", speed=False)),  # 雑木と下草の木立（#1462）

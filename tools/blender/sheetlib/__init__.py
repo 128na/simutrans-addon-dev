@@ -49,6 +49,7 @@
     riverbed     河原の建物（葦原・丸石の河原・草むら。#1332。riverbed_sheet だけを出す）
     parking      送迎の駐車場とタクシー待機場（アスファルトの枠・車・奥の縁の生け垣。#1457。parking_sheet だけを出す）
     parking_tower 自走式の立体駐車場（鉄骨 2×1・RC 造 2×2。parking の車と材質を使う。#2097。parking_tower_sheet だけを出す）
+    parking_truck 大型車の駐車場（1 マスに 3 台の枠・トラック・照明の柱。parking の生け垣と舗装を使う。#2109。parking_truck_sheet だけを出す）
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     flowerstrip  歩道の草花の帯の way-object（低い縁石の花壇。sidewalk の生け垣と同じ並び、greenery の花。#1463。sidewalk_flower_sheet だけを出す）
     stone_alley  幅の狭い石段の路地の way（道路の属性。並びは歩道のシートと同じ。#2099。stone_alley_sheet だけを出す）
@@ -116,6 +117,7 @@ from . import elevator
 from . import riverbed
 from . import parking
 from . import parking_tower
+from . import parking_truck
 from . import greenery
 from . import flowerstrip
 from . import stone_alley
@@ -170,6 +172,8 @@ globals().update({"riverbed_sheet": riverbed.riverbed_sheet})
 globals().update({"parking_sheet": parking.parking_sheet})
 # 立体駐車場（#2097）も、parking_tower_sheet だけを出す
 globals().update({"parking_tower_sheet": parking_tower.parking_tower_sheet})
+# 大型車の駐車場（#2109）も、parking_truck_sheet だけを出す
+globals().update({"parking_truck_sheet": parking_truck.parking_truck_sheet})
 # 公園や広場の植え込み（#1461）も、greenery_sheet だけを出す
 globals().update({"greenery_sheet": greenery.greenery_sheet})
 # 歩道の草花の帯（#1463）も、sidewalk_flower_sheet だけを出す

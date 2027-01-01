@@ -1487,6 +1487,16 @@ ami_plaza_parking_taxi_b
 タクシー待機場（3 台）\n\n（AMI・駅まわり）
 ami_plaza_parking_taxi_empty
 タクシー待機場（空き）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_a
+大型車の駐車場（3 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_b
+大型車の駐車場（2 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_c
+大型車の駐車場（1 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_empty
+大型車の駐車場（空き）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_light
+大型車の駐車場（照明灯）\n\n（AMI・駅まわり）
 ami_plaza_parking_tower_steel
 立体駐車場\n\n（AMI・駅まわり）
 ami_plaza_parking_tower_rc

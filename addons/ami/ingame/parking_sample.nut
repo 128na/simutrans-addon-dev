@@ -4,10 +4,12 @@
 // 使い方（アドオンのディレクトリで）: GAME_DIR=<検証用のフォルダ> PORT=<ポート> NUT=ingame/parking_sample.nut bash ingame/game.sh
 // 返り値の先頭が ok なら全部敷けた（違えば check で、敷けなかった所が続く）。
 //
-// 区画（16x8）。原点 (OX, OY)。
+// 区画（17x13）。原点 (OX, OY)。
 //   x=0〜7: y=0 送迎（向き 0 = 奥が北）・y=1 送迎（向き 2）・y=2 タクシー（向き 0）・y=3 タクシー（向き 2）。y=1 と 2 の間は背中合わせ。
 //   x=10〜13: y=0〜3 の 4 列。向き 1（奥が西）・3（奥が東）。
 //   y=6 街灯のある歩道、y=7 道路。
+//   y=9〜12: 大型車の駐車場（#2109）。y=9・10 は普通車の駐車場（x=0〜3）の隣に並べる（向き 0・2）。y=11 は版を混ぜた長い列（向き 0）、y=12 は道路。
+//   x=15・16 の y=0〜3: 大型車の向き 1・3 の列。
 local OX = 146;
 local OY = 820;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
@@ -32,6 +34,14 @@ for (local y = 0; y < 4; y++) {
   house(TAXI[y], 12, y, 3);
   house(TAXI[(y + 4) % 8], 13, y, 1);
 }
+// 大型車の駐車場（#2109）: 版を混ぜて並べる。普通車の駐車場の隣で通路と植え込みがつながるかを見る
+function truck(v, x, y, rot) { report += r("truck_" + v + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "0" + rot + "ami_plaza_parking_truck_" + v)); }
+local BIG = ["a", "b", "a", "c", "light", "b", "empty", "a"];
+for (local x = 0; x < 4; x++) { house(CAR[x], x, 9, 0); house(CAR[(x + 2) % 8], x, 10, 2); }
+for (local x = 4; x < 16; x++) { truck(BIG[x % BIG.len()], x, 9, 0); truck(BIG[(x + 3) % BIG.len()], x, 10, 2); }
+for (local x = 0; x < 16; x++) truck(BIG[(x + 1) % BIG.len()], x, 11, 0);
+for (local y = 0; y < 4; y++) { truck(BIG[y], 15, y, 3); truck(BIG[y + 4], 16, y, 1); }
+way("ami_road_general", 0, 12, 15, 12);
 way("ami_sidewalk_tile", 0, 6, 15, 6);
 report += r("light", command_x.build_wayobj(pl, c(0, 6), c(15, 6), wayobj_desc_x("ami_sidewalk_light_front")));
 way("ami_road_general", 0, 7, 15, 7);
