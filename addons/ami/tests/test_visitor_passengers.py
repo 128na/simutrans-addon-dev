@@ -11,7 +11,7 @@ EXPECTED = {
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4, "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2, "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
-    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "civic_rest_area": 1, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 
