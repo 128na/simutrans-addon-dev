@@ -509,6 +509,7 @@ ami_sign_traffic_light_mast_t_se road sign 突 - - 北西 突北西
 ami_sign_traffic_light_rhd road sign - - - 右 -
 ami_sign_traffic_light_stop road sign 柱 - - 無 柱無
 ami_sign_worksite_barrier road sign 工 - - - 工
+ami_snow_fence road snow_fence 雪 - - - 雪
 ami_stayed_rail_back maglev stayed 線 - - 後 線後
 ami_stayed_rail_front maglev stayed 線 - - 前 線前
 ami_stayed_road_back maglev stayed 道 - - 後 道後
