@@ -1641,6 +1641,10 @@ ami_town_machiya_board
 町家（板壁）\n\n（AMI・町並み）
 ami_town_machiya_low
 町家（低い板壁）\n\n（AMI・町並み）
+ami_town_machiya_gangi
+町家（雁木・板壁）\n\n（AMI・町並み）
+ami_town_machiya_gangi_plaster
+町家（雁木・白壁）\n\n（AMI・町並み）
 ami_town_shop_teahouse
 茶屋\n\n（AMI・町並み）
 ami_town_shop_souvenir
@@ -1873,3 +1877,5 @@ ami_sign_airport_gate
 空港の門（遮断機）（AMI）
 ami_civic_airport_guardhouse
 空港の守衛所\n\n（AMI・公共の施設）
+ami_snow_fence
+防雪柵（AMI）

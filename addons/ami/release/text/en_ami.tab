@@ -1641,6 +1641,10 @@ ami_town_machiya_board
 Townhouses (wooden walls)\n\n(AMI, town)
 ami_town_machiya_low
 Townhouses (low, wooden walls)\n\n(AMI, town)
+ami_town_machiya_gangi
+Townhouses (covered walkway, wooden walls)\n\n(AMI, town)
+ami_town_machiya_gangi_plaster
+Townhouses (covered walkway, white walls)\n\n(AMI, town)
 ami_town_shop_teahouse
 Teahouse\n\n(AMI, town)
 ami_town_shop_souvenir
@@ -1873,3 +1877,5 @@ ami_sign_airport_gate
 Airport gate (barrier) (AMI)
 ami_civic_airport_guardhouse
 Airport guardhouse\n\n(AMI, civic)
+ami_snow_fence
+Snow fence (AMI)

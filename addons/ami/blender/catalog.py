@@ -615,7 +615,7 @@ TEMPLE_BUILDINGS = {f"{PREFIX}temple_main_hall": 27000}
 # 寺の鐘楼（#1719。ADR 0062）: type=cur の 1x1。名前 → 費用（同じ単位）。向きは 4 つ（正面が南・東・北・西）。足元は本堂と同じ白砂。描くのは blender/belfry.py
 BELFRY_BUILDINGS = {f"{PREFIX}temple_belfry": 20000}
 # 町家と、茶屋・土産物屋（#1718。ADR 0062）: type=cur の 1x1。名前 → machiya.py の kind。向きは 4 つ（正面が南・東・北・西）。横に並べると軒がつながる
-MACHIYA_BUILDINGS = {**{f"{PREFIX}machiya_{_k}": _k for _k in ("plaster", "board", "low")}, **{f"{PREFIX}shop_{_k}": _k for _k in ("teahouse", "souvenir")}}
+MACHIYA_BUILDINGS = {**{f"{PREFIX}machiya_{_k}": _k for _k in ("plaster", "board", "low")}, f"{PREFIX}town_machiya_gangi": "gangi", f"{PREFIX}town_machiya_gangi_plaster": "gangi_plaster", **{f"{PREFIX}shop_{_k}": _k for _k in ("teahouse", "souvenir")}}
 MACHIYA_COST = 60000   # cost の値（100 が 1 cr）。素木の社殿・2 階建ての旅館と同じ
 # 土蔵（#1788。ADR 0063）: type=cur の 1x1。名前 → dozo.py の kind。向きは 4 つ（正面が南・東・北・西）
 DOZO_BUILDINGS = {f"{PREFIX}dozo_{_k}": _k for _k in ("namako", "yakisugi")}
@@ -747,6 +747,8 @@ SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tupl
 # 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
 # 並びは歩道のシートと同じ
 STONE_ALLEY = f"{PREFIX}road_stone_steps"
+# 防雪柵（#2174）: 道路・線路の隣のマスに敷く、waytype=water の way。絵は blender/snow_fence.py。並びは歩道のシートと同じで、斜めの絵も持つ
+SNOW_FENCE = f"{PREFIX}snow_fence"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
 # 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
 ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
@@ -1178,6 +1180,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("machiya_", NameKind("road", "町家", speed=False)),  # 町家（#1718）
     ("dozo_", NameKind("road", "土蔵", speed=False)),  # 土蔵（#1788）
+    ("town_machiya_", NameKind("road", "町家", speed=False)),  # 雁木の町家（#2173。描く側の名前も town_）
     ("town_slope_", NameKind("road", "坂の宅地の物", speed=False)),  # 掘り込み車庫と玄関階段（#2106）
     ("farmhouse_", NameKind("road", "母屋", speed=False)),  # 農家の母屋（#1789）
     ("shop_", NameKind("road", "店", speed=False)),  # 茶屋と土産物屋（#1718）
@@ -1330,6 +1333,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
+    ("snow_fence$", NameKind("road", "防雪柵", speed=False, icon="snow_fence", mark="雪")),  # #2174
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない
