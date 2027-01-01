@@ -31,7 +31,7 @@
 
 | 呼び出し | 落ちる理由と避け方 | 確かめた場所（日付） |
 |---|---|---|
-| `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物と、停留所の `LKW_Ladezone`〔2027-01-01、OTRP v64_3_1〕） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
+| `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物と、停留所の `LKW_Ladezone`〔2027-01-01、OTRP v64_3_1〕。同じ日の #2133 でも、ほかの作者の `Lagerplatz_Sand`〔付属の建物〕と `JHSDF_tower_crane1`〔停留所〕で落ちた） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
 | `cursor` も `icon` も無い駅の建物を `command_x.build_station` で建てる | 建てる道具の初期化が、絵の節の有無を確かめずに読む。試しの pak でも `cursor` か `icon` を持たせる（どちらかがあれば節ができる。`descriptor/writer/building_writer.cc`）。メニューに出さないだけなら `icon` を抜いて `cursor` は残す | 本体の `simtool.cc` の `tool_build_station_t::init`（`get_cursor()->get_image_id(0)`。同上、コードの読み）。ゲームで確認（2026-12-30、同上。`cursor` のある版は同じ場所で断りの文が返った） |
 
 `noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
@@ -104,7 +104,7 @@
 
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
-| `gui.click(1103, 16)`（画面の上の回すボタン） | 地図を 90 度回す。位置はツールバーの並びに依るので、押すたびに `coord_to_string(coord(0, 0))` で向きを確かめる（スクリプトの座標は回しても同じ場所を指す）。`command_x` では回せない（`GENERAL_TOOL` 以外は断られる） | ゲームで確認（2026-12-23、#1182。OTRP v64・1400x900 と 1600x1000）。幅 2400 の画面では `gui.click(1104, 15)`（2026-12-27、OTRP v64）。`addons/ami/script_tools/verify_signal.py`、`script/api/api_command.cc` の `command_constructor` |
+| `gui.click(1103, 16)`（画面の上の回すボタン） | 地図を 90 度回す。位置はツールバーの並びに依るので、押すたびに `coord_to_string(coord(0, 0))` で向きを確かめる（スクリプトの座標は回しても同じ場所を指す）。`command_x` では回せない（`GENERAL_TOOL` 以外は断られる） | ゲームで確認（2026-12-23、#1182。OTRP v64・1400x900 と 1600x1000）。幅 2400 の画面では `gui.click(1104, 15)`（2026-12-27、OTRP v64）。回す `gui.click` と同じ `run_squirrel` の中で `coord_to_string` を読むと、回る前の値が返る。次の呼び出しで反映される（2027-01-01、#2124。OTRP v64_3_1、1600x1000）。`addons/ami/script_tools/verify_signal.py`、`script/api/api_command.cc` の `command_constructor` |
 
 ## 10. ゲームの設定値を変える（高度な設定の画面）
 
