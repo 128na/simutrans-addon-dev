@@ -74,6 +74,7 @@
     src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_civic_gas_station_<2x1|2x2>.png  給油所（向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
+    src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
@@ -164,6 +165,7 @@ import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
+import signal_box  # noqa: E402  鉄道の信号扱所（#2124）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -2183,6 +2185,8 @@ SHEETS[catalog.AIRPORT_WINDSOCK] = lambda: airport_windsock.sheet(R.sheet_path(c
 # 鉄道の資材置き場（#2123）: 版ごとに 1 枚（rail_material_yard.py。列 = 向き、行 = 夏・雪）
 for _name, _kind in catalog.RAIL_MATERIAL_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: rail_material_yard.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
+# 鉄道の信号扱所（#2124）: 1 枚（signal_box.py。列 = 向き、行 = 夏・雪）
+SHEETS[catalog.RAIL_SIGNAL_BOX] = lambda: signal_box.sheet(R.sheet_path(catalog.RAIL_SIGNAL_BOX + ".png"))
 # 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）
 for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.playground_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)
