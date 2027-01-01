@@ -593,6 +593,17 @@ class DatTest(unittest.TestCase):
         self.assertIn("diagonal[close1][0]", d)
         self.assertNotIn(name, [x["name"][:-len(ami_dat.DONOR_SUFFIX)] for x in self.donors])
 
+    def test_rail_ballast_yard(self):
+        # 床が砕石の線路（#2128）: 値は在来線と同じで、絵のキーと指すセルは在来線の基盤の版（center）と同じ
+        d, base = self.dats[catalog.RAIL_BALLAST_YARD], self.dats["ami_rail_ballast"]
+        for key in ("topspeed", "waytype", "system_type", "intro_year", "cost", "maintenance"):
+            self.assertEqual(d[key], base[key], key)
+
+        def cells(name):
+            return {k: v.replace(name, "X") for k, v in self.dats[name].items() if k.split("[")[0].rstrip("123") in
+                    ("image", "imageup", "diagonal", "frontimage", "frontimageup", "frontdiagonal")}
+        self.assertEqual(cells(catalog.RAIL_BALLAST_YARD), cells(catalog.RAIL_BALLAST.base("center")))
+
     def test_expressway_lane_strips(self):
         # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。絵のキーは、分岐の絵と近い斜めのほかは元の高速道路と同じ（#1088）。
         # 分岐の追加画像の提供用の物（__ex_donor）も作らない
