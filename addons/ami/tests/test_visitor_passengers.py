@@ -13,7 +13,7 @@ EXPECTED = {
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     "civic_rest_area": 1, "beach_tower": 1, "beach_hut": 2, "beach_house": 1,
     "civic_riverside_ground": 1, "civic_riverside_ground_grass": 1,
-    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "civic_fire_tower_steel": 0, "civic_fire_tower_wood": 0, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 
@@ -37,6 +37,15 @@ class VisitorPassengersTest(unittest.TestCase):
         """昭和の交番の登場年は 1950（#2202 の受け入れ条件）"""
         with open(os.path.join(ADDON, "src", "ami_civic_koban.dat"), encoding="utf-8") as f:
             self.assertIn("intro_year=1950", f.read().split("\n"))
+
+    def test_fire_tower_cost_and_intro_year(self):
+        """火の見やぐらの費用と登場年（#2265。鉄骨 200 cr・1926、木造 150 cr・1900）"""
+        for kind, cost, year in (("steel", 20000, 1926), ("wood", 15000, 1900)):
+            with open(os.path.join(ADDON, "src", f"ami_civic_fire_tower_{kind}.dat"), encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            with self.subTest(kind=kind):
+                self.assertIn(f"cost={cost}", lines)
+                self.assertIn(f"intro_year={year}", lines)
 
 if __name__ == "__main__":
     unittest.main()

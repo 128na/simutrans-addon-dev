@@ -98,6 +98,7 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 | すずらん灯（道の両側に立つ街灯。1924 年から） | 道路のメニュー（重ねる道具。アイコンの字は「灯」） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#すずらん灯) |
 | 商店街の門（看板は桜の模様。1935 年から） | 道路のメニュー（重ねる道具。アイコンの字は「門」） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#商店街の門) |
 | 昭和の交番（2 階建て。1950 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#昭和の交番) |
+| 火の見やぐら（鉄骨は 1926 年から。木造） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#火の見やぐら) |
 | 丹頂形の電話ボックス（赤い屋根の公衆電話。歩道用と、道路の奥・手前用。1954 年から） | 標識の道具（歩道用は船のメニュー、道路用は道路のメニュー） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#丹頂形の電話ボックス) |
 
 ### 海辺

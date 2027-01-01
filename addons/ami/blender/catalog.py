@@ -613,6 +613,9 @@ GAS_STATION_BUILDINGS = {f"{PREFIX}civic_gas_station_2x1": ("a", (2, 1), 20000),
 # 昭和の交番（#2202）: type=cur の 1x1。名前 → (koban.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。登場年は KOBAN_INTRO_YEAR
 KOBAN_BUILDINGS = {f"{PREFIX}civic_koban": ("koban", (1, 1), 30000)}
 KOBAN_INTRO_YEAR = 1950
+# 火の見やぐら（#2265）: type=cur の 1x1。名前 → (fire_tower.py の kind, 費用〔cost の値。100 が 1 cr〕, 登場年)。1900 は AMI の「昔からある物」の値（形は江戸の時代からある）、
+# 1926 は大正15年竣工の鉄骨の櫓（鉄骨造としては最初期。ja.wikipedia「火の見櫓」）
+FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926), f"{PREFIX}civic_fire_tower_wood": ("wood", 15000, 1900)}
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -1212,6 +1215,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
     ("beach_", NameKind("road", "海水浴場の区画", speed=False)),  # #2219
     ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
+    ("civic_fire_tower_", NameKind("road", "火の見やぐら", speed=False)),  # #2265
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_snow_pile_", NameKind("rail", "雪の山", speed=False)),  # 除雪の雪の山（#2188）

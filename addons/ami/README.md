@@ -147,6 +147,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 海水浴場の区画 | `ami_beach_parasol`・`ami_beach_tower`・`ami_beach_hut`（パラソルと人・監視台・よしず張りの休憩所の 1×1 の名所の建物。4 向き、夏だけ人が出る。夏・夏の外・雪の絵。夜の灯なし。旅客はパラソル 0・監視台 1・休憩所 2）。#2219。[「作り」](docs/objects/roadside.md#海水浴場の区画の作り2219) |
 | 海の家 | `ami_beach_house`（木造の仮設の平屋の海の家。座敷・売店・板のテラス・シャワー・更衣室の 2×2 の名所の建物。4 向き、夏だけ人が出て、ほかの月は閉めた店。雪の絵と夏の夜の灯。旅客 1）。#2234。[「作り」](docs/objects/roadside.md#海の家の作り2234) |
 | 昭和の交番 | `ami_civic_koban`（1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜の赤い灯と窓）。#2202。[「作り」](docs/objects/koban.md) |
+| 火の見やぐら | `ami_civic_fire_tower_steel`（鉄骨の四角い脚と傘の屋根）・`ami_civic_fire_tower_wood`（黒い板張りの低い胴と瓦屋根）。半鐘を吊った 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0。#2265。[「作り」](docs/objects/fire-tower.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
 | 田んぼ | `ami_farm_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_farm_paddy_end`（外周の端の版。3 辺に畦）・`ami_farm_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
@@ -305,6 +306,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [rest-area.md](docs/objects/rest-area.md) | 高速道路の休憩所の建物 |
 | [gas-station.md](docs/objects/gas-station.md) | 給油所 |
 | [koban.md](docs/objects/koban.md) | 昭和の交番 |
+| [fire-tower.md](docs/objects/fire-tower.md) | 火の見やぐら |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |
