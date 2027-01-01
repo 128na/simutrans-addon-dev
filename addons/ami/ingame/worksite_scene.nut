@@ -1,4 +1,4 @@
-// 建設中の道路と鉄道の景観の場面（#2140）。平らな地図に 3 つの現場を並べて敷く。
+// 建設中の道路と鉄道の景観の場面（#2140）。平らな地図に 3 つの現場と、開通の後の 1 区画を並べて敷く。
 // 使い方: addons/ami で、AMI の pak（dist/ami.pak）を作り、
 //   GAME_DIR=<検証用のフォルダ> PORT=<番号> GAME_ARGS="-screensize 1600x1000" NUT=ingame/worksite_scene.nut bash ingame/game.sh
 // 地図は game.sh の既定の平らな保存データ。
@@ -14,7 +14,8 @@ local pub = player_x(1);
 local report = "";
 local BY = 0;  // 今の現場の南北のずれ
 function c(x, y) { return coord3d(OX + x, OY + BY + y, gz(OX + x)); }
-function err(what, e) { if (e != null) report += what + ": " + e + "\n"; }
+// 失敗の行には現場の南北のずれ（BY）を付ける
+function err(what, e) { if (e != null) report += "[BY=" + BY + "] " + what + ": " + e + "\n"; }
 function way(n, x0, y0, x1, y1) {
   local d = way_desc_x(n);
   if (!d.is_valid()) { report += n + " [missing]\n"; return; }
@@ -25,18 +26,23 @@ function house(n, x, y, rot = 0) { err("house " + n + " " + x + "," + y, command
 function car(n, wt) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; report += n + " [no vehicle]\n"; return null; }
 // 車庫から 1 台出して、stops（[x, y, 積むまで待つ%]）を回らせる
 function run(wt, dx, dy, names, stops, up = 0) {
-  local p = c(dx, dy);
-  p.z += up;
-  local q = depot_x(p.x, p.y, p.z);
-  q.append_vehicle(pl, convoy_x(0), car(names[0], wt));
-  local list = q.get_convoy_list();
-  if (list.len() == 0) { report += names[0] + " [no convoy]\n"; return; }
-  local cv = list[list.len() - 1];
-  for (local i = 1; i < names.len(); i++) q.append_vehicle(pl, cv, car(names[i], wt));
-  local e = [];
-  foreach (s in stops) { local q2 = c(s[0], s[1]); q2.z += up; e.append(schedule_entry_x(q2, s[2], 0)); }
-  if (!cv.change_schedule(pl, schedule_x(wt, e))) report += names[0] + " [schedule]\n";
-  if (!q.start_convoy(pl, cv) || cv.is_in_depot()) report += names[0] + " [not started]\n";
+  // 車庫や車が無いと例外になる。集めた report を失わないよう受け止める
+  try {
+    local p = c(dx, dy);
+    p.z += up;
+    local q = depot_x(p.x, p.y, p.z);
+    local first = car(names[0], wt);
+    if (first == null) return;
+    q.append_vehicle(pl, convoy_x(0), first);
+    local list = q.get_convoy_list();
+    if (list.len() == 0) { report += names[0] + " [no convoy]\n"; return; }
+    local cv = list[list.len() - 1];
+    for (local i = 1; i < names.len(); i++) q.append_vehicle(pl, cv, car(names[i], wt));
+    local e = [];
+    foreach (s in stops) { local q2 = c(s[0], s[1]); q2.z += up; e.append(schedule_entry_x(q2, s[2], 0)); }
+    if (!cv.change_schedule(pl, schedule_x(wt, e))) report += names[0] + " [schedule]\n";
+    if (!q.start_convoy(pl, cv) || cv.is_in_depot()) report += names[0] + " [not started]\n";
+  } catch (x) { report += "[BY=" + BY + "] " + names[0] + ": " + x + "\n"; }
 }
 local W = "ami_civic_worksite_";
 local MAT = "ami_civic_rail_material_";
