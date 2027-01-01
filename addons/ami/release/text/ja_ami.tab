@@ -1487,6 +1487,16 @@ ami_plaza_parking_taxi_b
 タクシー待機場（3 台）\n\n（AMI・駅まわり）
 ami_plaza_parking_taxi_empty
 タクシー待機場（空き）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_a
+大型車の駐車場（3 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_b
+大型車の駐車場（2 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_c
+大型車の駐車場（1 台）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_empty
+大型車の駐車場（空き）\n\n（AMI・駅まわり）
+ami_plaza_parking_truck_light
+大型車の駐車場（照明灯）\n\n（AMI・駅まわり）
 ami_plaza_parking_tower_steel
 立体駐車場\n\n（AMI・駅まわり）
 ami_plaza_parking_tower_rc
@@ -1521,6 +1531,8 @@ ami_nature_grove_sakura
 桜の並木\n\n（AMI・山と川）
 ami_civic_playground
 児童遊園\n\n（AMI・公共の施設）
+ami_civic_rest_area
+休憩所（売店とトイレ）\n\n（AMI・公共の施設）
 ami_nature_cedar_plantation
 杉林（植林）\n\n（AMI・山と川）
 ami_nature_cedar_shrine

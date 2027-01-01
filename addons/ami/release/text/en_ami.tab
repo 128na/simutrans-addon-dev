@@ -1487,6 +1487,16 @@ ami_plaza_parking_taxi_b
 Taxi waiting area (3 taxis)\n\n(AMI, plaza)
 ami_plaza_parking_taxi_empty
 Taxi waiting area (empty)\n\n(AMI, plaza)
+ami_plaza_parking_truck_a
+Truck parking (3 trucks)\n\n(AMI, plaza)
+ami_plaza_parking_truck_b
+Truck parking (2 trucks)\n\n(AMI, plaza)
+ami_plaza_parking_truck_c
+Truck parking (1 truck)\n\n(AMI, plaza)
+ami_plaza_parking_truck_empty
+Truck parking (empty)\n\n(AMI, plaza)
+ami_plaza_parking_truck_light
+Truck parking (lamp post)\n\n(AMI, plaza)
 ami_plaza_parking_tower_steel
 Parking garage\n\n(AMI, plaza)
 ami_plaza_parking_tower_rc
@@ -1521,6 +1531,8 @@ ami_nature_grove_sakura
 Cherry blossom row\n\n(AMI, nature)
 ami_civic_playground
 Playground\n\n(AMI, civic)
+ami_civic_rest_area
+Rest area shop and toilets\n\n(AMI, civic)
 ami_nature_cedar_plantation
 Cedar plantation\n\n(AMI, nature)
 ami_nature_cedar_shrine
