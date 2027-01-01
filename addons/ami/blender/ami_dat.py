@@ -1308,7 +1308,7 @@ def riverside_dat_text(name, size, cost, passengers):
     """河川敷のグラウンド（3x3。列 = x + y*3、行 = 向き*2 + 季節）とバックネット（1x1。列 = 向き、行 = 季節）の dat（#2251）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。河川敷の運動場。シートは blender/render.py が描く（riverside_ground.py）", "building", name,
                 catalog.RIVERSIDE_INTRO_YEAR, before=["type=cur"],
-                after=[f"dims={size},{size},{catalog.RIVERSIDE_LAYOUTS}", f"passengers={passengers}", "maintenance=0", "chance=0",
+                after=[f"dims={size},{size},{catalog.RIVERSIDE_LAYOUTS}", f"passengers={passengers}", *(["maintenance=0"] if passengers else []), "chance=0",
                        "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(catalog.RIVERSIDE_LAYOUTS):

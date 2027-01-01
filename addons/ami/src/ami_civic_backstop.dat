@@ -9,7 +9,6 @@ retire_year=2999
 retire_month=1
 dims=1,1,4
 passengers=0
-maintenance=0
 chance=0
 noconstruction=1
 needs_ground=1

@@ -717,6 +717,7 @@ VISITOR_PASSENGERS = {
     "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
     "viaduct_shop_a": 1, "viaduct_shop_b": 1,
+    "civic_riverside_ground": 1, "civic_riverside_ground_grass": 1,
     # 働く人だけ
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     # 海水浴場の区画（#2219）: パラソルは何十も並べるので 0。数の少ない監視台と休憩所だけで呼ぶ
