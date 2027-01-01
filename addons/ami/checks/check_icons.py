@@ -101,6 +101,7 @@ BG_BORROW = {
     **{_n: "road" for _n in TEMPLE_WALLS},  # 同上（寺社の塀。#1715）
     "ami_sidewalk_gravel": "road", "ami_sidewalk_gravel_white": "road",  # 同上（玉砂利の地面。#1715）
     "ami_sidewalk_path": "road",  # 同上（公園の土の園路。#2064）
+    "ami_sidewalk_soil": "road",  # 同上（工事現場の土の地面。#2166）
     **{_n: "road" for _n in SIDEWALK_FLOWERS},  # 同上（歩道の草花の帯。#1463）
     DECK_LAMP: "road",  # 同上（歩行者デッキの灯。#1453）
     **{_n: "road" for _n in PLAZA_ITEMS},  # 同上（歩道・広場の小物。#1456）

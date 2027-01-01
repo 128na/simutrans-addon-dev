@@ -89,6 +89,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道の街灯 | `ami_sidewalk_light_<版>[_road]`（`back`・`front` は縁の低い灯、`center` は広場の灯。`_road` は道路の属性の歩道用。#1182。[「作り」](docs/objects/roadside.md#歩道の街灯の作り1182)）。漁港の舗装に重ねる `ami_sidewalk_light_quay` は下の「岸壁の照明」の行 |
 | 石灯籠・行灯の街灯 | `ami_sidewalk_lantern_kasuga_<版>`・`ami_sidewalk_light_andon_<版>`（`back`・`front`。#1506。[「作り」](docs/objects/roadside.md#石灯籠と行灯の街灯の作り1506)） |
 | 寺社の塀と玉砂利 | `ami_wall_sidewalk_<tsuiji\|itabei>_<back\|front>`（築地塀・板塀）、歩道の舗装 `ami_sidewalk_gravel`・`ami_sidewalk_gravel_white`（玉砂利・白砂）。#1715。[「作り」](docs/objects/roadside.md#寺社の塀と玉砂利の作り1715) |
+| 工事現場の土の地面 | 歩道の舗装 `ami_sidewalk_soil`・`ami_sidewalk_soil_road`。#2166。[「作り」](docs/objects/roadside.md#工事現場の土の地面の作り2166) |
 | 公園の土の園路 | 歩道の舗装 `ami_sidewalk_path`。#2064・ADR 0073。[「作り」](docs/objects/roadside.md#公園の土の園路の作り2064) |
 | 築地塀に合わせた門 | `ami_sign_gate_romon`（二層の楼門の標識。歩道に置き、下の舗装は選べる。もう一度押すと反対の辺へ移る）。#1822・#1859。[「作り」](docs/objects/roadside.md#楼門の標識の作り1822) |
 | 石の欄干・丸太の柵 | `ami_wall_sidewalk_<種類>_<版>`（`stone`・`log`・`stone_andon` × `back`・`front`。#1507。[「作り」](docs/objects/roadside.md#石の欄干と丸太の柵の作り1507)） |
