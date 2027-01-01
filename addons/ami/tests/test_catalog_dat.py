@@ -197,6 +197,7 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
                           "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk",
                           "ami_crossing_road_sidewalk_canal", "ami_crossing_road_stone_steps_canal",  # #2126
+                          "ami_crossing_road_narrow_paved_canal", "ami_crossing_road_narrow_dirt_canal",  # #2136
                           # 狭軌 × 水路（#1952）
                           "ami_crossing_canal_narrow_rail", "ami_crossing_narrow_wood_ditch", "ami_crossing_narrow_ballast_ditch",
                           # 暗渠の踏切（#1802）

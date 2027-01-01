@@ -21,12 +21,21 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
+def child_env():
+    """起こすテスト・検査に渡す環境。呼んだ側の環境は変えない。
+
+    PYTHONDONTWRITEBYTECODE は外す。Claude のデスクトップアプリがセッションに付けていて、残すと Python を起こすたびに
+    道具を翻訳し直す（手元のテストの CPU 秒の 2〜3 割。#2144）。できる __pycache__/ は .gitignore で管理外。
+    """
+    return {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+
+
 def run(folder, name):
     start = time.time()
     done = subprocess.run(
         [sys.executable, "-X", "utf8", "-W", "default", "-W", "ignore::ResourceWarning",
          "-m", "unittest", "discover", "-s", str(folder), "-p", name],
-        capture_output=True, check=False,
+        env=child_env(), capture_output=True, check=False,
     )
     out = (done.stdout + done.stderr).decode("utf-8", errors="replace")
     ran = re.findall(r"^Ran (\d+) tests? in ", out, re.M)
