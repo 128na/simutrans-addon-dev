@@ -2,6 +2,11 @@
 import unittest
 from pathlib import Path
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 ADDON = Path(__file__).resolve().parents[1]
 
 
@@ -36,6 +41,23 @@ class PhoneBoothDatTest(unittest.TestCase):
                 # 5 枚以上だと本体が信号機として扱う
                 images = {k: v.split(",")[0] for k, v in dat.items() if "image[" in k}
                 self.assertEqual(images, {f"image[{i}]": f"{name}.0.{i}" for i in range(4)})
+
+    @unittest.skipIf(Image is None, "Pillow が無い")
+    def test_sheet_columns_stand_on_expected_sides(self):
+        """列ごとの赤い屋根の位置。西・北は画面の奥（上）、東・南は手前（下）。西・南は左、北・東は右"""
+        roof = (216, 40, 32)
+        for suffix, sides in (("", "wesn"), ("_road_back", "wwnn"), ("_road_front", "eess")):
+            with Image.open(ADDON / "src" / f"ami_sign_phone_booth{suffix}.png") as f:
+                sheet = f.convert("RGB")
+            n = sheet.width // 5
+            for c, side in enumerate(sides):
+                with self.subTest(name=suffix, column=c):
+                    px = sheet.crop((c * n, 0, (c + 1) * n, n)).load()
+                    points = [(x, y) for y in range(n) for x in range(n) if px[x, y] == roof]
+                    self.assertTrue(points)
+                    x, y = (sum(p[i] for p in points) / len(points) for i in (0, 1))
+                    self.assertEqual(x < n / 2, side in "ws", x)
+                    self.assertEqual(y < n * 0.47, side in "wn", y)
 
 
 if __name__ == "__main__":
