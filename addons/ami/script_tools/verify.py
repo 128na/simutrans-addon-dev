@@ -33,7 +33,7 @@ TOOL_BASE = (100, 300)
 
 # 路面表示・路面軌道（wt_rail の way）が 1 マスに 2 枚重なったら、例外で台本を不合格にする（#2226。v65 では重なりうる。get_way は 1 枚目しか読まない）。
 # 置いた結果を読む関数（ami_dump・ami_dump_m など）は、読むマスごとにこれを呼ぶ
-STACK = '''function ami_one(t, x, y) {
+STACK = '''function ami_stack_check(t, x, y) {
 local n = 0;
 foreach (o in t.get_objects()) if (o.get_type() == mo_way && o.get_desc().get_waytype() == wt_rail) n++;
 if (n > 1) throw "way が重なっている: " + x + "," + y + " に " + n + " 枚";
@@ -45,7 +45,7 @@ local s = "";
 for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
 local t = square_x(x0 + x, y0 + y).get_ground_tile();
 if (hh != 0) t = tile_x(x0 + x, y0 + y, t.z + hh);
-if (t.is_valid()) ami_one(t, x0 + x, y0 + y);
+if (t.is_valid()) ami_stack_check(t, x0 + x, y0 + y);
 local r = t.is_valid() ? t.get_way(wt_road) : null, m = t.is_valid() ? t.get_way(wt_rail) : null;
 s += x + "," + y + " " + (r == null ? "-" : r.get_desc().get_name() + "/" + r.get_dirs()) + " " + (m == null ? "-" : m.get_desc().get_name() + "/" + m.get_dirs()) + "\\n";
 }

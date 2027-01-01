@@ -26,7 +26,7 @@ DUMP_M = v.STACK + '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
 for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
 local t = square_x(x0 + x, y0 + y).get_ground_tile();
-ami_one(t, x0 + x, y0 + y);
+ami_stack_check(t, x0 + x, y0 + y);
 local m = t.get_way(wt_rail);
 if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_dirs() + "\\n";
 }
