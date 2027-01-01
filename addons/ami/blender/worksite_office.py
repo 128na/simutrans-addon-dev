@@ -343,6 +343,8 @@ def sheet(kind, path):
                 for key in lit:
                     lit[key][at] = Y._mask(part, key, cell)
                 front[at] = W.pool(dia, dia & ~objects)
+            if not season:
+                W.fit_ground(back[at], Y._mask(part, "ground", cell, F.OBJ_ALPHA), dia, 51 + layout, Y._bare(part), F.OBJ_ALPHA)
             if season:
                 print(f"[snow] {kind} 向き {layout}: 土がのぞく割合 {Y._trample(back[at], kind, layout, dia, 31 + layout):.0%}")
     rgb, _ = R.finalize(back)
