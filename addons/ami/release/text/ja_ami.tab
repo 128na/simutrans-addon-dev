@@ -1801,6 +1801,12 @@ ami_civic_airport_fence_end
 空港の外周の柵（端）\n\n（AMI・公共の施設）
 ami_civic_airport_windsock
 空港の吹き流し\n\n（AMI・公共の施設）
+ami_civic_rail_material_wheel
+資材置き場（車輪）\n\n（AMI・公共の施設）
+ami_civic_rail_material_rail
+資材置き場（レール）\n\n（AMI・公共の施設）
+ami_civic_rail_material_sleeper
+資材置き場（まくらぎ）\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back
 築地塀（奥）（AMI）
 ami_wall_sidewalk_tsuiji_front
