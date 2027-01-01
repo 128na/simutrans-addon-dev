@@ -12,6 +12,7 @@ EXPECTED = {
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2, "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     "civic_rest_area": 1, "beach_tower": 1, "beach_hut": 2, "beach_house": 1,
+    "civic_riverside_ground": 1, "civic_riverside_ground_grass": 1,
     "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 

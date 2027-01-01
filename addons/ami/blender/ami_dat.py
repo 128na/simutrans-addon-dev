@@ -1304,6 +1304,23 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="sheet
     return NL.join(out) + NL
 
 
+def riverside_dat_text(name, size, cost, passengers):
+    """河川敷のグラウンド（3x3。列 = x + y*3、行 = 向き*2 + 季節）とバックネット（1x1。列 = 向き、行 = 季節）の dat（#2251）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。河川敷の運動場。シートは blender/render.py が描く（riverside_ground.py）", "building", name,
+                catalog.RIVERSIDE_INTRO_YEAR, before=["type=cur"],
+                after=[f"dims={size},{size},{catalog.RIVERSIDE_LAYOUTS}", f"passengers={passengers}", *(["maintenance=0"] if passengers else []), "chance=0",
+                       "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(catalog.RIVERSIDE_LAYOUTS):
+        for y in range(size):
+            for x in range(size):
+                for season in range(2):
+                    row = layout * 2 + season if size > 1 else season
+                    col = x + y * size if size > 1 else layout
+                    out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{row}.{col},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def airport_fence_dat_text(name, layouts):
     """空港の外周の柵（#2083。ADR 0074）の dat。シートの列は向き（直線 = 2 つ、角と端 = 4 つ）、行は季節（夏・雪）。
     向きは、地図を回したときに本体が番号を 1 つ戻す順に合わせる（airport_fence.py）。費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3346,6 +3363,9 @@ def write_all():
         put(name, greenery_dat_text(name))
     for name in catalog.GROVE_BUILDINGS:
         put(name, greenery_dat_text(name, "公園や広場の木立", "sheetlib の grove.py"))
+    for name in catalog.RIVERSIDE_GROUNDS:
+        put(name, riverside_dat_text(name, 3, catalog.RIVERSIDE_GROUND_COST, 1))
+    put(catalog.BACKSTOP, riverside_dat_text(catalog.BACKSTOP, 1, catalog.BACKSTOP_COST, 0))
     for name, (_kind, layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
         put(name, airport_fence_dat_text(name, layouts))
     put(catalog.AIRPORT_WINDSOCK, airport_windsock_dat_text(catalog.AIRPORT_WINDSOCK, catalog.AIRPORT_WINDSOCK_LAYOUTS))

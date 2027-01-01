@@ -1853,6 +1853,12 @@ ami_civic_fire_station
 消防車庫\n\n（AMI・公共の施設）
 ami_civic_airport_fuel_farm
 空港の燃料タンク\n\n（AMI・公共の施設）
+ami_civic_riverside_ground
+河川敷のグラウンド\n\n（AMI・公共の施設）
+ami_civic_riverside_ground_grass
+河川敷のグラウンド（内野が土）\n\n（AMI・公共の施設）
+ami_civic_backstop
+バックネット\n\n（AMI・公共の施設）
 ami_civic_airport_fence_straight
 空港の外周の柵（直線）\n\n（AMI・公共の施設）
 ami_civic_airport_fence_corner
