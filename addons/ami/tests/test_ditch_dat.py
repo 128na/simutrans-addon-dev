@@ -20,6 +20,7 @@ from crossing_select import PAK128_WATER, compare, select  # noqa: E402
 PAK128 = [c[:6] + (c[0],) for c in PAK128_WATER]
 CANAL_SPEED = 60  # 運河の踏切の水の側の速さ
 FOOT_SPEED = 2  # 歩道・石段の路地の道の速さの上限。ここまでは、生活道路の跳ね橋の代わりに専用の石の橋が出る（#2126）
+LANE_SPEED = 30  # 土の道・里道の踏切の道の速さの上限（#2136）
 SPEEDS = list(range(0, 601)) + [65535]
 WATERS = [s for s in list(range(0, 201)) + [65535] if s != catalog.DITCH_SPEED]  # ちょうど同じ速さは防げない（docs/objects/ditch.md）
 
@@ -70,7 +71,7 @@ def changed(crossings):
                     now = chosen(after, speed, water)
                     if now and now[0] in catalog.FOOT_CANAL_CROSSINGS and speed <= FOOT_SPEED:  # 意図した絵の替わり（#2126）
                         now = ("ami_crossing_canal_road_local",) + now[1:]
-                    if now and now[0] in catalog.LANE_CANAL_CROSSINGS:  # 意図した絵の替わり（#2136）
+                    if now and now[0] in catalog.LANE_CANAL_CROSSINGS and speed <= LANE_SPEED:  # 意図した絵の替わり（#2136）
                         now = ("ami_crossing_canal_road_local",) + now[1:]
                     if chosen(before, speed, water) != now:
                         out.append((year, waytype, water, speed))
@@ -94,7 +95,7 @@ class DitchCrossingTest(unittest.TestCase):
             self.assertEqual((got[2], got[3], got[6].endswith("_ditch")), (own[2], own[3], True), name)
 
     def test_foot_canal_selection(self):
-        """歩道・石段の路地（#2126）は道の速さで専用の石の橋を選ぶ。絵も自分のシート（跳ね橋の絵に戻ると落ちる）"""
+        """歩道・石段の路地（#2126）と土の道・里道（#2136）は道の速さで専用の橋を選ぶ。絵も自分のシート（跳ね橋の絵に戻ると落ちる）"""
         ordered = sorted((c for c in water_crossings() if c[1] == "road" and c[4] <= 2000 < c[5]), key=functools.cmp_to_key(compare))
         for speed, water, art in ((1, 30, "ami_crossing_road_sidewalk_canal"), (2, 30, "ami_crossing_road_stone_steps_canal"),
                                   (2, 20, "CrossingRoadWater"),

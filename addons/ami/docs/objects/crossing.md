@@ -34,7 +34,7 @@
 
 作るもの・見た目・名前は、2026-11-22 にユーザーが推奨案で決めた（[#117 のコメント](https://github.com/128na/simutrans-addon-dev/issues/117#issuecomment-7065997662)。見た目はユーザーが PR で確かめる）。
 
-- 線路 4 種・道路 3 種 × 運河の 7 個（`ami_crossing_<線路|道路>_canal`。例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。`blender/catalog.py` の `CANAL_CROSSINGS`）。線路×道路の踏切と同じく、本体は waytype の組と速さだけで踏切を選ぶので、way ごとに速さの合う踏切を置く。路面軌道・モノレールと運河の踏切は作らない（どの pak にも無いので、今は運河を横切れない）
+- 線路 4 種・道路 3 種 × 運河の 7 個（`ami_crossing_<線路|道路>_canal`。例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。`blender/catalog.py` の `CANAL_CROSSINGS`）。土の道・里道の写しは跳ね橋でなく[桁橋](#里道と土の道の水路の踏切2136)。線路×道路の踏切と同じく、本体は waytype の組と速さだけで踏切を選ぶので、way ごとに速さの合う踏切を置く。路面軌道・モノレールと運河の踏切は作らない（どの pak にも無いので、今は運河を横切れない）
 - #1802 で、細い用水路の暗渠を足しても上の 7 個の選ばれ方が変わらないように、写し（`catalog.CANAL_CROSSING_COPIES`。10 個。歩道の分は #2126 で専用の石の橋にした）を足した。暗渠と写しの決まりは[細い用水路の作り](ditch.md)
 - 跳ね橋。2 枚の桁が両岸（水面の縁）を軸に、タイルの中心へ半分ずつ渡る。開いた絵（線路・道路の乗り物が通る）は桁を下ろし、閉じた絵（船が通る）は 78 度起こす。本体は `waytype[1]`（`water`）の船が来ると閉じる（`dataobj/crossing_logic.cc`）。遮断機は付けない（iss・pak128 の運河の踏切も無い）。描くのは `tools/blender/sheetlib/canal_crossing.py` の `canal_crossing_sheet`
   - 奥の絵は、線路×道路の踏切と同じくタイル全面を描き、下の way の絵を隠す。運河の直線のセル（`src/ami_canal.png` の `0.2`・`0.3`、雪は 4 行下）を下地に写し、その上に桁を描く
@@ -55,7 +55,7 @@
 - 値（#110 の一覧）: 運河の側は 60 km/h、線路・道路の側は way の最高速度（踏切で速度を落とさない）。登場年は 2 つの way の遅い方、音なし（`sound=-1`）。`blender/ami_dat.py` の `canal_crossing_dat_text`
 - 道具が無いので、アイコン・カーソルは持たない。pak は付属（`ami_extra.pak`）
 - 歩道（`ami_sidewalk*`）も waytype が `water` なので、AMI の一般道路・高速道路が歩道を横切るタイルにも、この跳ね橋が出る（ほかの速い道路と線路も同じ。次の項目。生活道路は pak128 の跳ね橋のまま。上の「どの踏切が選ばれるか」。前は pak128 の運河の踏切の跳ね橋が出ていた）。歩道は乗り物が通らないので、桁は下りたまま。これは承知のうえで受け入れた（2026-11-22、ユーザーの決定）。線路が歩道を横切る所の歩行者専用の踏切は下の「歩道の踏切の作り」（#1373）。運河と歩道（水路の `ami_sidewalk`）の交差には足さない（#1373、進捗管理の決定。歩道の踏切の選ばれ方は変わらない）。道路版の歩道と路地が渡る運河は[石の橋](#歩道と石段の路地の水路の踏切2126)
-- 歩道の上で選ばれる跳ね橋（2026-12-22、v64・`flat_512_left_v64`・年代設定なしで敷いて画面で確かめた）: AMI の跳ね橋は、線路の 240 以上（`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`Rail_240_Tracks`）と道路の 120 以上（`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`・`Highway_130`）。pak128 の跳ね橋は、線路の 160 以下（`Rail_060_Tracks`・`080B`・`100`・`120`・`160`・`ami_rail_wood`・`ami_rail_ballast`）と道路の 90 以下（`Road_030`・`050`・`090`・`ami_road_local`）。`canal_020` の上も同じで、`canal_030` の上は上の全部が AMI の跳ね橋。狭軌が歩道や運河を横切る所は、下の「狭軌の水路の踏切の作り」（#1952。歩道は歩行者の踏切）。
+- 歩道の上で選ばれる跳ね橋（2026-12-22、v64・`flat_512_left_v64`・年代設定なしで敷いて画面で確かめた）: AMI の跳ね橋は、線路の 240 以上（`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`Rail_240_Tracks`）と道路の 120 以上（`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`・`Highway_130`）。pak128 の跳ね橋は、線路の 160 以下（`Rail_060_Tracks`・`080B`・`100`・`120`・`160`・`ami_rail_wood`・`ami_rail_ballast`）と道路の 90 以下（`Road_030`・`050`・`090`・`ami_road_local`）。`canal_020` の上も同じで、`canal_030` の上は上の全部が AMI の跳ね橋（#2136 からは、30 km/h 以下の道路は[桁橋](#里道と土の道の水路の踏切2136)）。狭軌が歩道や運河を横切る所は、下の「狭軌の水路の踏切の作り」（#1952。歩道は歩行者の踏切）。
 - 踏切の絵の確かめは、景観の運河 `ami_canal_scenic` の上でも撮る。#1240 の白い点線は、pak128 の `canal_030` の上では直す前から出なかった（v64、2026-12-24）
 - 見本は `ingame/canal_crossing.nut`（運河は pak128 の `canal_030` と `ami_canal_scenic`。カタログの棚として流す。起動の `canal_crossing.sh` と、その `SNOW`・`CAPTURE`・`WATCH` は #680 で外した。git の履歴にある）。東西の運河を南北の 7 種が横切る区画 H（`[ns]` の絵）と、南北の運河を東西の 7 種が横切る区画 V（`[ew]` の絵）を敷き、船・列車・車を往復させる。H・V は運河ごとに 1 組ずつ敷く。区画 H（`canal_030` の方）には pak128 の `Rail_160_Tracks`・`Road_050` との組（M）、別に歩道を一般道路が横切るタイル（W）も敷く
   - 確かめたこと（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: 14 か所と M・W がどれも踏切になり（`is_crossing`）、way の速さは踏切で下がらなかった（`[check]` の `full`）。船と、線路の機関車・道路の車が、どの踏切のタイルも通った（`WATCH`。車は桁が下りるまで岸で待ち、船は車が渡り終えるまで待った）。M の `Rail_160_Tracks`×運河は AMI の線路の跳ね橋（pak128 の運河の踏切と速さが同じ 160 で、後に読んだ AMI が選ばれる）、`Road_050`×運河は AMI の一般道路の跳ね橋（pak128 の道路の上に AMI の路面が出る）。W は AMI の一般道路の跳ね橋
@@ -79,6 +79,7 @@
 - 速さは足していないので、踏切の選ばれ方は前と同じ。土の道の絵は道の速さ 3〜20、里道の絵は 21〜30 で、水の速さ 25〜60 の運河に出る（2027-01-01、`checks/crossing_select.py` の写しで確かめた）。pak128 の `Road_030`・`CityRoad_030` と iss の 30 km/h の道が渡る所は、里道の絵になる。
 - `canal_020` 以下の運河と川は pak128 の跳ね橋、用水路は暗渠のまま。
 - 長い船は、通る間だけ橋の上に重なって見える（受け入れる）。
+- ゲームの画面: [直す前と後](../2136_before_after.png)・[昼・雪・夜](../2136_daynight.png)・[車と船](../2136_moving.png)。
 
 ## 狭軌の踏切の作り（#663）
 

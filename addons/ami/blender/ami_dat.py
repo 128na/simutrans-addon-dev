@@ -2036,7 +2036,7 @@ def canal_crossing_dat_text(name, way, art=None, water_speed=None, sheet=None, r
     sheet = sheet or catalog.canal_crossing_sheet(art or way)
     kind = "石の橋" if way == catalog.SIDEWALK_CROSSING_ROAD and road_speed else "桁橋" if name in catalog.LANE_CANAL_CROSSINGS else "跳ね橋"
     out = _head(f"# AMI: {name}（CC BY 4.0）。{name.removeprefix('ami_crossing_').removesuffix('_canal') if road_speed else way.way} × {catalog.CANAL} の踏切（{kind}）。シートは blender/render.py が描く",
-                "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは絵を借りる道が出てから
+                "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは値の元の道が出てから（自分のシートを持つ写しも同じ）
                 after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={road_speed or w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
 
