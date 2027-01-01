@@ -14,6 +14,7 @@ NAMES = [f"ami_tollgate_{b}_{lanes}" for b in ("staffed", "etc") for lanes in ("
 CELL = 256
 POOL = (0x4D, 0x4D, 0x4D)
 PAVE, PAVE_LIT = (96, 144, 224), (0x7F, 0x9B, 0xF1)  # ETC の舗装の色と、屋根の下の明かりを受ける画素（sheetlib/tollgate.py の PAVE_RGB・PAVE_LIT）
+LAMP = (0x01, 0xDD, 0x01)  # 信号灯の特殊色 light_green
 BACK_ROWS, FRONT_ROWS = (0, 2), (1, 3)  # 夏の奥・手前、雪の奥・手前（列 0・1 が layout）
 
 
@@ -61,6 +62,19 @@ class TollgateLightSheets(unittest.TestCase):
                             self.assertEqual((pave, lit), (0, 0), "舗装が、ETC の奥の絵の外にある")
                         if row in FRONT_ROWS:
                             self.assertEqual(int(semi[cell].sum()), 0, "手前の絵に半透明がある")
+
+    def test_staffed_and_etc_differ_in_equipment(self):
+        # 字を無くしたので、設備の分岐が壊れると見分けられなくなる（#2230）。信号灯は有人だけ。雪の舗装は車線の外の側を雪に残すので夏より狭い
+        for name in NAMES:
+            with self.subTest(name):
+                a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
+                lamp = int(((a[CELL:2 * CELL, :2 * CELL, :3] == LAMP).all(-1) & (a[CELL:2 * CELL, :2 * CELL, 3] == 255)).sum())
+                if "staffed" in name:
+                    self.assertGreater(lamp, 0, "有人に信号灯が無い")
+                else:
+                    self.assertEqual(lamp, 0, "ETC に信号灯がある")
+                    summer, snow = (int(((a[r * CELL:(r + 1) * CELL, :2 * CELL, :3] == PAVE).all(-1)).sum()) for r in BACK_ROWS)
+                    self.assertLess(snow, summer, "雪の舗装が夏より狭くない")
 
     def test_reverse_differs_from_same(self):
         # 逆向きの反転が抜けると、描き直したときに今の版と同じ絵になる（#1500）
