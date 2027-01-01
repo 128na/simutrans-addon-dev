@@ -3,17 +3,21 @@
 モルタル塗りの二階建てに、寄棟の瓦屋根。正面に張り出した玄関があり、その上に紺の看板、脇に赤い丸灯。戸の前に警察官、窓の下に自転車。
 特定の警察や町の名前・本物の紋章は描かない。看板の字は「交番」だけ。
 正面が裏へ回る向きの手掛かり: 通りの角に立つ赤い灯と縦の看板の柱（屋根より手前の地面に立つが、裏からは軒の上に見える）、裏口の赤い灯。
-赤い灯は夜も暗くならない light_red、看板の字は grey5。窓と戸は LIT、地面は spills。座標・描く流れ・シートの並びは wa_parts.py（1 マス = 10）。
+赤い丸灯は、昼は暗い赤のガラス玉、夜だけ光る（glass_globes）。看板の字は grey5。窓と戸は LIT、地面は spills。座標・描く流れ・シートの並びは wa_parts.py（1 マス = 10）。
 軒先の高さ・地面・瓦は町家にそろえる。寸法は世界の単位だけで書く。
 """
 import machiya
+import numpy as np
 import shrine
 import sheetlib as R
 import wa_materials
 import wa_parts
+import warm_paper
 from sheetlib import depot_model as M
 from sheetlib import station_house as H
 from sheetlib import station_parts as P
+from sheetlib.cells import load_rgba8, save_rgba
+from sheetlib.core import CELL, SPECIAL
 from sheetlib.depot_model import box, cyl, disc, fbox, flat, mottled
 
 X, YF, YB = 3.9, -2.9, 2.0                  # 壁の線（横は ±X、正面、裏）
@@ -32,8 +36,11 @@ def lifted(name, rgb, emit, rough=0.7):
 
 NAVY = (lifted("kb_navy", (0.026, 0.062, 0.235), 0.10), lifted("kb_navy_shade", (0.034, 0.080, 0.300), 0.22))      # 看板の (日なた, 日陰)
 MARK = flat("kb_mark", (0.74, 0.74, 0.74), 0.5, "grey5")            # 看板の字。夜も白い
-GLOBE = flat("kb_globe", (0.90, 0.02, 0.015), 0.4, "light_red")     # 赤い丸灯。夜も赤い
-GLOBE_LOW = lifted("kb_globe_low", (0.50, 0.018, 0.014), 0.25)      # 丸灯の下の陰
+GLOBE = flat("kb_globe", (0.22, 0.010, 0.010), 0.4, "light_red")    # 赤い丸灯。特別な色は印で、glass_globes が塗り替える（材質の色は縁の画素にだけ出る）
+# 丸灯の (玉の中心からの離れの上限, 昼の色, 夜の光の段)。光は light_red の半透明で、段 / 32 の濃さ。昼の赤は 255 × 濃さより暗くできない
+GLASS = ((0.50, (218, 38, 32), 26), (0.80, (184, 24, 22), 22), (9.0, (140, 18, 20), 17))
+GLINT = (255, 118, 112), 20           # 左上の明るい点。白に近づけるには光の段を下げることになり、夜に灰色の穴に見える（9 段で見た）
+GLASS_LOW = (116, 15, 18), 14         # 下の陰
 MORTAR = mottled("kb_mortar", (0.50, 0.485, 0.45), 0.05, 2.0, 0.08)            # 玄関の庇・窓台・帯
 APRON = mottled("kb_apron", (0.42, 0.405, 0.37), 0.05, 2.2, 0.08)             # 玄関の前のたたき
 TRACK = lifted("kb_track", machiya.TRACK_SNOW[2], 0.5, 0.9)          # 玄関の前の雪かきの跡（町家の戸口と同じ色）
@@ -76,10 +83,33 @@ def upright(k, side, plane, u, z0, w=0.66, d=0.12):
 
 
 def globe(k, x, y, z, r=0.38):
-    """赤い丸灯。z は中心。下の縁は陰の赤、下に金具。雪は載せない（数 px の丸が欠けて見える）"""
+    """赤い丸灯。z は中心。下に金具。雪は載せない（数 px の丸が欠けて見える）"""
     k.add(STEEL, cyl(x, y, r * 0.5, z - r - 0.16, z - r * 0.9, n=10))
-    k.add(GLOBE_LOW, cyl(x, y, r * 0.55, z - r * 0.92, z - r * 0.50, r * 0.92, n=16))
-    k.add(GLOBE, cyl(x, y, r * 0.92, z - r * 0.50, z, r, n=16), cyl(x, y, r, z, z + r * 0.50, r * 0.88, n=16), cyl(x, y, r * 0.88, z + r * 0.50, z + r * 0.95, r * 0.42, n=16))
+    cut = (-0.96, -0.80, -0.45, 0.0, 0.45, 0.80, 0.96)
+    k.add(GLOBE, *(cyl(x, y, r * (1 - a * a) ** 0.5, z + r * a, z + r * b, r * (1 - b * b) ** 0.5, n=16) for a, b in zip(cut, cut[1:])))
+
+
+def glass_globes(path):
+    """丸灯の画素（light_red の印）を、昼は陰と明るい点のあるガラス玉、夜は光る赤にする。
+    light_red は昼も夜も同じ色なので、手前の絵に半透明で重ね、奥の絵は「重ねた後が昼の色になる」色に直す"""
+    out = load_rgba8(path).copy()
+    red = np.array(SPECIAL["light_red"][0], float)
+    marks = (out[..., :3] == SPECIAL["light_red"][0]).all(-1) & (out[..., 3] > 0)
+    marks[2 * CELL:] = False
+    for face in warm_paper._faces(marks):
+        ys, xs = np.array(face).T
+        cy, cx, ry, rx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2, np.ptp(ys) / 2 + 0.5, np.ptp(xs) / 2 + 0.5
+        for y, x in face:
+            v, u = (y - cy) / ry, (x - cx) / rx
+            day, level = next((c, n) for lim, c, n in GLASS if np.hypot(u + 0.15, v + 0.20) < lim)
+            if v + 0.35 * u > 0.62:
+                day, level = GLASS_LOW
+            if -0.62 < v < -0.10 and -0.62 < u < -0.02:
+                day, level = GLINT
+            a = level / 32
+            out[y, x, :3] = np.clip((np.array(day) - a * red) / (1 - a), 0, 255).astype(np.uint8)
+            out[y + 2 * CELL, x] = (*SPECIAL["light_red"][0], 255 - 8 * (31 - level))
+    save_rgba(path, out)
 
 
 def roof(k):
@@ -90,11 +120,10 @@ def roof(k):
     p, q = (a + half, yc), (b - half, yc)
     for s, poly, z, flow in (("s", [(a, c), (b, c), q, p], lambda x, y: ZE + (y - c) * SLOPE, 1), ("n", [(b, d), (a, d), p, q], lambda x, y: ZE + (d - y) * SLOPE, 1),
                              ("e", [(b, c), (b, d), q], lambda x, y: ZE + (b - x) * SLOPE, 0), ("w", [(a, d), (a, c), p], lambda x, y: ZE + (x - a) * SLOPE, 0)):
-        hidden = k.far[flow] == (1 if s in "ne" else -1)
-        k.plane(poly, z, flow, machiya.STEP, 0.32, 0.0 if flow else yc, not hidden)
+        k.plane(poly, z, flow, machiya.STEP, 0.32, 0.0 if flow else yc)      # 勾配がゆるく、棟の向こうの面も見える。筋が無いと、雪で白い板が立って見える
     for x, e in ((a, p), (b, q)):
         for y in (c, d):
-            if (x > 0) != (k.far[0] > 0) or (y > yc) != (k.far[1] > 0):
+            if (x > 0) != (k.far[0] > 0) or (y > yc) != (k.far[1] > 0):      # いちばん奥の隅棟は、屋根の上に角のように突き出る
                 k.ridge((x, y, ZE), (*e, top), big=False)
     k.ridge((*p, top), (*q, top), ends=not k.snow)
     k.fascia(a, b, c, d, ZE)
@@ -235,3 +264,4 @@ def sheet(name, kind):
     """シート name を描く。行 = 夏の奥・雪の奥・夏の足元の光・雪の足元の光、列 = 向き（正面が南・東・北・西）"""
     wa_parts.sheet(name, (1, 1), _build(kind), LOOK)
     shrine._finish(R.sheet_path(name + ".png"))
+    glass_globes(R.sheet_path(name + ".png"))
