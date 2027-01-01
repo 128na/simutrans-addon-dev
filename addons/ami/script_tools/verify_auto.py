@@ -61,7 +61,8 @@ def rotate(tiles, click, k):
 
 def measure(only):
     """手本の区画の道路の占有（区画の中の座標）を測る"""
-    cases = {n: c for n, c in v.CASES.items() if "stayed" not in c and (not only or n in only)}
+    # 占有を測れるのは手本の区画（box）のあるケースだけ（斜張橋の s_*・between・half・gap などには無い）
+    cases = {n: c for n, c in v.CASES.items() if "box" in c and (not only or n in only)}
     groups = {}
     for n, c in cases.items():
         groups.setdefault(c["nut"], []).append(n)

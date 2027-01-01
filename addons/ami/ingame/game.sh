@@ -90,6 +90,9 @@ case "$MODE" in
     # 大文字と小文字だけが違う名前（a3 と A3）は Windows で同じファイルになり、後の絵が前を上書きする（#2105）。撮る前に止める
     dup=$(for spot in ${SPOTS:?SPOTS を指定する}; do printf '%s\n' "${spot%%:*}"; done | tr 'A-Z' 'a-z' | sort | uniq -d | tr '\n' ' ')
     [ -z "$dup" ] || { echo "SPOTS の名前が重なる（大文字と小文字の違いは同じファイルになる）: $dup" >&2; exit 1; }
+    # 前の回の絵とも比べる（#2226）。まったく同じ名前は撮り直しなので上書きする
+    clash=$(for spot in $SPOTS; do n=${spot%%:*}.png; for f in "$OUT"/*; do b=${f##*/}; [ "${b,,}" = "${n,,}" ] && [ "$b" != "$n" ] && printf '%s（撮る名前は %s） ' "$b" "$n"; done; done)
+    [ -z "$clash" ] || { echo "OUT に大文字と小文字だけが違うファイルがある（上書きになる）: $clash" >&2; exit 1; }
     month_to || exit 1
     for spot in ${SPOTS:?SPOTS を指定する}; do
       IFS=: read n x y <<< "$spot"

@@ -1,4 +1,4 @@
-"""game.sh CAPTURE は、大文字と小文字だけが違う名前（Windows で同じファイルになる）を撮る前に止める（#2105）。ゲームは使わない。"""
+"""game.sh CAPTURE は、大文字と小文字だけが違う名前（Windows で同じファイルになる）を撮る前に止める（#2105・#2226）。ゲームは使わない。"""
 
 import os
 import shutil
@@ -25,7 +25,7 @@ sleep() { :; }
     "bash が無い（Windows は Git Bash の PATH で流す）",
 )
 class CaptureNameTest(unittest.TestCase):
-    def capture(self, spots):
+    def capture(self, spots, old=()):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -34,6 +34,9 @@ class CaptureNameTest(unittest.TestCase):
         shutil.copy(INGAME / "game.sh", ingame)
         (ingame / "game_lib.sh").write_bytes(STUB_LIB.encode("utf-8"))
         (ingame / "nut_lib.sh").write_bytes(b"")
+        (root / "shots").mkdir()
+        for name in old:
+            (root / "shots" / name).write_bytes(b"")
         env = {k: v for k, v in os.environ.items() if k not in ("NUT", "MONTH", "STOP", "RUN", "CAPTURE")}
         env.update(PORT="1", SPOTS=spots, OUT="shots")
         done = subprocess.run([BASH, "ingame/game.sh", "CAPTURE"], cwd=root, env=env, capture_output=True, timeout=60, check=False)
@@ -45,6 +48,15 @@ class CaptureNameTest(unittest.TestCase):
                 code, err, shot = self.capture(spots)
                 self.assertEqual((code, shot), (1, False))
                 self.assertIn("a3", err)
+
+    def test_old_file_that_differs_only_in_case_stops_before_shooting(self):
+        code, err, shot = self.capture("b:1:1 a3:1:2", old=("A3.png",))
+        self.assertEqual((code, shot), (1, False))
+        self.assertIn("A3.png", err)
+
+    def test_retake_and_other_old_files_are_shot(self):
+        code, err, shot = self.capture("a3:1:2 b:1:1", old=("a3.png", "a30.png", "A.png", "a3.txt"))
+        self.assertEqual((code, shot), (0, True), err)
 
     def test_distinct_names_are_shot(self):
         code, err, shot = self.capture("a3:1:2 a5:3:4 A4:1:1")
