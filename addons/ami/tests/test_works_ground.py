@@ -35,6 +35,15 @@ class WorksGroundTest(unittest.TestCase):
         diff[:256, :512] = False
         self.assertLessEqual(int(diff.sum()), ROUNDING_PIXELS, "描き直すと画素が変わる")
 
+    def test_the_isolated_tile_barely_reaches_back(self):
+        """つながりの無い 1 升は物の描画パスでも描くので、奥へ張り出すと隣の柵にかぶる（#2187）"""
+        works_ground = load()
+        half = works_ground.HALF
+        along, out = np.meshgrid(np.linspace(-half, half, 41), half + np.linspace(works_ground.SINGLE_BACK, 1.0, 21) + 1e-6)
+        fields, owned = works_ground._Fields(), np.zeros(along.shape, bool)
+        for x, y in ((along, out), (-out, along)):       # 北の外、西の外
+            self.assertFalse(works_ground._shape(fields, x, y, "", owned).any())
+
 
 if __name__ == "__main__":
     unittest.main()
