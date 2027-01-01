@@ -262,7 +262,7 @@ def draw_truck(kit, t, x, y, angle, snow):
         vs = [Vector((u, p, z)) for u, k in rows for p, z in ring(k)]
         fs = [tuple(range(n)), tuple(range(len(vs) - n, len(vs)))]
         fs += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rows) - 1) for i in range(n)]
-        kit.mesh(vs, fs, _paint(t.load, .35, .5, .08), place)
+        kit.mesh(vs, fs, body, place)
         for u in (a0 + .22, (a0 + a1) / 2 - .62, (a0 + a1) / 2 + .62, a1 - .22):
             _prism(kit, dark, ring(1.012), u - .035, u + .035, place, "x")
         for s in (-1, 1):                                         # 横の帯（胴のいちばん張った所）

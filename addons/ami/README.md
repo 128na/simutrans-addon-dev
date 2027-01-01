@@ -265,7 +265,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [shelter-stop.md](docs/objects/shelter-stop.md) | 屋根つきのバス停・タクシー乗り場（片側だけの屋根と標柱） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
-| [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場 |
+| [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場・立体駐車場・大型車の駐車場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立・杉林・ベンチを囲む大きな木・児童遊園 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
