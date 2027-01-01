@@ -143,7 +143,7 @@ def sheet(name, version):
     cell = lambda r, c: out[r * n:(r + 1) * n, c * n:(c + 1) * n]
     for (r, c), (cname, _exits, slope) in S._jobs().items():
         for i, (foot, along, front) in enumerate(_lamps(cname, version)):
-            p = ML._snap(Vector((*foot, Z0)), along)
+            p = ML._snap(Vector((*foot, Z0)), along, half_safe=not front)  # 手前の絵の柱は光だまりと別の絵なので切れない
             light = _pool((p.x, p.y), slope, *pool)
             back = cell(r, c)                # 光だまりはいつも奥の絵
             brighter = light[..., 3] > back[..., 3]
