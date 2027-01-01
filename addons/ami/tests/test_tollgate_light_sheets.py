@@ -13,7 +13,8 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 NAMES = [f"ami_tollgate_{b}_{lanes}" for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")]
 CELL = 256
 POOL = (0x4D, 0x4D, 0x4D)
-PAVE, PAVE_LIT = (96, 144, 224), (0x7F, 0x9B, 0xF1)  # ETC の舗装の色と、屋根の下の明かりを受ける画素（sheetlib/tollgate.py の PAVE_RGB・PAVE_LIT）
+PAVE = (96, 144, 224)  # ETC の青い帯の色（sheetlib/tollgate.py の PAVE_RGB）
+CYAN = (0x7F, 0x9B, 0xF1)  # 夜に水色に光る window_light。帯には使わない
 LAMP = (0x01, 0xDD, 0x01)  # 信号灯の特殊色 light_green
 BACK_ROWS, FRONT_ROWS = (0, 2), (1, 3)  # 夏の奥・手前、雪の奥・手前（列 0・1 が layout）
 
@@ -45,8 +46,8 @@ class TollgateLightSheets(unittest.TestCase):
                         hit = (np.abs(part[..., :3] - white).max(-1) <= 2) & (part[..., 3] == 255)
                         self.assertGreaterEqual(int(hit.sum()), 100, "矢印 2 本分の白が無い")
 
-    def test_etc_pavement_is_lit_and_only_under_vehicles(self):
-        # ETC の青い舗装（#2230）: 奥の絵だけに置き、屋根の下は夜に光る特殊色（#7F9BF1）にする（普通の色だけだと、淡い光が隠れて ETC だけ暗く沈む）
+    def test_etc_stripes_only_under_vehicles(self):
+        # ETC の車線の両わきの青い帯（#2230）: 奥の絵だけに置く。車線の真ん中は淡い光のままにして、夜に水色の床にしない
         for name in NAMES:
             a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
             semi = (a[..., 3] > 0) & (a[..., 3] < 255)
@@ -54,17 +55,18 @@ class TollgateLightSheets(unittest.TestCase):
                 for col in (0, 1):
                     with self.subTest(name, row=row, col=col):
                         cell = (slice(row * CELL, (row + 1) * CELL), slice(col * CELL, (col + 1) * CELL))
-                        pave, lit = (int(((a[cell][..., :3] == rgb).all(-1) & semi[cell]).sum()) for rgb in (PAVE, PAVE_LIT))
+                        pave, cyan = (int(((a[cell][..., :3] == rgb).all(-1) & semi[cell]).sum()) for rgb in (PAVE, CYAN))
+                        self.assertEqual(cyan, 0, "帯に水色に光る色がある")
                         if "etc" in name and row in BACK_ROWS:
-                            self.assertGreater(pave, 0, "舗装が無い")
-                            self.assertGreater(lit, 0, "舗装の上に明かりが無い")
+                            self.assertGreater(pave, 0, "帯が無い")
+                            self.assertGreater(glow(a, row), 0, "淡い光が無い")
                         else:
-                            self.assertEqual((pave, lit), (0, 0), "舗装が、ETC の奥の絵の外にある")
+                            self.assertEqual(pave, 0, "帯が、ETC の奥の絵の外にある")
                         if row in FRONT_ROWS:
                             self.assertEqual(int(semi[cell].sum()), 0, "手前の絵に半透明がある")
 
     def test_staffed_and_etc_differ_in_equipment(self):
-        # 字を無くしたので、設備の分岐が壊れると見分けられなくなる（#2230）。信号灯は有人だけ。雪の舗装は車線の外の側を雪に残すので夏より狭い
+        # 字を無くしたので、設備の分岐が壊れると見分けられなくなる（#2230）。信号灯は有人だけ。雪の外側の帯は、雪を残すぶん内側へ寄る
         for name in NAMES:
             with self.subTest(name):
                 a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
@@ -73,8 +75,8 @@ class TollgateLightSheets(unittest.TestCase):
                     self.assertGreater(lamp, 0, "有人に信号灯が無い")
                 else:
                     self.assertEqual(lamp, 0, "ETC に信号灯がある")
-                    summer, snow = (int(((a[r * CELL:(r + 1) * CELL, :2 * CELL, :3] == PAVE).all(-1)).sum()) for r in BACK_ROWS)
-                    self.assertLess(snow, summer, "雪の舗装が夏より狭くない")
+                    summer, snow = ((a[r * CELL:(r + 1) * CELL, :2 * CELL, :3] == PAVE).all(-1) for r in BACK_ROWS)
+                    self.assertFalse(np.array_equal(summer, snow), "雪の帯が夏と同じ位置")
 
     def test_reverse_differs_from_same(self):
         # 逆向きの反転が抜けると、描き直したときに今の版と同じ絵になる（#1500）
