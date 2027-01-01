@@ -85,3 +85,4 @@ python -X utf8 pack/changelog.py --version v1.23 --missing docs/2062_v123/releas
 - v1.23-2234.1
 - v1.23-2251.1
 - v1.23-2256.1
+- v1.23-2262.1

@@ -101,6 +101,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 物 | 置き場所 |
 |---|---|
 | 土の野球グラウンド 2 種（全面が土・内野だけ土。3×3）とバックネット（1×1）。1950 年から（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| サッカーゴール（1×1。2 つを向かい合わせに置くと草地がサッカー場に見えます）と、テントとベンチ（1×1）。1950 年から（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 運動場や校庭の縁に引く防球ネット（隣の升に引く。横切らせないでください。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場)） | 水路を引く道具 |
 
 ### 工事中の景観

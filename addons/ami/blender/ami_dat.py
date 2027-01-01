@@ -1304,9 +1304,9 @@ def greenery_dat_text(name, what="公園や広場の植え込み", module="sheet
     return NL.join(out) + NL
 
 
-def riverside_dat_text(name, size, cost, passengers):
-    """河川敷のグラウンド（3x3。列 = x + y*3、行 = 向き*2 + 季節）とバックネット（1x1。列 = 向き、行 = 季節）の dat（#2251）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
-    out = _head(f"# AMI: {name}（CC BY 4.0）。河川敷の運動場。シートは blender/render.py が描く（riverside_ground.py）", "building", name,
+def riverside_dat_text(name, size, cost, passengers, source="riverside_ground.py"):
+    """河川敷のグラウンド（3x3。列 = x + y*3、行 = 向き*2 + 季節）と、バックネット・ゴール・テント（1x1。列 = 向き、行 = 季節）の dat（#2251・#2262）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。河川敷の運動場。シートは blender/render.py が描く（{source}）", "building", name,
                 catalog.RIVERSIDE_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims={size},{size},{catalog.RIVERSIDE_LAYOUTS}", f"passengers={passengers}", *(["maintenance=0"] if passengers else []), "chance=0",
                        "noconstruction=1", "needs_ground=1",
@@ -3380,6 +3380,8 @@ def write_all():
     for name in catalog.RIVERSIDE_GROUNDS:
         put(name, riverside_dat_text(name, 3, catalog.RIVERSIDE_GROUND_COST, 1))
     put(catalog.BACKSTOP, riverside_dat_text(catalog.BACKSTOP, 1, catalog.BACKSTOP_COST, 0))
+    for name, cost in ((catalog.SOCCER_GOAL, catalog.SOCCER_GOAL_COST), (catalog.SPORTS_TENT, catalog.SPORTS_TENT_COST)):  # 運動場の小物（#2262）
+        put(name, riverside_dat_text(name, 1, cost, 0, "riverside_props.py"))
     for name, (_kind, layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
         put(name, airport_fence_dat_text(name, layouts))
     put(catalog.AIRPORT_WINDSOCK, airport_windsock_dat_text(catalog.AIRPORT_WINDSOCK, catalog.AIRPORT_WINDSOCK_LAYOUTS))
