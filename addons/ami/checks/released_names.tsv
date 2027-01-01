@@ -669,6 +669,7 @@ way	ami_rail_concrete_old_elev_back	ami-beta.2	正式版				waytype=track;system
 way	ami_rail_concrete_old_elev_center	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
 way	ami_rail_concrete_old_elev_front	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
 way	ami_rail_concrete_old_elev_single	ami-beta.2	正式版				waytype=track;system_type=1;topspeed=240
+way	ami_rail_construction	ami-v1.23	プレリリース				waytype=track;topspeed=20
 way	ami_rail_ffu	ami-v1.0	正式版				waytype=track;system_type=64;topspeed=360
 way	ami_rail_ladder	ami-beta.1	正式版				waytype=track;topspeed=360
 way	ami_rail_ladder_base_back	ami-beta.1	正式版				waytype=track;topspeed=360
@@ -727,6 +728,7 @@ way	ami_rail_wood_old_elev_front	ami-v1.22	正式版				waytype=track;system_typ
 way	ami_rail_wood_old_elev_single	ami-v1.22	正式版				waytype=track;system_type=1;topspeed=120
 way	ami_ravine_cascade	ami-v1.18	正式版				waytype=water;topspeed=20
 way	ami_ravine_fall	ami-v1.18	正式版				waytype=water;topspeed=20
+way	ami_road_construction	ami-v1.23	プレリリース				waytype=road;topspeed=20
 way	ami_road_expressway	ami-beta.1	正式版				waytype=road;topspeed=360
 way	ami_road_expressway_base_back	ami-beta.1	正式版				waytype=road;topspeed=360
 way	ami_road_expressway_base_center	ami-beta.1	正式版				waytype=road;topspeed=360
