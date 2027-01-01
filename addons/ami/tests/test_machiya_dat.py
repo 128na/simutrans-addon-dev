@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import landmark_names  # noqa: E402
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
-NAMES = ("ami_machiya_plaster", "ami_machiya_board", "ami_machiya_low", "ami_shop_teahouse", "ami_shop_souvenir")
+NAMES = ("ami_machiya_plaster", "ami_machiya_board", "ami_machiya_low", "ami_shop_teahouse", "ami_shop_souvenir",
+         "ami_town_machiya_gangi", "ami_town_machiya_gangi_plaster")
 LINE = re.compile(r"^(backimage|frontimage)\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]=(\w+)\.(\d+)\.(\d+),-64,-96$", re.M)
 
 

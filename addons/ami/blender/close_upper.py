@@ -35,6 +35,8 @@ SHEETS = (
     "ami_ryokan_garden",
     "ami_shop_souvenir",
     "ami_shop_teahouse",
+    "ami_town_machiya_gangi",
+    "ami_town_machiya_gangi_plaster",
     "ami_shrine_red",
     "ami_shrine_wood",
     "ami_viaduct_bicycle_open",
