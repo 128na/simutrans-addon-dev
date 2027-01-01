@@ -4,7 +4,7 @@
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/service_area_sample.nut bash ingame/game.sh
 //   PORT=<ポート> SNOW=1 NUT=ingame/service_area_sample.nut bash ingame/game.sh RUN      … 降雪側
 //   PORT=<ポート> OUT=work/x ZOOM=4 SPOTS="sa:284:252 ic:326:252" bash ingame/game.sh CAPTURE … 全体（降雪側は x に 512 を足す）
-// 他の作者の物（Restrant_*・JGS-ENEOS-L-cur・iss_*）は EXTRA_PAKS で足す。無い物は飛ばして代わりの物を置き、返り値に「名前=[無い]」を残す。
+// 他の作者の物（Restrant_*・iss_*）は EXTRA_PAKS で足す。無い物は飛ばして代わりの物を置き、返り値に「名前=[無い]」を残す。
 // 返り値の先頭: ok = 全部敷けた、ok（無い物あり）= 無い物のほかは敷けた、check = 敷けなかった所がある（「名前 場所=[本体のメッセージ]」が続く）。
 // 建物は建てた直後は建設中の絵になるので、少し時間を進めてから撮る。
 //
@@ -13,12 +13,12 @@
 //   | x=-20..98  y=0・1         | 本線。y=0 が東行き、y=1 が西行き（中央分離帯はこちらのマス）。両端でつないで周回にする
 //   | x=-16..-8  y=-1..2        | 本線料金所。4 列に広げ、x=-12 に ETC・有人・有人・ETC を横に並べる
 //   | x=4..10    y=-11..0       | 休憩所の入口（分岐 x=4..6、ランプ y=-1、x=10 を北へ）
-//   | x=11..37   y=-5..-3       | 大型車の枠（y=-3・-5 の 2 本。間の y=-4 は植え込みと照明）
+//   | x=11..37   y=-5..-2       | 大型車の駐車場（通り道 y=-3・-5。y=-4 は北の列〔向き 0〕、y=-2 は南の列〔向き 2〕。枠は y=-3 を向く）
 //   | x=11..37   y=-10..-6      | 普通車の駐車場（通路 y=-8・-11、島 x=12・18・30・36、歩行者の道 x=24）
 //   | x=11..37   y=-14..-12     | 広場（敷石、ケヤキ、花壇、ベンチ、案内板、時計、3 灯の街灯）
-//   | x=12..36   y=-19..-15     | トイレの代わり（x=12）、売店・食堂の並び（前の面が y=-15）、裏の木立、外周の柵（y=-19）
+//   | x=12..36   y=-19..-15     | 休憩所の建物（x=23..25）と売店・食堂の並び（前の面が y=-15）、裏の木立、外周の柵（y=-19）
 //   | x=2..9     y=-9..-3       | 児童遊園と木立
-//   | x=39..43   y=-16..-5      | 給油所（JGS-ENEOS-L-cur の北西の角が (39,-11)）、立体駐車場 (39,-13)
+//   | x=39..43   y=-16..-5      | 給油所（2x2。北西の角が (39,-11)、正面が西の x=38 の道）、立体駐車場 (39,-13)
 //   | x=38       y=-22..-1      | 休憩所の出口（合流 x=42..44）と、一般道へ出る ETC 専用の小さい出入り口（料金所 y=-16）
 //   | x=52..80   y=-9..9        | インターチェンジ。出口 = 東行き x=54・西行き x=78、入口 = 東行き x=78・西行き x=54。x=66 は本線をまたぐ橋（y=-2..3）
 //   | x=64..67   y=-18..-12     | 料金所（y=-15。西から ETC・有人〔北行き〕、有人・ETC〔南行き〕）
@@ -160,8 +160,6 @@ function gates() {
 }
 // 停留所は名所の建物より先に建てる（駅名に建物の名前を入れないため）
 function bays() {
-  foreach (y in [-3, -5]) for (local x = 13; x <= 35; x++) if (x < 23 || x > 25) stop("ami_stop_rotary_bus", x, y);
-  foreach (y in [-3, -5]) { name(14, y, "休憩所 大型車（西）"); name(34, y, "休憩所 大型車（東）"); }
   stop("ami_stop_rotary_bus", 38, -6);
   name(38, -6, "休憩所 給油所");
 }
@@ -201,8 +199,10 @@ function signs() {
 // 照明 1 基ぶんの舗装と 3 灯の街灯
 function lamp(x, y) { way(SA, x, y, x, y); obj(LAMP, x, y, x, y); }
 function carpark() {
-  // 大型車の枠の間と、普通車との境の植え込み
-  foreach (x in [17, 31]) lamp(x, -4);
+  // 大型車の駐車場（y=-4 と y=-2）と、普通車との境の植え込み
+  local BIG = ["a", "b", "a", "b", "c", "a", "empty"];
+  for (local x = 13; x <= 35; x++) if (x != 24) foreach (i, q in [[-4, 0], [-2, 2]])
+    put("ami_plaza_parking_truck_" + (x == 17 || x == 31 ? "light" : BIG[(x + i * 3) % BIG.len()]), x, q[0], q[1]);
   way(SW, 24, -4, 24, -4); way(SW, 24, -7, 24, -6); way(SW, 24, -10, 24, -9);
   for (local x = 11; x <= 37; x++) { put(AZ, x, -4, x % 4); put(x % 6 == 3 ? "ami_nature_grove_sakura" : AZ, x, -6, x % 4); }
   // 島: 照明・ケヤキ・草花
@@ -230,18 +230,19 @@ function plaza() {
   foreach (x in [13, 23, 25, 35]) obj(LAMP, x, -12, x, -12);
 }
 function shops() {
-  // トイレの代わり（AMI にトイレ棟が無い）
-  front(["ami_civic_airport_guardhouse"], 12, -15, 12);
-  // 売店・食堂。名前の先頭が無ければ次の物
+  // 休憩所の建物（売店とトイレの 1 棟。3x2）を歩行者の道 x=24 の先に置く
+  house("ami_civic_rest_area", 23, -16, 0);
+  // 売店・食堂。名前の先頭が無ければ次の物。休憩所の建物の所（x=23..25）は空ける
   local A = "ami_plaza_viaduct_shop_a", B = "ami_plaza_viaduct_shop_b", S = "ami_town_shop_souvenir", T = "ami_town_shop_teahouse";
-  local SHOP = [[A], [B], ["Restrant_A1", S], ["Restrant_A2", T], [B], [S], [A], [T], [B], ["Restrant_B1", S], ["Restrant_B2", A], [B], [A]];
-  local x = 14;
-  foreach (l in SHOP) x += front(l, x, -15, 35);
+  local WEST = [[A], [B], ["Restrant_A1", S], ["Restrant_A2", T], [B]], EAST = [["Restrant_B1", S], ["Restrant_B2", A], [B], [A], [S], [T]];
+  local x = 12;
+  foreach (l in WEST) x += front(l, x, -15, 22);
+  for (; x <= 22; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
+  x = 26;
+  foreach (l in EAST) x += front(l, x, -15, 35);
   for (; x <= 35; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
   // 給油所と立体駐車場（出入口が西の x=38 の道）
-  // 給油所は AMI に無いので、他の作者の物が無ければ舗装だけになる
-  if (desc(building_desc_x, "JGS-ENEOS-L-cur") != null) house("JGS-ENEOS-L-cur", 39, -11);
-  else foreach (y in [-11, -10, -9]) foreach (x in [39, 40, 41]) way(SA, x, y, x, y);
+  house("ami_civic_gas_station_2x2", 39, -11, 3);
   foreach (y in [-7, -5]) way(SA, 39, y, 40, y);
   house("ami_plaza_parking_tower_steel", 39, -13, 3);
   put("ami_civic_airport_guardhouse", 39, -16);

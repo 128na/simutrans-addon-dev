@@ -45,6 +45,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 - [ADR 0051](../../docs/adr/0051-ami-include-pickup-parking.md): 送迎の駐車場とタクシー待機場（名所の建物）を足す
 - [ADR 0075](../../docs/adr/0075-ami-include-parking-tower.md): 自走式の立体駐車場（名所の建物 2 物）を足す
 - [ADR 0077](../../docs/adr/0077-ami-include-antislip-paving.md): 急な坂の滑り止め舗装を足す
+- [ADR 0078](../../docs/adr/0078-ami-include-rest-area.md): 高速道路の休憩所の物（大型車の駐車場・休憩所の建物・給油所・防音壁）を足す
 - [ADR 0052](../../docs/adr/0052-ami-include-large-station-buildings.md): 4〜6 階建ての大きい駅の建物 3 物を足す
 - [ADR 0054](../../docs/adr/0054-ami-add-ground-catenary-poles.md): 壁の無い地上の線路の架線（柱つき・柱なし）を足す
 - [ADR 0056](../../docs/adr/0056-ami-ropeway-separate-pak-with-gondolas.md): ロープウェイは別の pak にし、車両はゴンドラだけを入れる
@@ -100,6 +101,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_nature_riverbed_reed`（葦原）・`ami_nature_riverbed_gravel`（丸石の河原）・`ami_nature_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_plaza_parking_car_a`・`ami_plaza_parking_car_b`・`ami_plaza_parking_car_c`・`ami_plaza_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_plaza_parking_taxi_a`・`ami_plaza_parking_taxi_b`・`ami_plaza_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
+| 大型車の駐車場 | `ami_plaza_parking_truck_a`・`ami_plaza_parking_truck_b`・`ami_plaza_parking_truck_c`・`ami_plaza_parking_truck_empty`・`ami_plaza_parking_truck_light`（トラックの駐車場。3 台・2 台・1 台・空き・照明の柱）。名所の建物（公共事業者）。4 向きは枠の向き。#2109・ADR 0078。[「大型車の駐車場の作り」](docs/objects/parking.md#大型車の駐車場の作り2109) |
 | 立体駐車場 | `ami_plaza_parking_tower_steel`（鉄骨、2×1 マス）・`ami_plaza_parking_tower_rc`（RC、2×2 マス。大型）。名所の建物（公共事業者）。4 向きは出入口の向き（南・東・北・西）。#2097・ADR 0075。[「立体駐車場の作り」](docs/objects/parking.md#立体駐車場の作り2097) |
 | 公園の植え込み | `ami_flora_flowerbed_{mix,block,tall}_{pink,yellow}`（草花）・`ami_flora_shrubbery_azalea`（つつじ）・`ami_flora_shrubbery_grass`（丸刈りと下草）。敷石の升を空けて建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1461・ADR 0049 |
 | 温泉街の橋 | `ami_sidewalk_bridge_arch`（朱塗りの反り橋。行灯つき）・`ami_sidewalk_bridge_wood`（木の小橋）と、道路用の `ami_sidewalk_bridge_arch_road`・`ami_sidewalk_bridge_wood_road`。2 段掘った溝に架ける橋（反り橋は 1 マス、木の小橋は 3 マスまで）。前の版の高架の way は同じ名前でアイコン無しのまま残す。#1505・#1594・ADR 0053。[「作り」](docs/objects/onsen-bridge.md) |
@@ -126,6 +128,8 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | ベンチを囲む大きな木 | `ami_nature_bench_tree_{zelkova,camphor}`（広場用のケヤキ・公園用のクスノキ）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2065・ADR 0073。[「作り」](docs/objects/greenery.md#ベンチを囲む大きな木2065) |
 | 桜の並木 | `ami_nature_grove_sakura`（太い幹が低く分かれる横長の傘形の大木）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2066・ADR 0073 |
 | 児童遊園 | `ami_civic_playground`（すべり台・ブランコ・砂場の 1×1）。名所の建物（公共事業者）。向き 0〜3 は置き方 2 つ × 左右の鏡映し、絵は 5 季節。#2067・ADR 0073。[「作り」](docs/objects/greenery.md#児童遊園2067) |
+| 給油所 | `ami_civic_gas_station_2x1`（給油所）・`ami_civic_gas_station_2x2`（大きな給油所）。屋根の下の給油機と事務所の名所の建物。公共事業者。4 向き、夏・雪、夜の灯。#2111。[「作り」](docs/objects/gas-station.md) |
+| 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
 | 田んぼ | `ami_farm_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_farm_paddy_end`（外周の端の版。3 辺に畦）・`ami_farm_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
 | 畑・茶畑 | `ami_farm_field_leaf`（葉物）・`ami_farm_field_negi`（ネギ）・`ami_farm_field_soil`（土の畝）・`ami_farm_tea_field`（茶畑）。名所の建物（公共事業者）。向き 0・2 は畝が東西に長い、1・3 は南北。絵は 5 季節。#1786・ADR 0063・[docs/objects/field.md](docs/objects/field.md) |
@@ -134,6 +138,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 寺の本堂 | `ami_temple_main_hall`（正面 3 × 奥行き 2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・#1856・ADR 0062。[「作り」](docs/objects/temple.md) |
 | 寺の鐘楼 | `ami_temple_belfry`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵（夜の灯は無い）。足元は白砂で、白砂の玉砂利の境内に置く。#1719・ADR 0062。[「作り」](docs/objects/temple.md#鐘楼の作り1719) |
 | 土蔵 | `ami_town_dozo_{namako,yakisugi}`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵。旅客 0・維持費 0。説明の画像 `release/guide/dozo.png` は `ingame/dozo_sample.nut` の秋の画面から切り出す。#1788・ADR 0063。[「作り」](docs/objects/dozo.md) |
+| 坂の宅地の車庫と階段 | `ami_town_slope_garage`（2 段の坂用）・`ami_town_slope_steps`（1 段の坂用）。名所の建物（公共事業者）。下の段の平らな升に建てる。4 向き、雪の絵と夜の灯。旅客 0・維持費 0。#2106・ADR 0079。[「作り」](docs/objects/slope-house.md) |
 | 農家の母屋 | `ami_farm_farmhouse_{irimoya,tsushi}`（irimoya は 2×1、tsushi は 1×1）。名所の建物（公共事業者）。4 向き、季節の絵は夏・秋・冬・春・雪。旅客 0・維持費 0。説明の画像 `release/guide/farmhouse.png` は `ingame/farmhouse_sample.nut` の秋の画面から切り出す。#1789・ADR 0065。[「作り」](docs/objects/farmhouse.md) |
 | 町家と茶屋・土産物屋 | `ami_town_machiya_{plaster,board,low}`・`ami_town_shop_{teahouse,souvenir}`（1×1）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。横に並べると軒がつながる。#1718・ADR 0062。[「作り」](docs/objects/machiya.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
@@ -263,8 +268,10 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [shelter-stop.md](docs/objects/shelter-stop.md) | 屋根つきのバス停・タクシー乗り場（片側だけの屋根と標柱） |
 | [viaduct.md](docs/objects/viaduct.md) | 高架下の店・改札口・駐輪場 |
 | [riverbed.md](docs/objects/riverbed.md) | 河原の葦原・丸石の河原・草むら |
-| [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場 |
+| [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場・立体駐車場・大型車の駐車場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立・杉林・ベンチを囲む大きな木・児童遊園 |
+| [rest-area.md](docs/objects/rest-area.md) | 高速道路の休憩所の建物 |
+| [gas-station.md](docs/objects/gas-station.md) | 給油所 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |
@@ -272,6 +279,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [temple.md](docs/objects/temple.md) | 町の寺の本堂と鐘楼 |
 | [machiya.md](docs/objects/machiya.md) | 町家と茶屋・土産物屋 |
 | [dozo.md](docs/objects/dozo.md) | 土蔵 |
+| [slope-house.md](docs/objects/slope-house.md) | 坂の宅地の掘り込み車庫と玄関階段 |
 | [farmhouse.md](docs/objects/farmhouse.md) | 農家の母屋 |
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
@@ -357,6 +365,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
     | `onsen`（温泉街と参道の完成の例） | `mountain_resort_sample.nut` |
     | `field` | `field_sample.nut` |
     | `dozo` | `dozo_sample.nut` |
+    | `slope_house` | `slope_house_sample.nut` |
     | `farmhouse` | `farmhouse_sample.nut` |
     | `paddy`（春・夏・秋・冬・雪） | `countryside_sample.nut` |
     | `paddy_hasa` | `paddy_hasa_sample.nut` |

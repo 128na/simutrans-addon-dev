@@ -778,11 +778,11 @@ def rock_dat_text(name):
 PARKING_INTRO_YEAR = 1960
 
 
-def parking_dat_text(name):
+def parking_dat_text(name, note="送迎の駐車場・タクシー待機場の建物。シートは blender/render.py が描く（sheetlib の parking.py）"):
     """駐車場の建物の dat。シートの列は layout（枠の向き 4 つ）、行は 夏の奥・夏の手前（夜の線の光）・雪の奥・雪の手前（sheetlib の parking.py）。
     名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     layouts = catalog.PARKING_LAYOUTS
-    out = _head(f"# AMI: {name}（CC BY 4.0）。送迎の駐車場・タクシー待機場の建物。シートは blender/render.py が描く（sheetlib の parking.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{note}", "building", name,
                 PARKING_INTRO_YEAR, before=["type=cur"],
                 after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={EMBANKMENT_BUILDING_VALUES['cost']}"])
@@ -889,11 +889,11 @@ def lighthouse_dat_text(name):
     return NL.join(out) + NL
 
 
-def gas_station_dat_text(name):
-    """給油所（#2111）の dat。シートの並びは旅館と同じ（gas_station.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
-    _kind, (w, h), cost = catalog.GAS_STATION_BUILDINGS[name]
+def _cur_wa_dat_text(name, table, title, module):
+    """type=cur の名所の建物（休憩所 #2110・給油所 #2111）の dat。シートの並びは旅館と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = table[name]
     n = w * h
-    out = _head(f"# AMI: {name}（CC BY 4.0）。給油所。シートは blender/render.py が描く（gas_station.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{title}。シートは blender/render.py が描く（{module}）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
@@ -904,6 +904,16 @@ def gas_station_dat_text(name):
                 out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
                 out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
     return NL.join(out) + NL
+
+
+def rest_area_dat_text(name):
+    """高速道路の休憩所の建物（#2110）の dat"""
+    return _cur_wa_dat_text(name, catalog.REST_AREA_BUILDINGS, "高速道路の休憩所の建物", "rest_area.py")
+
+
+def gas_station_dat_text(name):
+    """給油所（#2111）の dat"""
+    return _cur_wa_dat_text(name, catalog.GAS_STATION_BUILDINGS, "給油所", "gas_station.py")
 
 
 def ryokan_dat_text(name):
@@ -989,6 +999,20 @@ def dozo_dat_text(name):
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=["dims=1,1,4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={catalog.DOZO_COST}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
+def slope_dat_text(name):
+    """坂の宅地の掘り込み車庫と玄関階段（#2106。ADR 0079）の dat。1x1 で、シートの並びは土蔵と同じ（slope_garage.py）。
+    夜の灯は奥の絵の特別な色だけで、手前の絵は持たない。人は住まないので passengers=0・maintenance=0"""
+    _kind, cost, intro_year = catalog.SLOPE_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。坂の下の段の升に建てる掘り込み車庫・玄関階段。シートは blender/render.py が描く（slope_garage.py）", "building", name,
+                intro_year, before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(4):
         for season in (0, 1):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
@@ -3046,6 +3070,8 @@ def write_all():
         put(name, rock_dat_text(name))
     for name in catalog.PARKING_BUILDINGS:
         put(name, parking_dat_text(name))
+    for name in catalog.PARKING_TRUCK_BUILDINGS:
+        put(name, parking_dat_text(name, "大型車の駐車場の建物（#2109）。シートは blender/render.py が描く（sheetlib の parking_truck.py）"))
     for name in catalog.PARKING_TOWERS:
         put(name, parking_tower_dat_text(name))
     for name in catalog.QUAY_BUILDINGS:
@@ -3077,6 +3103,8 @@ def write_all():
         put(name, lounge_stop_dat_text(name, f"搭乗待合の停留所版。固定橋の先を向いて{side}に、隣の搭乗棟への通路が出る（#1934）"))
     put(catalog.FIRE_STATION, fire_station_dat_text(catalog.FIRE_STATION))
     put(catalog.AIRPORT_FUEL_FARM, fuel_farm_dat_text(catalog.AIRPORT_FUEL_FARM))
+    for name in catalog.REST_AREA_BUILDINGS:
+        put(name, rest_area_dat_text(name))
     for name in catalog.GAS_STATION_BUILDINGS:
         put(name, gas_station_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
@@ -3091,6 +3119,8 @@ def write_all():
         put(name, machiya_dat_text(name))
     for name in catalog.DOZO_BUILDINGS:
         put(name, dozo_dat_text(name))
+    for name in catalog.SLOPE_BUILDINGS:
+        put(name, slope_dat_text(name))
     for name in catalog.FARMHOUSE_BUILDINGS:
         put(name, farmhouse_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:

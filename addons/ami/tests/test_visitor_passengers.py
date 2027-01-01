@@ -11,6 +11,7 @@ EXPECTED = {
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4, "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2, "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
+    "civic_rest_area": 1,
     "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
@@ -28,7 +29,7 @@ class VisitorPassengersTest(unittest.TestCase):
                 found.add(name)
                 with self.subTest(src=src, name=name):
                     self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
-                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi", "farmhouse_irimoya", "farmhouse_tsushi") else [])
+                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi", "town_slope_garage", "town_slope_steps", "farmhouse_irimoya", "farmhouse_tsushi") else [])
             self.assertEqual(set(EXPECTED) - found, set())
 
 
