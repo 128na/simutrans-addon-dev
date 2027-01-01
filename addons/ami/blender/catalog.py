@@ -252,6 +252,9 @@ RAIL_DOUBLE_OFFSET = 13  # 絵の 2 本の線路に合う車両の寄せの値�
 # 床が砕石の線路（電車区の留置線など。#2128）。在来線の基盤の版（center）の床を砕石に替えた物で、地上だけ（壁・高架・橋・トンネル・旧描画位置の版は作らない）
 RAIL_BALLAST_YARD = "ami_rail_ballast_yard"
 
+# 造成中の線路（まくらぎもレールも無い砕石の路盤。#2142）。完成した線路を上に引いて敷き替える。地上だけ
+RAIL_CONSTRUCTION = "ami_rail_construction"
+
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
 # 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
 # 64 の way はメニューに出ず、プレイヤーはトンネルの dat の way= を通してだけ敷ける（bauer/wegbauer.cc の fill_menu、bauer/tunnelbauer.cc。
@@ -1028,6 +1031,7 @@ DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂�
 DIAG_CURVE_WAYS |= {_w for _w in UNDERGROUND_WAYS if _w not in UNDERGROUND_ROADS or UNDERGROUND_ROADS[_w].key not in ROAD_CURVE_SHAPES}
 DIAG_CURVE_WAYS.add(RAIL_DOUBLE)  # 1 マス複線（#1103）も在来線と同じ
 DIAG_CURVE_WAYS |= set(NARROWS)  # 狭軌（#370）も線路と同じく斜めの絵（iss の narrow.dat も image[sw] などが斜めと別のセルだが、AMI の線路にそろえる）
+DIAG_CURVE_WAYS.add(RAIL_CONSTRUCTION)  # 造成中の線路（#2142）も在来線と同じ
 
 
 # ---------------------------------------------------------------- way の絵の並びの性質（#242）
@@ -1087,6 +1091,7 @@ BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく
 BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を持つ）
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS.append(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128）
+BUILT_WAYS.append(RAIL_CONSTRUCTION)  # 造成中の線路（#2142。線路の通常の版と同じく近い斜め・分岐の絵を持つ）
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS.add(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128。基盤の版と同じ並び）
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
