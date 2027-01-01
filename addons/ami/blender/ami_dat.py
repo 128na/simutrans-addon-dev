@@ -1248,7 +1248,7 @@ def onsen_dat_text(name):
 
 
 def greenery_dat_text(name, what="公園や広場の植え込み", module="sheetlib の greenery.py"):
-    """草花の植え込み・低木の寄せ植え（#1461）・木立（#1462。ADR 0049）・杉林（#1800）・雪囲い（#2188）の dat。シートの列は layout（絵の版の違い。雪囲いは向き）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+    """草花の植え込み・低木の寄せ植え（#1461）・木立（#1462。ADR 0049）・杉林（#1800）・雪囲い・雪の山（#2188）の dat。シートの列は layout（絵の版の違い。雪囲いと雪の山は向き）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     layouts = catalog.GREENERY_LAYOUTS
@@ -3271,6 +3271,8 @@ def write_all():
         put(name, greenery_dat_text(name, "杉林", "cedar.py"))
     for name in catalog.YUKIGAKOI_BUILDINGS:
         put(name, greenery_dat_text(name, "雪囲い", "yukigakoi.py"))
+    for name in catalog.SNOW_PILE_BUILDINGS:
+        put(name, greenery_dat_text(name, "雪の山", "snow_pile.py"))
     for name in catalog.BENCH_TREE_BUILDINGS:
         put(name, greenery_dat_text(name, "ベンチを囲む大きな木", "bench_tree.py"))
     for name in catalog.PADDY_BUILDINGS:

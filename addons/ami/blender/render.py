@@ -197,6 +197,7 @@ import worksite_barrier  # noqa: E402  工事の通行止めの柵の標識（#2
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
+import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -2254,6 +2255,9 @@ for _name, _kind in catalog.CEDAR_BUILDINGS.items():
 # 裏庭の雪囲い（#2188）: 種類ごとに 1 枚（yukigakoi.py。列 = 向き、行は木立と同じ）
 for _name, _kind in catalog.YUKIGAKOI_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: yukigakoi.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
+# 除雪の雪の山（#2188）: 種類ごとに 1 枚（snow_pile.py。列 = 山が寄る辺、行は木立と同じ）
+for _name, _kind in catalog.SNOW_PILE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: snow_pile.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # ベンチを囲む大きな木（#2065）: kind ごとに 1 枚（bench_tree.py。並びは木立と同じ）。plaza は歩道の敷石を読むので ami_sidewalk_tile の後（render_after.py）
 for _name, _kind in catalog.BENCH_TREE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: bench_tree.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
