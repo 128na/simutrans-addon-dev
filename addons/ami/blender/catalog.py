@@ -690,7 +690,7 @@ def sidewalk_wall(variant):
 # 給油所（#2111）は 1（2x1 は重み 4、2x2 は 16。車で寄るだけの場所なので小さくする）
 # 休憩所（#2110）は 1（6 升で重み 36 = 寺の本堂）: 客は高速の車で来て町からは主に働く人で、停留所が無い所に建つことが多く、大きいと「行けない」旅客が増える
 VISITOR_PASSENGERS = {
-    "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1,
+    "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1,
     "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4,
     "shop_teahouse": 3, "shop_souvenir": 3,
@@ -698,7 +698,7 @@ VISITOR_PASSENGERS = {
     "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     # 働く人だけ
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
-    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "fire_station": 1, "civic_koban": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 

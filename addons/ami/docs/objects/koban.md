@@ -2,7 +2,7 @@
 
 昭和の駅前や商店街の角に置く名所の建物 `ami_civic_koban`。形は `blender/koban.py`、描く流れとシートの並びは和風の旅館と同じ `blender/wa_parts.py`（列 = 向き 4 つ、行 = 夏・雪・夏の光・雪の光）。値は `blender/catalog.py` の `KOBAN_BUILDINGS`・`KOBAN_INTRO_YEAR`・`VISITOR_PASSENGERS`。
 
-- 1×1 の名所の建物（`type=cur`・`passengers=1`・`chance=0`・`maintenance=0`）。働く人だけが行き先にする（消防車庫と同じ）。費用は 300 cr、登場年は 1950（昭和の形に合わせた値。交番所の始まりは 1874 年。出典は [#2201](https://github.com/128na/simutrans-addon-dev/issues/2201)）
+- 1×1 の名所の建物（`type=cur`・`passengers=1`・`chance=0`・`maintenance=0`）。働く人だけの建物の扱い（旅客 1、消防車庫と同じ）。費用は 300 cr、登場年は 1950（昭和の形に合わせた値。交番所の始まりは 1874 年。出典は [#2201](https://github.com/128na/simutrans-addon-dev/issues/2201)）
 - 向きは 4 つ（正面が南・東・北・西）。雪の絵があり、夜は赤い丸灯・看板の字・窓と戸・前の地面が灯る
 
 ## 作りの決まり

@@ -32,6 +32,10 @@ class VisitorPassengersTest(unittest.TestCase):
                     self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi", "town_slope_garage", "town_slope_steps", "farmhouse_irimoya", "farmhouse_tsushi") else [])
             self.assertEqual(set(EXPECTED) - found, set())
 
+    def test_koban_intro_year(self):
+        """昭和の交番の登場年は 1950（#2202 の受け入れ条件）"""
+        with open(os.path.join(ADDON, "src", "ami_civic_koban.dat"), encoding="utf-8") as f:
+            self.assertIn("intro_year=1950", f.read().split("\n"))
 
 if __name__ == "__main__":
     unittest.main()
