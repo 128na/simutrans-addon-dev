@@ -118,6 +118,7 @@
 | 使い方 | 意味 | 確かめた場所（日付） |
 |---|---|---|
 | `gui.click(1103, 16)`（画面の上の回すボタン） | 地図を 90 度回す。位置はツールバーの並びに依るので、押すたびに `coord_to_string(coord(0, 0))` で向きを確かめる（スクリプトの座標は回しても同じ場所を指す）。`command_x` では回せない（`GENERAL_TOOL` 以外は断られる） | ゲームで確認（2026-12-23、#1182。OTRP v64・1400x900 と 1600x1000）。幅 2400 の画面では `gui.click(1104, 15)`（2026-12-27、OTRP v64）。回す `gui.click` と同じ `run_squirrel` の中で `coord_to_string` を読むと、回る前の値が返る。次の呼び出しで反映される（2027-01-01、#2124。OTRP v64_3_1、1600x1000）。`addons/ami/script_tools/verify_signal.py`、`script/api/api_command.cc` の `command_constructor` |
+| `world.get_attraction_list()` で名所の建物を数える | 一覧の先頭の 1 件は、建物の先頭のマスかを確かめずに返る。地図を回すと、複数のマスの同じ建物が 2 回数えられることがある。件数は、位置（建物の先頭のマス）や升で重なりを除いて数える | 本体の `script/api/get_next.cc`（最初の 1 件）と `script/api/api_world.cc` の `get_next_attraction_base`（コードの読み）。2×2 の建物で件数が増え、升は減らないのをゲームで確認（2027-01-02、OTRPv64_3_1、#2234） |
 
 ## 10. ゲームの設定値を変える（高度な設定の画面）
 

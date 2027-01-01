@@ -106,6 +106,12 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 裏庭に置く雪囲い「雪囲い（雪つり）」「雪囲い（三角の囲い）」「雪囲い（屏風）」「雪囲い（組み合わせ）」（[雪囲い](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪囲い)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 道端に置く雪の山「雪の山（単独）」「雪の山（帯）」（帯は向きを選んで置きます。[雪の山](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪の山)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
+### 海辺
+
+| 物 | 置き場所 |
+|---|---|
+| 海水浴場の海の家（2×2。シャワーと更衣室。1955 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#海水浴場の区画)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+
 ## できるようになったこと・変わったこと
 
 ### 運河の橋
