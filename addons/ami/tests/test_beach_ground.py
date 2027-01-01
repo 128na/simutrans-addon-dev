@@ -50,6 +50,16 @@ class BeachGroundTest(unittest.TestCase):
         self.assertEqual(name, [catalog.BEACH_CORNER_NAME])
         self.assertTrue(catalog.BEACH_CORNER_NAME.startswith("zz_"))
 
+    def test_corner_columns_match_the_dat_and_only_corner_slopes_draw(self):
+        """シートの列（beach_ground.CORNERS）と dat の列（catalog.BEACH_CORNER_SLOPES）が同じ順で、重み 0、角でない坂は絵が無い"""
+        beach_ground, catalog = load()
+        self.assertEqual(tuple(beach_ground.CORNERS), tuple(catalog.BEACH_CORNER_SLOPES))
+        with open(os.path.join(AMI, "src", catalog.BEACH_CORNER + ".dat"), encoding="utf-8") as f:
+            dat = dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+        self.assertEqual(dat["distributionweight"], "0")
+        drawn = {int(k[len("image["):k.index("]")]) for k, v in dat.items() if k.startswith("image[") and v != "-"}
+        self.assertEqual(drawn, set(catalog.BEACH_CORNER_SLOPES))
+
 
 if __name__ == "__main__":
     unittest.main()

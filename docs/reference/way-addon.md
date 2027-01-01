@@ -423,7 +423,7 @@ AMI は、在来線の高架（`ami_rail_*_elev_*`）と跨座式・懸垂式モ
 
 ### 地面の物（`ground_obj`。2026-12-25、#1332）
 
-坂ごとの絵（`image[坂の番号][季節]`）を持てる地面の飾り。AMI には入れていない（[ADR 0039](../adr/0039-ami-include-riverbed-buildings.md)。経緯は[記録](../records/2026-12-25_ami-riverbed.md)）。本体は OTRP-KUTAv6 `c0e87f65a`。
+坂ごとの絵（`image[坂の番号][季節]`）を持てる地面の飾り。AMI は海岸の角の置物だけを入れ（[ADR 0081](../adr/0081-ami-include-beach-corner-ground-obj.md)）、ほかは入れていない（[ADR 0039](../adr/0039-ami-include-riverbed-buildings.md)。経緯は[記録](../records/2026-12-25_ami-riverbed.md)）。本体は OTRP-KUTAv6 `c0e87f65a`。
 
 | 決まり | 確かめた場所 |
 |---|---|
