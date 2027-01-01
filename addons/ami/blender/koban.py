@@ -1,9 +1,9 @@
 """昭和の交番（#2202。catalog.KOBAN_BUILDINGS）の形。1×1 の名所の建物で、正面は -y。町家（machiya.py）の列に混ぜて置く。
 
 モルタル塗りの二階建てに、寄棟の瓦屋根。正面に張り出した玄関があり、その上に紺の看板、脇に赤い丸灯。戸の前に警察官、窓の下に自転車。
-特定の警察や町の名前・本物の紋章は描かない。看板の字は「交番」だけ。
+特定の警察や町の名前・本物の紋章は描かない。看板は紺の地に白い模様だけで、字は書かない（#2224）。
 正面が裏へ回る向きの手掛かり: 通りの角に立つ赤い灯と縦の看板の柱（屋根より手前の地面に立つが、裏からは軒の上に見える）、裏口の赤い灯。
-赤い丸灯は、昼は暗い赤のガラス玉、夜だけ光る（glass_globes）。看板の字は grey5。窓と戸は LIT、地面は spills。座標・描く流れ・シートの並びは wa_parts.py（1 マス = 10）。
+赤い丸灯は、昼は暗い赤のガラス玉、夜だけ光る（glass_globes）。看板の模様は grey5。窓と戸は LIT、地面は spills。座標・描く流れ・シートの並びは wa_parts.py（1 マス = 10）。
 軒先の高さ・地面・瓦は町家にそろえる。寸法は世界の単位だけで書く。
 """
 import machiya
@@ -35,7 +35,7 @@ def lifted(name, rgb, emit, rough=0.7):
 
 
 NAVY = (lifted("kb_navy", (0.026, 0.062, 0.235), 0.10), lifted("kb_navy_shade", (0.034, 0.080, 0.300), 0.22))      # 看板の (日なた, 日陰)
-MARK = flat("kb_mark", (0.74, 0.74, 0.74), 0.5, "grey5")            # 看板の字。夜も白い
+MARK = flat("kb_mark", (0.74, 0.74, 0.74), 0.5, "grey5")            # 看板の模様。夜も白い
 GLOBE = flat("kb_globe", (0.22, 0.010, 0.010), 0.4, "light_red")    # 赤い丸灯。特別な色は印で、glass_globes が塗り替える（材質の色は縁の画素にだけ出る）
 # 丸灯の (玉の中心からの離れの上限, 昼の色, 夜の光の段)。光は light_red の半透明で、段 / 32 の濃さ。昼の赤は 255 × 濃さより暗くできない
 GLASS = ((0.50, (218, 38, 32), 26), (0.80, (184, 24, 22), 22), (9.0, (140, 18, 20), 17))
@@ -51,34 +51,23 @@ SKIN = lifted("kb_skin", (0.72, 0.43, 0.28), 0.15)
 GLOVE = lifted("kb_glove", (0.82, 0.82, 0.80), 0.15)
 NOTICE = tuple(lifted(f"kb_notice_{i}", c, 0.10) for i, c in enumerate(((0.76, 0.74, 0.66), (0.70, 0.56, 0.26), (0.34, 0.50, 0.58))))
 
-KOU = ("..#..", "#####", ".#.#.", "..#..", ".#.#.", "#...#")      # 1px の線で読める形まで画を減らした字
-BAN = ("#.#.#", "#####", "..#..", "#####", "#...#", "#####")
-
-
-def glyph(k, side, plane, u, z, rows, w=0.21, h=0.165):
-    """看板の字 1 つ。u は中心、z は下の端。裏と西の面では u が逆に進むので、左右を返す"""
-    flip = -1 if side in "nw" else 1
-    for r, row in enumerate(rows):
-        z1 = z + h * (len(rows) - r)
-        c = 0
-        while c < len(row):
-            if row[c] != "#":
-                c += 1
-                continue
-            e = c
-            while e < len(row) and row[e] == "#":
-                e += 1
-            a, b = (u + flip * w * (q - len(row) / 2) for q in (c, e))
-            k.add(MARK, fbox(side, plane, *sorted((a, b)), z1 - h, z1, 0, 0.03))
-            c = e
+def marking(k, side, plane, u0, u1, z0, z1):
+    """看板の面の白い枠。u0〜u1・z0〜z1 は看板の面。読める字は書かない（#2224）"""
+    def bar(a, b, c, d):
+        k.add(MARK, fbox(side, plane, a, b, c, d, 0, 0.03))
+    g, t = 0.13, 0.17
+    a, b, c, d = u0 + g, u1 - g, z0 + g, z1 - g
+    bar(a, b, c, c + t)
+    bar(a, b, d - t, d)
+    bar(a, a + t, c, d)
+    bar(b - t, b, c, d)
 
 
 def upright(k, side, plane, u, z0, w=0.66, d=0.12):
-    """縦の看板（交・番を上下に）"""
+    """縦の看板"""
     top = z0 + 2.40
     k.add(NAVY[side == k.shade], fbox(side, plane, u - w, u + w, z0, top, 0, d))
-    glyph(k, side, plane + d, u, z0 + 1.27, KOU)
-    glyph(k, side, plane + d, u, z0 + 0.14, BAN)
+    marking(k, side, plane + d, u - w, u + w, z0, top)
     return top
 
 
@@ -154,8 +143,7 @@ def porch(k):
     z, c = PZ + 0.10, (PX0 + PX1) / 2 + 0.30
     k.add(NAVY["s" == k.shade], box(c - 1.62, c + 1.62, PY - 0.26, PY - 0.06, z, z + SIGN))
     k.add(MORTAR if not k.snow else P.SNOW, box(c - 1.66, c + 1.66, PY - 0.28, PY - 0.04, z + SIGN, z + SIGN + 0.10))
-    for u, g in ((-0.78, KOU), (0.78, BAN)):
-        glyph(k, "s", -PY + 0.26, c + u, z + 0.14, g, 0.235)
+    marking(k, "s", -PY + 0.26, c - 1.62, c + 1.62, z, z + SIGN)
     globe(k, PX0 + 0.20, PY - 0.12, PZ + 0.72)
 
 
