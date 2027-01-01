@@ -643,6 +643,7 @@ ami_wall_road_rockfall_single_ell road wall 落 - ell 単 落単
 ami_wall_road_single road wall - - - 単 単
 ami_wall_road_single_arc road wall - - arc 単 単
 ami_wall_road_single_ell road wall - - ell 単 単
+ami_wall_road_snow_pole road wall 雪 - - - 雪
 ami_wall_road_twin road wall - - - 双 双
 ami_wall_road_twin_divider road wall 分 - - 双 分双
 ami_wall_road_twin_divider_light road wall 分 - - 双灯 分双灯
