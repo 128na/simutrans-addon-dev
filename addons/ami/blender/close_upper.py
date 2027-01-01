@@ -16,6 +16,7 @@ SHEETS = (
     "ami_airport_terminal_corner",
     "ami_airport_terminal_corridor",
     "ami_airport_terminal_deck",
+    "ami_beach_house",
     "ami_beach_hut",
     "ami_beach_parasol",
     "ami_beach_tower",
