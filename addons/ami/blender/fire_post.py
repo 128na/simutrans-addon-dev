@@ -1,9 +1,10 @@
 """消防団の詰所（#2270。catalog.FIRE_POST_BUILDINGS）の形。1×1 の名所の建物で、正面は -y。町家（machiya.py）の列に混ぜて置く。
 
-    a = 妻入りの細い 2 階建て。1 階は赤いシャッターと脇の戸、瓦の小庇の上に赤い丸灯、2 階に手すりの付いた引き違い窓
-    b = 平入りの低い 2 階建て。1 階いっぱいの赤い折れ戸（4 枚）と脇の戸、通りの角の柱に赤い丸灯
+    gable = 妻入りの細い 2 階建て。1 階は赤いシャッターと脇の戸、瓦の小庇の上に赤い丸灯、2 階に手すりの付いた引き違い窓
+    side = 平入りの低い 2 階建て。車庫 1 台分の赤い折れ戸（3 枚）と脇の戸、通りの角の柱に赤い丸灯
 特定の消防団や町の名前・消防章・字は描かない。看板は付けない。
-正面が裏へ回る向きの手掛かり: 裏の赤い両開きの戸（資機材の出し入れ口）。a は裏口の赤い灯、b は角の柱の灯も見える。
+正面が裏へ回る向きの手掛かり: 裏の赤い両開きの戸（資機材の出し入れ口）。gable は裏口の赤い灯、side は角の柱の灯も見える。
+夜に光るのは赤い丸灯だけ。窓の灯りと足元の光は付けない。丸灯は交番（半径 0.38）より小さくする。
 赤い丸灯の昼と夜の色は koban.glass_globes、座標・描く流れ・シートの並びは wa_parts.py（1 マス = 10）。瓦・正面の地面・窓の高さは町家にそろえる。
 建物の脇は地面を描かず、本体の地面を見せる。舗装は車庫の前のたたきだけ。寸法は世界の単位だけで書く。
 """
@@ -22,10 +23,11 @@ from sheetlib.depot_model import box, cyl, fbox, flat
 EAVE = 0.42                                  # 軒の出（gable の妻の壁の引っ込みと同じ）
 RED = (lifted("fp_red", (0.50, 0.030, 0.022), 0.10, 0.6), lifted("fp_red_shade", (0.62, 0.040, 0.030), 0.24, 0.6))            # 扉の赤の (日なた, 日陰)
 RED_LINE = (lifted("fp_red_line", (0.27, 0.016, 0.014), 0.08), lifted("fp_red_line_shade", (0.36, 0.022, 0.020), 0.18))       # 扉の筋・合わせ目
-WHITE = wa_parts.pair("fp_white", (0.66, 0.645, 0.59), (0.84, 0.82, 0.76), 0.03)          # a の外壁: 明るいモルタル
-SAND = wa_parts.pair("fp_sand", (0.62, 0.535, 0.385), (0.80, 0.69, 0.50), 0.03)           # b の外壁: 黄みのあるモルタル
+WHITE = wa_parts.pair("fp_white", (0.66, 0.645, 0.59), (0.84, 0.82, 0.76), 0.03)          # gable の外壁: 明るいモルタル
+SAND = wa_parts.pair("fp_sand", (0.62, 0.535, 0.385), (0.80, 0.69, 0.50), 0.03)           # side の外壁: 黄みのあるモルタル
 ALUMI = lifted("fp_alumi", (0.56, 0.57, 0.57), 0.10, 0.6)      # シャッターの箱
 RAILING = lifted("fp_railing", (0.40, 0.42, 0.43), 0.10, 0.6)  # 2 階の手すり。濃い灰にすると、雪の庇の上に黒い点が並ぶ
+LADDER = lifted("fp_ladder", (0.27, 0.165, 0.085), 0.10, 0.9)   # はしごの木。明るい壁の前で段が読める濃さ
 BAG = lifted("fp_bag", (0.42, 0.385, 0.30), 0.10, 0.9)          # 土のう
 TRACK = lifted("fp_track", (0.52, 0.53, 0.63), 0.5, 0.9)       # 雪かきの跡。雪と同じ色みで少し暗い
 
@@ -64,14 +66,16 @@ def rail(k, side, plane, u0, u1, z):
         k.add(P.SNOW, fbox(side, plane, u0, u1, z + 0.48, z + 0.57, 0.20, 0.38))
 
 
-def ladder(k, side, plane, u0, u1, z):
-    """壁に横に掛けた木のはしご"""
-    k.add(wa_parts.RAIL, *(fbox(side, plane, u0, u1, z + o, z + o + 0.14, 0.10, 0.22) for o in (0, 0.44)))
-    a, b = u0 + 0.34, u1 - 0.34                            # 縦の木は端の段より先まで延ばす（端でそろえると格子の窓に見える）
-    n = round((b - a) / 0.72)
-    k.add(wa_parts.RAIL, *(fbox(side, plane, a + (b - a) * i / n - 0.07, a + (b - a) * i / n + 0.07, z, z + 0.5, 0.10, 0.20) for i in range(n + 1)))
-    if k.snow:
-        k.add(P.SNOW, fbox(side, plane, u0, u1, z + 0.57, z + 0.66, 0.08, 0.24))
+def ladder(k, side, plane, u, top, foot=0.62, w=0.72):
+    """壁に立て掛けた木のはしご。u は中心、top は上の端の高さ、foot は足元の壁からの離れ"""
+    sign = 1 if side == "e" else -1
+
+    def at(v, z):
+        return sign * (plane + 0.10 + foot * (1 - z / top)), v, z
+    for v in (u - w / 2, u + w / 2):
+        k.add(LADDER, wa_parts.beam(at(v, 0.02), at(v, top), 0.15, -0.07, 0.07))
+    n = round(top / 0.46)
+    k.add(LADDER, *(wa_parts.beam(at(u - w / 2, top * (i + 0.5) / n), at(u + w / 2, top * (i + 0.5) / n), 0.10, -0.06, 0.06) for i in range(n)))
 
 
 def walls(k, x, yf, yb, top):
@@ -117,7 +121,7 @@ def wall_lamp(k, side, plane, u, z, r):
     koban.globe(k, u, (-1 if side == "s" else 1) * (plane + 0.46), z, r)
 
 
-def post_a(k):
+def post_gable(k):
     """妻入りの細い 2 階建て"""
     x, yf, yb, ze, slope = 2.35, -3.0, 2.3, 3.45, 0.52
     g0, g1 = -2.0, 0.72
@@ -131,23 +135,22 @@ def post_a(k):
     y0, w = yf - 0.55, canopy_ends(k, x + 0.1)
     k.plane([(-w, y0), (w, y0), (w, yf), (-w, yf)], lambda u, y: 1.74 + (y - y0) * 0.34, 1)
     k.add(wa_parts.TIMBER, box(-w, w, y0, y0 + 0.14, 1.58, 1.76))
-    machiya.win(k, "s", -yf, -0.62, 2.0, 2.50, 3.08, True)
+    machiya.win(k, "s", -yf, -0.62, 2.0, 2.50, 3.08)
     rail(k, "s", -yf, -1.86, 0.62, 2.14)
-    wall_lamp(k, "s", -yf, 1.55, 2.74, 0.42)
+    wall_lamp(k, "s", -yf, 1.55, 2.70, LAMP)
     # 両脇
     for s in "ew":
         for u in (-1.5, 0.9):
             koban.sash_window(k, s, x, u, 1.0, 2.44, 3.00, False)
         k.add(STEEL, fbox(s, x, yb - 0.34, yb - 0.17, 0.1, ze - 0.1, 0, 0.16))       # 雨どい
-    ladder(k, "e", x, -2.6, 1.3, 1.02)
+    ladder(k, "e", x, -1.30, 2.05)
     koban.sash_window(k, "w", x, -0.3, 1.5, 0.88, 1.44, False)
     # 裏
     leaves(k, "n", yb, -0.95, 0.95, 1.50, 2, glass=False)
     k.add(P.SNOW if k.snow else MORTAR, box(-1.25, 1.25, yb, yb + 0.50, 1.70, 1.84))
     koban.sash_window(k, "n", yb, 0.95, 1.0, 2.44, 3.00, False)
-    wall_lamp(k, "n", yb, -0.85, 2.66, 0.38)
+    wall_lamp(k, "n", yb, -0.85, 2.62, LAMP)
     k.bush(3.35, 1.5, 0.50, 0.95, 41)
-    k.spills += [(1.5, -3.8, 1.5, 1.3, 7), (-0.8, 3.0, 1.4, 1.0, 5)]
 
 
 def sandbags(k, x, y):
@@ -158,33 +161,33 @@ def sandbags(k, x, y):
         k.add(P.SNOW, box(x - 0.22, x + 0.22, y - 0.58, y + 0.58, 0.46, 0.56))
 
 
-def post_b(k):
+def post_side(k):
     """平入りの低い 2 階建て"""
     x, yf, yb, ze, slope = 2.75, -2.9, 1.5, 3.05, 0.46
-    g0, g1 = -2.40, 1.30
+    g0, g1 = -2.30, 0.42
     grounds(k, x, yf, yb, g0, g1)
     tiles(k)
     walls(k, x, yf, yb, ze + EAVE * slope - 0.06)
     k.gable(-x - EAVE, x + EAVE, yf - EAVE, yb + EAVE, ze, slope, axis=0, wall=k.wall, inn=EAVE - 0.04, lattice=False)
     # 正面
-    leaves(k, "s", -yf, g0, g1, 1.56, 4)
-    side_door(k, "s", -yf, 1.74, 2.46, 1.44)
+    leaves(k, "s", -yf, g0, g1, 1.56, 3)
+    side_door(k, "s", -yf, 1.20, 1.96, 1.44)
     w = canopy_ends(k, x)
     k.add(MORTAR, box(-w, w, yf - 0.34, yf, 1.74, 1.87))
     if k.snow:
         k.add(P.SNOW, box(-w + 0.02, w - 0.02, yf - 0.32, yf, 1.87, 1.98))
-    for u, lit in ((-1.45, False), (1.25, True)):
-        machiya.win(k, "s", -yf, u, 1.5, 2.18, 2.66, lit)
+    for u in (-1.45, 1.25):
+        machiya.win(k, "s", -yf, u, 1.5, 2.18, 2.66)
     # 通りの角の柱
     px, py = -3.75, -3.75
     k.add(H.STONE, box(px - 0.26, px + 0.26, py - 0.26, py + 0.26, 0, 0.18))
     k.add(STEEL, cyl(px, py, 0.13, 0.1, 3.36, n=8))
-    koban.globe(k, px, py, 3.88, 0.46)      # 裏からも、柱の上の端ごと棟の上に見える高さ
+    koban.globe(k, px, py, 3.89, POLE_LAMP)      # 裏からも、柱の上の端ごと棟の上に見える高さ
     # 両脇
     for s in "ew":
         machiya.win(k, s, x, -0.7, 1.1, 2.18, 2.72)
         k.add(STEEL, fbox(s, x, yb - 0.34, yb - 0.17, 0.1, ze - 0.1, 0, 0.16))
-    ladder(k, "e", x, -2.5, 1.0, 0.92)
+    ladder(k, "e", x, -2.10, 2.50)
     koban.sash_window(k, "w", x, -1.5, 1.1, 0.86, 1.36, False)
     sandbags(k, -x - 0.36, 0.35)
     # 裏
@@ -194,10 +197,10 @@ def post_b(k):
     for u in (-1.1, 1.45):
         machiya.win(k, "n", yb, u, 1.1, 2.18, 2.66)
     k.bush(2.5, yb + 0.62, 0.45, 0.85, 43)
-    k.spills += [(px, py, 1.3, 1.1, 6)]
 
 
-KINDS = {"a": (post_a, WHITE), "b": (post_b, SAND)}
+KINDS = {"gable": (post_gable, WHITE), "side": (post_side, SAND)}
+LAMP, POLE_LAMP = 0.32, 0.37                 # 赤い丸灯の半径（壁、柱）。柱の灯を 0.32 にすると 4px の四角に見える
 LOOK = wa_materials.Look(tile=0.7, wall=1.0)      # 隣の町家と同じ濃さ
 
 

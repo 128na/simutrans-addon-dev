@@ -23,6 +23,8 @@ SHEETS = (
     "ami_chozuya_red",
     "ami_chozuya_wood",
     "ami_civic_gas_station_2x1",
+    "ami_civic_fire_post_gable",
+    "ami_civic_fire_post_side",
     "ami_civic_koban",
     "ami_civic_rail_material_rail",
     "ami_civic_rail_material_sleeper",

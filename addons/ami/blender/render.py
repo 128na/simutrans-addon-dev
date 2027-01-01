@@ -82,6 +82,7 @@
     src/ami_beach_house.png  海の家（2x2・向き 4 つ、夏・夏の外・雪。beach_house.py。#2234）
     src/ami_civic_koban.png  昭和の交番（向き 4 つ、夏・雪と足元の光。koban.py・wa_parts.py。#2202）
     src/ami_civic_garbage_net.png  ごみの集積所（向き 4 つ、夏・雪。garbage_station.py。#2269）
+    src/ami_civic_fire_post_<gable|side>.png  消防団の詰所（向き 4 つ、夏・雪と灯。fire_post.py・wa_parts.py。#2270）
     src/ami_civic_fire_tower_<steel|wood>.png  火の見やぐら（向き 4 つ、夏・雪。fire_tower.py。#2265）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）

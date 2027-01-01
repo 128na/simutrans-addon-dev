@@ -13,7 +13,7 @@ EXPECTED = {
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     "civic_rest_area": 1, "beach_tower": 1, "beach_hut": 2, "beach_house": 1,
     "civic_riverside_ground": 1, "civic_riverside_ground_grass": 1,
-    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "civic_fire_tower_steel": 0, "civic_fire_tower_wood": 0, "civic_garbage_net": 0, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "civic_fire_post_gable": 1, "civic_fire_post_side": 1, "civic_fire_tower_steel": 0, "civic_fire_tower_wood": 0, "civic_garbage_net": 0, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 
@@ -46,6 +46,14 @@ class VisitorPassengersTest(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertIn(f"cost={cost}", lines)
                 self.assertIn(f"intro_year={year}", lines)
+
+    def test_fire_post_cost_and_intro_year(self):
+        """消防団の詰所の費用と登場年（#2270。250 cr・1947）"""
+        for name in ("gable", "side"):
+            with open(os.path.join(ADDON, "src", f"ami_civic_fire_post_{name}.dat"), encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            self.assertIn("cost=25000", lines)
+            self.assertIn("intro_year=1947", lines)
 
     def test_garbage_station_cost_and_intro_year(self):
         """ごみの集積所の費用と登場年（#2269。50 cr・1964）"""

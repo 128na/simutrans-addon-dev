@@ -945,7 +945,7 @@ def koban_dat_text(name):
 
 def fire_post_dat_text(name):
     """消防団の詰所（#2270）の dat"""
-    return _cur_wa_dat_text(name, catalog.FIRE_POST_BUILDINGS, "消防団の詰所", "fire_post.py", 1950)
+    return _cur_wa_dat_text(name, catalog.FIRE_POST_BUILDINGS, "消防団の詰所", "fire_post.py", catalog.FIRE_POST_INTRO_YEAR)
 
 
 def garbage_dat_text(name):
