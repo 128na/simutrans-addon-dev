@@ -56,7 +56,6 @@ SOIL = flat("gs_soil", (0.115, 0.085, 0.055), 0.95)
 NOZZLES = (glowing("gs_noz_red", (0.66, 0.035, 0.030), 0.25), glowing("gs_noz_yellow", (0.82, 0.50, 0.020), 0.25), glowing("gs_noz_green", (0.030, 0.360, 0.085), 0.25))
 DRUMS = (flat("gs_drum_a", (0.06, 0.20, 0.27), 0.6), flat("gs_drum_b", (0.50, 0.25, 0.05), 0.6), flat("gs_drum_c", (0.30, 0.32, 0.33), 0.6))
 BRUSH = (flat("gs_brush", (0.08, 0.27, 0.40), 0.95), flat("gs_brush_hi", (0.22, 0.50, 0.64), 0.95))
-HOSE = glowing("gs_sign_hose", (0.86, 0.86, 0.84), 0.15)                       # 看板の絵のホースと窓
 SIGN_WINDOW = flat("gs_sign_window", (0.075, 0.105, 0.135), 0.6)
 CAR_GLASS = flat("gs_car_glass", (0.045, 0.065, 0.085), 0.25)
 CAR_PAINT = {k: pair("gs_car_" + k, c, tuple(min(1, v * 1.25) for v in c), 0.01) for k, c in
@@ -303,10 +302,10 @@ class Station(Builder):
         if snow and self.snow:
             self.add(P.SNOW, prof([(-1.12, 1.29), (0.26, 1.27), (0.20, 1.40), (-1.06, 1.42)], -w + 0.18, w - 0.18))
 
-    def sign(self, x, y, top, side="s"):
+    def sign(self, x, y, top):
         """道の脇の看板: 柱と、計量機の絵の板（両面）。地は帯の色。
         線だけで描くと文字に見えるので、白い箱の塊・表示の窓・箱の上から回るホース・赤いノズルに色を分ける。
-        夜に光るのは箱だけ（ホースも光らせると、つながって文字に見える）"""
+        夜は箱とホースが同じ灯りの色（LAMP）で光る。ノズルは昼の赤のまま"""
         hw, d, z = 1.26, 0.24, top - 2.75
         self.add(BASE[0], box(x - 0.45, x + 0.45, y - 0.35, y + 0.35, 0, 0.3))
         self.block(x - 0.2, x + 0.2, y - 0.16, y + 0.16, 0.3, z, POST)
@@ -321,8 +320,8 @@ class Station(Builder):
             q(-0.90, 0.22, 0.30, 2.42, LAMP)                         # 箱
             q(-1.04, 0.36, 0.30, 0.58, LAMP)                         # 台
             q(-0.74, 0.06, 1.42, 2.10, SIGN_WINDOW, 0.09)                # 表示の窓
-            q(0.22, 0.98, 1.94, 2.24, HOSE)
-            q(0.68, 0.98, 1.20, 2.24, HOSE)
+            q(0.22, 0.98, 1.94, 2.24, LAMP)
+            q(0.68, 0.98, 1.20, 2.24, LAMP)
             q(0.52, 0.98, 0.78, 1.34, NOZZLES[0], 0.09)
         self.add(self.snow_roof[0] if self.snow else WHITE[0], box(x - hw - 0.04, x + hw + 0.04, y - d - 0.04, y + d + 0.04, top, top + 0.12))
 
@@ -396,7 +395,7 @@ def small(m, layout):
     k.tyres(2.2, 3.95)
     # 道の側
     k.planter(-4.5, -1.0, -4.98, -4.50, 41, 0.50)
-    k.sign(7.6, -4.25, 6.2)                                  # どの向きでも、平屋根に隠れず事務所の窓に重ならない所
+    k.sign(7.6, -4.25, 6.2)                                  # どの向きでも平屋根に隠れない所（向き 0 は板の右端が事務所の左のガラスに少し重なる）
     k.planter(4.3, 6.4, -4.85, -4.05, 61, 0.6)
     k.light(*roof, 15)
     k.spills += [(7.0, -1.6, 3.4, 2.0, 14), (4.4, 0.8, 1.6, 2.4, 10)]

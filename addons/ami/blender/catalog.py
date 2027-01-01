@@ -653,6 +653,7 @@ def sidewalk_wall(variant):
 
 # 人の訪れる建物の旅客（#1765。名前は PREFIX を除いた物。ここに無い名所の建物は 0 = 行き先にならない）。値は 1 升あたりで、郵便も同じ値になる。
 # 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
+# 給油所（#2111）は 1（2x1 は重み 4、2x2 は 16。車で寄るだけの場所なので小さくする）
 # 休憩所（#2110）は 1（6 升で重み 36 = 寺の本堂）: 客は高速の車で来て町からは主に働く人で、停留所が無い所に建つことが多く、大きいと「行けない」旅客が増える
 VISITOR_PASSENGERS = {
     "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1,
