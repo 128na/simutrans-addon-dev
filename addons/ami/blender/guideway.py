@@ -354,6 +354,10 @@ def junction(m, cross, switch=None):
         sy = -1 if e == "s" else 1
         y0, y1 = sorted((sy * edge, sy * (5 + LAP)))
         m.add("b", GROOVE, box(-edge, edge, y0, y1, 0, 0.02))
+    if not m.snow:               # 床の横の筋。筋が無いと、走行路の間の床が濃い三角に見える
+        for i in range(SLATS):
+            x = -5 + (i + 0.25) * 10 / SLATS
+            m.add("thin", SLAT, box(x, x + 5 / SLATS, -edge, edge, 0.02, 0.022))
     if m.snow:                   # 走行路より少し低く敷き、走行路の上は除雪した地の色を出す
         top = D.RUN_Z - 0.01
         m.add("b", SNOW, box(-5 - LAP, 5 + LAP, -edge, edge, 0.02, top))
@@ -362,21 +366,32 @@ def junction(m, cross, switch=None):
             y0, y1 = sorted((sy * edge, sy * (5 + LAP)))
             m.add("b", SNOW, box(-edge, edge, y0, y1, 0.02, top))
 
-    if cross:                    # 4 本のまっすぐの走行路に囲まれた中央も舗装する（床の暗い四角が穴に見える）
-        m.add("b", RUN_WET if m.snow else RUN, box(-1.7, 1.7, -1.7, 1.7, 0, D.RUN_Z - 0.001))
-    # 走行路の帯。交わる所は舗装の面だけが続くように、轍と案内軌条は、ほかの走行路に当たる所で切る
-    for line, c in lanes:
-        m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), *ends))
+    # 走行路の帯と轍。轍は交わる所も通して引き、走行路が 1 本ずつ読めるようにする
+    n_straight = 2 * len(straights)
     for i, (line, c) in enumerate(lanes):
-        cut = lambda v, line=line: _extend(line(v), *ends)
-        others = [o if j != i else _FAR for j, o in enumerate(center)]
-        keep = [(q, j) for j, o in enumerate(others) for q in center[i] if any(math.dist(q, r) < 0.2 for r in o)]
+        m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), *ends))
+        z = D.RUN_Z + 0.0002 * i
         for s in (-1, 1):
-            u, z = c + s * RUT_U, D.RUN_Z + 0.0002 * i
-            parts = ((RUT_SNOW, 0.15),) if m.snow else tuple(zip(RUT_TONES[0], (RUT_HALF + RUT_SOFT, RUT_HALF, RUT_CORE_HALF)))
-            for span in _spans(cut(u), others, RUN_W + 0.1, 0.13, keep):
-                for k, (mat, half) in enumerate(parts):
-                    m.add("b", mat, sweep(cut, rect(u - half, u + half, z, z + 0.003 + 0.002 * k), span=span))
+            u = c + s * RUT_U
+            if m.snow:
+                m.add("b", RUT_SNOW, sweep(line, rect(u - 0.15, u + 0.15, z, z + 0.004), *ends))
+            elif i < n_straight:
+                rut(m, line, u, z, *ends, (c > 0) * 2 + (s > 0))
+            else:
+                for k, (mat, half) in enumerate(zip(RUT_TONES[0], (RUT_HALF + RUT_SOFT, RUT_HALF, RUT_CORE_HALF))):
+                    m.add("b", mat, sweep(line, rect(u - half, u + half, z, z + 0.003 + 0.002 * k), *ends))
+
+    # 案内軌条は、ほかの走行路の上を横切る所だけを切る。同じ辺の点から分かれる所は、まっすぐの側（無い辺では斜めの 1 本）だけを残す。
+    # 斜めの軌条は升の辺で止める（延ばすと、隣の側壁の上に筋が掛かる）
+    for i, (line, c) in enumerate(lanes):
+        cut = lambda v, line=line, e=ends if i < n_straight else (0, 0): _extend(line(v), *e)
+        others = [o if j != i else _FAR for j, o in enumerate(center)]
+        keep = []
+        for q in center[i]:
+            shared = [j for j, o in enumerate(others) if any(math.dist(q, r) < 0.2 for r in o)]
+            if i < n_straight or not any(j < n_straight or j < i for j in shared):
+                keep += [(q, j) for j in shared]
+        for s in (-1, 1):
             u = c + s * GUIDE[0]
             for span in _spans(cut(u), others, RUN_W + GUIDE[1], 0.14, keep):
                 m.add("thin", GUIDE_RAIL, sweep(cut, rect(u - GUIDE[1], u + GUIDE[1], 0, D.RUN_Z + 0.10), span=span))
