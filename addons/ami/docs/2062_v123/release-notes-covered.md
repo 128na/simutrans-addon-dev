@@ -1,6 +1,6 @@
 # v1.23 の下書きに載っている変更の行
 
-[release-notes-draft.md](release-notes-draft.md) を直さずに、載っていると読んで確かめた行の名前を並べる（2027-01-01、[#2157](https://github.com/128na/simutrans-addon-dev/issues/2157)。58 行を 1 行ずつ文面で読み比べた）。中身の一部が下書きに無い #1982 の 2 件目（避けられなかった路肩をマスの座標で知らせる）と #2023 の 1 件目（舗装にかぶる路肩の直し）は、並べていない。下書きに行を足したら、ここか下書きのコメントに行の名前を足す。抜けの検査はアドオンのディレクトリで流す（[使い方](../../README.md#版の変更の行changes)）:
+[release-notes-draft.md](release-notes-draft.md) を直さずに、載っていると読んで確かめた行の名前を並べる（2027-01-01、[#2157](https://github.com/128na/simutrans-addon-dev/issues/2157)。58 行を 1 行ずつ文面で読み比べた）。後から入った行と、下書きに中身が足りなかった行は、下書きに足してから並べた（2027-01-01、締めの前の確かめ 7 回目）。下書きに行を足したら、ここか下書きのコメントに行の名前を足す。抜けの検査はアドオンのディレクトリで流す（[使い方](../../README.md#版の変更の行changes)）:
 
 ```sh
 python -X utf8 pack/changelog.py --version v1.23 --missing docs/2062_v123/release-notes-draft.md docs/2062_v123/release-notes-covered.md
@@ -9,6 +9,7 @@ python -X utf8 pack/changelog.py --version v1.23 --missing docs/2062_v123/releas
 - v1.23-1979.1
 - v1.23-1979.2
 - v1.23-1982.1
+- v1.23-1982.2
 - v1.23-1984.1
 - v1.23-1988.1
 - v1.23-1992.1
@@ -20,6 +21,7 @@ python -X utf8 pack/changelog.py --version v1.23 --missing docs/2062_v123/releas
 - v1.23-2020.1
 - v1.23-2021.1
 - v1.23-2022.1
+- v1.23-2023.1
 - v1.23-2030.1
 - v1.23-2030.2
 - v1.23-2030.3
@@ -61,6 +63,9 @@ python -X utf8 pack/changelog.py --version v1.23 --missing docs/2062_v123/releas
 - v1.23-2152.1
 - v1.23-2153.1
 - v1.23-2154.1
+- v1.23-2155.1
 - v1.23-2159.1
 - v1.23-2160.1
+- v1.23-2166.1
+- v1.23-2173.1
 - v1.23-2174.1
