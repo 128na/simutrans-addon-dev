@@ -610,6 +610,9 @@ RYOKAN_LAYOUTS = 4
 REST_AREA_BUILDINGS = {f"{PREFIX}civic_rest_area": ("rest", (3, 2), 20000)}
 # 給油所（#2111）: type=cur。名前 → (gas_station.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)
 GAS_STATION_BUILDINGS = {f"{PREFIX}civic_gas_station_2x1": ("a", (2, 1), 20000), f"{PREFIX}civic_gas_station_2x2": ("b", (2, 2), 20000)}
+# 昭和の交番（#2202）: type=cur の 1x1。名前 → (koban.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。登場年は KOBAN_INTRO_YEAR
+KOBAN_BUILDINGS = {f"{PREFIX}civic_koban": ("koban", (1, 1), 30000)}
+KOBAN_INTRO_YEAR = 1950
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -695,7 +698,7 @@ VISITOR_PASSENGERS = {
     "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     # 働く人だけ
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
-    "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "fire_station": 1, "civic_koban": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 
@@ -1172,6 +1175,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_playground$", NameKind("rail", "児童遊園", speed=False)),  # #2067
     ("civic_rest_area$", NameKind("road", "高速道路の休憩所", speed=False)),  # #2110
     ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
+    ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_snow_pile_", NameKind("rail", "雪の山", speed=False)),  # 除雪の雪の山（#2188）
