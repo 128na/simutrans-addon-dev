@@ -6,7 +6,6 @@
 - 網は列ごとに塗る（画面の 1 列が柵の 1 点）。升は列の半開区間で分けるので、隣の升と濃さが二重にならない
 """
 import math
-import os
 
 import guard_lines as L
 import numpy as np
@@ -18,8 +17,11 @@ import snow_fence as F
 from sheetlib import cells as C
 from sheetlib import core
 
-HEIGHT = int(os.environ.get("BALL_NET_HEIGHT", "52"))   # 根元から支柱の頭まで（pak128 の px）
+HEIGHT = 52                                             # 根元から支柱の頭まで（pak128 の px。約 9m）
 FOOT = 3                                                # 網の下端の高さ
+# 網の面と網の目の線（色と濃さ。濃さは 32 段。夏, 雪）。色はバックネットと同じで、長く続くと重い帯に見えるので一段薄くする
+VEIL = ((32, 64, 64, 9), (96, 112, 128, 6))
+KNOT = ((32, 48, 32, 13), (64, 80, 96, 9))
 
 
 def _lines(name):
@@ -56,7 +58,7 @@ def _mesh(c, cols, feet, snow):
     for x, foot in zip(cols, feet):
         cover[foot - HEIGHT:foot - FOOT, x] = True
     knot = ((xx + yy) % 4 == 1) | ((xx - yy) % 4 == 1)
-    for part, (*color, t) in ((cover & ~knot, N.VEIL[snow]), (cover & knot, N.KNOT[snow])):
+    for part, (*color, t) in ((cover & ~knot, VEIL[snow]), (cover & knot, KNOT[snow])):
         c.lay(part * t / 32, color)
     for h in (FOOT, HEIGHT // 2, HEIGHT - 1):
         c.dot(np.array(cols), np.array(feet) - h, N.ROPE[snow], 0.85)
