@@ -1881,3 +1881,11 @@ ami_civic_airport_guardhouse
 Airport guardhouse\n\n(AMI, civic)
 ami_snow_fence
 Snow fence (AMI)
+ami_nature_yukigakoi_rope
+Snow guard (rope cones)\n\n(AMI, nature)
+ami_nature_yukigakoi_frame
+Snow guard (A-frames)\n\n(AMI, nature)
+ami_nature_yukigakoi_screen
+Snow guard (screens)\n\n(AMI, nature)
+ami_nature_yukigakoi_mix
+Snow guard (mixed)\n\n(AMI, nature)

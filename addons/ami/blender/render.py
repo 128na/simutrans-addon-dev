@@ -90,6 +90,7 @@
     src/ami_town_slope_<版>.png  石積みに掘り込んだ車庫 garage（2 段用）と玄関階段 steps（1 段用）。向き 4 つ、夏・雪。slope_garage.py。#2106
     src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
+    src/ami_nature_yukigakoi_<版>.png  裏庭の雪囲い（rope・frame・screen・mix。向き 4 つ、夏・秋・冬・春・雪と半透明の影。yukigakoi.py。#2188）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
@@ -168,6 +169,7 @@ import dozo  # noqa: E402  土蔵（#1788）
 import slope_garage  # noqa: E402  石積みに掘り込んだ車庫と玄関階段（#2106）
 import farmhouse  # noqa: E402  農家の母屋（#1789）
 import cedar  # noqa: E402  杉林（#1800）
+import yukigakoi  # noqa: E402  裏庭の雪囲い（#2188）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
@@ -2249,6 +2251,9 @@ for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
 # 杉林（#1800）: 種類ごとに 1 枚（cedar.py。並びは木立と同じ）
 for _name, _kind in catalog.CEDAR_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: cedar.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
+# 裏庭の雪囲い（#2188）: 種類ごとに 1 枚（yukigakoi.py。列 = 向き、行は木立と同じ）
+for _name, _kind in catalog.YUKIGAKOI_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: yukigakoi.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # ベンチを囲む大きな木（#2065）: kind ごとに 1 枚（bench_tree.py。並びは木立と同じ）。plaza は歩道の敷石を読むので ami_sidewalk_tile の後（render_after.py）
 for _name, _kind in catalog.BENCH_TREE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: bench_tree.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)

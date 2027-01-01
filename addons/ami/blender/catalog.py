@@ -573,6 +573,8 @@ PLAYGROUND_BUILDINGS = {f"{PREFIX}civic_playground": "a"}
 CEDAR_BUILDINGS = {f"{PREFIX}cedar_{_k}": _k for _k in ("plantation", "shrine")}
 # ベンチを囲む大きな木（#2065。ADR 0073）: type=cur の 1x1。名前 → blender/bench_tree.py の kind（plaza = 敷石のケヤキ、park = 土のクスノキ）。向き・季節の並びは木立と同じ
 BENCH_TREE_BUILDINGS = {f"{PREFIX}nature_bench_tree_zelkova": "plaza", f"{PREFIX}nature_bench_tree_camphor": "park"}
+# 雪囲い（裏庭用。#2188）: type=cur の 1x1。名前 → blender/yukigakoi.py の kind（rope = 雪つり、frame = 三角の囲い、screen = 屏風、mix = 組み合わせ）。向き・季節の並びは植え込みと同じ（向きは地図の向き）
+YUKIGAKOI_BUILDINGS = {f"{PREFIX}nature_yukigakoi_{_k}": _k for _k in ("rope", "frame", "screen", "mix")}
 # 空港の外周の柵（#2083。ADR 0074）: type=cur の 1x1。名前 → (blender/airport_fence.py の kind, 向きの数)。行は夏・雪の 2 つ
 AIRPORT_FENCE_BUILDINGS = {f"{PREFIX}civic_airport_fence_straight": ("straight", 2), f"{PREFIX}civic_airport_fence_corner": ("corner", 4),
                            f"{PREFIX}civic_airport_fence_end": ("end", 4)}
@@ -1163,6 +1165,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_rest_area$", NameKind("road", "高速道路の休憩所", speed=False)),  # #2110
     ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
+    ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_bench_tree_", NameKind("rail", "ベンチの木", speed=False)),  # ベンチを囲む大きな木（#2065）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
     ("field_", NameKind("rail", "畑", speed=False)),  # 季節で替わる畑（#1786）
