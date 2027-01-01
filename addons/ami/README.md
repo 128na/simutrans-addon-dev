@@ -63,6 +63,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | way（通常の版）: 路面軌道 | `ami_tram`・`ami_tram_stone` |
 | way（通常の版）: 線路 | `ami_rail_ballast`・`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`ami_rail_wood` |
 | 1 マス複線の線路 | `ami_rail_ballast_double`（地上だけ。OTRP 専用。#1103。[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
+| 床が砕石の線路（電車区用） | `ami_rail_ballast_yard`（地上の中央の版だけ。#2128。[「床が砕石の線路の作り」](docs/objects/rail.md#床が砕石の線路の作り2128)） |
 | 旧描画位置の線路 | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old`・`ami_rail_wood_old`（基盤・高架・橋・トンネルは下の行の名前の型）。壁は `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`、橋脚は `ami_pier_rail_old`・`ami_pier_rail_old_elev`・`ami_pier_rail_old_gate`。`ami_rail_old.pak` に入る（ADR 0011。[「旧描画位置の線路」](docs/objects/rail.md#旧描画位置の線路sis-に合う26)） |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`。細い田舎道は `ami_road_narrow_paved`・`ami_road_narrow_dirt`（地上だけ。[「細い田舎道の作り」](docs/objects/road.md#細い田舎道の作り里道と土の道1331)）。幅の狭い石段の路地は `ami_road_stone_steps`（[「石段の路地の作り」](docs/objects/road.md#石段の路地の作り2099)） |
 | 見た目だけ 1 車線の高速道路 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back`、その壁 `ami_wall_road_lane_front`・`ami_wall_road_lane_back`（#802。壁は #1089） |
@@ -186,6 +187,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 高速線（スラブ軌道） | 480 km/h | `ami_rail_slab` | 同上 |
 | FFU（合成まくらぎ。トンネルの中だけ、#477） | 360 km/h | `ami_rail_ffu` | 通常だけ（`system_type=64`）と、そのトンネル |
 | 1 マス複線（バラスト軌道。OTRP 専用、#1103） | 160 km/h | `ami_rail_ballast_double` | 通常だけ（[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
+| 床が砕石の線路（電車区用、#2128） | 160 km/h | `ami_rail_ballast_yard` | 通常だけ（[「床が砕石の線路の作り」](docs/objects/rail.md#床が砕石の線路の作り2128)） |
 | 狭軌（waytype `narrowgauge_track`、#370） | 30・60 km/h | `ami_narrow_wood`・`ami_narrow_ballast` | 通常だけ。60 だけトンネル（[「狭軌の作り」](docs/objects/narrow.md)） |
 
 ### 道路
