@@ -2751,6 +2751,8 @@ ROPEWAY_VEHICLES = {  # 名前: (車両の長さ, 最高速度, 定員, 価格, 
 # way のシートの列。行 0 が夏、行 1 が雪。端（s・e・n・w）は索が折り返す滑車
 ROPEWAY_WAY_COLS = {"[-]": 0, "[ns]": 0, "[ew]": 1, "[s]": 2, "[e]": 3, "[n]": 4, "[w]": 5, "[sw]": 14, "[nw]": 15, "[ne]": 16, "[se]": 17,
                     "[nse]": 18, "[nsw]": 19, "[new]": 20, "[sew]": 21, "[nsew]": 22}
+# 新交通の分岐の絵（#2160）。列は guideway.py の SWITCH_COLS
+GUIDEWAY_SWITCH_COLS = {f"[{n}{k + 1}]": 25 + 5 * k + i for k in range(2) for i, n in enumerate(("nse", "new", "nsw", "sew", "nsew"))}
 ROPEWAY_SLOPES = ("[12]", "[9]", "[3]", "[6]")  # imageup・imageup2 のキー（列 6〜9・10〜13 の順）
 ROPEWAY_WAY_ICON, ROPEWAY_WAY_CURSOR = (0, 23), (0, 24)
 ROPEWAY_TOWER_ICON, ROPEWAY_TOWER_CURSOR = (0, 12), (0, 13)
@@ -2870,7 +2872,7 @@ def guideway_way_dat_text(name):
                 got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
             return got
 
-        for idx, col in ROPEWAY_WAY_COLS.items():
+        for idx, col in {**ROPEWAY_WAY_COLS, **GUIDEWAY_SWITCH_COLS}.items():
             out += lines("image", idx, col)
         for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
             out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
@@ -2899,7 +2901,7 @@ def guideway_ground_dat_text(name):
                 got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
             return got
 
-        for idx, col in ROPEWAY_WAY_COLS.items():
+        for idx, col in {**ROPEWAY_WAY_COLS, **GUIDEWAY_SWITCH_COLS}.items():
             out += lines("image", idx, col)
         for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
             out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
