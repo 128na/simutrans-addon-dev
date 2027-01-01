@@ -84,17 +84,25 @@ case "$MODE" in
   *) echo "game.sh の引数は STOP・RUN・CAPTURE か、無し（起動）: $MODE" >&2; exit 1 ;;
 esac
 # 同じ PORT で別のゲームが動いているときの起動は断られる。続けて流す RUN・CAPTURE が別の地図で走らないように（#2226）、
-# 起動した地図を $WORK/.save に控え、違う地図の起動を断ったら $WORK/.refused を残す（どちらも STOP と次の起動で消える）
+# 起動した地図（1 行目 SAVE、2 行目 SAVE_FILE）を $WORK/.save に控え、違う地図か分からない地図の起動を断ったら $WORK/.refused を残す
+# （どちらも STOP と次の起動で消える）
 same_map_check() {
-  local running want=${SAVE_FILE:-${SAVE:-}}
-  running=$(cat "$WORK/.save" 2> /dev/null)
+  local name= file= same=
+  [ -f "$WORK/.save" ] && { name=$(sed -n 1p "$WORK/.save"); file=$(sed -n 2p "$WORK/.save"); }
+  if [ -n "${SAVE:-}${SAVE_FILE:-}" ]; then
+    same=1
+    [ -z "${SAVE:-}" ] || [ "$SAVE" = "$name" ] || same=
+    [ -z "${SAVE_FILE:-}" ] || [ "$SAVE_FILE" = "$file" ] || same=
+  fi
   if [ -f "$WORK/.refused" ]; then
-    [ -n "$want" ] && [ "$want" = "$running" ] && { rm -f "$WORK/.refused"; return 0; }
-    echo "[game] 直前の起動（地図 $(cat "$WORK/.refused")）は、ポート $PORT で別のゲーム（地図 ${running:-不明}）が動いていて断った。流さない。閉じる（PORT=$PORT bash ingame/game.sh STOP。ほかの場所で起動したゲームは起動した側で閉じるか PORT を替える）か、動いている地図で続けるなら SAVE=<その地図> を付ける" >&2
+    [ -n "$same" ] && { rm -f "$WORK/.refused"; return 0; }
+    local how="閉じる（PORT=$PORT bash ingame/game.sh STOP。ほかの場所で起動したゲームは起動した側で閉じるか PORT を替える）"
+    [ -z "$name" ] || how="$how か、動いている地図 $name で続けるなら SAVE=$name を付ける"
+    echo "[game] 直前の起動（地図 $(cat "$WORK/.refused")）は、ポート $PORT で別のゲーム（地図 ${name:-不明}）が動いていて断った。流さない。$how" >&2
     return 1
   fi
-  [ -z "$want" ] || [ -z "$running" ] || [ "$want" = "$running" ] ||
-    { echo "[game] ポート $PORT のゲームの地図は $running（指定は $want）。流さない" >&2; return 1; }
+  [ -z "$name" ] || [ -z "${SAVE:-}${SAVE_FILE:-}" ] || [ -n "$same" ] ||
+    { echo "[game] ポート $PORT のゲームの地図は $name（指定は ${SAVE_FILE:-$SAVE}）。流さない" >&2; return 1; }
 }
 case "$MODE" in RUN|CAPTURE) same_map_check || exit 1 ;; esac
 
@@ -122,15 +130,20 @@ case "$MODE" in
 esac
 
 PAK=${PAK:-dist/ami.pak}
-want=$(game_defaults; echo "${SAVE_FILE:-$SAVE}") || exit 1
+map=$(game_defaults; printf '%s\n%s' "$SAVE" "${SAVE_FILE:-}") || exit 1
+want=${map%%$'\n'*}
 if ! game_start "$PAK=ami.pak" ${EXTRA_PAKS:-}; then
-  if game_up "$PORT" && [ "$(cat "$WORK/.save" 2> /dev/null)" != "$want" ]; then
-    mkdir -p "$WORK" && printf '%s\n' "$want" > "$WORK/.refused"
-    echo "[game] 起動していない。指定の地図は $want。続けて RUN・CAPTURE を流しても、断る" >&2
+  if game_up "$PORT"; then
+    # 落ちた・窓を閉じた後の控えは信じない（この写しのゲームが動いていなければ、動いている地図は分からない）
+    game_alive "$WORK" || rm -f "$WORK/.save"
+    if [ "$(cat "$WORK/.save" 2> /dev/null)" != "$map" ]; then
+      mkdir -p "$WORK" && printf '%s\n' "$want" > "$WORK/.refused"
+      echo "[game] 起動していない。指定の地図は $want。続けて RUN・CAPTURE を流しても、断る" >&2
+    fi
   fi
   exit 1
 fi
-printf '%s\n' "$want" > "$WORK/.save"
+printf '%s' "$map" > "$WORK/.save"
 [ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT" | guard_nut)" --timeout 300)"
 month_to || { echo "[game] 月を進められなかった。ゲームは開いたまま（PORT=$PORT bash ingame/game.sh STOP で閉じる）" >&2; exit 1; }
 exit 0

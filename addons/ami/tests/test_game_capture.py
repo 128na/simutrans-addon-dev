@@ -19,7 +19,9 @@ M=stub_m
 sleep() { :; }
 game_defaults() { SAVE=${SAVE:-flat_a}; }
 game_up() { [ -f running ]; }
-game_start() { [ ! -f running ] || return 1; mkdir -p "$WORK"; }
+game_start() { [ ! -f running ] || return 1; rm -rf "$WORK"; mkdir -p "$WORK"; : > "$WORK/alive"; }
+game_alive() { [ -f "$1/alive" ]; }
+game_stop() { rm -rf "$WORK"; rm -f running; }
 """
 
 
@@ -82,6 +84,8 @@ class RunningGameTest(unittest.TestCase):
         (self.root / "ingame" / "game_lib.sh").write_bytes(STUB_LIB.encode("utf-8"))
         (self.root / "ingame" / "nut_lib.sh").write_bytes(b"")
         self.work = self.root / "work" / "game" / "1"
+        (self.root / "x.nut").write_bytes(b"return 1;\n")
+        (self.root / "ingame" / "nut_lib.sh").write_bytes(b'snow_env_check() { :; }\nnut_script() { cat "$1"; }\nguard_nut() { cat; }\n')
 
     def game(self, *args, **extra):
         drop = ("NUT", "MONTH", "STOP", "RUN", "CAPTURE", "SAVE", "SAVE_FILE", "OUT")
@@ -103,6 +107,9 @@ class RunningGameTest(unittest.TestCase):
         self.assertIn("flat_b", err)
         self.assertEqual(self.game("CAPTURE")[0], 1)
         self.assertEqual(self.game("CAPTURE", SAVE="flat_b")[0], 1)
+        code, err = self.game("RUN", NUT="x.nut")
+        self.assertEqual(code, 1)
+        self.assertIn("断った", err)
         # 動いている地図を名指しすれば続けられ、その後は今までどおり
         self.assertEqual(self.game("CAPTURE", SAVE="flat_a")[0], 0)
         self.assertEqual(self.game("CAPTURE")[0], 0)
@@ -111,6 +118,25 @@ class RunningGameTest(unittest.TestCase):
         (self.root / "running").write_bytes(b"")
         self.assertEqual(self.boot()[0], 1)
         self.assertEqual(self.game("CAPTURE")[0], 1)
+
+    def test_stale_record_of_a_dead_game_is_not_trusted(self):
+        self.assertEqual(self.boot()[0], 0)
+        (self.work / "alive").unlink()   # 落ちた後に、ほかの場所が同じ PORT で起動した
+        self.assertEqual(self.boot()[0], 1)
+        code, err = self.game("CAPTURE", SAVE="flat_a")
+        self.assertEqual(code, 1)
+        self.assertNotIn("SAVE=", err)
+
+    def test_stop_clears_the_refusal(self):
+        (self.root / "running").write_bytes(b"")
+        self.assertEqual(self.boot()[0], 1)
+        self.assertEqual(self.game("STOP")[0], 0)
+        self.assertEqual(self.game("CAPTURE")[0], 0)
+
+    def test_save_name_continues_a_game_booted_with_save_file(self):
+        self.assertEqual(self.boot(SAVE="flat_a", SAVE_FILE="x/y.sve")[0], 0)
+        self.assertEqual(self.game("CAPTURE", SAVE="flat_a")[0], 0)
+        self.assertEqual(self.game("CAPTURE", SAVE_FILE="x/z.sve")[0], 1)
 
     def test_continuing_the_running_game_is_unchanged(self):
         self.assertEqual(self.boot()[0], 0)

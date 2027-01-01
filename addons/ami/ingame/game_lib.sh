@@ -213,6 +213,13 @@ game_kill() {
   powershell.exe -NoProfile -Command "\$d = '$win'.Replace('/', '\') + '\'; Get-Process | Where-Object { \$_.Path -and \$_.Path.StartsWith(\$d, 'OrdinalIgnoreCase') } | Stop-Process -Force" > /dev/null 2>&1
 }
 
+# game_alive <写し>: 写しの中の exe が動いているか
+game_alive() {
+  if game_linux; then [ -n "$(game_pids "$1")" ]; return; fi
+  local win; win=$(cd "$1" 2> /dev/null && pwd -W) || return 1
+  powershell.exe -NoProfile -Command "\$d = '$win'.Replace('/', '\') + '\'; if (-not (Get-Process | Where-Object { \$_.Path -and \$_.Path.StartsWith(\$d, 'OrdinalIgnoreCase') })) { exit 1 }" > /dev/null 2>&1
+}
+
 # game_unlink_all <置き場>: 置き場の下の 2 段まで（<置き場>/*/<PAKSET> など）にあるジャンクションを、すべて外す。
 # 台ごとの写しを持つ置き場（sample_parallel.sh）の rm -rf の前に呼ぶ。MSYS ではジャンクションは -L で見分けられる。
 # 外せずに残った物があれば 1（そのときは rm -rf しない。元の pak を守る）
