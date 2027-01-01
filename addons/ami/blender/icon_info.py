@@ -167,7 +167,7 @@ def describe(d):
         info["kind"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, "way")
         info["speed"] = d["topspeed"]
         # 地下の way（catalog.UNDERGROUND_WAYS。#477）はトンネルと同じ記号。新交通の高架の軌道は名前に _elev_ が無いが高架の記号を付ける（地上の軌道と見分ける。#1968）
-        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name or name in (catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR) else None
+        way_struct = "tunnel" if name in catalog.UNDERGROUND_WAYS or name == catalog.POWER_UNDER else "elev" if "_elev_" in name or name in (catalog.ROAD_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION_ELEV, catalog.GUIDEWAY_WAY, catalog.GUIDEWAY_NOPILLAR) else None
         info["struct"] = {"bridge": "bridge", "tunnel": "tunnel"}.get(obj, way_struct)
         if name == catalog.RAIL_DOUBLE:
             info["icon_mark"] = info["plate_mark"] = DOUBLE_MARK

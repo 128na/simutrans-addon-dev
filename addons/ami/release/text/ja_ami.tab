@@ -497,6 +497,8 @@ ami_rail_ballast_yard
 在来線（構内用・砕石の床）（AMI）
 ami_rail_construction
 造成中の線路（AMI）
+ami_rail_construction_elev
+造成中の高架の線路（AMI）
 ami_rail_ballast_bridge
 在来線（バラスト軌道）の橋（AMI）
 ami_rail_ballast_truss_bridge
@@ -805,6 +807,8 @@ ami_road_general_tunnel
 一般道路のトンネル（AMI）
 ami_road_construction
 造成中の道路（AMI）
+ami_road_construction_elev
+造成中の高架の道路（AMI）
 ami_road_general_under_tunnel
 一般道路の地下道（AMI）
 ami_road_local
