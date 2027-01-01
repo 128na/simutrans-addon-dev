@@ -2,8 +2,9 @@
 
 描き分けに rail_bridge・road_bridge の戻り値を重ねたときだけ使われる（渡さなければ今までと同じ絵）。
 - 平らなセル: 床の板を縁の厚みまで薄くし、その下に鋼の桁（明るい青の面と、下端の暗い線）を切れ目なく渡す
-- 端の坂（ramp）・坂から始まる端（start）: コンクリートの台。線路の橋は、桁の来る側の上の角を L 字に欠き、小さい支承を置いて、桁の端を乗せる。
-  桁は坂に沿わせず水平のまま入れ、端は縦にまっすぐ切る。道路の橋は欠きを作らず、桁は台の面で止まる（AMI #2125）
+- 端の坂（ramp）・坂から始まる端（start）: コンクリートの台。線路・道路の橋は欠きを作らず、桁は台の面で止まる（AMI #2125・#2130。端の升だけの橋では、
+  欠きに入る桁の先がつながる桁の無い青い点に見えた）。下路トラスの鉄橋は、桁の来る側の上の角を L 字に欠き、小さい支承を置いて、桁の端を乗せる
+  （主構の陰で点に見えない）。桁は坂に沿わせず水平のまま入れ、端は縦にまっすぐ切る
 橋の柱の頭と基礎は描かない（柱の絵は本体が 1 段ずつ積むので段ごとに出る。床の絵に描くと、道具で柱を消しても残る）。
 寸法は描く単位（1 単位 = 画面の横 6.4px・縦の高さ 7.84px）。s は橋に沿う向き、u は横（中心から）、z は床の上面からの高さ。
 """
@@ -24,7 +25,7 @@ class Girder:
     depth: float = BASE_H + ELEV_BODY_D  # 床の上面から桁の下端まで（既定で 0.60 = 5px）
     lip: float = 0.13       # 床の縁の厚み（床の上面から。1px）
     flange: float = 0.14    # 桁の下端の暗い線の高さ（1px 強）
-    seat: float = 0.8       # 台の L 字の欠きの、橋に沿う長さ（5px）。0 なら欠きも支承も作らず、桁は台の面で止まる（道路の橋。AMI #2125）
+    seat: float = 0.8       # 台の L 字の欠きの、橋に沿う長さ（5px）。0 なら欠きも支承も作らず、桁は台の面で止まる（線路・道路の橋。AMI #2125・#2130）
     tail: float = 0.35      # 欠きへ入る桁の長さ（2px）。長いと、2 段の坂では床の板が下がって桁の端が斜めに尖る
     bearing: tuple = (0.32, 0.25)  # 支承の長さと高さ（2 × 2px）
 
@@ -155,7 +156,8 @@ PILLAR = C.surface("bridge_pillar", C.pillar_color())  # 橋の柱の材質（1 
 RAIL_PIER, ROAD_PIER = (3.84, 1.2), (9.1, 1.6)
 
 
-def _bridge(edge, pier, datum, px_per_z, name, foot=0.0, g=Girder()):
+def _bridge(edge, pier, datum, px_per_z, name, foot=0.0):
+    g = Girder(seat=0)
     return {"bridge_dress": bridge_dress(g, C.STEEL_BLUE, edge, datum, name, foot),
             "lower": int(g.depth * px_per_z) + 3, "pier_box": (*pier, _M_PIER)}
 
@@ -166,6 +168,5 @@ def rail_bridge(edge, datum, px_per_z):
 
 
 def road_bridge(edge, datum, px_per_z):
-    """道路の橋の描き分けに重ねる設定。引数は rail_bridge と同じ
-    端の台に欠きを作らない（AMI #2125）: 道路の橋は端の升だけでも架けられ、欠きに入る桁の先（2px）が、つながる桁の無い青い点に見えた"""
-    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road", H / 16, Girder(seat=0))
+    """道路の橋の描き分けに重ねる設定。引数は rail_bridge と同じ"""
+    return _bridge(edge, ROAD_PIER, datum, px_per_z, "road", H / 16)
