@@ -210,8 +210,9 @@ def run(name, jobs):
 
 def ground_sheet(name):
     jobs = {}
-    for snow in (False, True):
-        for col in [*range(23), *G.SWITCH_COLS]:
+    # 分岐の列は後ろ（guideway.way_sheet と同じ理由）
+    for cols, snow in ((c, s) for c in (range(23), G.SWITCH_COLS) for s in (False, True)):
+        for col in cols:
             m, rot = ground_tile(col, snow)
             jobs[2 * snow, col] = (m, rot, lambda t: t != "x")
             near = lambda t, rot=rot: normal_front(t, rot)
