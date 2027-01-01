@@ -35,7 +35,7 @@
 作るもの・見た目・名前は、2026-11-22 にユーザーが推奨案で決めた（[#117 のコメント](https://github.com/128na/simutrans-addon-dev/issues/117#issuecomment-7065997662)。見た目はユーザーが PR で確かめる）。
 
 - 線路 4 種・道路 3 種 × 運河の 7 個（`ami_crossing_<線路|道路>_canal`。例 `ami_crossing_rail_ballast_canal`・`ami_crossing_road_general_canal`。`blender/catalog.py` の `CANAL_CROSSINGS`）。線路×道路の踏切と同じく、本体は waytype の組と速さだけで踏切を選ぶので、way ごとに速さの合う踏切を置く。路面軌道・モノレールと運河の踏切は作らない（どの pak にも無いので、今は運河を横切れない）
-- #1802 で、細い用水路の暗渠を足しても上の 7 個の選ばれ方が変わらないように、写し（`catalog.CANAL_CROSSING_COPIES`。11 個）を足した。暗渠と写しの決まりは[細い用水路の作り](ditch.md)
+- #1802 で、細い用水路の暗渠を足しても上の 7 個の選ばれ方が変わらないように、写し（`catalog.CANAL_CROSSING_COPIES`。10 個。歩道の分は #2126 で専用の石の橋にした）を足した。暗渠と写しの決まりは[細い用水路の作り](ditch.md)
 - 跳ね橋。2 枚の桁が両岸（水面の縁）を軸に、タイルの中心へ半分ずつ渡る。開いた絵（線路・道路の乗り物が通る）は桁を下ろし、閉じた絵（船が通る）は 78 度起こす。本体は `waytype[1]`（`water`）の船が来ると閉じる（`dataobj/crossing_logic.cc`）。遮断機は付けない（iss・pak128 の運河の踏切も無い）。描くのは `tools/blender/sheetlib/canal_crossing.py` の `canal_crossing_sheet`
   - 奥の絵は、線路×道路の踏切と同じくタイル全面を描き、下の way の絵を隠す。運河の直線のセル（`src/ami_canal.png` の `0.2`・`0.3`、雪は 4 行下）を下地に写し、その上に桁を描く
   - 道路: 床はタイルの幅いっぱい（運河の笠石の外の縁まで）で、床の縁の下に暗い青灰の桁、両側に鋼の灰の欄干（下の精細化のラウンド 1 の前は青灰の桁と白い欄干）。床の路面は、その道路の直線のセルを写す。絵は道路の種類ごとに 1 枚（`src/ami_crossing_canal_road_<道路>.png`）。閉じた絵では、岸（軸の外）だけ道路のセルを写す
@@ -54,12 +54,22 @@
 - 運河・道路のシートを描いた後に描く。描き直し忘れは `check_crossing.py` が見つける（写した運河・道路のセルの sha256 を `src/ami_crossing_canal_<road_<道路>|rail>.road_cells.txt` に控える。線路×道路の踏切と同じ作り）
 - 値（#110 の一覧）: 運河の側は 60 km/h、線路・道路の側は way の最高速度（踏切で速度を落とさない）。登場年は 2 つの way の遅い方、音なし（`sound=-1`）。`blender/ami_dat.py` の `canal_crossing_dat_text`
 - 道具が無いので、アイコン・カーソルは持たない。pak は付属（`ami_extra.pak`）
-- 歩道（`ami_sidewalk*`）も waytype が `water` なので、AMI の一般道路・高速道路が歩道を横切るタイルにも、この跳ね橋が出る（ほかの速い道路と線路も同じ。次の項目。生活道路は pak128 の跳ね橋のまま。上の「どの踏切が選ばれるか」。前は pak128 の運河の踏切の跳ね橋が出ていた）。歩道は乗り物が通らないので、桁は下りたまま。これは承知のうえで受け入れた（2026-11-22、ユーザーの決定）。線路が歩道を横切る所の歩行者専用の踏切は下の「歩道の踏切の作り」（#1373）。運河と歩道の交差には足さない（#1373、進捗管理の決定。歩道の踏切の選ばれ方は変わらない）
+- 歩道（`ami_sidewalk*`）も waytype が `water` なので、AMI の一般道路・高速道路が歩道を横切るタイルにも、この跳ね橋が出る（ほかの速い道路と線路も同じ。次の項目。生活道路は pak128 の跳ね橋のまま。上の「どの踏切が選ばれるか」。前は pak128 の運河の踏切の跳ね橋が出ていた）。歩道は乗り物が通らないので、桁は下りたまま。これは承知のうえで受け入れた（2026-11-22、ユーザーの決定）。線路が歩道を横切る所の歩行者専用の踏切は下の「歩道の踏切の作り」（#1373）。運河と歩道（水路の `ami_sidewalk`）の交差には足さない（#1373、進捗管理の決定。歩道の踏切の選ばれ方は変わらない）。道路版の歩道と路地が渡る運河は[石の橋](#歩道と石段の路地の水路の踏切2126)
 - 歩道の上で選ばれる跳ね橋（2026-12-22、v64・`flat_512_left_v64`・年代設定なしで敷いて画面で確かめた）: AMI の跳ね橋は、線路の 240 以上（`ami_rail_concrete`・`ami_rail_ladder`・`ami_rail_slab`・`Rail_240_Tracks`）と道路の 120 以上（`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`・`Highway_130`）。pak128 の跳ね橋は、線路の 160 以下（`Rail_060_Tracks`・`080B`・`100`・`120`・`160`・`ami_rail_wood`・`ami_rail_ballast`）と道路の 90 以下（`Road_030`・`050`・`090`・`ami_road_local`）。`canal_020` の上も同じで、`canal_030` の上は上の全部が AMI の跳ね橋。狭軌が歩道や運河を横切る所は、下の「狭軌の水路の踏切の作り」（#1952。歩道は歩行者の踏切）。
 - 踏切の絵の確かめは、景観の運河 `ami_canal_scenic` の上でも撮る。#1240 の白い点線は、pak128 の `canal_030` の上では直す前から出なかった（v64、2026-12-24）
 - 見本は `ingame/canal_crossing.nut`（運河は pak128 の `canal_030` と `ami_canal_scenic`。カタログの棚として流す。起動の `canal_crossing.sh` と、その `SNOW`・`CAPTURE`・`WATCH` は #680 で外した。git の履歴にある）。東西の運河を南北の 7 種が横切る区画 H（`[ns]` の絵）と、南北の運河を東西の 7 種が横切る区画 V（`[ew]` の絵）を敷き、船・列車・車を往復させる。H・V は運河ごとに 1 組ずつ敷く。区画 H（`canal_030` の方）には pak128 の `Rail_160_Tracks`・`Road_050` との組（M）、別に歩道を一般道路が横切るタイル（W）も敷く
   - 確かめたこと（2026-11-22、`OTRPv64_3.exe`、`flat_512.sve`）: 14 か所と M・W がどれも踏切になり（`is_crossing`）、way の速さは踏切で下がらなかった（`[check]` の `full`）。船と、線路の機関車・道路の車が、どの踏切のタイルも通った（`WATCH`。車は桁が下りるまで岸で待ち、船は車が渡り終えるまで待った）。M の `Rail_160_Tracks`×運河は AMI の線路の跳ね橋（pak128 の運河の踏切と速さが同じ 160 で、後に読んだ AMI が選ばれる）、`Road_050`×運河は AMI の一般道路の跳ね橋（pak128 の道路の上に AMI の路面が出る）。W は AMI の一般道路の跳ね橋
   - 確認画像: `docs/canal_crossing_<気候>_<H|V>_<open|closed>.png`（左上から ballast・concrete・ladder・slab・local・general・expressway）、`docs/canal_crossing_mixed.png`（上の段が M の 2 つと W の開いた絵、下の段が M の閉じた絵と降雪側の W）、`docs/canal_crossing_zoom_*.png`（3 倍に拡大した切り抜き）
+
+## 歩道と石段の路地の水路の踏切（#2126）
+
+歩道の道路版（`ami_sidewalk*_road`。速さ 1）と石段の路地（`ami_road_stone_steps`。速さ 2）が運河を渡る升は、跳ね橋でなく石の橋にする（黒い舗装と白線の跳ね橋の写しでは、道が途切れて見えた）。名前は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（`catalog.FOOT_CANAL_CROSSINGS`）で、シートも同じ名前。絵は `tools/blender/sheetlib/stone_bridge_crossing.py`。
+
+- 歩道の橋は升いっぱいに近い幅で、歩道の舗装を写して灰色の縁と親柱を足す。路地の橋は路地と同じ幅の低い桁橋で、路地の石畳を写す。どちらも跳ね橋にせず、開の絵は奥の絵、閉の絵は手前の絵に橋を描くので、船が橋の下をくぐる。船は 1 升より長いので、はみ出した部分は橋の上に重なって見える。
+- 選ばれるのは水の速さ 26〜60（pak128 の `canal_030`・`river_30`、景観の運河）。`canal_020`（20）と歩道（水の 1）は pak128 の昇開橋、用水路（61）は暗渠のまま。
+- 道の速さを分けるため、線路・狭軌の歩道の踏切と歩道の暗渠の道の側は 2（`ami_dat.py` の `FOOT_CROSSING_SPEED`）。歩道（1）にも同じ物が選ばれる。全部の道の組で足す前後を比べて、変わるのは路地 × `canal_030`・`river_30`・景観の運河だけ（2027-01-01）。前の保存データは、読み込み時に速さで選び直されて新しい橋になる（v64 で確かめた。2027-01-01）。
+- 歩道の橋は灰色の敷石の歩道（`ami_sidewalk.png`）を写すので、玉砂利・白砂・土の道路版でも橋の上は灰色の敷石になる。
+- 歩く人は路地の幅の外を通るので、路地の橋では橋の脇の水面の上を歩いて見える（受け入れる）。
 
 ## 狭軌の踏切の作り（#663）
 
@@ -103,7 +113,7 @@
 
 歩道は乗り物が通らないので、歩行者専用の第 1 種の踏切にする。前は速さ 1 の歩道に、速さの近い土の道の第 4 種が出ていた。
 
-- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物は速さが同じなので、1 つの踏切を使う（同じ速さの石段の路地 `ami_road_stone_steps` にも出る）。dat が指す道は `ami_sidewalk_road`。狭軌は、船のメニューの歩道 `ami_sidewalk*` の上も同じ絵の踏切になる（2 個。上の[狭軌の水路の踏切](#狭軌の水路の踏切の作り1952)）。
+- 相手は線路 4 種（`catalog.SIDEWALK_CROSSINGS`）と狭軌 2 種（`catalog.NARROW_ROAD_CROSSINGS`）の 6 個。名前は `ami_crossing_<線路>_road_sidewalk`。歩道の道 `ami_sidewalk*` の 4 物（1 km/h）と石段の路地 `ami_road_stone_steps`（2 km/h）は、道の側の速さ 2 の同じ踏切を使う。dat が指す道は `ami_sidewalk_road`。狭軌は、船のメニューの歩道 `ami_sidewalk*` の上も同じ絵の踏切になる（2 個。上の[狭軌の水路の踏切](#狭軌の水路の踏切の作り1952)）。
 - 本体は way の名前を見ないので、ほかの pak の速さ 1 の道路を線路が横切る所にもこの踏切が出る。保存データの歩道の踏切は、読み込み時に速さで選び直される。歩道の踏切の無い pak で敷いて保存し、入れた pak で開き直すと、土の道の第 4 種が歩道の踏切に替わった（2026-12-25、v64）。
 - 運河と歩道の交差には足さない（上の水路の踏切の作り）。
 - 絵: 歩道の幅いっぱいの灰色の舗装と点字ブロック、入口の車止めの柵、左右から 2 本で全幅を閉じる遮断かん、警報機。歩道のセルは写さず、線路の前後は透明にして歩道の way の絵を出す。線路の 4 種で共通の 1 枚（`ami_crossing_road_sidewalk`）と、狭軌の 2 種で共通の 1 枚（`ami_crossing_narrow_road_sidewalk`）。値は `render.py` の `WALK_CROSSING`、描くのは `sheetlib/crossing.py` の `_walk_deck`・`_second_gate`・`_car_stops`。
