@@ -32,6 +32,8 @@
    "ami_shop_teahouse",
    "ami_shrine_red",
    "ami_shrine_wood",
+   "ami_town_slope_garage",
+   "ami_town_slope_steps",
    "ami_tram_depot"
   ]
  },
@@ -48,6 +50,7 @@
    "ami_airport_concourse_diagonal_joint_left",
    "ami_airport_concourse_end",
    "ami_airport_concourse_t",
+   "ami_airport_curbside_stop",
    "ami_airport_terminal_annex",
    "ami_airport_terminal_hall",
    "ami_control_tower_tall",
