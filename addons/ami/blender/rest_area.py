@@ -57,7 +57,7 @@ UNIT = pair("ra_unit", (0.62, 0.62, 0.59), (0.78, 0.78, 0.74), 0.02)          # 
 SHUTTER = pair("ra_shutter", (0.40, 0.42, 0.43), (0.52, 0.54, 0.55), 0.02)
 SHUTTER_LINE = flat("ra_shutter_line", (0.27, 0.285, 0.295), 0.8)
 VENDING = (glowing("ra_vend_white", (0.80, 0.80, 0.78), 0.08), glowing("ra_vend_green", (0.05, 0.30, 0.17), 0.08), glowing("ra_vend_navy", (0.07, 0.10, 0.20), 0.08))
-VEND_LAMP = flat("ra_vend_lamp", (0.74, 0.74, 0.74), 0.4, "grey5")             # 自販機の灯り（昼も夜も #DFDFDF）。light_white は warm_paper.py が縁を藤色にする
+VEND_LAMP = flat("ra_vend_lamp", (0.74, 0.74, 0.74), 0.4, "grey5")             # 自販機の灯り（昼も夜も #DFDFDF）。light_white は warm_paper.py が縁を藤色にする。今の向きでは自販機は隠れて画素に出ない
 GOODS = tuple(flat(f"ra_goods_{i}", c) for i, c in enumerate(((0.62, 0.36, 0.08), (0.50, 0.12, 0.07), (0.66, 0.60, 0.44), (0.16, 0.30, 0.10))))
 CLOTH = flat("ra_cloth", (0.62, 0.40, 0.12), 0.9)
 

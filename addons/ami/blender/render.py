@@ -69,6 +69,7 @@
     src/ami_wave_stop*.png           消波ブロックの船の停留所（真っすぐと、出角の隣の left・right。並びは ami_quay_stop と同じ。wave_blocks.py。#1650）
     src/ami_plaza_parking_tower_<steel|rc>.png  立体駐車場（鉄骨 2×1・RC 造 2×2。列 = 向き 4 つ × マス、行 = 夏・雪と夜の光の夏・雪。sheetlib の parking_tower.py。#2097）
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
+    src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
