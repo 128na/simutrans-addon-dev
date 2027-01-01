@@ -78,7 +78,6 @@ class Layer:
         i, j = np.floor(x * SS).astype(int), np.floor(y * SS).astype(int)
         c, o = c.reshape(-1, 3), np.argsort(d)
         i, j, d, c = i[o], j[o], d[o], c[o]
-        last = {}
         key = j * CELL * SS + i
         u, idx = np.unique(key[::-1], return_index=True)
         idx = len(key) - 1 - idx
@@ -97,11 +96,10 @@ class Layer:
         self.surf(P, col, ident, **kw)
 
     def box(self, x0, x1, y0, y1, z0, z1, colour, ident, top=None, snow=None):
-        f = lambda *v: v
         for a, b, c in (((x0, y0, z0), (x1, y0, z0), (x0, y0, z1)), ((x1, y0, z0), (x1, y1, z0), (x1, y0, z1)),
                         ((x1, y1, z0), (x0, y1, z0), (x1, y1, z1)), ((x0, y1, z0), (x0, y0, z0), (x0, y1, z1))):
             self.quad(a, b, c, colour, ident)
-        self.quad(f(x0, y0, z1), f(x1, y0, z1), f(x0, y1, z1), colour if top is None else top, ident, snow=snow)
+        self.quad((x0, y0, z1), (x1, y0, z1), (x0, y1, z1), colour if top is None else top, ident, snow=snow)
 
     def contact(self, k=.62):
         """手前の別の物に接する所を暗くする（物どうしの境）"""
@@ -280,7 +278,7 @@ def net_picture(turn, snow):
         m = np.clip((n[..., 2] - SNOW_LEVEL[turn] + .10 * noise(P[..., 0] * 1.5, P[..., 1] * 1.5, 12)) * 6, 0, 1) * np.clip((P[..., 2] - .50) * 7, 0, 1) * .92      # 袋の盛り上がりの上だけ
         c = c * (1 - m[..., None]) + np.array(SNOW) * m[..., None]
         a = np.maximum(a, m)
-    N.splat(W, np.concatenate([c], -1), 30)
+    N.splat(W, c, 30)
     A = Layer(turn)
     A.splat(W, np.repeat(a[..., None], 3, -1), 30)
     under = (L.id >= 10) & (L.id < 20)                                      # 網の下の袋だけは、少し突き出しても網をかぶせる
@@ -290,8 +288,7 @@ def net_picture(turn, snow):
     line = ((xx + yy) % MESH == 0) | ((xx - yy) % MESH == 0)                # 網目は画素の斜めの格子（立体に沿わせると細かくつぶれた）
     w = A.rgb[on][:, :1]
     line &= w[:, 0] < .30                                                   # 雪の下では網目を引かない（青い点が散る）
-    knit = line
-    N.rgb[on] = np.where(knit[:, None], N.rgb[on] * .15 + np.array(NET_LINE) * .85, N.rgb[on])
+    N.rgb[on] = np.where(line[:, None], N.rgb[on] * .15 + np.array(NET_LINE) * .85, N.rgb[on])
     w = np.maximum(w, np.where(line, .70, .30)[:, None])                    # 網目の線と、その間の薄い青
     bare = on & (L.z < -1e8)
     L.rgb[bare] = (176, 190, 204)                                           # 袋の外へ張った網は、後ろに何も無い
