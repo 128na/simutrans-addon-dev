@@ -1,4 +1,5 @@
 """新交通（ami_guideway_*。#1702）が専用の pak で配布に入ることと、高架駅（#1703）の前提を確かめる"""
+import ast
 import os
 import sys
 import unittest
@@ -62,6 +63,23 @@ class GuidewayDatTest(unittest.TestCase):
             self.assertIn(line, lines)
         want = [f"image[{s * 4 + d}]=ami_guideway_signal.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
         self.assertEqual([x for x in lines if x.startswith("image[")], want)
+
+    def test_switch_images(self):
+        # 分岐の絵の番号（docs/reference/way-switch-images.md の 9.2）。列は「1」が 25〜29、「2」が 30〜34（並びは nse・new・nsw・sew・nsew）
+        want = {f"[{n}{k}]": 20 + 5 * k + i for k in (1, 2) for i, n in enumerate(("nse", "new", "nsw", "sew", "nsew"))}
+        for name in (*NAMES[:2], "ami_guideway_ground"):
+            with open(os.path.join(ROOT, "src", name + ".dat"), encoding="utf8") as f:
+                values = dict(line.rstrip("\n").split("=", 1) for line in f if "=" in line)
+            for key, col in want.items():
+                self.assertEqual(values[f"image{key}[0]"].split(",")[0], f"{name}.0.{col}", (name, key))
+
+    def test_switch_columns_draw_their_side(self):
+        # 列ごとの (元の T 字・十字の列, 斜めに入る側・組)。向きを入れ替えると、列車が通る側と逆の絵になる
+        with open(os.path.join(ROOT, "blender", "guideway.py"), encoding="utf8") as f:
+            node = next(n for n in ast.parse(f.read()).body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "SWITCH_COLS")
+        self.assertEqual(ast.literal_eval(node.value),
+                         {25: (18, "e"), 26: (20, "w"), 27: (19, "e"), 28: (21, "w"), 29: (22, 1),
+                          30: (18, "w"), 31: (20, "e"), 32: (19, "w"), 33: (21, "e"), 34: (22, 2)})
 
     def test_station_cells(self):
         # 行 = 2 × 季節 + 奥か手前、列 = layout（guideway_station.py のシート）
