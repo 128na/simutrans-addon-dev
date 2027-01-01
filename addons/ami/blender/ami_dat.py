@@ -2731,7 +2731,7 @@ def phone_booth_dat_text(name, kind):
     """丹頂形の電話ボックス（#2203）。シートの行 0 の列 0〜3 が image[0]〜[3] の絵。
     walk は free_route=1 で 1 方向の標識にし、もう一度押すと反対側へ移る。奥の側の絵は frontimage に入れる（image だと歩道の柵の奥の物より下に描かれる）。
     back・front は道路用。back は no_foreground=1 で、つながりの形によらず 1 つだけ車の下に描く。
-    front は no_foreground を付けず、直線では frontimage の側（image[0]・image[3]）が車の上に出る（車の下だと、手前の箱がバスに踏まれて見える。#2222）。
+    front は no_foreground を付けず、直線では本体が前景に使う image[0]・image[3] が車の上に出る（車の下だと、手前の箱がバスに踏まれて見える。#2222）。
     本体は 2 方向の道で 2 つの絵を出すので、曲がり・T 字・十字では箱が 2 つ並ぶ"""
     walk = kind == "walk"
     out = _head(f"# AMI: {name}（CC BY 4.0）。丹頂形の電話ボックス。シートは blender/render.py が描く（phone_booth.py。#2203）",
