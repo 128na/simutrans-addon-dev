@@ -1,7 +1,7 @@
 """商店街のすずらん灯（道路の way-object。#2199。catalog.SUZURAN_LAMP）のシートを描く。
 
-灯は道の両側の縁に立つ。直線と行き止まりは向かい合う 2 本、1 回の曲がりは外側の角に 1 本、斜めは内側と外側の角に 1 本ずつ、T 字は道の無い側に 1 本と枝の側の角に 2 本、
-十字は 4 つの角。奥の側の灯は奥の絵（車の下）、手前の側の灯は手前の絵（車の上）。シートの並びは道路の壁と同じ（guard_lines.CELLS。奥の絵は行 0〜3、手前の絵は FRONT 下）。
+灯は道の両側の縁に立つ。直線と行き止まりは向かい合う 2 本、1 回の曲がりは外側の角に 1 本、斜めは内側と外側の角に 1 本ずつ、T 字は道の無い側に 1 本、
+十字は立てない（歩道の街灯と同じ）。奥の側の灯は奥の絵（車の下）、手前の側の灯は手前の絵（車の上）。シートの並びは道路の壁と同じ（guard_lines.CELLS。奥の絵は行 0〜3、手前の絵は FRONT 下）。
 灯は画面の画素で塗る（Blender で描くと、玉と腕が灯ごとに変わる）。大きさは pak128 の px。way-object は雪の絵を持てないので、玉に濃い縁を付けて雪の上でも形が出るようにする。
 昼は乳白の玉、夜は黄の光（歩道の街灯と同じ特殊色）と、足元の光の輪。
 """
@@ -20,6 +20,7 @@ FRONT = G.FRONT
 OUT = L.U - 0.3        # 経路から柱までの距離（道の縁の内側。店の升には出ない）
 HEIGHT = 33            # 柱の高さ（px）
 POOL = (8.8, 3.0)      # 足元の光の輪: いちばん明るい段と半径（歩道の低い街灯より小さい）
+# 足元の高さは歩道の街灯と同じ SL.Z0（敷石の面。商店街の舗装に立てる）
 
 POST = (56, 96, 88)            # 柱と腕（深緑）
 POST_LIT = (104, 144, 128)     # 柱の明るい側
@@ -46,13 +47,10 @@ def _spots(name):
         sx, sy = (sum(L.VEC[e][k] for e in name.split("_")[1]) for k in (0, 1))
         # 1 回の曲がりは外側の角の 1 本だけ（内側は隣の直線の灯が 5.6 の所にあり、角にも立てると 3 本が固まる）。斜めは内側と外側の 2 本
         return [corner(-sx, -sy)] if name.startswith("arc_") else [corner(sx, sy), corner(-sx, -sy)]
-    if len(name) == 4:                                     # 十字
-        return [corner(sx, sy) for sx in (-1, 1) for sy in (-1, 1)]
-    if len(name) == 3:                                     # T 字: 道の無い側の辺に 1 本と、枝の側の角 2 本
-        closed = next(d for d in "nsew" if d not in name)
-        bx, by = -L.VEC[closed][0], -L.VEC[closed][1]
-        corners = [corner(bx or s, by or s) for s in (-1, 1)]
-        return [side(closed), *corners]
+    if len(name) == 4:                                     # 十字: 隣の直線の灯と半升しか離れないので立てない
+        return []
+    if len(name) == 3:                                     # T 字: 道の無い側の辺の 1 本だけ
+        return [side(next(d for d in "nsew" if d not in name))]
     return [side(d) for d in ("we" if name in ("ns", "n", "s") else "ns")]
 
 
