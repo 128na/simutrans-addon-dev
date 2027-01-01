@@ -33,9 +33,10 @@ class PhoneBoothDatTest(unittest.TestCase):
             name = f"ami_sign_phone_booth_road_{side}"
             with self.subTest(name=name):
                 dat = read(name)
-                for key, value in (("obj", "roadsign"), ("waytype", "road"), ("intro_year", "1954"), ("no_foreground", "1"),
-                                   ("offset_left", "0")):
+                for key, value in (("obj", "roadsign"), ("waytype", "road"), ("intro_year", "1954"), ("offset_left", "0")):
                     self.assertEqual(dat[key], value, key)
+                # 奥の箱は車の下に 1 つ。手前の箱は車の上に出すので no_foreground を付けない（#2222）
+                self.assertEqual(dat.get("no_foreground"), "1" if side == "back" else None)
                 for key in ("single_way", "free_route", "is_private", "end_of_choose", "min_speed", "is_signal"):
                     self.assertNotIn(key, dat, key)
                 # 5 枚以上だと本体が信号機として扱う
