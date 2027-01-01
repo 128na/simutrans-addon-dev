@@ -47,10 +47,11 @@ class VerifyLaunchTest(unittest.TestCase):
         (self.root / "ingame" / "nut_lib.sh").write_bytes(b"snow_env_check() { :; }\n")
         (self.root / "mcp_client.py").write_text("", encoding="utf-8")
 
-    def sh(self, *args):
+    def sh(self, *args, extra=()):
         env = dict(os.environ, PORT="1", MCP_CLIENT=str(self.root / "mcp_client.py"), BASH_EXE=BASH, PYTHONUTF8="1")
         for k in ("STOP", "RUN", "CAPTURE", "SNOW", "OX", "MONTH", "SAVE_FILE"):
             env.pop(k, None)
+        env.update(extra)
         return subprocess.run([sys.executable, "-c", DRIVER, str(ADDON / "script_tools"), str(self.root), *args],
                               env=env, capture_output=True, timeout=60, check=False)
 
@@ -78,6 +79,12 @@ class VerifyLaunchTest(unittest.TestCase):
         done = self.sh()
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
         self.assertIn(b"PASSED", done.stdout)
+
+    def test_leftover_mode_env_is_ignored(self):
+        (self.root / "running").touch()
+        done = self.sh(extra={"RUN": "1"})
+        self.assertEqual(done.returncode, 1, done.stderr.decode("utf-8", "replace"))
+        self.assertNotIn(b"PASSED", done.stdout)
 
     def test_failed_stop_goes_on(self):
         (self.root / "stop_fails").touch()

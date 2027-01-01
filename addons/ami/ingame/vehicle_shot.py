@@ -16,7 +16,7 @@ debug.set_game_speed(0)（等速の約 1/16。docs/reference/script-api.md）に
 
 --until x,y: 車両が物を抜け切るまでを連続で撮る（--tile は 1 つ）。--tile に来た車両（--until に近づく向きで入ってきた物）を
 追い、遅くしたまま --interval 秒おきに撮って、車両の先頭が --until（またはそれより先）に着いたら終わる。後ろの車両まで抜けるように、
---until は物の先に取る。画面は --out/<x>_<y>_<番号>.png（--tile の座標。撮る前に同じ名前の前の回の絵は消す）。
+--until は物の先に取る（--tile と --until は直線の上に取る）。車両が消えるか向きがそれたら失敗。画面は --out/<x>_<y>_<番号>.png（--tile の座標。撮る前に同じ名前の前の回の絵は消す）。
 画面の中心は --jump（無ければ --tile）で、撮る間は動かさない。
     python -X utf8 ingame/vehicle_shot.py --port 47200 --tile 20,26 --until 30,26 --jump 25,26 --out work/vehicle
 """
@@ -167,9 +167,6 @@ def watch_through(game, start, until, out, jump, zoom, near, wait, interval=0.5)
     """start に来た車両が until に着くまで連続で撮る。書いた画面の一覧を返す。着く前に --wait が切れたら None"""
     os.makedirs(out, exist_ok=True)
     stem = f"{start[0]}_{start[1]}_"
-    for name in os.listdir(out):
-        if re.fullmatch(re.escape(stem) + r"\d+\.png", name):
-            os.remove(os.path.join(out, name))
     state, end = Watch(), time.monotonic() + wait
     target, shots = None, []
     try:
@@ -183,6 +180,9 @@ def watch_through(game, start, until, out, jump, zoom, near, wait, interval=0.5)
             if target is None:
                 game.set_speed(0 if state.approaching([start], near) else 1)
                 time.sleep(0.1)
+        for name in os.listdir(out):
+            if re.fullmatch(re.escape(stem) + r"\d+\.png", name):
+                os.remove(os.path.join(out, name))
         game.set_speed(0)
         game.jump(jump or start, zoom)
         time.sleep(0.5)
@@ -197,10 +197,11 @@ def watch_through(game, start, until, out, jump, zoom, near, wait, interval=0.5)
             print(f"[vehicle_shot] {path}")
             state.update(game.positions())
             at = state.now.get(target)
-            if at is None:
+            # 車両が消えた・until から start より遠ざかった（引き返した・曲がった）ら、抜けていないのでやめる
+            if at is None or dist(at, until) > dist(start, until):
                 break
-            # 撮る間に until のタイルを飛び越えても、start から until より離れたら抜けたとみなす
-            if at == until or dist(at, start) >= dist(until, start):
+            # 撮る間に until のタイルを飛び越えても、start から until より離れて until の側に居れば抜けたとみなす
+            if dist(at, start) >= dist(until, start) and dist(at, until) < dist(start, until):
                 path = os.path.join(out, f"{stem}{len(shots):03d}.png")
                 game.capture(path)
                 shots.append(path)
@@ -219,8 +220,9 @@ def self_test():
     errors = []
 
     class Fake:
-        def __init__(self, path, slip=False):
+        def __init__(self, path, slip=False, vanish=None):
             self.path, self.step, self.speed, self.log, self.calls, self.slip = path, 0, None, [], 0, slip
+            self.vanish = vanish  # このタイルに来たら車両が消える
 
         def set_speed(self, speed):
             if speed != self.speed:
@@ -236,7 +238,7 @@ def self_test():
             self.calls += 1
             if self.speed == 1 or self.calls % 4 == 0:  # 遅くしている間は、4 回に 1 回だけ進む
                 self.step = min(self.step + 1, len(self.path) - 1)
-            return {0: p}
+            return {} if p == self.vanish else {0: p}
 
         def jump(self, tile, zoom):
             self.log.append(("jump", tile))
@@ -277,17 +279,32 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, "13_5_999.png"), "w").close()
         through = Fake(line)
-        shots = watch_through(through, (13, 5), (17, 5), d, None, 3, 3, 4.0, interval=0)
+        shots = watch_through(through, (13, 5), (17, 5), d, (15, 4), 3, 0, 4.0, interval=0)  # near=0: 手前で遅くしない
         names = sorted(os.listdir(d))
         if not shots or names != [os.path.basename(p) for p in shots] or names[0] != "13_5_000.png":
             errors.append(f"--until の画面: {shots and len(shots)} {names}")
-        if through.speed != 1 or any(e[0] == "capture" and e[1] != 0 for e in through.log):
-            errors.append("--until は遅くして撮り、終わりに等速へ戻す")
+        captures = [e[1] for e in through.log if e[0] == "capture"]
+        if through.speed != 1 or any(captures) or len(captures) != len(shots or []) + 1:
+            errors.append(f"--until は遅くして撮り（1 回目は捨てる）、終わりに等速へ戻す: {captures}")
+        if ("jump", (15, 4)) not in through.log:
+            errors.append("--until で --jump の場所へ飛んでいない")
         if through.path[through.step] not in [(x, 5) for x in range(17, 21)]:
             errors.append(f"--until に着く前にやめた: {through.path[through.step]}")
     with tempfile.TemporaryDirectory() as d:
-        # until から遠ざかる向きの車両は撮らない
-        if watch_through(Fake(line), (16, 5), (12, 5), d, None, 3, 3, 0.5, interval=0) is not None or os.listdir(d):
+        # until のタイルを飛び越す車両も、抜けたら終わる
+        skip = line[:7] + line[9:]
+        if not watch_through(Fake(skip), (13, 5), (17, 5), d, None, 3, 3, 4.0, interval=0):
+            errors.append("until を飛び越すと終わらない")
+    back = line[:6] + [(x, 5) for x in range(14, 5, -1)]  # 15,5 で引き返す
+    side = line[:5] + [(14, y) for y in range(6, 12)]  # 14,5 で横に曲がる
+    for name, path, vanish in (("引き返した", back, None), ("横に曲がった", side, None), ("消えた", line, (15, 5))):
+        with tempfile.TemporaryDirectory() as d:
+            if watch_through(Fake(path, vanish=vanish), (13, 5), (17, 5), d, None, 3, 3, 4.0, interval=0) is not None:
+                errors.append(f"--until: {name}車両を成功にした")
+    with tempfile.TemporaryDirectory() as d:
+        # until から遠ざかる向きの車両は撮らない（前の回の画面も消さない）
+        open(os.path.join(d, "16_5_000.png"), "w").close()
+        if watch_through(Fake(line), (16, 5), (12, 5), d, None, 3, 3, 0.5, interval=0) is not None or os.listdir(d) != ["16_5_000.png"]:
             errors.append("逆向きの車両を撮った")
     sent = []
     g = Game.__new__(Game)
@@ -319,7 +336,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, help="ゲームの MCP のポート")
     ap.add_argument("--tile", action="append", type=parse_tile, help="撮るタイル x,y（何個でも）")
-    ap.add_argument("--out", help="画面を書くフォルダ（<x>_<y>.png。撮り直すと上書き）")
+    ap.add_argument("--out", help="画面を書くフォルダ（<x>_<y>.png。撮り直すと上書き。--until は <x>_<y>_<番号>.png）")
     ap.add_argument("--keep", action="store_true", help="画面があるタイルは撮らない（途中で止めた後の続き）")
     ap.add_argument("--jump", type=parse_tile, help="画面の中心にするタイル x,y（既定は撮るタイル）")
     ap.add_argument("--zoom", type=int, default=3, help="gui.set_zoom の番号（既定 3 = 等倍）")
@@ -343,7 +360,7 @@ def main():
         shots = watch_through(Game(args.port, args.waytype), args.tile[0], args.until, args.out, args.jump, args.zoom,
                               args.near, args.wait, args.interval)
         if shots is None:
-            sys.exit(f"[vehicle_shot] --until まで撮れなかった: {args.tile[0][0]},{args.tile[0][1]} → {args.until[0]},{args.until[1]}")
+            sys.exit(f"[vehicle_shot] --until まで撮れなかった（時間切れ・車両が消えた・向きがそれた。途中の画面は --out に残る）: {args.tile[0][0]},{args.tile[0][1]} → {args.until[0]},{args.until[1]}")
         return
     left = watch(Game(args.port, args.waytype), args.tile, args.out, args.jump, args.zoom, args.near, args.wait, args.keep)
     if left:

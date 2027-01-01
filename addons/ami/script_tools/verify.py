@@ -211,6 +211,8 @@ def sh(cmd, env_extra):
     STOP の失敗では止めない（後始末で、確かめの結果を捨てない）。
     """
     env = dict(os.environ)
+    for mode in ("STOP", "RUN", "CAPTURE"):  # 残っていると、起動の呼び出しが別の動作になる（game.sh の MODE）
+        env.pop(mode, None)
     env.update(env_extra)
     log = os.path.join(ADDON, "work", "script_tools_game.log")
     os.makedirs(os.path.dirname(log), exist_ok=True)
