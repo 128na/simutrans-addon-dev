@@ -2730,11 +2730,13 @@ PHONE_BOOTH_BACK = (0, 3)      # walk の image[0]〜[3] のうち、奥の側�
 def phone_booth_dat_text(name, kind):
     """丹頂形の電話ボックス（#2203）。シートの行 0 の列 0〜3 が image[0]〜[3] の絵。
     walk は free_route=1 で 1 方向の標識にし、もう一度押すと反対側へ移る。奥の側の絵は frontimage に入れる（image だと歩道の柵の奥の物より下に描かれる）。
-    back・front は道路用。no_foreground=1 で、つながりの形によらず 1 つだけ車の下に描く"""
+    back・front は道路用。back は no_foreground=1 で、つながりの形によらず 1 つだけ車の下に描く。
+    front は no_foreground を付けず、直線では本体が前景に使う image[0]・image[3] が車の上に出る（車の下だと、手前の箱がバスに踏まれて見える。#2222）。
+    本体は 2 方向の道で 2 つの絵を出すので、曲がり・T 字・十字では箱が 2 つ並ぶ"""
     walk = kind == "walk"
     out = _head(f"# AMI: {name}（CC BY 4.0）。丹頂形の電話ボックス。シートは blender/render.py が描く（phone_booth.py。#2203）",
                 "roadsign", name, PHONE_BOOTH_INTRO_YEAR, before=[f"waytype={'water' if walk else 'road'}"],
-                after=[f"cost={PHONE_BOOTH_COST}", "offset_left=0", "free_route=1" if walk else "no_foreground=1",
+                after=[f"cost={PHONE_BOOTH_COST}", "offset_left=0", *(["free_route=1"] if walk else ["no_foreground=1"] if kind == "back" else []),
                        f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},{ROADSIGN_OFFSET}"])
     for i in range(4):
         cell = f"{name}.0.{i},{ROADSIGN_OFFSET}"
