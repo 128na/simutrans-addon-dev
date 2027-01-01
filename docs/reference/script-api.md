@@ -43,6 +43,8 @@
 | `command_x(tool_build_house)` で駅の建物（停留所・付属の建物など。`type=stop`・`extension`・`dock`・`flat_dock`・`depot`）を建てる | 停留所・付属の建物は `command_x.build_station`、車庫は `command_x.build_depot` で建てる。名所の道具は、建てた駅の建物を駅に入れるときに、引数の市（市が無ければ NULL）を駅として読む（ゲームで確かめたのは付属の建物と、停留所の `LKW_Ladezone`〔2027-01-01、OTRP v64_3_1〕。同じ日の #2133 でも、ほかの作者の `Lagerplatz_Sand`〔付属の建物〕と `JHSDF_tower_crane1`〔停留所〕で落ちた） | 本体の `bauer/hausbauer.cc` の `hausbauer_t::build`（`station_building.is_contained` の行。OTRP-KUTAv6 の `8c980d21f`、コードの読み）。ゲームで確認（2026-12-30、OTRPv64、`flat_1024_left_3.sve`、試しの付属の建物） |
 | `cursor` も `icon` も無い駅の建物を `command_x.build_station` で建てる | 建てる道具の初期化が、絵の節の有無を確かめずに読む。試しの pak でも `cursor` か `icon` を持たせる（どちらかがあれば節ができる。`descriptor/writer/building_writer.cc`）。メニューに出さないだけなら `icon` を抜いて `cursor` は残す | 本体の `simtool.cc` の `tool_build_station_t::init`（`get_cursor()->get_image_id(0)`。同上、コードの読み）。ゲームで確認（2026-12-30、同上。`cursor` のある版は同じ場所で断りの文が返った） |
 
+ほかの作者の建物は、建てる前に `building_desc_x("名前").get_type()` で種類を見る。1 = 市内の名所、2 = 郊外の名所、34 = 停留所、35 = 駅の付属の建物、37・38・39 = 都市の住宅・商業・工業（本体の `descriptor/building_desc.h` の `building_desc_t::btype`。OTRP-KUTAv6。ゲームでも 1・2・34・35・38 を読んだ。2027-01-01、OTRPv64_3_1、#2211）。34・35 は `tool_build_house` で建てない（上の表）。
+
 `noconstruction=1` の無い建物は、建てた直後は建設中の絵になる。撮る前に時間を進める（[render-tools-quirks.md の 8.2.2](render-tools-quirks.md#822-ゲーム起動画面保存データ敷き方)）。
 
 ## 3. 3 タイルの連なりは、端から順に建てる
@@ -187,6 +189,7 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 | 敷けたかを確かめる | `build_way`・`build_wayobj` などは、返りが成功（空文字か `null`）でも何も置かないことがある（坂に沿う向きの歩道など）。タイルを読んで確かめる |
 | `command_x.build_way` で滑走路・エプロン（`wt_air`）を、道路のあるタイルを通る線に引く | 返りは空文字で、例外にならないまま、線の全部が敷かれない（道路の手前のタイルにも置かれない）。敷けた時の返りは `null` | ゲームで確認（2027-01-01、OTRPv64_3_1、`flat_1024_left_3.sve`。AMI の `ami_apron` と `ami_road_local`。[#2083](https://github.com/128na/simutrans-addon-dev/issues/2083)） |
 | 船揚場の斜路 | 歩道の舗装を海岸の 1 段の坂へ下ろすと、石段にならず斜路の絵になる |
+| 砂浜を海まで敷く | 歩道の舗装（白砂は `ami_sidewalk_gravel_white`）は、海岸の坂に沿う向き（東西の海岸なら東西）では敷けない。列ごとに、平らな升から坂の升へ下る向き（南北）に引くと、海まで砂が続く（2027-01-01、OTRPv64_3_1、#2211） |
 | 船の車庫 | 海岸の坂を通って海へ出る水路 1 本の行き止まり（平らなマス）に建ち、船が海へ出られる。開けた海のマスに会社 0 で置くと「Depots must be built on flat dead-end way tiles!」で断られた（1 か所。理由は調べていない） |
 | 降雪の台地に森を植える | 極地の気候のままでは `tool_forest` を流しても木が植わらない。植える間だけ `command_x.change_climate_at` で `cl_tundra` にし、植えた後に戻すと、木は残り雪の絵になる |
 | 種類の違う道の T 字 | 後から敷いた道の絵になる。幹線の絵を通すときは、枝の道を先に敷く |
