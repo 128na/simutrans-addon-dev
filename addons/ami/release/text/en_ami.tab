@@ -1638,7 +1638,9 @@ Townhouses (wooden walls)\n\n(AMI, town)
 ami_town_machiya_low
 Townhouses (low, wooden walls)\n\n(AMI, town)
 ami_town_machiya_gangi
-Townhouses (covered walkway)\n\n(AMI, town)
+Townhouses (covered walkway, wooden walls)\n\n(AMI, town)
+ami_town_machiya_gangi_plaster
+Townhouses (covered walkway, white walls)\n\n(AMI, town)
 ami_town_shop_teahouse
 Teahouse\n\n(AMI, town)
 ami_town_shop_souvenir

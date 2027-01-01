@@ -1,12 +1,15 @@
 """町家と、茶屋・土産物屋（#1718。catalog.MACHIYA_BUILDINGS）の形。どれも 1×1 の名所の建物で、正面は -y。特定の店や家の写しにしない。朱は使わない。
 
     plaster = 白壁の町家 2 軒（3:2。境に卯建）    board = 板壁の町家 2 軒（2:3。煙出し）    low = 低い板壁の町家 2 軒（漁村の民家を兼ねる）
-    gangi = 板壁の町家 2 軒（3:2）の通り側に、雁木（柱で支えた低い屋根の通路）
+    gangi = 板壁の町家 2 軒（3:2）の通り側に、雁木（柱で支えた低い屋根の通路）    gangi_plaster = 白壁の町家 2 軒（2:3。卯建）に、同じ雁木
+    gangi_back0・gangi_back1 = gangi の裏を比べるための物（雪国の手掛かり無し・屋根の厚い雪だけ）。catalog には載せない
     teahouse = 茶屋と細い町家    souvenir = 土産物屋と細い町家
 1 マス（26.4m）は町家 1 軒の間口より広いので、どの版も 2 軒に割る。左が棟の高い家、右が低い家で、並べるとマスの境にも棟の段が出る。
 どの版も壁の線（YF・YB）と棟の線（YR）をそろえ、x はマスの端から端まで。マスの端の妻の壁は面一にして、隣のマスの絵が隠す（列の端だけ妻が見える）。
 座標・材質・描く流れとシートの並びは wa_parts.py（1 マス = 10）、仕上げは shrine.py と同じ。寸法は世界の単位だけで書く（画素の値は無い）。
 """
+import functools
+
 import bpy
 import shared_parts
 import shrine
@@ -32,11 +35,17 @@ GOODS = tuple(flat(f"ma_goods_{i}", c, 0.9) for i, c in enumerate(((0.62, 0.46, 
 INSIDE = flat("ma_inside", (0.56, 0.37, 0.20), 0.9)         # 土産物屋の奥の壁
 TRACK_SNOW = flat("ma_track_snow", (0.51, 0.55, 0.60), 0.9)   # 戸口の雪かきの跡。薄い踏み跡
 GANGI_ROOF = (mottled("ma_gangi_roof", (0.300, 0.262, 0.215), 0.07, 2.2, 0.10), flat("ma_gangi_batten", (0.175, 0.145, 0.112), 0.9), flat("ma_gangi_cap", (0.175, 0.145, 0.112), 0.9))      # 雁木の屋根: 風雨で灰色がかった板葺きと押縁（瓦の庇と見分ける）
+GANGI_ROOF_SHADE = (mottled("ma_gangi_roof_shade", (0.72, 0.63, 0.515), 0.07, 2.2, 0.10), flat("ma_gangi_batten_shade", (0.42, 0.35, 0.27), 0.9), flat("ma_gangi_cap_shade", (0.42, 0.35, 0.27), 0.9))      # 正面が日陰になる向き（東）の板。日なたの向きと同じくらいの明るさに見せる
 GANGI_EDGE = flat("ma_gangi_edge", (0.60, 0.43, 0.26), 0.85)      # 雁木の軒先の、明るい木の線
 GANGI_FLOOR = flat("ma_gangi_floor", (0.49, 0.44, 0.365), 0.9)      # 通路の床（たたき。軒の影の中でも床と分かる明るさ。むらを付けると、影の中で赤と緑の点に散る）
+GANGI_FLOOR_SNOW = flat("ma_gangi_floor_snow", (0.37, 0.285, 0.195), 0.9)      # 雪の日の通路の床: 乾いた板。外の雪と、色と明るさの両方で分かれる
+GANGI_FLOOR_SHADE = flat("ma_gangi_floor_shade", (0.66, 0.53, 0.38), 0.9)      # 同じ床の、正面が日陰になる向き
+DEEP_SNOW = (flat("ma_deep_snow", (0.62, 0.66, 0.73), 0.9), flat("ma_deep_snow_low", (0.44, 0.49, 0.56), 0.9))      # 主屋の厚い雪の (面, 軒先の切り口)。日陰の面が、今の町家の雪（P.SNOW）と雁木の雪（P.ROOF_SNOW）の間の明るさになる
+STEEL = flat("ma_steel", (0.38, 0.40, 0.41), 0.7)            # 雪下ろしのはしご（亜鉛めっき）。瓦・板壁・雪のどれの前でも見える中くらいの灰
+TANK = flat("ma_tank", (0.60, 0.61, 0.53), 0.7)             # 灯油タンク
 GANGI_Y, GANGI_Z, GANGI_RISE = -4.86, 1.82, 0.34      # 雁木の軒先の y・高さと、壁ぎわまでに上がる量。どの家・どの区画でも同じ
 GANGI_POST, GANGI_STEP = -4.62, 2.5                  # 柱の中心の y と間隔。マスの端から間隔の半分に置くので、境をまたいでも同じ間隔になる
-P.EMIT.update({INSIDE: 0.16, **{g: 0.10 for g in GOODS}})      # 庇の影の中でも沈まないように、わずかに発光させる
+P.EMIT.update({INSIDE: 0.16, STEEL: 0.10, **{g: 0.31 for g in DEEP_SNOW}, **{g: 0.10 for g in GOODS}})      # 庇の影の中でも沈まないように、わずかに発光させる
 
 
 def tone(f):
@@ -97,9 +106,9 @@ def pair_of(k, xb, ze, s1, s2, of, wall, wall2=None, back=None, waist=0.0, tones
     return min(z1, z2), ze + d_ * s1, ze + d_ * s2, (t1, t2)
 
 
-def udatsu(k, x, ze, top, of, z0):
-    """卯建: 境に立つ袖の白壁。庇の上から軒先の前まで下り、屋根の上へ少し出て、瓦（雪）の笠を載せる"""
-    y0, h, w = YF - of - 0.12, 0.34, 0.17
+def udatsu(k, x, ze, top, of, z0, h=0.34, snow=P.SNOW):
+    """卯建: 境に立つ袖の白壁。庇の上から軒先の前まで下り、屋根の上へ h だけ出て、瓦（雪）の笠を載せる"""
+    y0, w = YF - of - 0.12, 0.17
     slope = (top - ze) / (YR - YF + of)
     zf = lambda y: top - abs(y - YR) * slope
     y1 = YB + 0.40
@@ -110,7 +119,7 @@ def udatsu(k, x, ze, top, of, z0):
         k.add(wa_parts.CREAM[0], ex_x(q, x - w, x + w))
         if k.shade in "ew":
             k.add(wa_parts.CREAM[1], ex_x(q, *sorted((x + (w if k.shade == "e" else -w), x + (w + 0.03 if k.shade == "e" else -w - 0.03)))))
-    cap = P.SNOW if k.snow else k.roof[2]
+    cap = snow if k.snow else k.roof[2]
     k.add(cap, wa_parts.beam((x, y0 - 0.06, zf(y0) + h), (x, YR, top + h), 0.50, 0, 0.17), wa_parts.beam((x, y1 + 0.06, zf(y1) + h), (x, YR, top + h), 0.50, 0, 0.17))
 
 
@@ -252,13 +261,13 @@ def flag(k, x, y, mat):
     k.add(CLOTH, *(bar(0.40, 0.72, 0.16, z - h, z - h + 0.28) for z in (1.42, 1.92, 2.42)))
 
 
-def mushiko(k, u, lit, half=0.92):
-    """虫籠窓: 白い塗りの桟"""
+def mushiko(k, u, lit, half=0.92, z0=2.40, z1=2.98):
+    """虫籠窓: 白い塗りの桟。z0〜z1 は窓の下と上"""
     f, wall = -YF, wa_parts.CREAM["s" == k.shade]
-    k.add(wall, fbox("s", f, u - half - 0.2, u + half + 0.2, 2.24, 3.14, 0, 0.10))
-    k.add(M.LIT if lit else M.SKY, fbox("s", f, u - half, u + half, 2.40, 2.98, 0.06, 0.12))
+    k.add(wall, fbox("s", f, u - half - 0.2, u + half + 0.2, z0 - 0.16, z1 + 0.16, 0, 0.10))
+    k.add(M.LIT if lit else M.SKY, fbox("s", f, u - half, u + half, z0, z1, 0.06, 0.12))
     n = round(half * 2 / 0.46)
-    k.add(wall, *(fbox("s", f, u - half + 2 * half * i / n - 0.11, u - half + 2 * half * i / n + 0.11, 2.40, 2.98, 0.08, 0.16) for i in range(1, n)))
+    k.add(wall, *(fbox("s", f, u - half + 2 * half * i / n - 0.11, u - half + 2 * half * i / n + 0.11, z0, z1, 0.08, 0.16) for i in range(1, n)))
 
 
 def plaster(k):
@@ -352,7 +361,7 @@ def gangi_ground(k):
     else:
         k.ground(KERB, box(-5, 5, -5, y, M.UNDER, 0.0))
         k.ground(EARTH, box(-5, 5, YB, YB + 0.55, M.UNDER, 0.0))
-    k.ground(GANGI_FLOOR, box(-5, 5, y, YF, M.UNDER, 0.03))
+    k.ground((GANGI_FLOOR_SHADE if k.shade == "s" else GANGI_FLOOR_SNOW) if k.snow else GANGI_FLOOR, box(-5, 5, y, YF, M.UNDER, 0.03))
 
 
 def arcade(k):
@@ -360,9 +369,9 @@ def arcade(k):
     y0, z, slope = GANGI_Y, GANGI_Z, GANGI_RISE / (YF - GANGI_Y)
     zf = lambda x, y: z + (y - y0) * slope
     roof = [(-EX, y0), (EX, y0), (EX, YF), (-EX, YF)]
-    k.roof = GANGI_ROOF
+    k.roof = GANGI_ROOF_SHADE if k.shade == "s" else GANGI_ROOF
     if k.snow:
-        k.add(GANGI_ROOF[0], wa_parts.slab(roof, zf, 0, 0.16))
+        k.add(k.roof[0], wa_parts.slab(roof, zf, 0, 0.16))
         for y, lo, hi, mat in ((y0, 0.16, 0.50, P.ROOF_SNOW[1]), (y0 + 0.20, 0.50, 0.64, P.ROOF_SNOW[0])):      # 上の段を少し引き、軒先の切り口を少し暗くして厚さを見せる
             at = lambda x, y_, d_: (x, y_, zf(x, y_) + d_ - (0.24 * (y_ - y0) / (YF - y0) if d_ > 0.16 else 0))
             ring = [(-EX, y), (EX, y), (EX, YF), (-EX, YF)]
@@ -380,13 +389,78 @@ def arcade(k):
     k.m.add("ghost", wa_parts.TIMBER, *(box(*sorted((s * EX, s * 7.5)), y0, YF, z, z + 0.16) for s in (-1, 1)))
 
 
-def gangi(k):
-    """雁木の町家: 板壁の二階建て 2 軒（3:2）。通り側に、どの家でも同じ高さで続く雁木。
-    軒が低く、戸と格子は下の端だけが見えるので、灯る所を床の近くまで下げる。戸と格子は、斜めの 2 つの見え方のどちらでも柱に隠れない間（柱の間隔ごとに 1.7）に置く"""
+def passage(k):
+    """雁木のうち、どの版でも同じ物: 地面・屋根・柱と、桁に吊る灯り（壁ぎわでは軒に隠れて見えない）。マスの境をまたいでも同じ間隔で、版を混ぜて並べても切れない"""
     gangi_ground(k)
-    f, b_, xb, ze = -YF, YB, 1.0, 3.625
-    zw, _, _, t = pair_of(k, xb, ze, 0.45, 0.30, 0.5, wa_parts.BOARD, tones=(1.04, 0.94))
     arcade(k)
+    for x in (-2.5, 2.5):
+        y = GANGI_POST
+        k.add(wa_parts.TIMBER, box(x - 0.22, x + 0.22, y - 0.22, y + 0.22, 1.22, 1.34), box(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 1.34, GANGI_Z - 0.24))
+        k.add(M.LIT, box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.80, 1.22))
+        k.add(wa_parts.PAPER, box(x - 0.20, x + 0.20, y - 0.20, y + 0.20, 0.68, 0.80))
+    k.spills.append((0, -4.0, 60, 1.35, 8))                 # 通路に切れずに続く灯り
+
+
+def deep_snow(k, poly, z, eave, back):
+    """屋根の 1 つの面に積もった厚い雪: 瓦の筋を隠し、軒先 eave（y）から少し張り出す。back は棟（壁ぎわ）の y で、そこへ向けて薄くして棟の高さを変えない。
+    下の段の切り口を少し暗くし、上の段を引いて、軒先に厚さと丸みを見せる"""
+    out = 1 if eave > back else -1
+    for push, lo, hi, mat in ((0.16, 0.14, 0.40, DEEP_SNOW[1]), (0.02, 0.38, 0.54, DEEP_SNOW[0])):
+        ring = [(x, eave + out * push if abs(y - eave) < 1e-6 else y) for x, y in poly]
+        thin = lambda y: 0.14 * (1 - abs(y - back) / abs(eave - back)) if hi > 0.5 else 0.0
+        k.add(mat, M._prism([(x, y, z(x, y) + lo) for x, y in ring], [(x, y, z(x, y) + hi - max(0.0, thin(y))) for x, y in ring]))
+
+
+def deep_snow_house(k, x0, x1, ze, slope, of, ob, mounds):
+    """house で建てた家の屋根に、厚い雪を載せる。mounds は、降り棟の上の雪の盛り上がりの x（家の境が雪でも読めるように残す）"""
+    top = ze + (YR - YF + of) * slope
+    zf = lambda x, y: top - abs(y - YR) * slope
+    for ye in (YF - of, YB + ob):
+        deep_snow(k, [(x0, ye), (x1, ye), (x1, YR), (x0, YR)], zf, ye, YR)
+        for x in mounds:
+            k.add(DEEP_SNOW[0], wa_parts.beam((x, ye, zf(x, ye)), (x, YR, top), 0.44, 0.40, 0.66))
+    k.add(DEEP_SNOW[0], wa_parts.beam((x0, YR, top), (x1, YR, top), 0.64, 0.30, 0.50))      # 棟の雪
+    if mounds:                                              # 低い隣の上に出る棟の端の、瓦の黒い切り口を雪で包む
+        k.add(DEEP_SNOW[0], *(box(*sorted((x, x + o)), YR - 0.34, YR + 0.34, top - 0.05, top + 0.48) for x, o in ((x0, -0.05), (x1, 0.05))))
+        if abs(x1) < 5 and len(mounds) > 1:                 # 卯建の無い境: 棟の向こうの面の段の、破風板の暗い線も包む
+            ye = YB + ob if k.layout < 2 else YF - of
+            k.add(DEEP_SNOW[0], wa_parts.beam((x1, ye, zf(x1, ye)), (x1, YR, top), 0.16, -0.26, 0.42))
+
+
+def roof_ladder(k, x, z):
+    """雪下ろし用の固定はしご: 裏の壁から離して立て、軒先（高さ z）の上まで伸ばす。正面が見える向きでは軒の下で止める（棟の上に点でのぞく）"""
+    y, w, top = YB + 0.64, 0.38, z + (0.95 if k.layout > 1 else 0.0)
+    k.add(STEEL, *(box(x + s * w - 0.08, x + s * w + 0.08, y - 0.08, y + 0.08, 0, top) for s in (-1, 1)),
+          *(box(x - w, x + w, y - 0.05, y + 0.05, 0.40 + 0.60 * i, 0.54 + 0.60 * i) for i in range(int((top - 0.54) / 0.60) + 1)),
+          *(box(x + s * w - 0.06, x + s * w + 0.06, YB, y, z - 0.75, z - 0.63) for s in (-1, 1)))      # 壁への支え
+
+
+def oil_tank(k, x, y):
+    """灯油タンク: 壁 y の前に、脚つきの箱。台の石と、上の給油口"""
+    k.add(H.STONE, box(x - 0.44, x + 0.44, y + 0.04, y + 0.50, 0, 0.10))
+    k.add(wa_parts.TIMBER, *(box(x + s * 0.28 - 0.06, x + s * 0.28 + 0.06, y_, y_ + 0.12, 0.10, 0.34) for s in (-1, 1) for y_ in (y + 0.08, y + 0.34)))
+    k.add(TANK, box(x - 0.38, x + 0.38, y + 0.06, y + 0.48, 0.32, 0.86))
+    k.add(P.SNOW if k.snow else STEEL, box(x - 0.34, x + 0.34, y + 0.10, y + 0.44, 0.86, 0.96) if k.snow else box(x - 0.10, x + 0.10, y + 0.18, y + 0.34, 0.86, 0.98))
+
+
+def snow_lean_to(k, x0, x1, y1, z, rise, wall, deep):
+    """下屋と、deep ならその屋根の厚い雪"""
+    lean_to(k, x0, x1, y1, z, rise, wall)
+    if deep and k.snow:
+        e = y1 + 0.35
+        deep_snow(k, [(x0 - 0.25, e), (x1 + 0.25, e), (x1 + 0.25, YB), (x0 - 0.25, YB)], lambda x, y: z + (e - y) * rise / (e - YB), e, YB)
+
+
+def gangi(k, deep=True, gear=True):
+    """雁木の町家: 板壁の二階建て 2 軒（3:2）。通り側に、どの家でも同じ高さで続く雁木。
+    軒が低く、戸と格子は下の端だけが見えるので、灯る所を床の近くまで下げる。戸と格子は、斜めの 2 つの見え方のどちらでも柱に隠れない間（柱の間隔ごとに 1.7）に置く。
+    裏の雪国の手掛かり: deep = 屋根の厚い雪、gear = 雪下ろしのはしごと灯油タンク"""
+    f, b_, xb, ze, s1, s2 = -YF, YB, 1.0, 3.625, 0.45, 0.30
+    zw, top, _, t = pair_of(k, xb, ze, s1, s2, 0.5, wa_parts.BOARD, tones=(1.04, 0.94))
+    if deep and k.snow:
+        deep_snow_house(k, -EX, xb, ze, s1, 0.5, 0.4, (-EX + 0.20, xb - 0.20))
+        deep_snow_house(k, xb, EX, ze, s2, 0.5, 0.4, ())
+    passage(k)
     band(k, "s", f, zw - 0.30)
     k.add(wa_parts.CREAM["s" == k.shade], fbox("s", f, xb, EX, 2.3, zw - 0.28, 0, 0.05))           # 低い家の二階は白壁
     posts(k, "s", f, (xb,), 0, zw, 0.40)
@@ -397,29 +471,67 @@ def gangi(k):
     grid(k, "s", f, -4.2, -2.3, 2.64, 3.18, wa_parts.RAIL, lit=False)
     grid(k, "s", f, -1.5, 0.3, 2.64, 3.18, wa_parts.RAIL)
     grid(k, "s", f, 2.1, 4.1, 2.64, 3.18, wa_parts.RAIL, lit=False)
-    for x in (-2.5, 2.5):                                   # 桁に吊る灯り（壁ぎわでは軒に隠れて見えない）。マスの境をまたいでも同じ間隔
-        y = GANGI_POST
-        k.add(wa_parts.TIMBER, box(x - 0.22, x + 0.22, y - 0.22, y + 0.22, 1.22, 1.34), box(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 1.34, GANGI_Z - 0.24))
-        k.add(M.LIT, box(x - 0.18, x + 0.18, y - 0.18, y + 0.18, 0.80, 1.22))
-        k.add(wa_parts.PAPER, box(x - 0.20, x + 0.20, y - 0.20, y + 0.20, 0.68, 0.80))
-    k.spills += [(0, -4.0, 60, 1.35, 8), (-3.75, -3.9, 1.7, 1.4, 11), (3.75, -3.9, 1.7, 1.4, 11)]      # 通路に切れずに続く灯りと、戸の前
+    k.spills += [(-3.75, -3.9, 1.7, 1.4, 11), (3.75, -3.9, 1.7, 1.4, 11)]      # 戸の前
     # 裏
     k.roof = t[0]
     k.add(wa_parts.CREAM["n" == k.shade], fbox("n", b_, xb, EX, 1.85, zw - 0.28, 0, 0.06))
     band(k, "n", b_, 1.72)
     band(k, "n", b_, zw - 0.32)
     posts(k, "n", b_, (xb,), 0, zw, 0.32)
-    grid(k, "n", b_, -4.0, -2.2, 2.52, 3.08, wa_parts.RAIL, lit=False)
-    win(k, "n", b_, -0.5, 0.95, 2.52, 3.08, lit=True)
+    grid(k, "n", b_, -4.2, -2.4, 2.52, 3.08, wa_parts.RAIL, lit=False)
+    win(k, "n", b_, -0.95, 0.95, 2.52, 3.08, lit=True)
     win(k, "n", b_, 3.1, 0.95, 2.52, 3.08)
-    lean_to(k, -4.3, -1.2, 3.4, 1.40, 0.45, wa_parts.BOARD)
-    win(k, "n", 3.4, -2.8, 0.9, 0.62, 1.10, lit=True)
-    door(k, "n", b_, -0.75, 2, 0.65, 1.40, (0,))
+    snow_lean_to(k, -4.5, -1.7, 3.4, 1.40, 0.45, wa_parts.BOARD, deep)
+    win(k, "n", 3.4, -2.5, 0.9, 0.62, 1.10, lit=True)
+    door(k, "n", b_, -1.25, 2, 0.58, 1.40, (0,))
     win(k, "n", b_, 3.2, 0.95, 0.78, 1.28)
     yard_patch(k, 1.5, 4.5, 4.2)
     k.fence("n", 4.2, 1.9, 4.5, 0.85)
     k.bush(2.6, 3.2, 0.50, 1.05, 131)
     k.bush(3.7, 3.25, 0.42, 0.85, 136)
+    if gear:
+        roof_ladder(k, 0.42, top - (b_ + 0.4 - YR) * s1)
+        oil_tank(k, -3.80, 3.4)
+
+
+def gangi_plaster(k):
+    """雁木の町家の白壁の版: plaster と同じ軒と棟の高い家・白壁・虫籠窓・卯建に、gangi と同じ雁木。
+    割りは 2:3 で、戸と格子の順も gangi と変え、混ぜて並べたときに同じ家のくり返しに見えないようにする。卯建は雁木の屋根（雪）の上から立てる"""
+    f, b, xb, ze, s1, s2 = -YF, YB, -1.0, 3.405, 0.45, 0.32
+    zw, top, _, t = pair_of(k, xb, ze, s1, s2, 0.5, wa_parts.CREAM, back=wa_parts.BOARD, waist=1.1, tones=(0.98, 1.06))
+    if k.snow:
+        deep_snow_house(k, -EX, xb, ze, s1, 0.5, 0.4, (-EX + 0.20,))      # 境の側は卯建があるので盛り上げない
+        deep_snow_house(k, xb, EX, ze, s2, 0.5, 0.4, ())
+    k.add(wa_parts.BOARD["s" == k.shade], fbox("s", f, -EX, EX, 0, 1.9, 0, 0.05))
+    passage(k)
+    band(k, "s", f, zw - 0.30)
+    k.roof = t[0]                                           # passage が雁木の板の組に替えている
+    udatsu(k, xb, ze, top, 0.5, 2.60 if k.snow else 2.44, 0.52, DEEP_SNOW[0])
+    posts(k, "s", f, (xb,), 0, 1.8, 0.32)
+    door(k, "s", f, -4.55, 2, 0.80, 1.45, (1,), -0.06, 0.12)
+    grid(k, "s", f, -2.15, -1.35, 0.12, 1.32, wa_parts.RAIL)
+    door(k, "s", f, 0.45, 2, 0.80, 1.45, (0, 1), -0.06, 0.12)
+    grid(k, "s", f, 2.95, 4.55, 0.12, 1.32, wa_parts.RAIL)
+    mushiko(k, -3.1, True, 0.92, 2.60, 3.02)
+    mushiko(k, 0.7, False, 0.92, 2.60, 3.02)
+    mushiko(k, 3.3, True, 0.92, 2.60, 3.02)
+    k.spills += [(-3.35, -3.9, 1.4, 1.4, 11), (1.25, -3.9, 1.7, 1.4, 11), (3.75, -3.9, 1.5, 1.2, 10)]
+    # 裏
+    k.add(wa_parts.CREAM["n" == k.shade], fbox("n", b, -EX, EX, 1.75, zw - 0.2, 0, 0.08))
+    band(k, "n", b, 1.62)
+    band(k, "n", b, zw - 0.32)
+    posts(k, "n", b, (xb,), 0, zw)
+    for u in (-3.6, 0.6, 3.3):
+        win(k, "n", b, u, 0.95, 2.36, 2.92, lit=u > 3)
+    k.roof = t[1]
+    snow_lean_to(k, 1.5, 4.5, 3.5, 1.35, 0.42, wa_parts.BOARD, True)
+    win(k, "n", 3.5, 2.4, 0.9, 0.62, 1.06)
+    door(k, "n", b, -0.4, 2, 0.65, 1.36, (1,))
+    win(k, "n", b, -3.4, 0.9, 0.75, 1.25, lit=True)
+    laundry(k, -4.6, -3.0, 3.05)
+    pots(k, (1.05,), 3.3, 5)
+    roof_ladder(k, -1.75, top - (b + 0.4 - YR) * s1)
+    oil_tank(k, 3.75, 3.5)
 
 
 def low(k):
@@ -541,7 +653,8 @@ def souvenir(k):
     pots(k, (2.9,), 2.9, 81)
 
 
-KINDS = {"plaster": plaster, "board": board, "low": low, "gangi": gangi, "teahouse": teahouse, "souvenir": souvenir}
+KINDS = {"plaster": plaster, "board": board, "low": low, "gangi": gangi, "gangi_plaster": gangi_plaster,
+         "gangi_back0": functools.partial(gangi, deep=False, gear=False), "gangi_back1": functools.partial(gangi, gear=False), "teahouse": teahouse, "souvenir": souvenir}
 LOOK = wa_materials.Look(tile=0.7, wall=1.0)      # 小さい屋根なので、瓦の濃淡は旅館・本堂より控えめ
 GHOSTS = set()                     # いま描いている絵の、影だけを落とす物の名前
 

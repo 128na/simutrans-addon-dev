@@ -1638,7 +1638,9 @@ ami_town_machiya_board
 ami_town_machiya_low
 町家（低い板壁）\n\n（AMI・町並み）
 ami_town_machiya_gangi
-町家（雁木）\n\n（AMI・町並み）
+町家（雁木・板壁）\n\n（AMI・町並み）
+ami_town_machiya_gangi_plaster
+町家（雁木・白壁）\n\n（AMI・町並み）
 ami_town_shop_teahouse
 茶屋\n\n（AMI・町並み）
 ami_town_shop_souvenir
