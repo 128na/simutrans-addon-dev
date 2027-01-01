@@ -1807,6 +1807,8 @@ ami_civic_rail_material_rail
 Material yard (rails)\n\n(AMI, civic)
 ami_civic_rail_material_sleeper
 Material yard (sleepers)\n\n(AMI, civic)
+ami_civic_rail_signal_box
+Signal box\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front

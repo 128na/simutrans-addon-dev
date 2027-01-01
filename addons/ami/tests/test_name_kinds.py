@@ -64,6 +64,7 @@ EXPECTED = {
     "sign_airport_gate": ("road", "空港の門", "空"),  # #2090
     "civic_airport_windsock": ("air", "空港の吹き流し", None),  # #2092
     "civic_rail_material_wheel": ("rail", "鉄道の資材置き場", None),  # #2123
+    "civic_rail_signal_box": ("rail", "鉄道の信号扱所", None),  # #2124
 }
 
 
