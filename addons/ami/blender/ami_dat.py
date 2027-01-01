@@ -521,7 +521,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
     v = ROAD_MEDIAN_VALUES[name] if median else ROAD_LIGHT_VALUES[name] if light else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else ROAD_GUARDS[name][1] if name in ROAD_GUARDS else WALL_VALUES
     # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）
-    icon_cell, cursor_cell = TWIN_ICON_CELLS if twin and not catenary else ("0.0", "0.1")
+    icon_cell, cursor_cell = TWIN_ICON_CELLS if (twin and not catenary) or (name in catalog.HOARDINGS and not road) else ("0.0", "0.1")
     twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_PLANTER_TWIN_FROM if planter else ROAD_TWIN_FROM if road
                  else TWIN_FROM)
     if old:  # 旧描画位置（#26）の壁: twin が借りるシートも旧の物
@@ -532,6 +532,8 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     wt = "road" if road else "tram_track" if tram else "track"
     if name in ROAD_GUARDS:
         kind = ROAD_GUARDS[name][0]
+    if name in catalog.HOARDINGS:
+        kind = ("道路" if road else "線路") + "の工事の仮囲い"
     if median:
         kind = "6 車線の中央分離帯の植栽の way-object"
     if name.endswith("_light"):
@@ -553,7 +555,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
                 continue
             if donor:
                 row, col = EX_CELLS[idx]
-        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
+        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and name not in catalog.HOARDINGS and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
         if twin:
@@ -3013,6 +3015,9 @@ def write_all():
         put(name, wall_dat_text(name, sheet, road=True))
     for name in ROAD_GUARDS:
         put(name, wall_dat_text(name, name, road=True))
+    # 工事の仮囲い（#2143）。値は道路の壁と同じ（wall_dat_text の既定）。線路の版は道路の版のシートを借り、アイコン・カーソルは別のセル
+    for name in catalog.HOARDINGS:
+        put(name, wall_dat_text(name, name.replace("_rail_", "_road_"), road="_road_" in name))
     put(catalog.ROAD_WALL_TWIN, wall_dat_text(catalog.ROAD_WALL_TWIN, "ami_wall_road_back", twin=True, road=True))
     put(catalog.ROAD_WALL_CLEAR, road_wall_clear_dat_text(catalog.ROAD_WALL_CLEAR))
     for name, sheet in ROAD_DIVIDERS.items():

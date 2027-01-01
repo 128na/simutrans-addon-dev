@@ -1,7 +1,7 @@
 """工事現場の鋼板の仮囲い（道路・線路の way-object。#2143）のシートを描く。
 
 柵の位置・版の分け方・支柱の並びは guard_lines.py、シートの並びはガードレール（road_guards.py）と同じ（奥の絵は行 0〜3、手前の絵は
-FRONT 下。曲がりは行 2 の列 5〜8 に、L 字か円弧で描く）。雪の絵は持てない（way-object にキーが無い）ので、板は純白にせず、笠木と根元の暗い線で雪の地面から離す。
+FRONT 下。曲がりは行 2 の列 5〜8 に L 字で描く）。雪の絵は持てない（way-object にキーが無い）ので、板は純白にせず、笠木と根元の暗い線で雪の地面から離す。
 板は画面の画素で塗る: 立った板は画面の 1 列が柵の 1 点に当たるので、列ごとに上の端から根元まで塗る。折れの縞は画素の列の番号で決め、
 マスのずれ（64px）を割り切る周期にして、マスの境でも等間隔にする（Blender で描くと、縞の幅がそろわず、縁が欠ける）。
 """
@@ -10,12 +10,15 @@ import math
 import guard_lines as L
 import numpy as np
 import road_guards as G
+import sheetlib as R
 from sheetlib import cells as C
 from sheetlib import core
 
 FRONT = G.FRONT
+HEIGHT = 17                 # 根元から笠木の上まで（pak128 の px）
 END_PX = 3                  # 端の支柱の幅
 CORNER_PX = 4               # 角の支柱の幅
+FOOT_DROP = 3               # 手前の柵の根元を下げる画素（pak128）。2px までは路面の外側の縁が黒い線で残る（check_wall_foot.py）
 BEND_PX = 6                 # 曲がりの外側の角の支柱の幅（枝の角より太い）
 LEAF_PX = 8                 # 画面で縦を向く柵の、1 枚ずつ開いた板の幅
 LEAF_IN = 2                 # その板を、線の中心から道路の側へ寄せる量（直線の柵との角で、板の端が外へ飛び出さない）
@@ -47,9 +50,9 @@ def _columns(a, b):
 
 
 def _paint(im, x, foot, tall, drop, body, cap, span=0):
-    """列 x に、根元 foot から高さ tall の板を塗る。drop は根元を下げる画素（手前の柵。路面の縁に黒い線を出さない）。
+    """列 x に、根元 foot から高さ tall の板を塗る。drop は根元を FOOT_DROP だけ下げるか（手前の柵。路面の縁に黒い線を出さない）。
     span は、1 列の間に根元が上下する画素（急な所。笠木の上の線を隣の列まで届かせる）"""
-    top, end = foot - tall - span, foot + drop
+    top, end = foot - tall - span, foot + drop * FOOT_DROP * core.SCALE
     im[top:end, x] = (*body, 255)
     dim = (*(v - GRIME for v in body), 255)
     im[top:top + span, x] = (*cap[0], 255)
@@ -107,59 +110,15 @@ def _corner_post(line, h, tall):
     return _post(px, math.floor(py + 0.5), line.near, tall)
 
 
-def _blend(table, t):
-    """日なた（t = 0）と日陰（t = 1）の間の色の組"""
-    return tuple(tuple(round((a + (b - a) * t) / 8) * 8 for a, b in zip(p, q)) for p, q in zip(table["lit"], table["shade"]))
-
-
-def _ribbon(pts, tall, posts=(), seams=()):
-    """向きの変わる板の帯。pts = [(画面の x, y, 手前の絵か, 日陰の度合い)] を細かく刻んだ点の列。posts・seams は支柱と継ぎ目の列。
-    画面の左右へ折り返す所で枝を分け、列ごとに、その枝が通る高さの幅だけ笠木を延ばす（縦に近い所でも上の線が切れない）"""
-    runs, turn, last = {}, 0, 0
-    for (x0, y0, *_), (x1, y1, near, t) in zip(pts, pts[1:]):
-        way = (x1 > x0) - (x1 < x0) or last
-        turn += bool(last) and way != last
-        last = way
-        runs.setdefault((near, turn, math.floor((x0 + x1) / 2)), []).append(((y0 + y1) / 2, t))
-    out = []
-    for (near, _, x), at in runs.items():
-        lo, hi = min(y for y, _ in at), max(y for y, _ in at)
-        foot = math.floor((hi if hi - lo > 1 else (lo + hi) / 2) + 0.5)
-        span = max(0, foot - math.floor(lo + 0.5) - 1)
-        t = round(sum(t for _, t in at) / len(at) * 4) / 4
-        sheet, post = _blend(SHEET, t), _blend(POST, t)
-        body = post[0] if x + 1 in posts else post[1] if x in posts else sheet[3] if x in seams else sheet[WAVE[x % WAVE_PX]]
-        out.append((near, foot, x, (tall, near, body, _blend(CAP, t), span)))
-    return out
-
-
-def _arc(pair, tall):
-    """円弧の曲がりの外側の柵。手前か奥かは、弧の所ごとの外向きで決める（画面の左右へふくらむ弧は、張り出しの先で分かれる）"""
-    (ax, ay), (bx, by) = (L.VEC[d] for d in pair)
-    c, big = ((ax + bx) * L.HALF, (ay + by) * L.HALF), L.HALF + L.U
-    at = lambda s: (-bx * math.cos(s) - ax * math.sin(s), -by * math.cos(s) - ay * math.sin(s))
-    column = lambda s, k=0.0: G._project(*(c[i] + at(s)[i] * big + (at(0)[i] if s else at(math.pi / 2)[i]) * k for i in (0, 1)), 0)[0]
-    pts = []
-    for i in range(1201):
-        n = at(math.pi / 2 * i / 1200)
-        pts.append((*G._project(c[0] + n[0] * big, c[1] + n[1] * big, 0), L.is_near(n), math.atan2(abs(n[0]), abs(n[1])) / (math.pi / 2)))
-    snap = lambda v: round(v / WAVE_PX) * WAVE_PX
-    size = round(big * math.pi / 2 / L.PITCH)
-    posts = [snap(column(math.pi / 2 * (i + 0.5) / size)) for i in range(size)]
-    ring = [snap(column(0, -L.PITCH / 2)), *posts, snap(column(math.pi / 2, -L.PITCH / 2))]
-    return _ribbon(pts, tall, set(posts), {(a + b) // 2 // WAVE_PX * WAVE_PX - 1 for a, b in zip(ring, ring[1:]) if a != b})
-
-
 def _bend(name, tall):
-    """曲がり（ell_・arc_）→ 塗る部品。辺ごとに、直線の柵と同じく奥か手前かを決める。内側の角は枝の角（T字）と同じ折れ"""
-    shape, pair = name.split("_")
+    """曲がり（ell_）→ 塗る部品。L 字にする（角の 1 升だけの曲がりは本体が曲がりの絵を使い、階段の形の所は斜めの絵を使う）。
+    辺ごとに、直線の柵と同じく奥か手前かを決める。内側の角は枝の角（T字）と同じ折れ"""
+    pair = name.split("_")[1]
     sx, sy = (sum(L.VEC[d][i] for d in pair) for i in (0, 1))
     flat = lambda x, y: 0.0
     out = []
     for ln in L._corner(sx, sy):
         out += _wall(ln, flat, tall) + _corner_post(ln, flat, tall)
-    if shape == "arc":
-        return out + _arc(pair, tall)
     x, y = -sx * L.U, -sy * L.U             # 外側の角
     px, py = G._project(x, y, 0)
     for n, start in (((-sx, 0), (x, sy * L.HALF)), ((0, -sy), (sx * L.HALF, y))):
@@ -194,7 +153,7 @@ def _leaves(line, tall):
 def _cell(name, sides, tall):
     """1 セルの (奥の絵, 手前の絵)。描く物が無い絵は None"""
     h = L.height(name)
-    bend = name.startswith(("ell_", "arc_"))
+    bend = name.startswith("ell_")
     todo = [] if bend else [ln for ln in L.lines(name) if sides[ln.near]]
     upright = [ln for ln in todo if _facing(ln.nrm[0]) is None]
     parts = [p for p in _bend(name, tall) if sides[p[0]]] if bend else []
@@ -218,17 +177,18 @@ def _cell(name, sides, tall):
     return out
 
 
-def sheet(path, sides, height_px, curve):
-    """シートを path に描く。sides = (奥の版に柵があるか, 手前の版に柵があるか)、height_px = 根元から笠木の上までの画素、
-    curve = 曲がりのセルの形（ell・arc）。
-    アイコンとカーソルのセルは空のまま"""
+def sheet(name, sides):
+    """シート name を描く。sides = (奥の版に板があるか, 手前の版に板があるか)。
+    アイコンとカーソルのセル（道路は 0.0・0.1、線路は 0.4・1.4）は icons.py が書く"""
     core.set_anchor(C.ROAD_CY)
     n = C.CELL
     out = np.zeros((2 * FRONT * n, 10 * n, 4), np.uint8)
-    for (r, c), name in (L.CELLS | L.curve_cells(curve)).items():
-        for dr, im in zip((0, FRONT), _cell(name, sides, height_px * core.SCALE)):
+    for (r, c), cname in (L.CELLS | L.curve_cells("ell")).items():
+        if core.ONLY and cname not in core.ONLY:
+            continue
+        for dr, im in zip((0, FRONT), _cell(cname, sides, HEIGHT * core.SCALE)):
             if im is not None:
                 out[(r + dr) * n:(r + dr + 1) * n, c * n:(c + 1) * n] = im
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
-    C.save_rgb(path, out[..., :3])
-    print(f"[sheet] {path}")
+    C.save_rgb(R.sheet_path(name + ".png"), out[..., :3])
+    print(f"[sheet] {name}")

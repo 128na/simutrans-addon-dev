@@ -205,6 +205,17 @@ SIS の透明な曲面防音壁（`SIS_E_ROsw2LS_E03F`・`E03B`。半透明の�
 
 確認画像: `docs/road_under_vs.png`（地下表示。地上道路のトンネル・iss と同じ配置で並べた。車が通るところを含む）、`docs/road_under_portal.png`（坑口。温暖と降雪）、`docs/road_under_menu.png`（道路ツールの窓とアイコンの拡大）、`docs/road_under_t_{128,256}_general_nse.png`・`docs/road_under_t_{128,256}_expressway_nsw.png`（T字の枝の口。左が #570 の修正前、右が修正後。地下表示、`ingame/under_t_sample.nut`）。同じ並びで、枝の先が行き止まり（`…_general_e1.png`）、本線が東西向き（`…_general_new.png`、`…_256_expressway_sew.png`）、坑口の隣（`…_general_pe.png`、`…_128_expressway_pw.png`）、降雪側（`…_general_snow_nse.png`）。
 
+## 工事の仮囲い（#2143）
+
+道路と線路に重ねる way-object。各 `single`・`back`・`front` の 3 版で、線路の版（`ami_wall_rail_hoarding_*`）は道路の版（`ami_wall_road_hoarding_*`）のシートをそのまま指す。値は道路の壁と同じ（建設 3000・維持 60・登場 1900 年・速度 1000）。
+
+- 描くのは `blender/hoarding.py`。柵の位置と版の分け方はガードレールと同じ `guard_lines.py`。板は Blender の形にせず画面の画素で塗る（折れの縞の幅がそろい、縁が欠けない）。高さは `HEIGHT`（pak128 の 17px）。
+- 曲がりの 1 升は L 字（曲がりのキーは自分のセルを指す）。階段の形に続く所は本体が斜めの絵を使うので、斜めのセルになる（`obj/wayobj.cc` の `calc_image`）。
+- 画面で縦を向く斜めは、真横から見ると柱にしか見えないので、板を斜めに開いて手前へ重ねる（`_leaves`）。片側の版は、この区間とまっすぐな区間の境で板が切れる（直さないと決めた。手引きで両側の版を案内する）。
+- 手前の版は、左側通行の手前の車線の車をほぼ隠す（直さないと決めた。手引きで奥の版を案内する）。
+- 雪の絵は持てない（way-object に雪のキーが無い）。
+- 1 升の way-object は 1 つだけなので、電化の架線・ほかの柵・壁とは同じ升に置けない。1 升だけ撤去すると、両隣が端の支柱で閉じる（間を空けて引いたのと同じ絵）。
+
 ## 見た目だけ 1 車線の高速道路（#802）
 
 `ami_road_expressway_lane_front`（手前側）・`ami_road_expressway_lane_back`（奥側）は、高速道路（`ami_road_expressway`）と規則（360 km/h・費用・維持費・つながり方）が同じで、絵だけが片側 1 車線の帯になる way。主にジャンクション（JCT）の、上りだけ・下りだけの道路に使う。要望は 2026-12-17（「見た目だけ１車線の道路を追加（上り・下りのみの道路）主にJCT用。SISに同様のものがあるので参考に」）。手本は SIS の `1lane`（`SIS_E_RG1_01F`・`01B`。CC BY-NC-SA なので絵と dat は写さず、帯の幅と寄せ方の考え方だけを参考にした）。

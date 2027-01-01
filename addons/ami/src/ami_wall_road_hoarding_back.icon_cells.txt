@@ -1,0 +1,5 @@
+# 物 icon|cursor 行 列 sha256（blender/icons.py が書いたセル。check_icons.py が今のシートと比べる。#330）
+ami_wall_rail_hoarding_back cursor 1 4 d1899136d580eee036b8f3b52afba7d5556a21c424bc91f81cc2afad95865631
+ami_wall_rail_hoarding_back icon 0 4 3858105cc36c27d16e990f1be33fdd695a9f9fe9f1144e5bff6769e054e27dd9
+ami_wall_road_hoarding_back cursor 0 1 f8af1826ca21f47e2b57a8882f0b6c2d18e0f3fc6e6accafafb6df502ee29f2b
+ami_wall_road_hoarding_back icon 0 0 a3a066156805eddf5b8973c9127fc696cf6241fd09a48c01c21b1c8a75c50ead
