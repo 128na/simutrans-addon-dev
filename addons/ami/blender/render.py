@@ -74,7 +74,7 @@
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
-    src/ami_slope_<版>.png  石積みに掘り込んだ車庫 garage（2 段用）と玄関階段 steps（1 段用）。向き 4 つ、夏・雪。slope_garage.py。#2106
+    src/ami_town_slope_<版>.png  石積みに掘り込んだ車庫 garage（2 段用）と玄関階段 steps（1 段用）。向き 4 つ、夏・雪。slope_garage.py。#2106
     src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）

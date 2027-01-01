@@ -28,7 +28,7 @@ class VisitorPassengersTest(unittest.TestCase):
                 found.add(name)
                 with self.subTest(src=src, name=name):
                     self.assertEqual(re.findall(r"^passengers=(\d+)$", text, re.M), [str(EXPECTED.get(name, 0))])
-                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi", "slope_garage", "slope_steps", "farmhouse_irimoya", "farmhouse_tsushi") else [])
+                    self.assertEqual(re.findall(r"^maintenance=(\d+)$", text, re.M), ["0"] if name in EXPECTED or name in ("paddy", "paddy_end", "paddy_hasa", "field_leaf", "field_negi", "field_soil", "tea_field", "dozo_namako", "dozo_yakisugi", "town_slope_garage", "town_slope_steps", "farmhouse_irimoya", "farmhouse_tsushi") else [])
             self.assertEqual(set(EXPECTED) - found, set())
 
 
