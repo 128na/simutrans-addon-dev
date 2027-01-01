@@ -103,6 +103,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | デッキの灯 | `ami_sign_deck_lamp`。歩道（高架の歩道）の柵の内側に立つ低い灯。信号の道具（`is_signal`）で、柵と同じマスに置ける。#1453。[「灯の作り」](docs/objects/roadside.md#歩行者デッキの灯の作り1453) |
 | 草の生えた歩道 | `ami_sidewalk_weeds_<量>`（`sparse` 少なめ・`dense` 多め。敷石の歩道の way の版。#1517。[「作り」](docs/objects/roadside.md#草の生えた歩道の作り1517)） |
 | 鳥居の標識 | `ami_sign_torii_<材>`（歩道用。水の道に置く）・`ami_sign_torii_<材>_road`（道路用。道路に置く）。材は `red` 朱塗り・`stone` 石・`wood` 素木。敷いた道の上に立つので下の路面を選べる。#1595。[「作り」](docs/objects/roadside.md#鳥居の標識の作り1595) |
+| 丹頂形の電話ボックス | `ami_sign_phone_booth`（歩道。もう一度押すと反対側に移る）・`ami_sign_phone_booth_road_back`（道路の奥の側）・`ami_sign_phone_booth_road_front`（道路の手前の側）。道路標識で、灯や柵と同じマスに置ける。1954 年から。#2203。[「丹頂形の電話ボックスの作り」](docs/objects/roadside.md#丹頂形の電話ボックスの作り2203) |
 | 歩道・広場の小物 | `ami_sign_plaza_clock`（時計つきの案内板）・`ami_sign_plaza_bench`（ベンチ）・`ami_sign_plaza_board`（幅の広い案内板）。歩道（water の way）に置く標識で、もう一度置くと向きが変わる。#1456・ADR 0047。[「歩道・広場の小物の作り」](docs/objects/roadside.md#歩道広場の小物の作り1456) |
 | 河原の建物 | `ami_nature_riverbed_reed`（葦原）・`ami_nature_riverbed_gravel`（丸石の河原）・`ami_nature_riverbed_grass`（背の低い草むら）。川の脇の平らな地面に建てる名所の建物（公共事業者）。向き 0〜3 は絵の違い。葦原と草むらは春・夏・秋・冬・雪の絵（丸石は夏と雪）。#1332・#1471・ADR 0039 |
 | 駐車場の建物 | `ami_plaza_parking_car_a`・`ami_plaza_parking_car_b`・`ami_plaza_parking_car_c`・`ami_plaza_parking_car_empty`（送迎の駐車場。3 台・2 台・1 台・空き）・`ami_plaza_parking_taxi_a`・`ami_plaza_parking_taxi_b`・`ami_plaza_parking_taxi_empty`（タクシー待機場。4 台・3 台・空き）。名所の建物（公共事業者）。4 向きは枠の向き。#1457・ADR 0051。[「駐車場の作り」](docs/objects/parking.md) |
@@ -314,7 +315,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [power.md](docs/objects/power.md) | 高圧の送電線、見た目だけの変電設備 |
 | [ropeway.md](docs/objects/ropeway.md) | 斜面を登るロープウェイ |
 | [guideway.md](docs/objects/guideway.md) | 1 マス複線の新交通 |
-| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、参道の鳥居 |
+| [roadside.md](docs/objects/roadside.md) | 歩道とその種類・柵、盛土、道路標識、横断歩道の標識、信号機、電柱、中央分離帯、斜張橋に見せる飾り、歩行者デッキのエレベーター、歩道・広場の小物、丹頂形の電話ボックス、参道の鳥居 |
 | [marking.md](docs/objects/marking.md) | 路面表示、高速道路の分岐・合流の路面表示、路面の色と黄色の中央線、路面表示の汚し |
 | [crossing.md](docs/objects/crossing.md) | 踏切、水路の踏切、狭軌の踏切 |
 | [monorail.md](docs/objects/monorail.md) | 跨座式・懸垂式のモノレールと、その電化 |
