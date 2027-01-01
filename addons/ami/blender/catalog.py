@@ -788,6 +788,8 @@ SUZURAN_LAMP = f"{PREFIX}wall_road_suzuran_lamp"
 SHOTENGAI_GATE = f"{PREFIX}wall_road_shotengai_gate"
 # 防雪柵（#2174）: 道路・線路の隣のマスに敷く、waytype=water の way。絵は blender/snow_fence.py。並びは歩道のシートと同じで、斜めの絵も持つ
 SNOW_FENCE = f"{PREFIX}snow_fence"
+# 防球ネット（#2256）: 河川敷の運動場や校庭の縁に引く、waytype=water の way。絵は blender/ball_net.py
+BALL_NET = f"{PREFIX}ball_net"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
 # 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
 ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
@@ -1386,6 +1388,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
     ("snow_fence$", NameKind("road", "防雪柵", speed=False, icon="snow_fence", mark="雪")),  # #2174
+    ("ball_net$", NameKind("road", "防球ネット", speed=False, icon="ball_net", mark="網")),  # #2256
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない

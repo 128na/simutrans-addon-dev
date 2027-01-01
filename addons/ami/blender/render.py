@@ -206,6 +206,7 @@ import airport_gate  # noqa: E402  空港の門の標識（#2090）
 import worksite_barrier  # noqa: E402  工事の通行止めの柵の標識（#2155）
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
+import ball_net  # noqa: E402  防球ネットの way（#2256）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
 import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import suzuran_lamp  # noqa: E402  商店街のすずらん灯（#2199）
@@ -2076,6 +2077,7 @@ for _n in catalog.SIDEWALK_ROADS:
 # 幅の狭い石段の路地（ami_road_stone_steps。#2099。sheetlib の stone_alley.py）。雪の色の範囲は歩道の雪の坂と同じ（夜の雪の色もそろう）
 SHEETS[catalog.STONE_ALLEY] = lambda: R.stone_alley_sheet(catalog.STONE_ALLEY, SIDEWALK_SNOW_SLOPE[:2], label=SIDEWALK_LABEL)
 SHEETS[catalog.SNOW_FENCE] = lambda: snow_fence.sheet(catalog.SNOW_FENCE)  # 防雪柵（#2174。snow_fence.py）
+SHEETS[catalog.BALL_NET] = lambda: ball_net.sheet(catalog.BALL_NET)  # 防球ネット（#2256。ball_net.py）
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: 歩道の板の縁（つながらない辺）に立てる白い鋼の柵の way-object（sheetlib の sidewalk_fence_sheet）
 for _v in catalog.SIDEWALK_WALL_VARIANTS:
     SHEETS[catalog.sidewalk_wall(_v)] = (lambda v: lambda: R.sidewalk_fence_sheet(catalog.sidewalk_wall(v), v))(_v)

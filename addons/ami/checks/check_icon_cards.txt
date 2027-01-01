@@ -47,6 +47,7 @@ ami_apron_line air way 17 - - - 17
 ami_apron_spot_11 air wall 11 - - - 11
 ami_apron_spot_12 air wall 12 - - - 12
 ami_apron_spot_13 air wall 13 - - - 13
+ami_ball_net road ball_net 網 - - - 網
 ami_canal_depot canal depot 庫 - - - 庫
 ami_canal_ditch canal way 61 - - - 61
 ami_canal_scenic canal way 60 - - - 60

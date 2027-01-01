@@ -1651,6 +1651,19 @@ def snow_fence_dat_text(name):
     return NL.join(out) + NL
 
 
+def ball_net_dat_text(name):
+    """防球ネットの way の dat（#2256）。値は歩道の way と同じ。網と支柱は手前の絵（frontimage。奥の絵は地面の段で描くので、奥の升の物が重なる）"""
+    v = dict(SIDEWALK_VALUES, intro_year=catalog.RIVERSIDE_INTRO_YEAR)
+    rows = sheet_rows.SIDEWALK_SNOW_ROWS
+    out = _head(f"# AMI: {name}（CC BY 4.0）。河川敷の運動場や校庭の縁に引く防球ネットの way。シートは blender/render.py が描く（ball_net.py）", "way", name,
+                v["intro_year"], after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    keys = (*SIDEWALK_KEYS, "diagonal")
+    out += [f"{prefix}{key}{idx}[{season}]={name}.{row + (season + 2 * front) * rows}.{col},{OFFSET}"
+            for front, prefix in enumerate(("", "front")) for season in (0, 1)
+            for key, idx, row, col in IMAGES if key in keys and idx not in SWITCH_IDX and "close" not in idx]
+    return NL.join(out) + NL
+
+
 def ditch_dat_text(name):
     """細い用水路の way の dat（#1802）。シートの並びは歩道の way と同じ"""
     v = VALUES[name]
@@ -3214,6 +3227,7 @@ def write_all():
     put(catalog.BEACH_CORNER, beach_corner_dat_text(catalog.BEACH_CORNER, catalog.BEACH_CORNER_NAME))  # 海岸の角（#2218）
     put(catalog.STONE_ALLEY, sidewalk_dat_text(catalog.STONE_ALLEY, catalog.STONE_ALLEY))  # 石段の路地（#2099）
     put(catalog.SNOW_FENCE, snow_fence_dat_text(catalog.SNOW_FENCE))  # 防雪柵（#2174）
+    put(catalog.BALL_NET, ball_net_dat_text(catalog.BALL_NET))  # 防球ネット（#2256）
     for name in catalog.SIDEWALK_WEEDS:
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:

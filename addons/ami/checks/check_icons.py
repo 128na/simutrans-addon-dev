@@ -89,6 +89,7 @@ BG_BORROW = {
     "ami_rail_turntable": "track",  # 転車台は iss と同じく road の way だが、線路につなぐ物なので線路の色（#314）
     "ami_sidewalk": "road",  # 歩道は water の way だが、道路の脇に敷く物なので道路の色（#25）
     "ami_snow_fence": "road",  # 防雪柵も water の way で、道路の脇に敷く（#2174）
+    "ami_ball_net": "road",  # 防球ネットも water の way（防雪柵と同じ。#2256）
     **{_n: "road" for _n in ("ami_sidewalk_asphalt", "ami_sidewalk_brick", "ami_sidewalk_tile", "ami_sidewalk_concrete", "ami_sidewalk_elev",
                              "ami_wall_sidewalk_single", "ami_wall_sidewalk_back", "ami_wall_sidewalk_front")},  # 同上（歩道の種類・高架・柵。#119）
     **{_n: "road" for _n in ("ami_sidewalk_pole_back", "ami_sidewalk_pole_front", "ami_wall_sidewalk_back_pole",

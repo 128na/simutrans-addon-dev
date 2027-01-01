@@ -691,6 +691,8 @@ def icon_picture(d, info, dats):
         return down(center_crop(layers(d, keys), 2 * ICON * SCALE), 2 * SCALE)
     if info["kind"] == "shelter_stop":
         return shelter_picture(layers(d, keys))
+    if info["name"] == catalog.BALL_NET:  # 網と支柱は手前の絵（#2256）。1/2 で切り出して網の目を見せる
+        return down(center_crop(layers(d, [["frontimage[ns][0]"]]), 2 * ICON * SCALE), 2 * SCALE)
     if info["name"] == catalog.SNOW_POLE:  # 細い柱 2 本は、ほかの壁の 1/2 では分からない（#2197）
         return snow_pole_picture(layers(d, keys))
     if info["kind"] == "guideway_footbridge":  # 升より高く長いので、1/4 で全体を見せる（#1766）

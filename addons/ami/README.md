@@ -169,6 +169,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
 | 防雪柵 | `ami_snow_fence`（道路・線路の隣の升に引く way。waytype は `water`。#2174。[「防雪柵の作り」](docs/objects/snow-fence.md)） |
+| 防球ネット | `ami_ball_net`（運動場や校庭の縁の升に引く高い網の way。waytype は `water`。#2256。[「防球ネットの作り」](docs/objects/ball-net.md)） |
 | 商店街のすずらん灯 | `ami_wall_road_suzuran_lamp`（道の両側の縁に立つ灯。#2199。[「すずらん灯」](docs/objects/roadside.md#商店街のすずらん灯)） |
 | 商店街の門 | `ami_wall_road_shotengai_gate`（通りの入口の門。#2200。[「商店街の門」](docs/objects/roadside.md#商店街の入口の門)） |
 | 道路のスノーポール | `ami_wall_road_snow_pole`（道路の路肩の両側に立つ紅白の柱。#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） |
@@ -331,6 +332,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [snow-fence.md](docs/objects/snow-fence.md) | 道路・線路の隣の升に引く防雪柵 |
+| [ball-net.md](docs/objects/ball-net.md) | 運動場の縁に引く防球ネット |
 | [snow-pole.md](docs/objects/snow-pole.md) | 道路に重ねるスノーポール |
 | [snow-country-items.md](docs/objects/snow-country-items.md) | 裏庭に置く雪囲いと、道端の雪の山 |
 | [ditch.md](docs/objects/ditch.md) | 細い用水路の way と、道・線路の下をくぐる暗渠の踏切 |
