@@ -164,7 +164,7 @@ def menu(o):
     if obj == "building" and kind == "harbour":
         return "船（停留所の道具）", False
     if obj == "ground_obj":  # 本体の「地面の置物」の窓（pak128 の menuconf.tab の編集ツール）
-        return "地図の編集ツールの地面の置物を置く道具", False
+        return "地図の編集ツールの修景物設置ツール", False
     if wt not in MENUS:
         raise ValueError(f"{o['name']}: メニューが決まらない（waytype={wt}）。lineup_page.py の menu に足す")
     if (obj, wt) in NOT_IN_MENU:
