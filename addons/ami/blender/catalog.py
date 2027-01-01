@@ -670,7 +670,10 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
-SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path", "soil")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）、公園の土の園路（#2064。絵は park_path.py）、工事現場の土の地面（#2166。絵は works_ground.py）。道路の属性の版は soil だけ
+SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path", "soil", "beach", "beach_wave")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）、公園の土の園路（#2064。絵は park_path.py）、工事現場の土の地面（#2166。絵は works_ground.py）、海水浴場の砂と波打ち際（#2218。絵は beach_ground.py。波打ち際は坂の絵が波）。道路の属性の版は soil だけ
+# 海岸の角の升（way が敷けない）を埋める地面の置物（obj=ground_obj。#2218）。絵の列は角の坂の値の順
+BEACH_CORNER = f"{PREFIX}sidewalk_beach_corner"
+BEACH_CORNER_SLOPES = (1, 3, 9, 27, 13, 31, 37, 39)  # 坂の値 = sw*1 + se*3 + ne*9 + nw*27。前の 4 つは島の出っ張り、後の 4 つは池のへこみ
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 
@@ -1350,6 +1353,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk_bridge_stairs$", NameKind("road", "歩道橋（階段）", speed=False)),  # #1596
     ("sidewalk_bridge_.*_road$", NameKind("road", "道路用の温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),  # #1505
     ("sidewalk_bridge_", NameKind("road", "温泉街の橋", speed=False, icon="sidewalk", mark="橋", elev=True)),
+    ("sidewalk_beach_corner$", NameKind("road", "地面の置物（海岸の角）", speed=False)),  # #2218
     ("sidewalk(_[a-z]+)?_road$", NameKind("road", "道路用の歩道", speed=False, icon="sidewalk", mark="歩")),  # #1180
     ("sidewalk_elev$", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩", elev=True)),
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
