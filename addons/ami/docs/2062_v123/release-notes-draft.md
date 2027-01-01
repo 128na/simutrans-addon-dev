@@ -50,6 +50,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 落石防護柵の両側の版の曲がり（円弧のカーブ・L 字のカーブ。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ガードレールと落石防護柵)） | 道路のメニュー（重ねる道具） |
 | 道路の路肩の両側に立つスノーポール（重ねる物。雪国の道向け。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#スノーポール)） | 道路のメニュー（重ねる道具。アイコンの左上が「雪」） |
 | 商店街の道の両側に立つすずらん灯（重ねる物。1924 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#すずらん灯)） | 道路のメニュー（重ねる道具。アイコンの左上が「灯」） |
+| 商店街の通りの入口に立てる門（重ねる物。1935 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#商店街の門)） | 道路のメニュー（重ねる道具。アイコンの左上が「門」） |
 | 道路と線路の脇に引く防雪柵（隣の升に引く。雪の地では足元に吹きだまり。横切らせないでください。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#防雪柵)） | 水路を引く道具 |
 
 ### 坂の町

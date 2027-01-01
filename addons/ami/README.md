@@ -164,6 +164,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
 | 防雪柵 | `ami_snow_fence`（道路・線路の隣の升に引く way。waytype は `water`。#2174。[「防雪柵の作り」](docs/objects/snow-fence.md)） |
 | 商店街のすずらん灯 | `ami_wall_road_suzuran_lamp`（道の両側の縁に立つ灯。#2199。[「すずらん灯」](docs/objects/roadside.md#商店街のすずらん灯)） |
+| 商店街の門 | `ami_wall_road_shotengai_gate`（通りの入口の門。#2200。[「商店街の門」](docs/objects/roadside.md#商店街の入口の門)） |
 | 道路のスノーポール | `ami_wall_road_snow_pole`（道路の路肩の両側に立つ紅白の柱。#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） |
 | 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`と `ami_crossing_<線路\|道路>_canal_fast`。歩道と石段の路地の石の橋は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（[作り](docs/objects/crossing.md#歩道と石段の路地の水路の踏切2126)） |
 | 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
@@ -245,6 +246,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 道路の壁 | way-object。`single`・`back`・`center`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
 | 山道のガードレールと落石防護柵 | way-object。道路の縁の白いガードレール（反射材つき）と、山側のロープの落石防護柵、その組み合わせ（#1511） | `ami_wall_road_guardrail_*`・`ami_wall_road_rockfall_*` |
 | 商店街のすずらん灯 | way-object。道の両側の縁に立つ、玉の房の灯（#2199。[「すずらん灯」](docs/objects/roadside.md#商店街のすずらん灯)） | `ami_wall_road_suzuran_lamp` |
+| 商店街の門 | way-object。商店街の入口の、道をまたぐ門（#2200。[「商店街の門」](docs/objects/roadside.md#商店街の入口の門)） | `ami_wall_road_shotengai_gate` |
 | 道路のスノーポール | way-object。路肩の両側に立つ紅白の柱（#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） | `ami_wall_road_snow_pole` |
 | 工事の仮囲い | way-object。工事現場の鋼板の囲い。道路と線路で同じ絵を使う（#2143）。`single`・`back`・`front` | `ami_wall_road_hoarding_*`・`ami_wall_rail_hoarding_*` |
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |

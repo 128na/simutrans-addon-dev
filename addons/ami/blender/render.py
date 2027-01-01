@@ -200,6 +200,7 @@ import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
 import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import suzuran_lamp  # noqa: E402  商店街のすずらん灯（#2199）
+import shotengai_gate  # noqa: E402  商店街の入口の門（#2200）
 import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
@@ -2144,6 +2145,8 @@ for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
 SHEETS[catalog.SNOW_POLE] = lambda: snow_pole.sheet(catalog.SNOW_POLE)
 # 商店街のすずらん灯（#2199。suzuran_lamp.py）: 道路の壁と同じ並びのシート
 SHEETS[catalog.SUZURAN_LAMP] = lambda: suzuran_lamp.sheet(catalog.SUZURAN_LAMP)
+# 商店街の入口の門（#2200。shotengai_gate.py）: 道路の壁と同じ並びのシート
+SHEETS[catalog.SHOTENGAI_GATE] = lambda: shotengai_gate.sheet(catalog.SHOTENGAI_GATE)
 # 工事現場の仮囲い（#2143。hoarding.py）。線路の版は道路の版のシートを借りるので、描くのは道路の版だけ
 for _n, _sides in catalog.HOARDINGS.items():
     if "_road_" in _n:
