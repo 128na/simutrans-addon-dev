@@ -96,6 +96,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 |---|---|
 | 軒の下が通路になる町家「町家（雁木・板壁）」「町家（雁木・白壁）」（続けて並べると通路がつながります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪国の町雁木の町家)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 裏庭に置く雪囲い「雪囲い（雪つり）」「雪囲い（三角の囲い）」「雪囲い（屏風）」「雪囲い（組み合わせ）」（[雪囲い](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪囲い)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 道端に置く雪の山「雪の山（単独）」「雪の山（帯）」（帯は向きを選んで置きます。[雪の山](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪の山)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ## できるようになったこと・変わったこと
 
