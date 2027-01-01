@@ -72,6 +72,7 @@
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_civic_gas_station_<2x1|2x2>.png  給油所（向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
+    src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
@@ -161,6 +162,7 @@ import cedar  # noqa: E402  杉林（#1800）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
+import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
 import suspension_bridge  # noqa: E402
@@ -946,7 +948,7 @@ PIER_SHADOW = {_k: functools.partial(elev_looks.pier_shadow, deck=_deck) for _k,
 # 壁は way-object が描くので、ここでは基盤を削るためだけに置き、シートには書かない（write_walls。高架の版と同じ）。
 # セルは blender-poc の橋（track_bridge）と同じ並び: 行 0 の列 2・3 が平らな橋、行 1 が端の坂（Ramp・Ramp2）、行 2 が橋脚、行 3 が坂から始まる端
 # （Start・Start2）。手前の絵は無い（欄干が無く、車両より手前に描く物が無い）。雪の絵は 4 行下
-# 線路と道路の橋の床の下は、鋼の桁と端の台の桁座（bridge_parts。#1220）。橋の寸法のキーを書いた pakset では使わず、
+# 線路と道路の橋の床の下は、鋼の桁と端の台（bridge_parts。#1220。台の欠きと支承は #2125・#2130 でやめた）。橋の寸法のキーを書いた pakset では使わず、
 # 躯体と箱の柱（下の BRIDGE_PIER・ROAD_GIRDER_D・ROAD_BRIDGE_PIER）で描く（橋の形を寸法が決める）
 # 箱の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
 BRIDGE_PIER = (dim("bridge.box_across", R.PIER_SIZE * R.PIER_ACROSS_K), dim("bridge.box_along", R.PIER_SIZE), R._M_PIER)
@@ -2177,6 +2179,9 @@ for _name, (_kind, _layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: airport_fence.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # 空港の吹き流し（#2092）: 1 枚（airport_windsock.py。列 = 向き、行 = 夏・雪）
 SHEETS[catalog.AIRPORT_WINDSOCK] = lambda: airport_windsock.sheet(R.sheet_path(catalog.AIRPORT_WINDSOCK + ".png"))
+# 鉄道の資材置き場（#2123）: 版ごとに 1 枚（rail_material_yard.py。列 = 向き、行 = 夏・雪）
+for _name, _kind in catalog.RAIL_MATERIAL_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: rail_material_yard.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
 # 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）
 for _name, _kind in catalog.PLAYGROUND_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: R.playground_sheet(R.sheet_path(n + ".png"), R.WORK, k))(_name, _kind)

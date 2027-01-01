@@ -1803,6 +1803,12 @@ ami_civic_airport_fence_end
 Airport perimeter fence (end)\n\n(AMI, civic)
 ami_civic_airport_windsock
 Airport windsock\n\n(AMI, civic)
+ami_civic_rail_material_wheel
+Material yard (wheelsets)\n\n(AMI, civic)
+ami_civic_rail_material_rail
+Material yard (rails)\n\n(AMI, civic)
+ami_civic_rail_material_sleeper
+Material yard (sleepers)\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
 Tsuiji earthen wall (back) (AMI)
 ami_wall_sidewalk_tsuiji_front

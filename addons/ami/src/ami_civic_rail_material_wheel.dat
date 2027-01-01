@@ -1,0 +1,20 @@
+# AMI: 鉄道の資材置き場（CC BY 4.0）。シートは blender/render.py が描く（rail_material_yard.py）
+obj=building
+name=ami_civic_rail_material_wheel
+copyright=AMI (CC BY 4.0)
+type=cur
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+dims=1,1,2
+passengers=0
+chance=0
+noconstruction=1
+needs_ground=1
+climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic
+cost=1000
+backimage[0][0][0][0][0][0]=ami_civic_rail_material_wheel.0.0,-64,-32
+backimage[0][0][0][0][0][1]=ami_civic_rail_material_wheel.1.0,-64,-32
+backimage[1][0][0][0][0][0]=ami_civic_rail_material_wheel.0.1,-64,-32
+backimage[1][0][0][0][0][1]=ami_civic_rail_material_wheel.1.1,-64,-32
