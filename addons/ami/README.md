@@ -128,6 +128,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | ベンチを囲む大きな木 | `ami_nature_bench_tree_{zelkova,camphor}`（広場用のケヤキ・公園用のクスノキ）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2065・ADR 0073。[「作り」](docs/objects/greenery.md#ベンチを囲む大きな木2065) |
 | 桜の並木 | `ami_nature_grove_sakura`（太い幹が低く分かれる横長の傘形の大木）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2066・ADR 0073 |
 | 児童遊園 | `ami_civic_playground`（すべり台・ブランコ・砂場の 1×1）。名所の建物（公共事業者）。向き 0〜3 は置き方 2 つ × 左右の鏡映し、絵は 5 季節。#2067・ADR 0073。[「作り」](docs/objects/greenery.md#児童遊園2067) |
+| 給油所 | `ami_civic_gas_station_2x1`（給油所）・`ami_civic_gas_station_2x2`（大きな給油所）。屋根の下の給油機と事務所の名所の建物。公共事業者。4 向き、夏・雪、夜の灯。#2111。[「作り」](docs/objects/gas-station.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
 | 田んぼ | `ami_farm_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_farm_paddy_end`（外周の端の版。3 辺に畦）・`ami_farm_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
@@ -270,6 +271,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [parking.md](docs/objects/parking.md) | 送迎の駐車場・タクシー待機場・立体駐車場・大型車の駐車場 |
 | [greenery.md](docs/objects/greenery.md) | 草花の植え込み・低木の寄せ植え・木立・杉林・ベンチを囲む大きな木・児童遊園 |
 | [rest-area.md](docs/objects/rest-area.md) | 高速道路の休憩所の建物 |
+| [gas-station.md](docs/objects/gas-station.md) | 給油所 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |

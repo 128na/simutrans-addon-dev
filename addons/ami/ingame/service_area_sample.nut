@@ -4,7 +4,7 @@
 //   GAME_DIR=<検証用のフォルダ> PORT=<ポート> GAME_ARGS="-screensize 2400x1400" NUT=ingame/service_area_sample.nut bash ingame/game.sh
 //   PORT=<ポート> SNOW=1 NUT=ingame/service_area_sample.nut bash ingame/game.sh RUN      … 降雪側
 //   PORT=<ポート> OUT=work/x ZOOM=4 SPOTS="sa:284:252 ic:326:252" bash ingame/game.sh CAPTURE … 全体（降雪側は x に 512 を足す）
-// 他の作者の物（Restrant_*・JGS-ENEOS-L-cur・iss_*）は EXTRA_PAKS で足す。無い物は飛ばして代わりの物を置き、返り値に「名前=[無い]」を残す。
+// 他の作者の物（Restrant_*・iss_*）は EXTRA_PAKS で足す。無い物は飛ばして代わりの物を置き、返り値に「名前=[無い]」を残す。
 // 返り値の先頭: ok = 全部敷けた、ok（無い物あり）= 無い物のほかは敷けた、check = 敷けなかった所がある（「名前 場所=[本体のメッセージ]」が続く）。
 // 建物は建てた直後は建設中の絵になるので、少し時間を進めてから撮る。
 //
@@ -18,7 +18,7 @@
 //   | x=11..37   y=-14..-12     | 広場（敷石、ケヤキ、花壇、ベンチ、案内板、時計、3 灯の街灯）
 //   | x=12..36   y=-19..-15     | 休憩所の建物（x=23..25）と売店・食堂の並び（前の面が y=-15）、裏の木立、外周の柵（y=-19）
 //   | x=2..9     y=-9..-3       | 児童遊園と木立
-//   | x=39..43   y=-16..-5      | 給油所（JGS-ENEOS-L-cur の北西の角が (39,-11)）、立体駐車場 (39,-13)
+//   | x=39..43   y=-16..-5      | 給油所（2x2。北西の角が (39,-11)、正面が西の x=38 の道）、立体駐車場 (39,-13)
 //   | x=38       y=-22..-1      | 休憩所の出口（合流 x=42..44）と、一般道へ出る ETC 専用の小さい出入り口（料金所 y=-16）
 //   | x=52..80   y=-9..9        | インターチェンジ。出口 = 東行き x=54・西行き x=78、入口 = 東行き x=78・西行き x=54。x=66 は本線をまたぐ橋（y=-2..3）
 //   | x=64..67   y=-18..-12     | 料金所（y=-15。西から ETC・有人〔北行き〕、有人・ETC〔南行き〕）
@@ -242,9 +242,7 @@ function shops() {
   foreach (l in EAST) x += front(l, x, -15, 35);
   for (; x <= 35; x++) put(x % 2 == 0 ? "ami_flora_flowerbed_block_pink" : AZ, x, -15);
   // 給油所と立体駐車場（出入口が西の x=38 の道）
-  // 給油所は AMI に無いので、他の作者の物が無ければ舗装だけになる
-  if (desc(building_desc_x, "JGS-ENEOS-L-cur") != null) house("JGS-ENEOS-L-cur", 39, -11);
-  else foreach (y in [-11, -10, -9]) foreach (x in [39, 40, 41]) way(SA, x, y, x, y);
+  house("ami_civic_gas_station_2x2", 39, -11, 3);
   foreach (y in [-7, -5]) way(SA, 39, y, 40, y);
   house("ami_plaza_parking_tower_steel", 39, -13, 3);
   put("ami_civic_airport_guardhouse", 39, -16);

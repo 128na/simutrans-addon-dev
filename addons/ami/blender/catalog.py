@@ -577,6 +577,8 @@ RYOKAN_BUILDINGS = {f"{PREFIX}ryokan_2f": ("a", (1, 1), 60000), f"{PREFIX}ryokan
 RYOKAN_LAYOUTS = 4
 # 高速道路の休憩所の建物（#2110）: type=cur。名前 → (rest_area.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)
 REST_AREA_BUILDINGS = {f"{PREFIX}civic_rest_area": ("rest", (3, 2), 20000)}
+# 給油所（#2111）: type=cur。名前 → (gas_station.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)
+GAS_STATION_BUILDINGS = {f"{PREFIX}civic_gas_station_2x1": ("a", (2, 1), 20000), f"{PREFIX}civic_gas_station_2x2": ("b", (2, 2), 20000)}
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -651,9 +653,11 @@ def sidewalk_wall(variant):
 
 # 人の訪れる建物の旅客（#1765。名前は PREFIX を除いた物。ここに無い名所の建物は 0 = 行き先にならない）。値は 1 升あたりで、郵便も同じ値になる。
 # 町家は住む家で何十も並べて置くので 0。値の理由と測定は docs/records/2026-12-28_ami-visitor-passengers.md
+# 給油所（#2111）は 1（2x1 は重み 4、2x2 は 16。車で寄るだけの場所なので小さくする）
 # 休憩所（#2110）は 1（6 升で重み 36 = 寺の本堂）: 客は高速の車で来て町からは主に働く人で、停留所が無い所に建つことが多く、大きいと「行けない」旅客が増える
 VISITOR_PASSENGERS = {
-    "civic_rest_area": 1, "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
+    "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1,
+    "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4,
     "shop_teahouse": 3, "shop_souvenir": 3,
     "footbath_gable": 2, "footbath_pavilion": 2, "market_fish": 2, "market_cart": 2,
@@ -1109,6 +1113,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("nature_grove_", NameKind("rail", "木立", speed=False)),  # 群の語を初めから付けた木立（桜の並木。#2066）
     ("civic_playground$", NameKind("rail", "児童遊園", speed=False)),  # #2067
     ("civic_rest_area$", NameKind("road", "高速道路の休憩所", speed=False)),  # #2110
+    ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_bench_tree_", NameKind("rail", "ベンチの木", speed=False)),  # ベンチを囲む大きな木（#2065）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）

@@ -889,11 +889,11 @@ def lighthouse_dat_text(name):
     return NL.join(out) + NL
 
 
-def rest_area_dat_text(name):
-    """高速道路の休憩所の建物（#2110）の dat。シートの並びは旅館と同じ（rest_area.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
-    _kind, (w, h), cost = catalog.REST_AREA_BUILDINGS[name]
+def _cur_wa_dat_text(name, table, title, module):
+    """type=cur の名所の建物（休憩所 #2110・給油所 #2111）の dat。シートの並びは旅館と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, (w, h), cost = table[name]
     n = w * h
-    out = _head(f"# AMI: {name}（CC BY 4.0）。高速道路の休憩所の建物。シートは blender/render.py が描く（rest_area.py）", "building", name,
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{title}。シートは blender/render.py が描く（{module}）", "building", name,
                 EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
@@ -904,6 +904,16 @@ def rest_area_dat_text(name):
                 out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{season}.{layout * n + i},{DEPOT_OFFSET}")
                 out.append(f"frontimage[{layout}][{y}][{x}][0][0][{season}]={name}.{2 + season}.{layout * n + i},{DEPOT_OFFSET}")
     return NL.join(out) + NL
+
+
+def rest_area_dat_text(name):
+    """高速道路の休憩所の建物（#2110）の dat"""
+    return _cur_wa_dat_text(name, catalog.REST_AREA_BUILDINGS, "高速道路の休憩所の建物", "rest_area.py")
+
+
+def gas_station_dat_text(name):
+    """給油所（#2111）の dat"""
+    return _cur_wa_dat_text(name, catalog.GAS_STATION_BUILDINGS, "給油所", "gas_station.py")
 
 
 def ryokan_dat_text(name):
@@ -3095,6 +3105,8 @@ def write_all():
     put(catalog.AIRPORT_FUEL_FARM, fuel_farm_dat_text(catalog.AIRPORT_FUEL_FARM))
     for name in catalog.REST_AREA_BUILDINGS:
         put(name, rest_area_dat_text(name))
+    for name in catalog.GAS_STATION_BUILDINGS:
+        put(name, gas_station_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
