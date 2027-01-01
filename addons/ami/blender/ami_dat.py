@@ -1566,6 +1566,16 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+def snow_fence_dat_text(name):
+    """防雪柵の way の dat（#2174）。値とシートの並びは歩道の way と同じで、斜めの絵（diagonal）も持つ"""
+    v = SIDEWALK_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路・線路の隣のタイルに敷く防雪柵の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    images = _season_way_images(name, (*SIDEWALK_KEYS, "diagonal"), sheet_rows.SIDEWALK_SNOW_ROWS)
+    out += [line for line in images if "[close" not in line]  # 近い斜めの絵は持たない
+    return NL.join(out) + NL
+
+
 def ditch_dat_text(name):
     """細い用水路の way の dat（#1802）。シートの並びは歩道の way と同じ"""
     v = VALUES[name]
@@ -3098,6 +3108,7 @@ def write_all():
     for name, base in catalog.SIDEWALK_ROADS.items():
         put(name, sidewalk_dat_text(name, base))
     put(catalog.STONE_ALLEY, sidewalk_dat_text(catalog.STONE_ALLEY, catalog.STONE_ALLEY))  # 石段の路地（#2099）
+    put(catalog.SNOW_FENCE, snow_fence_dat_text(catalog.SNOW_FENCE))  # 防雪柵（#2174）
     for name in catalog.SIDEWALK_WEEDS:
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:

@@ -159,6 +159,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
+| 防雪柵 | `ami_snow_fence`（道路・線路の隣の升に引く way。waytype は `water`。#2174。[「防雪柵の作り」](docs/objects/snow-fence.md)） |
 | 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`と `ami_crossing_<線路\|道路>_canal_fast`。歩道と石段の路地の石の橋は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（[作り](docs/objects/crossing.md#歩道と石段の路地の水路の踏切2126)） |
 | 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
 | 岩の建物 | `ami_nature_rock_cliff`（岩壁）・`ami_nature_rock_field`（岩場）。谷川の脇に置く名所の建物（公共事業者）。向きは 4 つ。#1512 |
@@ -313,6 +314,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [maglev.md](docs/objects/maglev.md) | リニア（超電導・常電導・チューブ式）とガイド・チューブ |
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
+| [snow-fence.md](docs/objects/snow-fence.md) | 道路・線路の隣の升に引く防雪柵 |
 | [ditch.md](docs/objects/ditch.md) | 細い用水路の way と、道・線路の下をくぐる暗渠の踏切 |
 | [ravine.md](docs/objects/ravine.md) | 谷川（滝・段の滝）の way と岩壁・岩場 |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |

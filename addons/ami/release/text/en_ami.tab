@@ -1869,3 +1869,5 @@ ami_sign_airport_gate
 Airport gate (barrier) (AMI)
 ami_civic_airport_guardhouse
 Airport guardhouse\n\n(AMI, civic)
+ami_snow_fence
+Snow fence (AMI)
