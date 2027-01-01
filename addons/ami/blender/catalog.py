@@ -566,6 +566,9 @@ AIRPORT_WINDSOCK_LAYOUTS = 4
 # 鉄道の資材置き場（#2123）: type=cur の 1x1。名前 → blender/rail_material_yard.py の版（車輪・レール・まくらぎ）。向き 2 つ、行は夏・雪
 RAIL_MATERIAL_BUILDINGS = {f"{PREFIX}civic_rail_material_{_k}": _k for _k in ("wheel", "rail", "sleeper")}
 RAIL_MATERIAL_LAYOUTS = 2
+# 鉄道の信号扱所（#2124）: type=cur の 1x1。向き 4 つ（連続窓の正面が南・東・北・西）、行は夏・雪。描くのは blender/signal_box.py
+RAIL_SIGNAL_BOX = f"{PREFIX}civic_rail_signal_box"
+RAIL_SIGNAL_BOX_LAYOUTS = 4
 # 田んぼ（#1761。ADR 0063）: type=cur の 1x1。名前 → blender/paddy.py の kind。向き 0・2 は畦が南北の辺（田は東西に長い）、1・3 は東西の辺。
 # end は外周の 3 辺に畦がある版（向き 0・1・2・3 で閉じる辺は 西・南・東・北）。hasa は秋だけ刈った田に稲架が立つ版。行は夏・秋・冬・春・雪
 PADDY_BUILDINGS = {f"{PREFIX}paddy": "paddy", f"{PREFIX}paddy_end": "end", f"{PREFIX}paddy_hasa": "hasa"}
@@ -1238,6 +1241,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_airport_fence_", NameKind("air", "空港の外周の柵", speed=False)),  # #2083
     ("civic_airport_windsock$", NameKind("air", "空港の吹き流し", speed=False)),  # #2092
     ("civic_rail_material_", NameKind("rail", "鉄道の資材置き場", speed=False)),  # #2123
+    ("civic_rail_signal_box$", NameKind("rail", "鉄道の信号扱所", speed=False)),  # #2124
     ("airport_curbside_stop$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="空")),  # 空港の車寄せ（#2009）
     ("air_stop_large$", NameKind("air", "空港の駅", speed=False, icon="airport_stand")),
     ("air_stop_large_diagonal$", NameKind("air", "空港の駅", speed=False, icon="airport_stand", mark="斜")),  # #1935
