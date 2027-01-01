@@ -943,6 +943,19 @@ def koban_dat_text(name):
     return _cur_wa_dat_text(name, catalog.KOBAN_BUILDINGS, "昭和の交番", "koban.py", catalog.KOBAN_INTRO_YEAR)
 
 
+def garbage_dat_text(name):
+    """ごみの集積所（#2269）。名所の道具にしか出ないのでアイコン・カーソルは持たない。旅客 0・維持費 0"""
+    cost, intro = catalog.GARBAGE_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。ごみの集積所。シートは blender/render.py が描く（garbage_station.py）", "building", name,
+                intro, before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def fire_tower_dat_text(name):
     """火の見やぐら（#2265）。名所の道具にしか出ないのでアイコン・カーソルは持たない。足元の光は無いので手前の絵も持たない。旅客 0・維持費 0"""
     _kind, cost, intro = catalog.FIRE_TOWER_BUILDINGS[name]
@@ -3351,6 +3364,8 @@ def write_all():
         put(name, koban_dat_text(name))
     for name in catalog.FIRE_TOWER_BUILDINGS:
         put(name, fire_tower_dat_text(name))
+    for name in catalog.GARBAGE_BUILDINGS:
+        put(name, garbage_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
     for name in catalog.BEACH_HOUSES:
