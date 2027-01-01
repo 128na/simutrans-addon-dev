@@ -391,6 +391,7 @@ ami_road_narrow_dirt road way 20 - - - 20
 ami_road_narrow_paved road way 30 - - - 30
 ami_road_pole_back road wall 柱 - - 後 柱後
 ami_road_pole_front road wall 柱 - - 前 柱前
+ami_road_stone_steps road sidewalk 段 - - - 段
 ami_road_trunk road way 240 - - - 240
 ami_road_trunk_base_back road way 240 - - 後 240後
 ami_road_trunk_base_center road way 240 - - 中 240中

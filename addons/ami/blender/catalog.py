@@ -707,6 +707,10 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
+# 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ。
+# 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
+# 並びは歩道のシートと同じ
+STONE_ALLEY = f"{PREFIX}road_stone_steps"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
 # 絵は blender/onsen_bridge.py。名前 → 形（arch は朱塗りの反り橋と行灯、wood は木の小橋）
 ONSEN_BRIDGES = {f"{SIDEWALK}_bridge_{_k}": _k for _k in ("arch", "wood")}
@@ -1166,6 +1170,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("tram", NameKind("tram")),
     ("road_expressway", NameKind("expwy")),
     ("road_pole_", NameKind("road", "道路の電柱", mark="柱")),  # #662（電化はしない）
+    ("road_stone_steps$", NameKind("road", "石段の路地", speed=False, icon="sidewalk", mark="段")),  # #2099
     ("road_", NameKind("road")),
     # モノレールの電化（#116）。見た目が合うのは、それぞれの方式の way の上
     ("monorail_suspended_pillar$", NameKind("monorail", "懸垂式モノレールの柱（坂用）", mark="柱")),
