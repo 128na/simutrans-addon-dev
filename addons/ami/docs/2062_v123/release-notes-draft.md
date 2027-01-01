@@ -114,6 +114,7 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 | 物 | 置き場所 | 敷き方 |
 |---|---|---|
 | 土の野球グラウンド（全面が土・内野だけ土。3×3）、バックネット。1950 年から | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
+| サッカーゴール（2 つを向かい合わせに置くと草地がサッカー場に見えます）、テントとベンチ。1950 年から | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
 | 防球ネット（運動場や校庭の隣のマスに引く。道路・線路を横切らせないでください。1950 年から） | 船のメニュー（水路を引く道具） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
 
 ### 工事現場

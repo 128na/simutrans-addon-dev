@@ -181,6 +181,7 @@ import yukigakoi  # noqa: E402  裏庭の雪囲い（#2188）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import riverside_ground  # noqa: E402  河川敷のグラウンドとバックネット（#2251）
+import riverside_props  # noqa: E402  運動場のサッカーゴールとテント（#2262）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
 import construction_yard  # noqa: E402  工事現場の重機の区画（#2152）
@@ -2256,6 +2257,8 @@ for _name, _kind in catalog.GROVE_BUILDINGS.items():
 for _name, _full in catalog.RIVERSIDE_GROUNDS.items():
     SHEETS[_name] = (lambda n, f: lambda: riverside_ground.sheet_ground(n, f))(_name, _full)
 SHEETS[catalog.BACKSTOP] = lambda: riverside_ground.sheet_net(catalog.BACKSTOP)
+SHEETS[catalog.SOCCER_GOAL] = lambda: riverside_props.sheet_goal(catalog.SOCCER_GOAL)  # #2262（riverside_props.py）
+SHEETS[catalog.SPORTS_TENT] = lambda: riverside_props.sheet_tent(catalog.SPORTS_TENT)
 
 # 空港の外周の柵（#2083）: 形ごとに 1 枚（airport_fence.py。列 = 向き、行 = 夏・雪）
 for _name, (_kind, _layouts) in catalog.AIRPORT_FENCE_BUILDINGS.items():
