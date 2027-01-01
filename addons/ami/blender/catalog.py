@@ -270,8 +270,8 @@ STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を�
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
 STREET_ROADS = (STREET_ROAD, STREET_ROAD_DIRT)
-# 歩道の踏切の相手（#1373）。道路の属性の歩道 4 物（SIDEWALK_ROADS。1 km/h）で共通の 1 組（本体は way の名前を見ない）。
-# 名前の語にするだけで ami_road_sidewalk という way は無い。値は SIDEWALK_CROSSING_WAY の物
+# 歩道の踏切の相手（#1373）。道路の属性の歩道 4 物（SIDEWALK_ROADS。1 km/h）と石段の路地（2 km/h）で共通の 1 組（本体は way の名前を見ない）。
+# 名前の語にするだけで ami_road_sidewalk という way は無い。値は SIDEWALK_CROSSING_WAY の物で、道の速さだけ FOOT_CROSSING_SPEED
 SIDEWALK_CROSSING_ROAD = Road("road_sidewalk", ())
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
@@ -722,7 +722,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
-# 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ。
+# 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ（速さだけ 2。#2126）。
 # 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
 # 並びは歩道のシートと同じ
 STONE_ALLEY = f"{PREFIX}road_stone_steps"

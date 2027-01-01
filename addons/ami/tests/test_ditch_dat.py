@@ -91,6 +91,14 @@ class DitchCrossingTest(unittest.TestCase):
             # 同じ速さの道は 1 つの暗渠に決まる（名前の順）ので、速さと水の側が自分と同じ暗渠であることを見る
             self.assertEqual((got[2], got[3], got[6].endswith("_ditch")), (own[2], own[3], True), name)
 
+    def test_foot_canal_selection(self):
+        """歩道・石段の路地（#2126）は道の速さで専用の石の橋を選ぶ。絵も自分のシート（跳ね橋の絵に戻ると落ちる）"""
+        ordered = sorted((c for c in water_crossings() if c[1] == "road" and c[4] <= 2000 < c[5]), key=functools.cmp_to_key(compare))
+        for speed, water, art in ((1, 30, "ami_crossing_road_sidewalk_canal"), (2, 30, "ami_crossing_road_stone_steps_canal"),
+                                  (2, 20, "CrossingRoadWater")):
+            with self.subTest(speed=speed, water=water):
+                self.assertEqual(select(ordered, speed, water)[6], art)
+
     def test_narrow_water_selection(self):
         """狭軌 × 水路（#1952）は、水の速さごとに自分の絵と狭軌の速さの踏切が選ばれる（waytype[0] が水路）"""
         narrow = []

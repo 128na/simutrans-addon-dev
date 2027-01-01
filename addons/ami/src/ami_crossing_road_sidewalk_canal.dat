@@ -1,4 +1,4 @@
-# AMI: ami_crossing_road_sidewalk_canal（CC BY 4.0）。ami_road_sidewalk × ami_canal の踏切（石の橋）。シートは blender/render.py が描く
+# AMI: ami_crossing_road_sidewalk_canal（CC BY 4.0）。road_sidewalk × ami_canal の踏切（石の橋）。シートは blender/render.py が描く
 obj=crossing
 name=ami_crossing_road_sidewalk_canal
 copyright=AMI (CC BY 4.0)
