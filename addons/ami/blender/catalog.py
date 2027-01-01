@@ -269,6 +269,9 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 # 絵は道路の形の部品でなく、生活道路のシートの形を下地に sheetlib の narrow_road.py が塗る（名前 → 塗り方）。narrow は狭軌（NARROWS）にも使う語
 STREETS = {f"{PREFIX}road_narrow_paved": "paved", f"{PREFIX}road_narrow_dirt": "dirt"}
 STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を読むシート
+# 造成中の道路（#2141。ADR 0080）: 工事の途中の路盤。上に完成した道を引くと敷き替わる（速さ 20 はどの道より遅い側）。通常の版だけで、
+# 専用の踏切は作らない（本体は速さで踏切を選ぶので、土の道の踏切の絵が出る）。絵は sheetlib の construction_road.py が塗る
+ROAD_CONSTRUCTION = f"{PREFIX}road_construction"
 # 踏切の相手（#1348）。踏切は速さで選ばれるので、舗装の里道（30 km/h・第 3 種）と土の道（20 km/h・第 4 種）で別の組を持つ
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
@@ -1048,6 +1051,8 @@ BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802
 NO_CLOSE_WAYS.update(LANE_ROADS)
 BUILT_WAYS += list(STREETS)  # 細い田舎道（#1331）
 NO_CLOSE_WAYS.update(STREETS)  # 近い斜めの絵は持たない（塗る絵は斜めの 1 組だけ）
+BUILT_WAYS.append(ROAD_CONSTRUCTION)  # 造成中の道路（#2141）
+NO_CLOSE_WAYS.add(ROAD_CONSTRUCTION)
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
     NO_CLOSE_WAYS.update(_r.base(_v) for _v in _r.variants)
