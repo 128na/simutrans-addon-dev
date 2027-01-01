@@ -78,6 +78,7 @@
     src/ami_ryokan_<版>.png          和風の旅館（2f・3f・garden・copper。向き 4 つ、夏・雪と足元の光。ryokan.py・wa_parts.py。#1508）
     src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_civic_gas_station_<2x1|2x2>.png  給油所（向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
+    src/ami_civic_koban.png  昭和の交番（向き 4 つ、夏・雪と足元の光。koban.py・wa_parts.py。#2202）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
     src/ami_civic_worksite_<earth|crane|roller>.png  工事現場の重機の区画（向き 4 つ、夏・雪と投光器の光。construction_yard.py・worksite.py。#2152）
@@ -161,6 +162,7 @@ import apron_marking  # noqa: E402  駐機場の地面の表示（#2007）
 import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650）
 import rest_area  # noqa: E402  高速道路の休憩所の建物（#2110）
 import gas_station  # noqa: E402  給油所（#2111）
+import koban  # noqa: E402  昭和の交番（#2202）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
@@ -2281,6 +2283,9 @@ for _name, (_kind, _size, _cost) in catalog.RYOKAN_BUILDINGS.items():
 # 高速道路の休憩所の建物（#2110）: 名前ごとに 1 枚（rest_area.py。シートの並びは旅館と同じ）
 for _name, (_kind, _size, _cost) in catalog.REST_AREA_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: rest_area.sheet(n, k))(_name, _kind)
+# 昭和の交番（#2202）: 名前ごとに 1 枚（koban.py。シートの並びは旅館と同じ）
+for _name, (_kind, _size, _cost) in catalog.KOBAN_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: koban.sheet(n, k))(_name, _kind)
 # 給油所（#2111）: 名前ごとに 1 枚（gas_station.py。シートの並びは旅館と同じ）
 for _name, (_kind, _size, _cost) in catalog.GAS_STATION_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: gas_station.sheet(n, k))(_name, _kind)

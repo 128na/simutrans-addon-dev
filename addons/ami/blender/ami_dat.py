@@ -907,12 +907,12 @@ def lighthouse_dat_text(name):
     return NL.join(out) + NL
 
 
-def _cur_wa_dat_text(name, table, title, module):
+def _cur_wa_dat_text(name, table, title, module, intro_year=None):
     """type=cur の名所の建物（休憩所 #2110・給油所 #2111）の dat。シートの並びは旅館と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     _kind, (w, h), cost = table[name]
     n = w * h
     out = _head(f"# AMI: {name}（CC BY 4.0）。{title}。シートは blender/render.py が描く（{module}）", "building", name,
-                EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
+                intro_year or EMBANKMENT_BUILDING_VALUES["intro_year"], before=["type=cur"],
                 after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
                        "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
     for layout in range(4):
@@ -932,6 +932,11 @@ def rest_area_dat_text(name):
 def gas_station_dat_text(name):
     """給油所（#2111）の dat"""
     return _cur_wa_dat_text(name, catalog.GAS_STATION_BUILDINGS, "給油所", "gas_station.py")
+
+
+def koban_dat_text(name):
+    """昭和の交番（#2202）の dat"""
+    return _cur_wa_dat_text(name, catalog.KOBAN_BUILDINGS, "昭和の交番", "koban.py", catalog.KOBAN_INTRO_YEAR)
 
 
 def ryokan_dat_text(name):
@@ -3223,6 +3228,8 @@ def write_all():
         put(name, rest_area_dat_text(name))
     for name in catalog.GAS_STATION_BUILDINGS:
         put(name, gas_station_dat_text(name))
+    for name in catalog.KOBAN_BUILDINGS:
+        put(name, koban_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:
