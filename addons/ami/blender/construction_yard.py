@@ -12,7 +12,6 @@ roller = 締固めのローラーとダンプ。
 """
 import math
 import os
-import random
 import sys
 
 if __name__ == "__main__":
@@ -274,6 +273,17 @@ def _mask(name, key, cell, alpha=128):
     return seen
 
 
+def _bare(name):
+    """draw_cell の直後の場面で、敷き（ob["ground"]）を隠して描いた物だけのセル"""
+    ground = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.get("ground") and not ob.hide_render]
+    for ob in ground:
+        ob.hide_render = True
+    bare = R.load_rgba8(F.render_cell(f"{name}_noground")).copy()
+    for ob in ground:
+        ob.hide_render = False
+    return bare
+
+
 def sheet(name, path):
     """版 name（KINDS の名前）のシート 1 枚"""
     C.set_anchor(F.CY)
@@ -288,9 +298,9 @@ def sheet(name, path):
             out[at] = cell = F.draw_cell(part, f"works_{name}{tail}", "grass", layout, H.ROAD_SNOW() if season else None).copy()
             ground = _mask(part, "ground", cell)
             lit[at] = _mask(part, "lamp", cell)
-            if not season:
-                W.fit_ground(out[at], _mask(part, "ground", cell, F.OBJ_ALPHA), dia, 41 + layout)
             objects = (cell[..., 3] == 255) & ~ground
+            if not season:
+                W.fit_ground(out[at], _mask(part, "ground", cell, F.OBJ_ALPHA), dia, 41 + layout, _bare(part), F.OBJ_ALPHA)
             if season:
                 print(f"[snow] {name} 向き {layout}: 土がのぞく割合 {_trample(out[at], name, layout, dia, 11 + layout):.0%}")
             out[(2 + season) * CELL:(3 + season) * CELL, col] = W.pool(dia, dia & ~objects)

@@ -42,11 +42,17 @@ def _inner(m):
     return out
 
 
-def fit_ground(cell, ground, diamond, seed):
+def fit_ground(cell, ground, diamond, seed, bare, alpha):
     """cell（RGBA の 1 セル）の敷き（ground = 敷きが見えている画素）を、升の持ち分 diamond ちょうどにする。
+    bare は敷きを隠して描いた物だけのセル（alpha 以上の画素が物）。持ち分の外は物の画素だけを残し、敷きも草に落ちる影も消す。
     建物のまわりに敷いた舗装との間に草の輪を残さない。草の上に 1 つ置いたとき定規で引いた菱形に見えないよう、
-    縁の 3 列は明暗を崩し、外の 2 列はまばらに抜く"""
-    cell[ground & ~diamond] = 0
+    縁の 3 列は明暗を崩し、外の 2 列は 1 画素ずつまばらに抜く。物の画素は崩さない"""
+    obj = bare[..., 3] >= alpha
+    cell[~diamond] = 0
+    keep = obj & ~diamond
+    cell[keep, :3] = bare[keep, :3]
+    cell[keep, 3] = 255
+    ground = ground & ~obj
     rng = np.random.default_rng(seed)
     shade = 1 + EDGE_SHADE * rng.uniform(-1, 1, diamond.shape)
     m, rings = diamond, []
@@ -56,8 +62,12 @@ def fit_ground(cell, ground, diamond, seed):
         m = inner
     band = rings[0] | rings[1] | rings[2]
     cell[band, :3] = np.clip(np.rint(cell[band, :3] * shade[band][:, None]), 0, 255)
+    holes = np.zeros_like(diamond)
     for ring, share in zip(rings, EDGE_HOLES):
-        cell[ring & (rng.random(diamond.shape) < share)] = 0
+        for y, x in zip(*np.nonzero(ring & (rng.random(diamond.shape) < share))):
+            if not holes[y - 1:y + 2, x - 1:x + 2].any():               # 隣り合う画素は抜かない（点が塊にならない）
+                holes[y, x] = True
+    cell[holes] = 0
 
 
 def trampled(x, y, spots, seed):

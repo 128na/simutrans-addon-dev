@@ -47,7 +47,7 @@ PC, PC_PAD = (196, 194, 184), (62, 66, 70)
 CRANE, CRANE_DK = (246, 188, 36), (70, 74, 78)
 
 # ---------------------------------------------------------------- 寸法
-GRAVEL_Z = 0.03
+GRAVEL_HALF, GRAVEL_Z = 4.45, 0.03
 RAIL_H = 0.42
 RAIL_SECTION = ((-0.19, 0), (0.19, 0), (0.19, 0.07), (0.05, 0.11), (0.05, 0.28), (0.11, 0.31), (0.11, RAIL_H), (-0.11, RAIL_H), (-0.11, 0.31),
                 (-0.05, 0.28), (-0.05, 0.11), (-0.19, 0.07))
@@ -59,6 +59,18 @@ SLEEPER, SLEEPER_W, SLEEPER_H = 3.2, 0.44, 0.38
 
 
 def gravel(k, seed):
+    """縁の崩れた砂利の敷き（升の内側。signal_box.py が使う）"""
+    r, n, ring = random.Random(seed), 72, []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        c, s = math.cos(a), math.sin(a)
+        q = GRAVEL_HALF / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7) * r.uniform(0.93, 1.03)      # 角の丸い四角
+        ring.append((q * c, q * s, GRAVEL_Z))
+    ob = k.add(ring, [tuple(range(n))], (128, 126, 122))
+    ob.data.materials[0] = R.noisy_material("ami_yard_gravel", *GRAVEL, scale=5.0, rough=0.95, ramp=(0.40, 0.60), world=True)
+
+
+def gravel_full(k):
     """升の縁までの砂利の敷き（持ち分の外は sheet が切る。worksite.fit_ground）"""
     q = W.GROUND_HALF
     ob = k.add([(-q, -q, GRAVEL_Z), (q, -q, GRAVEL_Z), (q, q, GRAVEL_Z), (-q, q, GRAVEL_Z)], [(0, 1, 2, 3)], (128, 126, 122))
@@ -191,8 +203,8 @@ def sleeper(k):
 
 
 KINDS = {"wheel": wheel, "rail": rails, "sleeper": sleeper}
-for _i, (_n, _f) in enumerate(KINDS.items()):
-    F.KINDS[f"yard_{_n}"] = lambda k, f=_f, seed=_i: (gravel(k, seed), f(k))
+for _n, _f in KINDS.items():
+    F.KINDS[f"yard_{_n}"] = lambda k, f=_f: (gravel_full(k), f(k))
     F.KINDS[f"yard_{_n}_snow"] = _f
 
 
@@ -207,7 +219,8 @@ def sheet(name, path):
             at = slice(season * CELL, (season + 1) * CELL), slice(layout * CELL, (layout + 1) * CELL)
             out[at] = cell = F.draw_cell(part, f"yard_{name}{tail}", "grass", layout, H.ROAD_SNOW() if season else None).copy()
             if not season:
-                W.fit_ground(out[at], Y._mask(part, "ground", cell, F.OBJ_ALPHA), dia, 61 + layout)
+                bare = Y._bare(part)
+                W.fit_ground(out[at], Y._mask(part, "ground", cell, F.OBJ_ALPHA), dia, 61 + layout, bare, F.OBJ_ALPHA)
     rgb, _ = R.finalize(out)
     save_rgba(path, np.dstack([rgb, np.where(out[..., 3] == 0, 255, out[..., 3])]))
 
