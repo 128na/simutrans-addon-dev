@@ -46,7 +46,7 @@ def lay_ring():
     return code + 'return r == "" ? "ok" : "check " + r;'
 
 
-MARKS = 'local r = ""; for (local x = %d; x < %d; x++) for (local y = %d; y < %d; y++) { local m = square_x(x, y).get_ground_tile().get_way(wt_rail); if (m != null) r += x + "," + y + " " + m.get_desc().get_name() + "\\n"; } return r;'
+MARKS = v.STACK + 'local r = ""; for (local x = %d; x < %d; x++) for (local y = %d; y < %d; y++) { ami_stack_check(square_x(x, y).get_ground_tile(), x, y); local m = square_x(x, y).get_ground_tile().get_way(wt_rail); if (m != null) r += x + "," + y + " " + m.get_desc().get_name() + "\\n"; } return r;'
 
 
 def marks(x0, y0, x1, y1):

@@ -107,6 +107,7 @@ push の前は、リポジトリの直下で `python -X utf8 tools/ci/pick_tests
 
 - `release/readme.txt` の行の中の説明の文（pak の行そのものは上の表の `release.py --check` が止める）
 - 地方空港の建物で、足元がエプロンの舗装だけ（道の側の歩道を敷かない）の種類: `tools/blender/sheet_rows.py` の `AIR_BUILDING_APRON_KINDS`（描画と `render_after.py` が読む。#2008・#2020）
+- 描くときにほかの対象のシートを読む対象を足したら、`blender/render_after.py` に先に描く対象を登録したかを確かめる（決まりと足し忘れの警告は [道具の癖の 8.2.4](../../../docs/reference/render-tools-quirks.md#824-描画シートsheetlib測る道具) の踏切の行。#2219）
 - 見本の nut の物の一覧（`KINDS` など）へ足すと、区画が隣に重なることがある。足した後は、見本の敷き直しで隣の区画との重なりを見る（#2085）
 - 物の名前を手で並べているテスト（`addons/ami/tests/test_*_dat.py` の `NAMES`・`WANT`・`COSTS` など。今ある系統に物を足すときは、その系統のテストの並びにも足す。足し忘れても落ちず、新しい物が確かめられないだけになる）
 - 物ごとの文書 `docs/objects/<種類>.md`。新しい文書なら README の「物ごとの作り」の表に 1 行

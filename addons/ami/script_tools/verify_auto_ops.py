@@ -96,6 +96,7 @@ def main():
                            f"return (get_ops_total() - a) + \" \" + (r == null ? \"ok\" : r);")
             n_ops, _, head = v.mcp(code).partition(" ")
             n_ops = int(n_ops)
+            v.mcp(v.DUMP + f"ami_dump({x - 16}, {y - 16}, 33, 33, {z}); return 0;")   # 置いた周りに 2 枚重なったマスがあれば止まる（#2226）
             lim = LIMITS.get(name)
             good = head == "ok" and (lim is None or n_ops <= lim)
             print(f"[verify-auto-ops] {name} | {n_ops} | {n_ops / 10000:.1f} | {lim if lim else '-'} {'' if good else '← 失敗（' + head[:60] + '）'}")

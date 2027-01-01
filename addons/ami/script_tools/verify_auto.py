@@ -22,10 +22,11 @@ import verify as v  # noqa: E402
 
 ADDON = v.ADDON
 FOOT = os.path.join(ADDON, "work", "auto_footprints.json")
-DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
+DUMP_M = v.STACK + '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
 for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
 local t = square_x(x0 + x, y0 + y).get_ground_tile();
+ami_stack_check(t, x0 + x, y0 + y);
 local m = t.get_way(wt_rail);
 if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_dirs() + "\\n";
 }
@@ -61,7 +62,8 @@ def rotate(tiles, click, k):
 
 def measure(only):
     """手本の区画の道路の占有（区画の中の座標）を測る"""
-    cases = {n: c for n, c in v.CASES.items() if "stayed" not in c and (not only or n in only)}
+    # 占有を測れるのは手本の区画（box）のあるケースだけ（斜張橋の s_*・between・half・gap などには無い）
+    cases = {n: c for n, c in v.CASES.items() if "box" in c and (not only or n in only)}
     groups = {}
     for n, c in cases.items():
         groups.setdefault(c["nut"], []).append(n)

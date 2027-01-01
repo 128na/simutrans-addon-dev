@@ -34,10 +34,11 @@ COMBOS = [(1, 0, 0, 0), (0, 2, 0, 0), (0, 0, 1, 0), (0, 0, 0, 2), (1, 2, 0, 0), 
 # 6 車線の十字: 名前 → left_turn_diag6_sample.nut の区画の（回す回数, 十字の種類）
 KINDS6 = {"6x4（6 車線が東西）": (0, 64), "6x4（6 車線が南北）": (1, 64), "6x6": (0, 66)}
 DIRS = [(1, 0), (-1, 0), (0, -1), (0, 1)]    # 東・西・北・南
-DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
+DUMP_M = v.STACK + '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
 for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
 local t = square_x(x0 + x, y0 + y).get_ground_tile();
+ami_stack_check(t, x0 + x, y0 + y);
 local m = t.get_way(wt_rail);
 if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_dirs() + "\\n";
 }
