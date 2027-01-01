@@ -16,6 +16,7 @@ SHEETS.update({_n: _n for _n in catalog.ELEV_PIERS})
 SHEETS.update({_s: _s for _s in catalog.SIDEWALKS})
 SHEETS[catalog.STONE_ALLEY] = catalog.STONE_ALLEY  # 石段の路地（#2099）
 SHEETS[catalog.SNOW_FENCE] = catalog.SNOW_FENCE  # 防雪柵（#2174）
+SHEETS[catalog.BALL_NET] = catalog.BALL_NET  # 防球ネット（#2256）
 SHEETS.update({_s: _s for _s in catalog.SIGN_GATES})  # 楼門の標識（#1822）
 SHEETS.update({_s: _s for _s in catalog.SIGN_TORII})  # 鳥居の標識（#1595）
 SHEETS.update({_s: _s for _s in catalog.SIDEWALK_WEEDS})  # 草の生えた歩道（#1517）
