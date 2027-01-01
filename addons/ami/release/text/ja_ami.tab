@@ -1827,6 +1827,12 @@ ami_civic_rail_material_rail
 資材置き場（レール）\n\n（AMI・公共の施設）
 ami_civic_rail_material_sleeper
 資材置き場（まくらぎ）\n\n（AMI・公共の施設）
+ami_civic_worksite_earth
+工事現場の重機（土工）\n\n（AMI・公共の施設）
+ami_civic_worksite_crane
+工事現場の重機（クレーン）\n\n（AMI・公共の施設）
+ami_civic_worksite_roller
+工事現場の重機（ローラーとダンプ）\n\n（AMI・公共の施設）
 ami_civic_rail_signal_box
 信号扱所\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back

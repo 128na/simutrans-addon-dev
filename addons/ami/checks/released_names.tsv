@@ -71,6 +71,9 @@ building	ami_civic_rail_material_sleeper	ami-v1.23	プレリリース				dims=1x
 building	ami_civic_rail_material_wheel	ami-v1.23	プレリリース				dims=1x1;layouts=2
 building	ami_civic_rail_signal_box	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_civic_rest_area	ami-v1.23	プレリリース				dims=3x2;layouts=4
+building	ami_civic_worksite_crane	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_worksite_earth	ami-v1.23	プレリリース				dims=1x1;layouts=4
+building	ami_civic_worksite_roller	ami-v1.23	プレリリース				dims=1x1;layouts=4
 building	ami_control_tower	ami-v1.20	正式版				dims=1x1;layouts=4;waytype=air
 building	ami_control_tower_tall	ami-v1.23	プレリリース				dims=1x1;layouts=4;waytype=air
 building	ami_deck_elevator_glass	ami-v1.16	正式版	ami-v1.21	ami_plaza_deck_elevator_glass	#1823 名所の建物の改名	dims=1x1;layouts=4
