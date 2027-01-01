@@ -1300,6 +1300,21 @@ def rail_signal_box_dat_text(name, layouts):
     return NL.join(out) + NL
 
 
+def worksite_dat_text(name, layouts):
+    """工事現場の重機の区画（#2152）の dat。シートの列は向き 4 つ、行は夏・雪の奥の絵と、夏・雪の投光器の光（手前の絵）。費用は盛土の建物と同じ。
+    名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = EMBANKMENT_BUILDING_VALUES
+    out = _head("# AMI: 工事現場の重機の区画（CC BY 4.0）。シートは blender/render.py が描く（construction_yard.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(layouts):
+        for season in range(2):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
 def airport_windsock_dat_text(name, layouts):
     """空港の吹き流し（#2092。ADR 0074）の dat。シートの列は筒の流れる向き（南・東・北・西。建てる欄の「南向き…」と合う順）、行は季節（夏・雪）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3197,6 +3212,8 @@ def write_all():
     put(catalog.AIRPORT_WINDSOCK, airport_windsock_dat_text(catalog.AIRPORT_WINDSOCK, catalog.AIRPORT_WINDSOCK_LAYOUTS))
     for name in catalog.RAIL_MATERIAL_BUILDINGS:
         put(name, rail_material_dat_text(name, catalog.RAIL_MATERIAL_LAYOUTS))
+    for name in catalog.WORKSITE_BUILDINGS:
+        put(name, worksite_dat_text(name, catalog.WORKSITE_LAYOUTS))
     put(catalog.RAIL_SIGNAL_BOX, rail_signal_box_dat_text(catalog.RAIL_SIGNAL_BOX, catalog.RAIL_SIGNAL_BOX_LAYOUTS))
     for name in catalog.PLAYGROUND_BUILDINGS:
         put(name, greenery_dat_text(name, "児童遊園", "sheetlib の playground.py"))
