@@ -140,6 +140,7 @@ import power  # noqa: E402  高圧の送電線（#1523）
 import power_scenic  # noqa: E402  景観用の送電線（#1767）
 import power_portal  # noqa: E402  地中の送電線の坑口と洞道（#1523）
 import power_yard  # noqa: E402  見た目だけの変電設備（#1523）
+import phone_booth  # noqa: E402  丹頂形の電話ボックス（#2203）
 import plaza_items  # noqa: E402  歩道・広場の小物（#1456）
 import ropeway  # noqa: E402  斜面を登るロープウェイ（#1513）
 import guideway  # noqa: E402  新交通（#1702）
@@ -2604,6 +2605,9 @@ for _n, _o in catalog.ROADSIGN_CROSSWALKS.items():
 # 歩道・広場の小物（ami_sign_plaza_<種類>。#1456）: 時計つきの案内板・ベンチ・幅の広い案内板（plaza_items.py）
 for _n, _k in catalog.PLAZA_ITEMS.items():
     SHEETS[_n] = (lambda n, k: lambda: plaza_items.sheet(n, k))(_n, _k)
+# 丹頂形の電話ボックス（ami_sign_phone_booth*。#2203。phone_booth.py）
+for _n, _k in catalog.PHONE_BOOTHS.items():
+    SHEETS[_n] = (lambda n, k: lambda: phone_booth.sheet(n, k))(_n, _k)
 # 楼門の標識（ami_sign_gate_romon。#1822・#1859。temple_gate.py）
 for _n in catalog.SIGN_GATES:
     SHEETS[_n] = (lambda n: lambda: temple_gate.sheet(n))(_n)

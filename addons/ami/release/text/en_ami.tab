@@ -987,6 +987,12 @@ ami_sign_min_50
 Minimum speed 50 km/h sign (AMI, vehicles slower than 50 km/h cannot pass)
 ami_sign_one_way
 One-way sign (AMI)
+ami_sign_phone_booth
+Red-roofed phone booth (AMI, for sidewalks; click again to change sides; lit at night)
+ami_sign_phone_booth_road_back
+Red-roofed phone booth, far side (AMI, for roads; lit at night)
+ami_sign_phone_booth_road_front
+Red-roofed phone booth, near side (AMI, for roads; lit at night)
 ami_sign_plaza_bench
 Benches (AMI, for sidewalks and plazas; click again to turn)
 ami_sign_plaza_board

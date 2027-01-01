@@ -833,6 +833,10 @@ SIDEWALK_WA_LAMPS = {f"{SIDEWALK}_{_n}_{_v}": (_k, _v) for _n, _k in (("lantern_
 SIDEWALK_WA_RAILS = {sidewalk_wall(f"{_k}_{_v}"): (_k, _v) for _k in ("stone", "log", "stone_andon") for _v in ("back", "front")}
 # 寺社の塀（#1715）: 築地塀と板塀。歩道の柵と同じ辺に立てる（曲がり角は版にかかわらず外側の 2 辺）。名前 → (種類, 版)。描くのは blender/temple_wall.py
 TEMPLE_WALLS = {sidewalk_wall(f"{_k}_{_v}"): (_k, _v) for _k in ("tsuiji", "itabei") for _v in ("back", "front")}
+# 丹頂形の電話ボックス（#2203）: 値は置き方。walk = 歩道（waytype=water）で、もう一度押すと反対側へ移る。back・front = 道路で、奥（北・西）と手前（南・東）の側。
+# 道路は向きを選べる標識の旗（single_way・free_route）が車の動きを変えるので、側ごとに別の物にする。描くのは blender/phone_booth.py
+PHONE_BOOTHS = {f"{PREFIX}sign_phone_booth": "walk", f"{PREFIX}sign_phone_booth_road_back": "back",
+                f"{PREFIX}sign_phone_booth_road_front": "front"}
 # 歩行者デッキの灯（#1453）: 歩道（水路）に置く信号（roadsign）。柵・街路樹と同じマスに置けて、置く間隔を選べる。描くのは blender/deck_lamps.py。
 # DECK_LAMP_SOURCES は、光を置く床と、光を除く柵の画素を読むシート
 DECK_LAMP = f"{PREFIX}sign_deck_lamp"
@@ -978,7 +982,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset(PHONE_BOOTHS) | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -1392,6 +1396,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("rail_ballast_double$", NameKind("rail", "{wt}（1 マス複線・OTRP 専用）")),  # #1103
     ("rail_", NameKind("rail")),
     ("sign_deck_lamp$", NameKind("road", "歩行者デッキの灯", speed=False, mark="灯")),  # #1453
+    ("sign_phone_booth", NameKind("road", "電話ボックス", speed=False)),  # #2203
     ("sign_plaza_", NameKind("road", "歩道・広場の小物", speed=False)),  # 時計・ベンチ・案内板（#1456）
     ("sign_airport_gate$", NameKind("road", "空港の門", speed=False, mark="空")),  # #2090
     ("sign_worksite_barrier$", NameKind("road", "工事の通行止めの柵", speed=False, mark="工")),  # #2155
