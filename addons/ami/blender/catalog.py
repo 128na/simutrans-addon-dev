@@ -585,6 +585,8 @@ RAIL_MATERIAL_LAYOUTS = 2
 # 工事現場の重機の区画（#2152）: type=cur の 1x1。名前 → blender/construction_yard.py の版（土工・クレーン・ローラーとダンプ）。向き 4 つ、行は夏・雪の奥と投光器の光（手前）
 WORKSITE_BUILDINGS = {f"{PREFIX}civic_worksite_{_k}": _k for _k in ("earth", "crane", "roller")}
 WORKSITE_LAYOUTS = 4
+# 工事現場の土砂の山と現場事務所（#2153）: 名前 → blender/worksite_office.py の版。向きは重機の区画と同じ。夜の灯があるのは事務所だけ
+WORKSITE_OFFICE_BUILDINGS = {f"{PREFIX}civic_worksite_{_k}": _k for _k in ("spoil", "office")}
 # 鉄道の信号扱所（#2124）: type=cur の 1x1。向き 4 つ（連続窓の正面が南・東・北・西）、行は夏・雪。描くのは blender/signal_box.py
 RAIL_SIGNAL_BOX = f"{PREFIX}civic_rail_signal_box"
 RAIL_SIGNAL_BOX_LAYOUTS = 4
@@ -1272,6 +1274,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_airport_fence_", NameKind("air", "空港の外周の柵", speed=False)),  # #2083
     ("civic_airport_windsock$", NameKind("air", "空港の吹き流し", speed=False)),  # #2092
     ("civic_rail_material_", NameKind("rail", "鉄道の資材置き場", speed=False)),  # #2123
+    ("civic_worksite_spoil$", NameKind("road", "工事現場の土砂の山", speed=False)),  # #2153
+    ("civic_worksite_office$", NameKind("road", "工事現場の事務所", speed=False)),  # #2153
     ("civic_worksite_", NameKind("road", "工事現場の重機", speed=False)),  # #2152
     ("civic_rail_signal_box$", NameKind("rail", "鉄道の信号扱所", speed=False)),  # #2124
     ("airport_curbside_stop$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="空")),  # 空港の車寄せ（#2009）

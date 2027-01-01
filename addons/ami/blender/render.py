@@ -79,6 +79,7 @@
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
     src/ami_civic_worksite_<earth|crane|roller>.png  工事現場の重機の区画（向き 4 つ、夏・雪と投光器の光。construction_yard.py・worksite.py。#2152）
+    src/ami_civic_worksite_<spoil|office>.png  工事現場の土砂の山と現場事務所（向き 4 つ、夏・雪。事務所は投光器の光も。worksite_office.py。#2153）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
@@ -170,6 +171,7 @@ import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
 import construction_yard  # noqa: E402  工事現場の重機の区画（#2152）
+import worksite_office  # noqa: E402  工事現場の土砂の山と現場事務所（#2153）
 import rail_construction  # noqa: E402  造成中の線路（#2142）
 import elev_construction  # noqa: E402  造成中の高架（#2154）
 import signal_box  # noqa: E402  鉄道の信号扱所（#2124）
@@ -2225,6 +2227,9 @@ for _name, _kind in catalog.RAIL_MATERIAL_BUILDINGS.items():
 # 工事現場の重機の区画（#2152）: 版ごとに 1 枚（construction_yard.py。列 = 向き、行 = 夏・雪の奥の絵と、夏・雪の投光器の光）
 for _name, _kind in catalog.WORKSITE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: construction_yard.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
+# 工事現場の土砂の山と現場事務所（#2153）: 版ごとに 1 枚（worksite_office.py）
+for _name, _kind in catalog.WORKSITE_OFFICE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: worksite_office.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
 # 鉄道の信号扱所（#2124）: 1 枚（signal_box.py。列 = 向き、行 = 夏・雪）
 SHEETS[catalog.RAIL_SIGNAL_BOX] = lambda: signal_box.sheet(R.sheet_path(catalog.RAIL_SIGNAL_BOX + ".png"))
 # 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）

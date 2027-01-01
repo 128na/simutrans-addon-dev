@@ -1837,6 +1837,10 @@ ami_civic_worksite_crane
 工事現場の重機（クレーン）\n\n（AMI・公共の施設）
 ami_civic_worksite_roller
 工事現場の重機（ローラーとダンプ）\n\n（AMI・公共の施設）
+ami_civic_worksite_spoil
+工事現場の土砂の山\n\n（AMI・公共の施設）
+ami_civic_worksite_office
+工事現場の現場事務所\n\n（AMI・公共の施設）
 ami_civic_rail_signal_box
 信号扱所\n\n（AMI・公共の施設）
 ami_wall_sidewalk_tsuiji_back
