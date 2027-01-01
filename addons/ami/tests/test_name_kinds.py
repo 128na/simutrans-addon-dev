@@ -65,6 +65,8 @@ EXPECTED = {
     "civic_airport_windsock": ("air", "空港の吹き流し", None),  # #2092
     "civic_rail_material_wheel": ("rail", "鉄道の資材置き場", None),  # #2123
     "civic_worksite_earth": ("road", "工事現場の重機", None),  # #2152
+    "civic_worksite_spoil": ("road", "工事現場の土砂の山", None),  # #2153
+    "civic_worksite_office": ("road", "工事現場の事務所", None),  # #2153
     "civic_rail_signal_box": ("rail", "鉄道の信号扱所", None),  # #2124
 }
 

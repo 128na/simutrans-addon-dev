@@ -53,6 +53,7 @@
     src/ami_rail_ballast_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
     src/ami_rail_ballast_yard.png  床が砕石の線路（電車区用。#2128）
     src/ami_rail_construction.png  造成中の線路（砕石の路盤。rail_construction.py。#2142）
+    src/ami_road_construction_elev.png・ami_rail_construction_elev.png  造成中の高架（elev_construction.py。#2154）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
@@ -78,6 +79,7 @@
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
     src/ami_civic_worksite_<earth|crane|roller>.png  工事現場の重機の区画（向き 4 つ、夏・雪と投光器の光。construction_yard.py・worksite.py。#2152）
+    src/ami_civic_worksite_<spoil|office>.png  工事現場の土砂の山と現場事務所（向き 4 つ、夏・雪。事務所は投光器の光も。worksite_office.py。#2153）
     src/ami_shrine_<版>.png・ami_chozuya_<版>.png  社殿と手水舎（向き 4 つ、夏・雪と足元の光。shrine.py・wa_parts.py。#1510）
     src/ami_temple_main_hall.png  町の寺の本堂（正面 3 × 奥行き 2。列 = 向き × マス、夏・雪と足元の光。temple.py。#1716）
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
@@ -169,7 +171,9 @@ import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
 import construction_yard  # noqa: E402  工事現場の重機の区画（#2152）
+import worksite_office  # noqa: E402  工事現場の土砂の山と現場事務所（#2153）
 import rail_construction  # noqa: E402  造成中の線路（#2142）
+import elev_construction  # noqa: E402  造成中の高架（#2154）
 import signal_box  # noqa: E402  鉄道の信号扱所（#2124）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
@@ -1470,6 +1474,14 @@ for _table, _top, _tag in ((R.TRACK_PROFILES, 0.0, "rail"), (R.ROAD_PROFILES, -R
             _prof["snow_skin"] = dict(_prof.get("snow_skin") or {}, base=("elev_snow_base", (0.9, 0.9, 0.9)))
             _prof["mat_skin"]["elev_snow_base"] = elev_looks.side_material(_snow, f"{_tag}_snow_{_snow[0]}", _top)
 
+# 造成中の高架（#2154）: 完成した高架（一般道路・コンクリートまくらぎの single）の床と桁を写す。上の段の塗り分けを含めて写すので、ここに置く
+_wip_deck = _track_concrete("elev_wip_deck", elev_construction.DECK_RGB)
+R.ROAD_PROFILES[_p(catalog.ROAD_CONSTRUCTION_ELEV)] = elev_construction.profile(
+    R.ROAD_PROFILES[_p(catalog.ROAD_GENERAL.elev("single"))], catalog.ROAD_CONSTRUCTION_ELEV, R.EXPWY_WALL_U,
+    prefix=catalog.ROAD_CONSTRUCTION_ELEV + "_", groups=("body", "wall"), skin={"asphalt": _wip_deck})
+R.TRACK_PROFILES[_p(catalog.RAIL_CONSTRUCTION_ELEV)] = elev_construction.profile(
+    R.TRACK_PROFILES[_p(catalog.RAIL_CONCRETE.elev("single"))], catalog.RAIL_CONSTRUCTION_ELEV, R.WALL_U, groups=("base", "wall"))
+
 R.check_profile_keys()  # 登録した描き分けのキーの綴り違いは、ここで止める（#418。後で足すキーは描く関数が見る）
 
 # ---------------------------------------------------------------- 対象（シート名 → 描く関数）
@@ -1622,6 +1634,7 @@ SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catal
 SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス複線（#1103）
 SHEETS[catalog.RAIL_BALLAST_YARD] = _track_target(_p(catalog.RAIL_BALLAST_YARD))  # 床が砕石の線路（#2128）
 SHEETS[catalog.RAIL_CONSTRUCTION] = _track_target(_p(catalog.RAIL_CONSTRUCTION))  # 造成中の線路（#2142）
+SHEETS[catalog.RAIL_CONSTRUCTION_ELEV] = _track_target(_p(catalog.RAIL_CONSTRUCTION_ELEV))  # 造成中の高架（#2154）
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
@@ -1897,6 +1910,7 @@ for _r in catalog.ROADS:
     # トンネル: 坑口は blender-poc の高速道路のトンネル（iss の都市高速の坑口が手本）で、路面・白線は道路の種類ごと。
     SHEETS[_r.tunnel] = (lambda r: lambda: R.tunnel_sheet("expressway", sheet=r.tunnel, road_profile=R.ROAD_PROFILES[r.key],
                                                     broad=_broad(r.tunnel), dress=PORTAL_DRESS, **_tunnel_split("road")))(_r)
+SHEETS[catalog.ROAD_CONSTRUCTION_ELEV] = _road_target(_p(catalog.ROAD_CONSTRUCTION_ELEV))  # 造成中の高架の道路（#2154）
 # 地下の道路（#478）: way のシートと、坑口が道路のトンネルと同じで中の路面が地下の道路のトンネル
 for _w in catalog.UNDERGROUND_ROADS:
     SHEETS[_w] = _road_target(_p(_w))
@@ -2213,6 +2227,9 @@ for _name, _kind in catalog.RAIL_MATERIAL_BUILDINGS.items():
 # 工事現場の重機の区画（#2152）: 版ごとに 1 枚（construction_yard.py。列 = 向き、行 = 夏・雪の奥の絵と、夏・雪の投光器の光）
 for _name, _kind in catalog.WORKSITE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: construction_yard.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
+# 工事現場の土砂の山と現場事務所（#2153）: 版ごとに 1 枚（worksite_office.py）
+for _name, _kind in catalog.WORKSITE_OFFICE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: worksite_office.sheet(k, R.sheet_path(n + ".png")))(_name, _kind)
 # 鉄道の信号扱所（#2124）: 1 枚（signal_box.py。列 = 向き、行 = 夏・雪）
 SHEETS[catalog.RAIL_SIGNAL_BOX] = lambda: signal_box.sheet(R.sheet_path(catalog.RAIL_SIGNAL_BOX + ".png"))
 # 児童遊園（#2067）: 1 枚（sheetlib の playground.py。並びは植え込みと同じ）

@@ -171,6 +171,10 @@ for _r in catalog.ROADS:
         VALUES[_n] = dict(VALUES[_r.way], cost=VALUES[_r.way]["cost"] * ELEV_COST_K,
                           maintenance=VALUES[_r.way]["maintenance"] * ELEV_COST_K)
 
+# 造成中の高架（#2154）: 値は地上の造成中の way に、高架の倍率を掛ける
+for _n, _g in ((catalog.ROAD_CONSTRUCTION_ELEV, catalog.ROAD_CONSTRUCTION), (catalog.RAIL_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION)):
+    VALUES[_n] = dict(VALUES[_g], cost=VALUES[_g]["cost"] * ELEV_COST_K, maintenance=VALUES[_g]["maintenance"] * ELEV_COST_K)
+
 # ---------------------------------------------------------------- 跨座式モノレール（#113）
 # 物の並びは iss の跨座式に合わせる（2026-11-21、ユーザーの決定）: 地上・高架の 3 版（front・center・back。system_type=1）・トンネル。
 # 近い斜めの絵は持たない（iss の dat にキーが無い）。分岐の絵（1・2）は iss と同じく書く（ゲームは monorail_track の T字にも 1・2 を
@@ -195,7 +199,8 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC, *catalog.RAVINES}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）と谷川（#1512）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.RAVINES, *catalog.LANE_ROADS, *catalog.STREETS, catalog.ROAD_CONSTRUCTION, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.RAVINES, *catalog.LANE_ROADS, *catalog.STREETS, catalog.ROAD_CONSTRUCTION, catalog.RAIL_DOUBLE,
+             catalog.ROAD_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION_ELEV}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
@@ -1307,6 +1312,22 @@ def worksite_dat_text(name, layouts):
         for season in range(2):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
             out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}")
+    return NL.join(out) + NL
+
+
+def worksite_office_dat_text(name, layouts, lit):
+    """工事現場の土砂の山と現場事務所（#2153）の dat。並びは重機の区画と同じで、lit（事務所）だけ投光器の光（手前の絵）を持つ。費用は盛土の建物と同じ。
+    名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    v = EMBANKMENT_BUILDING_VALUES
+    out = _head("# AMI: 工事現場の土砂の山と現場事務所（CC BY 4.0）。シートは blender/render.py が描く（worksite_office.py）", "building", name,
+                v["intro_year"], before=["type=cur"],
+                after=[f"dims=1,1,{layouts}", "passengers=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={v['cost']}"])
+    for layout in range(layouts):
+        for season in range(2):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
+            if lit:
+                out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{OFFSET}")
     return NL.join(out) + NL
 
 
@@ -2752,6 +2773,8 @@ ROPEWAY_VEHICLES = {  # 名前: (車両の長さ, 最高速度, 定員, 価格, 
 # way のシートの列。行 0 が夏、行 1 が雪。端（s・e・n・w）は索が折り返す滑車
 ROPEWAY_WAY_COLS = {"[-]": 0, "[ns]": 0, "[ew]": 1, "[s]": 2, "[e]": 3, "[n]": 4, "[w]": 5, "[sw]": 14, "[nw]": 15, "[ne]": 16, "[se]": 17,
                     "[nse]": 18, "[nsw]": 19, "[new]": 20, "[sew]": 21, "[nsew]": 22}
+# 新交通の分岐の絵（#2160）。列は guideway.py の SWITCH_COLS
+GUIDEWAY_SWITCH_COLS = {f"[{n}{k + 1}]": 25 + 5 * k + i for k in range(2) for i, n in enumerate(("nse", "new", "nsw", "sew", "nsew"))}
 ROPEWAY_SLOPES = ("[12]", "[9]", "[3]", "[6]")  # imageup・imageup2 のキー（列 6〜9・10〜13 の順）
 ROPEWAY_WAY_ICON, ROPEWAY_WAY_CURSOR = (0, 23), (0, 24)
 ROPEWAY_TOWER_ICON, ROPEWAY_TOWER_CURSOR = (0, 12), (0, 13)
@@ -2871,7 +2894,7 @@ def guideway_way_dat_text(name):
                 got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
             return got
 
-        for idx, col in ROPEWAY_WAY_COLS.items():
+        for idx, col in {**ROPEWAY_WAY_COLS, **GUIDEWAY_SWITCH_COLS}.items():
             out += lines("image", idx, col)
         for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
             out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
@@ -2900,7 +2923,7 @@ def guideway_ground_dat_text(name):
                 got.append(f"front{key}{idx}[{season}]={name}.{2 * season + 1}.{col},{ROPEWAY_OFFSET}")
             return got
 
-        for idx, col in ROPEWAY_WAY_COLS.items():
+        for idx, col in {**ROPEWAY_WAY_COLS, **GUIDEWAY_SWITCH_COLS}.items():
             out += lines("image", idx, col)
         for idx in ("[sw]", "[nw]", "[ne]", "[se]"):
             out += lines("diagonal", idx, ROPEWAY_WAY_COLS[idx])
@@ -3210,6 +3233,8 @@ def write_all():
         put(name, rail_material_dat_text(name, catalog.RAIL_MATERIAL_LAYOUTS))
     for name in catalog.WORKSITE_BUILDINGS:
         put(name, worksite_dat_text(name, catalog.WORKSITE_LAYOUTS))
+    for name, kind in catalog.WORKSITE_OFFICE_BUILDINGS.items():
+        put(name, worksite_office_dat_text(name, catalog.WORKSITE_LAYOUTS, kind == "office"))
     put(catalog.RAIL_SIGNAL_BOX, rail_signal_box_dat_text(catalog.RAIL_SIGNAL_BOX, catalog.RAIL_SIGNAL_BOX_LAYOUTS))
     for name in catalog.PLAYGROUND_BUILDINGS:
         put(name, greenery_dat_text(name, "児童遊園", "sheetlib の playground.py"))

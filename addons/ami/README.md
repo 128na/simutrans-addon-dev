@@ -65,6 +65,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 1 マス複線の線路 | `ami_rail_ballast_double`（地上だけ。OTRP 専用。#1103。[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
 | 床が砕石の線路（電車区用） | `ami_rail_ballast_yard`（地上の中央の版だけ。#2128。[「床が砕石の線路の作り」](docs/objects/rail.md#床が砕石の線路の作り2128)） |
 | 造成中の線路 | `ami_rail_construction`（地上だけ。#2142。[「造成中の線路の作り」](docs/objects/rail.md#造成中の線路の作り2142)） |
+| 造成中の高架 | `ami_road_construction_elev`・`ami_rail_construction_elev`（`system_type=1`。#2154。[「造成中の高架」](docs/objects/road.md#造成中の高架2154)） |
 | 旧描画位置の線路 | `ami_rail_ballast_old`・`ami_rail_concrete_old`・`ami_rail_ladder_old`・`ami_rail_slab_old`・`ami_rail_wood_old`（基盤・高架・橋・トンネルは下の行の名前の型）。壁は `ami_wall_rail_old_<版>`・`ami_wall_rail_old_<版>_catenary`、橋脚は `ami_pier_rail_old`・`ami_pier_rail_old_elev`・`ami_pier_rail_old_gate`。`ami_rail_old.pak` に入る（ADR 0011。[「旧描画位置の線路」](docs/objects/rail.md#旧描画位置の線路sis-に合う26)） |
 | way（通常の版）: 道路 | `ami_road_local`・`ami_road_general`・`ami_road_trunk`・`ami_road_expressway`。細い田舎道は `ami_road_narrow_paved`・`ami_road_narrow_dirt`（地上だけ。[「細い田舎道の作り」](docs/objects/road.md#細い田舎道の作り里道と土の道1331)）。造成中の道路は `ami_road_construction`（地上だけ。[「造成中の道路」](docs/objects/road.md#造成中の道路2141)）。幅の狭い石段の路地は `ami_road_stone_steps`（[「石段の路地の作り」](docs/objects/road.md#石段の路地の作り2099)） |
 | 見た目だけ 1 車線の高速道路 | `ami_road_expressway_lane_front`・`ami_road_expressway_lane_back`、その壁 `ami_wall_road_lane_front`・`ami_wall_road_lane_back`（#802。壁は #1089） |
@@ -134,6 +135,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 給油所 | `ami_civic_gas_station_2x1`（給油所）・`ami_civic_gas_station_2x2`（大きな給油所）。屋根の下の給油機と事務所の名所の建物。公共事業者。4 向き、夏・雪、夜の灯。#2111。[「作り」](docs/objects/gas-station.md) |
 | 鉄道の資材置き場 | `ami_civic_rail_material_wheel`・`_rail`・`_sleeper`（車輪・レール・まくらぎ。1×1 の名所の建物。向き 2 つ、夏・雪、灯なし）。#2123。[「作り」](docs/objects/depot.md#鉄道の資材置き場の作り2123) |
 | 工事現場の重機 | `ami_civic_worksite_earth`・`_crane`・`_roller`（土工・クレーン・ローラーとダンプ。1×1 の名所の建物。向き 4 つ、夏・雪、投光器の夜の光）。#2152。[「作り」](docs/objects/construction.md) |
+| 工事現場の土砂の山と現場事務所 | `ami_civic_worksite_spoil`・`_office`（土砂の山と、2 階建ての仮設の現場事務所。1×1 の名所の建物。向き 4 つ、夏・雪。事務所は窓と投光器の夜の光）。#2153。[「作り」](docs/objects/construction.md) |
 | 鉄道の信号扱所 | `ami_civic_rail_signal_box`（線路を見下ろす 2 階建ての信号扱所。1×1 の名所の建物。4 向き、夏・雪、夜の窓の灯）。#2124。[「作り」](docs/objects/depot.md#鉄道の信号扱所の作り2124) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
@@ -194,6 +196,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 1 マス複線（バラスト軌道。OTRP 専用、#1103） | 160 km/h | `ami_rail_ballast_double` | 通常だけ（[「1 マス複線の作り」](docs/objects/rail.md#1-マス複線の作り1103)） |
 | 床が砕石の線路（電車区用、#2128） | 160 km/h | `ami_rail_ballast_yard` | 通常だけ（[「床が砕石の線路の作り」](docs/objects/rail.md#床が砕石の線路の作り2128)） |
 | 造成中の線路（砕石の路盤、#2142） | 20 km/h | `ami_rail_construction` | 通常だけ（[「造成中の線路の作り」](docs/objects/rail.md#造成中の線路の作り2142)） |
+| 造成中の高架の線路（#2154） | 20 km/h | `ami_rail_construction_elev` | 高架だけ（[「造成中の高架」](docs/objects/road.md#造成中の高架2154)） |
 | 狭軌（waytype `narrowgauge_track`、#370） | 30・60 km/h | `ami_narrow_wood`・`ami_narrow_ballast` | 通常だけ。60 だけトンネル（[「狭軌の作り」](docs/objects/narrow.md)） |
 
 ### 道路
@@ -201,6 +204,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
 | 里道・土の道 | 30・20 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり。里道は第 3 種、土の道は第 4 種） |
+| 造成中の高架の道路 | 20 km/h | なし | `ami_road_construction_elev` | 高架だけ（完成した高架を上に引いて敷き替える。#2154） |
 | 造成中の道路 | 20 km/h | なし | `ami_road_construction` | 地上だけ（完成した道を上に引いて敷き替える。専用の踏切は無い） |
 | 石段の路地 | 2 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
