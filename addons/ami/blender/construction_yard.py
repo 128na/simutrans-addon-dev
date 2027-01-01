@@ -3,7 +3,7 @@ roller = 締固めのローラーとダンプ。
 
 - シートは列 = 向き（4）、行 0・1 = 夏・雪の奥の絵、行 2・3 = 夏・雪の投光器の光（手前の絵。半透明。worksite.py）
 - 長さは単位（1 升 = 10）。高いものも足元は升の中に収め、隣の升の上にはみ出さない
-- 足元は縁の崩れた土の敷き。雪の行は敷きを描かず、機械の足元と通り道に踏み荒らした土を薄く残す（SPOTS と worksite.trampled）
+- 足元は升の縁までの土の敷き。雪の行は敷きを描かず、機械の足元と通り道に踏み荒らした土を薄く残す（SPOTS と worksite.trampled）
 - 会社名・文字・実在の会社の配色は描かない
 - 部品の台・影・雪の積もり方は fishing.py の Kit と draw_cell（foot = grass）を使う
 
@@ -12,7 +12,6 @@ roller = 締固めのローラーとダンプ。
 """
 import math
 import os
-import random
 import sys
 
 if __name__ == "__main__":
@@ -44,7 +43,7 @@ BED, BED_DK = (92, 104, 116), (62, 72, 82)
 CONE, POLE = (236, 100, 34), (168, 172, 176)
 RUST = (150, 92, 62)
 DRUM, DRUM_END = (206, 212, 220), (150, 156, 164)     # ローラーの胴は車体の黄色と差がつく明るい鋼
-SOIL_HALF, SOIL_Z = 4.55, 0.03
+SOIL_Z = 0.03
 
 
 def _ground(ob):
@@ -53,14 +52,9 @@ def _ground(ob):
 
 
 def soil(k, seed):
-    """縁の崩れた土の敷きと、車の通ったあと"""
-    r, n, ring = random.Random(seed), 80, []
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        c, s = math.cos(a), math.sin(a)
-        q = SOIL_HALF / (abs(c) ** 8 + abs(s) ** 8) ** (1 / 8) * r.uniform(0.93, 1.02)
-        ring.append((q * c, q * s, SOIL_Z))
-    ob = _ground(k.add(ring, [tuple(range(n))], W.SOIL))
+    """升の縁までの土の敷き（持ち分の外は sheet が切る。worksite.fit_ground）と、車の通ったあと"""
+    q = W.GROUND_HALF
+    ob = _ground(k.add([(-q, -q, SOIL_Z), (q, -q, SOIL_Z), (q, q, SOIL_Z), (-q, q, SOIL_Z)], [(0, 1, 2, 3)], W.SOIL))
     ob.data.materials[0] = R.noisy_material("ami_works_soil", F.linear(W.SOIL_DARK), F.linear(W.SOIL_LIGHT), scale=3.0, rough=0.95,
                                             ramp=(0.35, 0.65), world=True)
     for y in (-3.3, -2.7):
@@ -267,16 +261,27 @@ def _trample(cell, kind, layout, dia, seed):
     return float((soil[dia] > 0.25).mean())
 
 
-def _mask(name, key, cell):
-    """draw_cell の直後の場面で、ob[key] の面が見えている不透明な画素。材質は戻す"""
+def _mask(name, key, cell, alpha=128):
+    """draw_cell の直後の場面で、ob[key] の面が見えている不透明な画素（覆われ方が alpha 以上）。材質は戻す"""
     parts = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and not ob.hide_render]
     keep = [ob.data.materials[0] for ob in parts]
     for ob in parts:
         ob.data.materials[0] = F._lamp_material(bool(ob.get(key)))
-    seen = (R.load_rgba8(F.render_cell(f"{name}_{key}"))[..., 3] >= 128) & (cell[..., 3] == 255)
+    seen = (R.load_rgba8(F.render_cell(f"{name}_{key}"))[..., 3] >= alpha) & (cell[..., 3] == 255)
     for ob, m in zip(parts, keep):
         ob.data.materials[0] = m
     return seen
+
+
+def _bare(name):
+    """draw_cell の直後の場面で、敷き（ob["ground"]）を隠して描いた物だけのセル"""
+    ground = [ob for ob in bpy.context.scene.objects if ob.type == "MESH" and ob.get("ground") and not ob.hide_render]
+    for ob in ground:
+        ob.hide_render = True
+    bare = R.load_rgba8(F.render_cell(f"{name}_noground")).copy()
+    for ob in ground:
+        ob.hide_render = False
+    return bare
 
 
 def sheet(name, path):
@@ -294,6 +299,8 @@ def sheet(name, path):
             ground = _mask(part, "ground", cell)
             lit[at] = _mask(part, "lamp", cell)
             objects = (cell[..., 3] == 255) & ~ground
+            if not season:
+                W.fit_ground(out[at], _mask(part, "ground", cell, F.OBJ_ALPHA), dia, 41 + layout, _bare(part), F.OBJ_ALPHA)
             if season:
                 print(f"[snow] {name} 向き {layout}: 土がのぞく割合 {_trample(out[at], name, layout, dia, 11 + layout):.0%}")
             out[(2 + season) * CELL:(3 + season) * CELL, col] = W.pool(dia, dia & ~objects)

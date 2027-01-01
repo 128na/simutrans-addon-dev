@@ -1873,3 +1873,5 @@ ami_sign_airport_gate
 空港の門（遮断機）（AMI）
 ami_civic_airport_guardhouse
 空港の守衛所\n\n（AMI・公共の施設）
+ami_snow_fence
+防雪柵（AMI）

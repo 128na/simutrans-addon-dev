@@ -1566,6 +1566,16 @@ def sidewalk_dat_text(name, sheet):
     return NL.join(out) + NL
 
 
+def snow_fence_dat_text(name):
+    """防雪柵の way の dat（#2174）。値とシートの並びは歩道の way と同じで、斜めの絵（diagonal）も持つ"""
+    v = SIDEWALK_VALUES
+    out = _head(f"# AMI: {name}（CC BY 4.0）。道路・線路の隣のタイルに敷く防雪柵の way。シートは blender/render.py が描く", "way", name, v["intro_year"],
+                after=[*_way_values(v), "system_type=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{OFFSET}"])
+    images = _season_way_images(name, (*SIDEWALK_KEYS, "diagonal"), sheet_rows.SIDEWALK_SNOW_ROWS)
+    out += [line for line in images if "[close" not in line]  # 近い斜めの絵は持たない
+    return NL.join(out) + NL
+
+
 def ditch_dat_text(name):
     """細い用水路の way の dat（#1802）。シートの並びは歩道の way と同じ"""
     v = VALUES[name]
@@ -2636,13 +2646,17 @@ def traffic_light_dat_text(name):
 
 
 def guideway_signal_dat_text(name):
-    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。描画位置は高架の軌道と同じ -64,-64。
-    offset_left=0 は、中央の通路に立てた絵を左右の通行でずらさないため"""
+    """新交通の信号機（#1734）。image[向き + 状態 * 4]（向きは北・南・西・東、状態 0 が停止）。階段状の斜めは diagonal[状態 * 8 + 曲がり * 2 + 向き]。
+    frontimage・frontdiagonal は、車両より手前に描く絵。描画位置は高架の軌道と同じ -64,-64。
+    offset_left=0 は、左右の通行で絵をずらさないため（どちらでも進む向きの左に立つ。#2159）"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。新交通の信号機。シートは blender/render.py が描く（guideway_signal.py。#1734）",
                 "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=monorail_track"],
                 after=[f"cost={ROADSIGN_COST}", "is_signal=1", "offset_left=0",
                        f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},-64,-64"])
     out += [f"image[{s * 4 + d}]={name}.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
+    out += [f"frontimage[{s * 4 + d}]={name}.{s + 2}.{d},-64,-64" for s in range(2) for d in range(4)]
+    out += [f"diagonal[{s * 8 + d}]={name}.{s + 4}.{d},-64,-64" for s in range(2) for d in range(8)]
+    out += [f"frontdiagonal[{s * 8 + d}]={name}.{s + 6}.{d},-64,-64" for s in range(2) for d in range(8)]
     return NL.join(out) + NL
 
 
@@ -3094,6 +3108,7 @@ def write_all():
     for name, base in catalog.SIDEWALK_ROADS.items():
         put(name, sidewalk_dat_text(name, base))
     put(catalog.STONE_ALLEY, sidewalk_dat_text(catalog.STONE_ALLEY, catalog.STONE_ALLEY))  # 石段の路地（#2099）
+    put(catalog.SNOW_FENCE, snow_fence_dat_text(catalog.SNOW_FENCE))  # 防雪柵（#2174）
     for name in catalog.SIDEWALK_WEEDS:
         put(name, sidewalk_dat_text(name, name))
     for name in catalog.AIRPORTS:
