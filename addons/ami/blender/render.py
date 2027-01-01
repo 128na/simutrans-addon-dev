@@ -91,6 +91,7 @@
     src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_nature_yukigakoi_<版>.png  裏庭の雪囲い（rope・frame・screen・mix。向き 4 つ、夏・秋・冬・春・雪と半透明の影。yukigakoi.py。#2188）
+    src/ami_nature_snow_pile_<版>.png  道端の雪の山（single・strip。版 4 つ、5 季節。snow_pile.py。#2188）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）
@@ -197,6 +198,7 @@ import worksite_barrier  # noqa: E402  工事の通行止めの柵の標識（#2
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
+import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import suzuran_lamp  # noqa: E402  商店街のすずらん灯（#2199）
 import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
@@ -2257,6 +2259,9 @@ for _name, _kind in catalog.CEDAR_BUILDINGS.items():
 # 裏庭の雪囲い（#2188）: 種類ごとに 1 枚（yukigakoi.py。列 = 向き、行は木立と同じ）
 for _name, _kind in catalog.YUKIGAKOI_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: yukigakoi.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
+# 除雪の雪の山（#2188）: 種類ごとに 1 枚（snow_pile.py。列 = 山が寄る辺、行は木立と同じ）
+for _name, _kind in catalog.SNOW_PILE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: snow_pile.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)
 # ベンチを囲む大きな木（#2065）: kind ごとに 1 枚（bench_tree.py。並びは木立と同じ）。plaza は歩道の敷石を読むので ami_sidewalk_tile の後（render_after.py）
 for _name, _kind in catalog.BENCH_TREE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: bench_tree.sheet(R.sheet_path(n + ".png"), k))(_name, _kind)

@@ -1,4 +1,4 @@
-"""草花の植え込み・低木の寄せ植え・木立・杉林（ami_flowerbed_*・ami_shrubbery_*・ami_grove_*・ami_cedar_*・ami_nature_yukigakoi_*。#1461・#1462・#1800・#2188）の dat のキーが指すセルの確かめ。Blender は使わない。
+"""草花の植え込み・低木の寄せ植え・木立・杉林（ami_flowerbed_*・ami_shrubbery_*・ami_grove_*・ami_cedar_*・ami_nature_yukigakoi_*・ami_nature_snow_pile_*。#1461・#1462・#1800・#2188）の dat のキーが指すセルの確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: シートは列が向き 0〜3、行が季節（0 夏・1 秋・2 冬・3 春・4 雪）。
 """
@@ -18,6 +18,7 @@ NAMES += ["ami_civic_playground"]  # 児童遊園（#2067）
 NAMES += ["ami_cedar_plantation", "ami_cedar_shrine"]  # 杉林（#1800）
 NAMES += ["ami_nature_bench_tree_zelkova", "ami_nature_bench_tree_camphor"]  # ベンチを囲む大きな木（#2065）
 NAMES += [f"ami_nature_yukigakoi_{k}" for k in ("rope", "frame", "screen", "mix")]  # 雪囲い（#2188）
+NAMES += [f"ami_nature_snow_pile_{k}" for k in ("single", "strip")]  # 雪の山（#2188）
 PADDY = ["ami_paddy", "ami_paddy_end", "ami_paddy_hasa"]  # 田んぼ（#1761）。シートの並びと dat の形は同じ
 PADDY += ["ami_field_leaf", "ami_field_negi", "ami_field_soil", "ami_tea_field"]  # 畑と茶畑（#1786）も同じ形
 NAMES += PADDY
