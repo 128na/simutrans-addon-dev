@@ -952,7 +952,7 @@ GUIDEWAY_WAY = f"{PREFIX}guideway_way"  # 高架の way（中央の 1 本柱つ�
 GUIDEWAY_NOPILLAR = f"{PREFIX}guideway_nopillar"  # 柱なし（交差点の上などに敷き分ける）
 GUIDEWAY_CAR = f"{PREFIX}guideway_car"  # 車両（長さ 8。自由に連結できる）
 GUIDEWAY_STATION = f"{PREFIX}guideway_station"  # 高架駅（相対式。屋根は両側のホーム。#1703・#1730）
-GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（中央の通路に立つ小さな柱。#1734）
+GUIDEWAY_SIGNAL = f"{PREFIX}guideway_signal"  # 信号機（進む向きの左の側壁の上に立つ小さな柱。#1734・#2159）
 GUIDEWAY_FOOTBRIDGE = f"{PREFIX}guideway_footbridge"  # 駅の橋。道路の升のバス停（#1766）
 # 駅の橋の階段。歩道の升の停留所で、橋を出て右へ降りる物と左へ降りる物（#1766）
 GUIDEWAY_FOOTBRIDGE_STAIRS = (f"{PREFIX}guideway_footbridge_stairs_right", f"{PREFIX}guideway_footbridge_stairs_left")
