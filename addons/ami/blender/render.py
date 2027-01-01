@@ -950,7 +950,7 @@ PIER_SHADOW = {_k: functools.partial(elev_looks.pier_shadow, deck=_deck) for _k,
 # 壁は way-object が描くので、ここでは基盤を削るためだけに置き、シートには書かない（write_walls。高架の版と同じ）。
 # セルは blender-poc の橋（track_bridge）と同じ並び: 行 0 の列 2・3 が平らな橋、行 1 が端の坂（Ramp・Ramp2）、行 2 が橋脚、行 3 が坂から始まる端
 # （Start・Start2）。手前の絵は無い（欄干が無く、車両より手前に描く物が無い）。雪の絵は 4 行下
-# 線路と道路の橋の床の下は、鋼の桁と端の台の桁座（bridge_parts。#1220）。橋の寸法のキーを書いた pakset では使わず、
+# 線路と道路の橋の床の下は、鋼の桁と端の台（bridge_parts。#1220。台の欠きと支承は #2125・#2130 でやめた）。橋の寸法のキーを書いた pakset では使わず、
 # 躯体と箱の柱（下の BRIDGE_PIER・ROAD_GIRDER_D・ROAD_BRIDGE_PIER）で描く（橋の形を寸法が決める）
 # 箱の柱（横切る向き × 沿う向き）。既定は高架の単柱の橋脚と同じ太さ。橋の柱だけを替えるキーは bridge.box_*（#532）
 BRIDGE_PIER = (dim("bridge.box_across", R.PIER_SIZE * R.PIER_ACROSS_K), dim("bridge.box_along", R.PIER_SIZE), R._M_PIER)
