@@ -82,14 +82,13 @@ def _rut_mat(name, rgb):
 
 
 def _rut_tones(level):
-    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質。交わる所は段を使わず RUT_CROSS"""
+    """濃さの段 level の (ぼかしの縁, 帯, 芯) の材質"""
     band = tuple(c - level * RUT_STEP for c in RUT_RGB)
     return (_rut_mat(f"gw_rut_soft{level}", _mix(band, RUN_RGB, 0.55)), _rut_mat(f"gw_rut{level}", band),
             _rut_mat(f"gw_rut_core{level}", tuple(c * 0.82 for c in band)))
 
 
 RUT_TONES = {level: _rut_tones(level) for level in RUT_LEVELS}
-RUT_CROSS = _rut_mat("gw_rut_cross", _mix(RUT_RGB, RUN_RGB, 0.5))     # 分岐の交わる所は半分の濃さ
 SNOW_Z = 0.14             # 床の雪の上面。手すり（下面 0.30）と案内軌条（0.22）より低く
 SNOW_IN = 0.96            # 中央の雪の半幅（手すりの足元まで。走行路との間の溝は残す）
 SNOW_OUT = D.TRACK + GUIDE[0] + GUIDE[1]    # 外の雪の内の縁（外の案内軌条の外）
@@ -159,16 +158,14 @@ def track(m, line, c, a, b):
         m.add("thin", OIL, sweep(line, rect(o - 0.05, o + 0.05, D.RUN_Z, D.RUN_Z + 0.008), a, b))
 
 
-def run(m, line, c, a, b, lift=0.0, cross=False):
-    """走行路の明るい帯と轍。lift は、分岐で重なる 2 本の高さをずらす量。cross は交わる所（轍を薄くする）"""
-    m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z + lift), a, b))
-    z = D.RUN_Z + lift
+def run(m, line, c, a, b):
+    """走行路の明るい帯と轍"""
+    m.add("b", RUN_WET if m.snow else RUN, sweep(line, rect(c - RUN_W, c + RUN_W, 0, D.RUN_Z), a, b))
+    z = D.RUN_Z
     for s in (-1, 1):
         u = c + s * RUT_U
         if m.snow:
             m.add("b", RUT_SNOW, sweep(line, rect(u - 0.15, u + 0.15, z, z + 0.004), a, b))
-        elif cross:
-            m.add("b", RUT_CROSS, sweep(line, rect(u - RUT_HALF, u + RUT_HALF, z, z + 0.004), a, b))
         else:
             rut(m, line, u, z, a, b, (c > 0) * 2 + (s > 0))
 
