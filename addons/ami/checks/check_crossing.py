@@ -30,7 +30,9 @@ TRACK_SOURCES = NARROW_RAIL_SOURCES | {"ami_narrow_ballast.png"}
 NO_COPY_SHEETS = {"ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
 # 運河を渡る低い桁橋（#2126。stone_bridge_crossing.py）は、道の直線のセルだけを写す
-BRIDGE_SOURCES = {"ami_crossing_road_stone_steps_canal.png": {"ami_road_stone_steps.png"}, "ami_crossing_road_sidewalk_canal.png": {"ami_sidewalk.png"}}
+BRIDGE_SOURCES = {"ami_crossing_road_stone_steps_canal.png": {"ami_road_stone_steps.png"}, "ami_crossing_road_sidewalk_canal.png": {"ami_sidewalk.png"},
+                  "ami_crossing_road_narrow_paved_canal.png": {"ami_road_narrow_paved.png"},
+                  "ami_crossing_road_narrow_dirt_canal.png": {"ami_road_narrow_dirt.png"}}
 
 
 def is_ditch(name):

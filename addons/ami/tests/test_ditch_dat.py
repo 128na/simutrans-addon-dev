@@ -70,6 +70,8 @@ def changed(crossings):
                     now = chosen(after, speed, water)
                     if now and now[0] in catalog.FOOT_CANAL_CROSSINGS and speed <= FOOT_SPEED:  # 意図した絵の替わり（#2126）
                         now = ("ami_crossing_canal_road_local",) + now[1:]
+                    if now and now[0] in catalog.LANE_CANAL_CROSSINGS:  # 意図した絵の替わり（#2136）
+                        now = ("ami_crossing_canal_road_local",) + now[1:]
                     if chosen(before, speed, water) != now:
                         out.append((year, waytype, water, speed))
     return out
@@ -95,7 +97,8 @@ class DitchCrossingTest(unittest.TestCase):
         """歩道・石段の路地（#2126）は道の速さで専用の石の橋を選ぶ。絵も自分のシート（跳ね橋の絵に戻ると落ちる）"""
         ordered = sorted((c for c in water_crossings() if c[1] == "road" and c[4] <= 2000 < c[5]), key=functools.cmp_to_key(compare))
         for speed, water, art in ((1, 30, "ami_crossing_road_sidewalk_canal"), (2, 30, "ami_crossing_road_stone_steps_canal"),
-                                  (2, 20, "CrossingRoadWater")):
+                                  (2, 20, "CrossingRoadWater"),
+                                  (20, 30, "ami_crossing_road_narrow_dirt_canal"), (30, 30, "ami_crossing_road_narrow_paved_canal")):  # 後の 2 つは #2136
             with self.subTest(speed=speed, water=water):
                 self.assertEqual(select(ordered, speed, water)[6], art)
 
