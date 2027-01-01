@@ -1833,6 +1833,10 @@ ami_civic_worksite_crane
 Construction machines (crane)\n\n(AMI, civic)
 ami_civic_worksite_roller
 Construction machines (roller and dump truck)\n\n(AMI, civic)
+ami_civic_worksite_spoil
+Construction site soil heap\n\n(AMI, civic)
+ami_civic_worksite_office
+Construction site office\n\n(AMI, civic)
 ami_civic_rail_signal_box
 Signal box\n\n(AMI, civic)
 ami_wall_sidewalk_tsuiji_back
