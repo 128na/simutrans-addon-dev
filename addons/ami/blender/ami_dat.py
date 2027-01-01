@@ -109,6 +109,7 @@ VALUES = {
     # FFU（#477。地下の way）。速さは iss の iss_wtu_0360_ffu と同じ
     catalog.FFU: dict(waytype="track", speed=360, cost=35000, maintenance=700, intro_year=1990),
 }
+VALUES[catalog.RAIL_BALLAST_YARD] = dict(VALUES[catalog.RAIL_BALLAST.way])  # 床が砕石の線路（#2128）: 見た目だけで、値は在来線と同じ
 # 地下の道路（#478）: 値は元の道路と同じ
 VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.UNDERGROUND_ROADS.items()})
 VALUES.update({_w: dict(VALUES[_r.way]) for _w, _r in catalog.LANE_ROADS.items()})  # 見た目だけ 1 車線（#802）: 元の高速道路と同じ値

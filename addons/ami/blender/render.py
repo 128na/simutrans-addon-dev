@@ -50,6 +50,7 @@
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
     src/ami_rail_ballast_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
+    src/ami_rail_ballast_yard.png  床が砕石の線路（電車区用。#2128）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
@@ -1033,6 +1034,46 @@ for _t in catalog.ALL_TRACKS:
     if BRIDGE_DRESS:
         _prof.update(bridge_parts.rail_bridge(R.WALL_U + R.WALL_W, _prof["datums"]["bed"], _PX_PER_Z))
         _prof["mat_skin"] = TRACK_MAT_SKIN | {R._M_PIER[0]: bridge_parts.PILLAR}
+# 床が砕石の線路（ami_rail_ballast_yard。#2128）: 在来線の基盤の版（center）のまま、床の材質だけを砕石にする。
+# 床の模様はタイルの 1 辺を周期にし、タイルの辺で切れない（tiled_concrete_material）。色は道床の砕石の平均の YARD_FLOOR_K 倍
+# （道床の明るい肩より明るくしない）、粒は道床（BALLAST_GRAIN）より少し大きくする（同じ細かさだと、引いて見たときに舗装に見えた）。
+# むら（stain）は薄く小さめにする（濃いと升ごとのくり返しが見える）。むらが暗くする分だけ YARD_FLOOR_K を 1 より上げてある
+YARD_FLOOR_K = 1.05
+YARD_FLOOR = dict(amp=0.60, grain=8.5, stain=0.17, stain_scale=1.3, rough=0.9)
+# 雪は床・道床・まくらぎを同じ雪の面にし、地面の雪と同じくらいの粒を入れる。光の当たり方による明暗を YARD_SNOW_SHADE 倍に弱め、
+# その分を発光 YARD_SNOW_LIT で補う（日陰になる道床の肩が、床との間に暗い縞で見えたため）
+YARD_SNOW_RGB = (0.90, 0.90, 1.0)
+YARD_SNOW = dict(amp=0.20, grain=9.0, rough=0.9)
+YARD_SNOW_SHADE, YARD_SNOW_LIT = 0.4, 0.52
+
+
+def _yard_snow():
+    name = "ami_yard_snow"
+    if name in R.bpy.data.materials:
+        return R.bpy.data.materials[name]
+    m = R.tiled_concrete_material(name, YARD_SNOW_RGB, **YARD_SNOW)
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    col = bsdf.inputs["Base Color"].links[0].from_socket
+    dim_col = nt.nodes.new("ShaderNodeVectorMath")
+    dim_col.operation = "SCALE"
+    dim_col.inputs["Scale"].default_value = YARD_SNOW_SHADE
+    nt.links.new(col, dim_col.inputs[0])
+    nt.links.new(dim_col.outputs[0], bsdf.inputs["Base Color"])
+    nt.links.new(col, bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = YARD_SNOW_LIT
+    return m
+
+
+_yard_rgb = tuple((a + b) / 2 * YARD_FLOOR_K for a, b in zip(*_STONE_RGB))
+_yard_base = R.TRACK_PROFILES[_p(catalog.RAIL_BALLAST.base("center"))]
+R.TRACK_PROFILES[_p(catalog.RAIL_BALLAST_YARD)] = dict(
+    _yard_base, sheet=catalog.RAIL_BALLAST_YARD, write_walls=False,
+    # 床の材質は名前で引く（build_base は材質を組で受ける）ので、実体は mat_skin に置く
+    skin=dict(_yard_base["skin"], base=("ami_yard_floor", _yard_rgb)),
+    snow_skin={_n: _yard_snow if _m is _snow_bed else _m for _n, _m in _yard_base["snow_skin"].items()} | {"base": ("ami_yard_snow", YARD_SNOW_RGB)},
+    mat_skin=_yard_base["mat_skin"] | {"ami_yard_floor": lambda: R.tiled_concrete_material("ami_yard_floor", _yard_rgb, **YARD_FLOOR),
+                                       "ami_yard_snow": _yard_snow})  # カーブ・近い斜めの扱いは基盤の版から継ぐ（dat が指すセルも基盤の版と同じ）
 # 架線つきの壁は基盤の版の描き分けを上で写したもの（mat_skin を持たない）なので、壁の表を渡す
 for _w, _ in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -1570,6 +1611,7 @@ SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catal
                                                         label=NARROW_SETTINGS[catalog.NARROW_BALLAST]["label"], dress=PORTAL_DRESS,
                                                         **_tunnel_split("narrow"))
 SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス複線（#1103）
+SHEETS[catalog.RAIL_BALLAST_YARD] = _track_target(_p(catalog.RAIL_BALLAST_YARD))  # 床が砕石の線路（#2128）
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(

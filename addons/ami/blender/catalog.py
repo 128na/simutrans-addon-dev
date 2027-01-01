@@ -249,6 +249,9 @@ NARROW_TUNNEL = f"{NARROW_BALLAST}_tunnel"
 RAIL_DOUBLE = "ami_rail_ballast_double"
 RAIL_DOUBLE_OFFSET = 13  # 絵の 2 本の線路に合う車両の寄せの値（1/64 マス。相対の方式。右側通行は 13、左側通行は -13）
 
+# 床が砕石の線路（電車区の留置線など。#2128）。在来線の基盤の版（center）の床を砕石に替えた物で、地上だけ（壁・高架・橋・トンネル・旧描画位置の版は作らない）
+RAIL_BALLAST_YARD = "ami_rail_ballast_yard"
+
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
 # 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
 # 64 の way はメニューに出ず、プレイヤーはトンネルの dat の way= を通してだけ敷ける（bauer/wegbauer.cc の fill_menu、bauer/tunnelbauer.cc。
@@ -1080,7 +1083,9 @@ for _w in MAGLEV_BEAMS:
 BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく近い斜めの絵を持つ）
 BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を持つ）
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
+BUILT_WAYS.append(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128）
 BUILT_WAYS = tuple(BUILT_WAYS)
+NO_CLOSE_WAYS.add(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128。基盤の版と同じ並び）
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
 ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
 # 床の下の物を切らない（dat の clip_below=0）way。在来線の高架と、桁の細い跨座式・懸垂式モノレール・常電導リニアの高架（#1207。2026-12-24、
