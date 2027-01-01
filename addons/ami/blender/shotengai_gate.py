@@ -4,7 +4,8 @@
 向きの決まらない 1 升（single）は、升の奥の角に立つ縦の看板の標柱（奥の絵だけ。どちら向きの道でも車道の外で、車も店も隠さない）。
 坂・斜め・曲がり・T 字・十字は空。シートの並びはすずらん灯と同じ（guard_lines.CELLS と曲がり。奥の絵は行 0〜3、手前の絵は FRONT 下）。
 画面の画素で塗る。大きさは pak128 の px。色と頭の玉はすずらん灯（suzuran_lamp.py）と同じ物を使う。
-看板の面は夜に光る特殊色で、模様は光らない色（夜は明るい面に暗い模様が抜ける）。way-object は雪の絵を持てないので、外周を濃い色で締める。
+看板の地と模様は光らない色で、看板では内側の 1 周の枠と、門の上の弓形に並ぶ丸い灯りだけが夜に光る（ほかに柱の頭の玉と足元の光）（地を光らせると桜が黒く沈む。#2238）。
+way-object は雪の絵を持てないので、外周を濃い色で締める。
 """
 import math
 
@@ -28,14 +29,18 @@ RISE = 6
 DEPTH = 4              # 看板の厚み（奥へ延ばす列の数）
 SHIFT = 2              # 看板の面を柱の中心より手前に出す列の数
 SIGN_LOW = 11          # 標柱の看板の下端の高さ（px）
+PILLAR_OUT = 5.0       # 標柱の足元の座標（升の奥の角の側。OUT だと台が路肩に寄る。5.6 は台が升の外へ出る。#2238）
 
 GREEN, GREEN_LIT = SZ.POST, SZ.POST_LIT
 DARK = (32, 64, 64)            # 陰の面と外周（雪の上の縁）
 GOLD = (200, 160, 72)          # 柱の帯
 STONE, STONE_LIT, STONE_DARK = (152, 144, 136), (184, 176, 160), (96, 88, 88)
 RED = (176, 40, 40)            # 看板の中の縁取り
-FACE = SZ.WHITE                # 看板の面。昼はほぼ白、夜は黄みの白
-FACE_EDGE = SZ.GLASS           # 面の下の縁。昼は薄い陰、夜は黄
+FACE = SZ.WHITE                # 灯りの芯。昼はほぼ白、夜は黄みの白
+FACE_EDGE = SZ.GLASS           # 看板の枠と灯りの四隅。昼は薄い藤色、夜は黄
+BOARD = (224, 224, 248)        # 看板の地。昼は FACE と同じ見え方で、夜は光らない
+BULB = (".eee.", "eoWoe", "eWWWe", "eoWoe", ".eee.")   # 門の上の丸い灯り（e = 縁、o = 四隅、W = 芯）
+BULBS = (-24, -16, -8, 0, 8, 16, 24)                  # 灯りの横の位置（面の中心から）
 
 # 看板の模様は桜。読める字は書かない（#2224）
 PINK, PINK_DARK, PINK_CORE = (232, 136, 160), (200, 80, 112), (216, 168, 64)
@@ -112,6 +117,14 @@ def _globe(cv, x, y):
                 cv.put(x - 3 + i, y - 5 + j, {"e": SZ.RIM, "o": FACE_EDGE, "W": FACE}[ch])
 
 
+def _bulb(cv, x, y):
+    """看板の上の丸い灯り。(x, y) は中心"""
+    for j, row in enumerate(BULB):
+        for i, ch in enumerate(row):
+            if ch != ".":
+                cv.put(x - 2 + i, y - 2 + j, {"e": SZ.RIM, "o": FACE_EDGE, "W": FACE}[ch])
+
+
 def _post(cv, x, y, height):
     """石の台・深緑の柱・金の帯・頭の玉"""
     _column(cv, x, y, 6, 0, 5, STONE, STONE_DARK, STONE_LIT)
@@ -152,17 +165,20 @@ def _gate(back, front, ew):
         hi, edge = arch(x), min(x - cols[0], cols[-1] - x)
         for z in range(LOW, hi + 1):
             e = min(edge, z - LOW, hi - z)
-            rgb = (DARK if z == LOW or edge == 0 else GREEN) if e == 0 else RED if e == 1 else FACE_EDGE if z == LOW + 2 else FACE
+            rgb = (DARK if z == LOW or edge == 0 else GREEN) if e == 0 else RED if e == 1 else FACE_EDGE if e == 2 else BOARD
             front.put(x + out, ground(x) + 1 - z, rgb)
     for (u, v), rgb in _pattern("gate").items():                # 縁取りの内側だけに塗る
         x, z = cx - 1 + u, LOW + 11 + v
         if x in cols and min(x - cols[0], cols[-1] - x, z - LOW, arch(x) - z) > 2:
             front.put(x + out, ground(x) + 1 - z, rgb)
+    for u in BULBS:                                             # 弓形の上の縁に灯りを並べる
+        x = cx - 1 + u
+        _bulb(front, x + out, ground(x) + 1 - arch(x) - 2)
 
 
 def _pillar(cv):
     """標柱: 升の奥の角に立つ、縦の看板の柱。面は南（画面の左下）を向く"""
-    x, y = _foot(-OUT, OUT)
+    x, y = _foot(-PILLAR_OUT, PILLAR_OUT)
     y += 1
     half, top = 9, SIGN_LOW + 42
     _column(cv, x, y, 7, 0, 4, STONE, STONE_DARK, STONE_LIT)
@@ -177,7 +193,7 @@ def _pillar(cv):
                 if k:
                     rgb = GREEN_LIT if z == top else DARK
                 else:
-                    rgb = GREEN if e == 0 else FACE_EDGE if z == SIGN_LOW + 1 else FACE
+                    rgb = GREEN if e == 0 else FACE_EDGE if e == 1 else BOARD
                 cv.put(px + k, ground(px + k) - k - z, rgb)
     for (u, v), rgb in _pattern("pillar").items():
         px, z = left + half + u, (SIGN_LOW + top) // 2 + v
@@ -191,7 +207,7 @@ def _cell(name):
     back, front = _Canvas(), _Canvas()
     if name == "single":
         _pillar(back)
-        feet = [(-OUT, OUT)]
+        feet = [(-PILLAR_OUT, PILLAR_OUT)]
     elif name in ("ns", "n", "s", "ew", "e", "w"):
         ew = name in ("ew", "e", "w")
         _gate(back, front, ew)
