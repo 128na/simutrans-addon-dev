@@ -941,6 +941,10 @@ ami_sidewalk_gravel_white
 歩道（白砂）（AMI）
 ami_sidewalk_path
 歩道（公園の土の園路）（AMI）
+ami_sidewalk_soil
+歩道（工事現場の土）（AMI）
+ami_sidewalk_soil_road
+歩道（工事現場の土・高架下用）（AMI）
 ami_sidewalk_concrete
 歩道（明るいコンクリート）（AMI）
 ami_sidewalk_concrete_road

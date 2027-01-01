@@ -663,7 +663,7 @@ POWER_KV = {**{_n: _k.rstrip("pr") for _n, _k in POWER_LINES.items()}, POWER_BRI
 STAYEDS = {f"{PREFIX}stayed_{_h}_{_s}": (_h, _s) for _h in ("rail", "road") for _s in ("front", "back")}
 # 歩道の種類（#119。ADR 0008 の ami_sidewalk_<舗装>）: 舗装の名前。ami_sidewalk（灰色の敷石）は名前を変えずに残す
 SIDEWALK_PAVINGS = ("asphalt", "brick", "tile", "concrete")  # concrete は岸壁の護岸（下の QUAY_BUILDINGS）の天端と同じ色と目地（#1638。絵は quay.py）
-SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）と、公園の土の園路（#2064。絵は park_path.py）。道路の属性の版は作らない
+SIDEWALK_GROUNDS = ("gravel", "gravel_white", "path", "soil")  # 寺社の境内の玉砂利と白砂（#1715。絵は temple_ground.py）、公園の土の園路（#2064。絵は park_path.py）、工事現場の土の地面（#2166。絵は works_ground.py）。道路の属性の版は soil だけ
 SIDEWALK_ELEV = "ami_sidewalk_elev"  # 高架の歩道（system_type=1。敷石は ami_sidewalk と同じ）
 SIDEWALK_WALL_VARIANTS = ("single", "back", "front")  # 歩道の柵（way-object）の版。center は柵が無くなるので作らない
 
@@ -742,7 +742,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 道路の属性の歩道（#1180）: 地上の歩道 4 種の絵をそのまま指す道路の way。橋脚の way（tram_track）と同じマスに敷けるので、高架の下を舗装にできる。
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
-SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
+SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS + ("soil",))}
 # 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ（速さだけ 2。#2126）。
 # 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
 # 並びは歩道のシートと同じ
