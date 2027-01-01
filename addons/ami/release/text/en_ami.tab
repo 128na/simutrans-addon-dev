@@ -495,6 +495,8 @@ ami_rail_ballast_base_single
 Ballasted track base (AMI)
 ami_rail_ballast_yard
 Ballasted track (yard, gravel floor) (AMI)
+ami_rail_construction
+Track under construction (AMI)
 ami_rail_ballast_bridge
 Ballasted track bridge (AMI)
 ami_rail_ballast_truss_bridge
@@ -801,6 +803,8 @@ ami_road_general_elev_single
 Elevated general road (AMI)
 ami_road_general_tunnel
 General road tunnel (AMI)
+ami_road_construction
+Road under construction (AMI)
 ami_road_general_under_tunnel
 General road underpass tunnel (AMI)
 ami_road_local

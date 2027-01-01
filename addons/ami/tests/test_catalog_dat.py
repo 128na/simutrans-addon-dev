@@ -607,6 +607,17 @@ class DatTest(unittest.TestCase):
                     ("image", "imageup", "diagonal", "frontimage", "frontimageup", "frontdiagonal")}
         self.assertEqual(cells(catalog.RAIL_BALLAST_YARD), cells(catalog.RAIL_BALLAST.base("center")))
 
+    def test_rail_construction(self):
+        # 造成中の線路（#2142）: 敷き替えるどの線路よりも遅く、絵のキーと指すセルは在来線と同じ
+        d = self.dats[catalog.RAIL_CONSTRUCTION]
+        self.assertEqual((d["waytype"], d["topspeed"], d["cost"], d["maintenance"], d["intro_year"]),
+                         ("track", "20", "6000", "120", "1900"))
+
+        def cells(name):
+            return {k: v.replace(name, "X") for k, v in self.dats[name].items() if k.split("[")[0].rstrip("123") in
+                    ("image", "imageup", "diagonal", "frontimage", "frontimageup", "frontdiagonal")}
+        self.assertEqual(cells(catalog.RAIL_CONSTRUCTION), cells(catalog.RAIL_BALLAST.way))
+
     def test_expressway_lane_strips(self):
         # 見た目だけ 1 車線の高速道路（#802）: 値は元の高速道路と同じ。絵のキーは、分岐の絵と近い斜めのほかは元の高速道路と同じ（#1088）。
         # 分岐の追加画像の提供用の物（__ex_donor）も作らない
@@ -706,6 +717,12 @@ class DatTest(unittest.TestCase):
                 self.assert_costs(name, dat["way"], 4)
             seen[dat["obj"]] += 1
         self.assertTrue(seen["bridge"] and seen["tunnel"])
+
+    def test_construction_road_values_match_the_dirt_lane(self):
+        # #2141: 本体は踏切と橋を速さで選ぶ。値は土の道と同じで、速さがそろう間は土の道の踏切と橋が出る
+        road, dirt = self.dats[catalog.ROAD_CONSTRUCTION], self.dats["ami_road_narrow_dirt"]
+        for key in ("waytype", "topspeed", "cost", "maintenance", "intro_year"):
+            self.assertEqual(road[key], dirt[key], key)
 
     def test_crossing_grade_sheets_and_speeds(self):
         # #1348: 舗装の里道は 30 km/h、土の道は 20 km/h。細い田舎道の踏切は、その道のシートを指し、線路の速さは線路の列

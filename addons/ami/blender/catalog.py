@@ -252,6 +252,9 @@ RAIL_DOUBLE_OFFSET = 13  # 絵の 2 本の線路に合う車両の寄せの値�
 # 床が砕石の線路（電車区の留置線など。#2128）。在来線の基盤の版（center）の床を砕石に替えた物で、地上だけ（壁・高架・橋・トンネル・旧描画位置の版は作らない）
 RAIL_BALLAST_YARD = "ami_rail_ballast_yard"
 
+# 造成中の線路（まくらぎもレールも無い砕石の路盤。#2142）。完成した線路を上に引いて敷き替える。地上だけ
+RAIL_CONSTRUCTION = "ami_rail_construction"
+
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
 # 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
 # 64 の way はメニューに出ず、プレイヤーはトンネルの dat の way= を通してだけ敷ける（bauer/wegbauer.cc の fill_menu、bauer/tunnelbauer.cc。
@@ -269,6 +272,9 @@ ROADS = (ROAD_LOCAL, ROAD_GENERAL, ROAD_TRUNK, ROAD_EXPRESSWAY)
 # 絵は道路の形の部品でなく、生活道路のシートの形を下地に sheetlib の narrow_road.py が塗る（名前 → 塗り方）。narrow は狭軌（NARROWS）にも使う語
 STREETS = {f"{PREFIX}road_narrow_paved": "paved", f"{PREFIX}road_narrow_dirt": "dirt"}
 STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を読むシート
+# 造成中の道路（#2141。ADR 0080）: 工事の途中の路盤。上に完成した道を引くと敷き替わる（速さ 20 はどの道より遅い側）。通常の版だけで、
+# 専用の踏切は作らない（本体は速さで踏切を選ぶので、土の道の踏切の絵が出る）。絵は sheetlib の construction_road.py が塗る
+ROAD_CONSTRUCTION = f"{PREFIX}road_construction"
 # 踏切の相手（#1348）。踏切は速さで選ばれるので、舗装の里道（30 km/h・第 3 種）と土の道（20 km/h・第 4 種）で別の組を持つ
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
@@ -1032,6 +1038,7 @@ DIAG_CURVE_WAYS |= {*MONORAIL_SUSPENDEDS, *MONORAIL_SUSPENDED_ELEVS}  # 懸垂�
 DIAG_CURVE_WAYS |= {_w for _w in UNDERGROUND_WAYS if _w not in UNDERGROUND_ROADS or UNDERGROUND_ROADS[_w].key not in ROAD_CURVE_SHAPES}
 DIAG_CURVE_WAYS.add(RAIL_DOUBLE)  # 1 マス複線（#1103）も在来線と同じ
 DIAG_CURVE_WAYS |= set(NARROWS)  # 狭軌（#370）も線路と同じく斜めの絵（iss の narrow.dat も image[sw] などが斜めと別のセルだが、AMI の線路にそろえる）
+DIAG_CURVE_WAYS.add(RAIL_CONSTRUCTION)  # 造成中の線路（#2142）も在来線と同じ
 
 
 # ---------------------------------------------------------------- way の絵の並びの性質（#242）
@@ -1052,6 +1059,8 @@ BUILT_WAYS += list(LANE_ROADS)  # 見た目だけ 1 車線の高速道路（#802
 NO_CLOSE_WAYS.update(LANE_ROADS)
 BUILT_WAYS += list(STREETS)  # 細い田舎道（#1331）
 NO_CLOSE_WAYS.update(STREETS)  # 近い斜めの絵は持たない（塗る絵は斜めの 1 組だけ）
+BUILT_WAYS.append(ROAD_CONSTRUCTION)  # 造成中の道路（#2141）
+NO_CLOSE_WAYS.add(ROAD_CONSTRUCTION)
 for _r in ROADS:
     BUILT_WAYS += [_r.base(_v) for _v in _r.variants]  # 道路の地上の基盤の版（線路と同じ並び）
     NO_CLOSE_WAYS.update(_r.base(_v) for _v in _r.variants)
@@ -1091,6 +1100,7 @@ BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく
 BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を持つ）
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS.append(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128）
+BUILT_WAYS.append(RAIL_CONSTRUCTION)  # 造成中の線路（#2142。線路の通常の版と同じく近い斜め・分岐の絵を持つ）
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS.add(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128。基盤の版と同じ並び）
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）

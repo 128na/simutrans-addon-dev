@@ -52,6 +52,7 @@
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
     src/ami_rail_ballast_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
     src/ami_rail_ballast_yard.png  床が砕石の線路（電車区用。#2128）
+    src/ami_rail_construction.png  造成中の線路（砕石の路盤。rail_construction.py。#2142）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物
@@ -166,6 +167,7 @@ import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
 import airport_fence  # noqa: E402  空港の外周の柵（#2083）
 import airport_windsock  # noqa: E402  空港の吹き流し（#2092）
 import rail_material_yard  # noqa: E402  鉄道の資材置き場（#2123）
+import rail_construction  # noqa: E402  造成中の線路（#2142）
 import signal_box  # noqa: E402  鉄道の信号扱所（#2124）
 import onsen_bridge  # noqa: E402  温泉街の橋（#1505）
 import sidewalk_stairs_bridge  # noqa: E402
@@ -1076,6 +1078,9 @@ R.TRACK_PROFILES[_p(catalog.RAIL_BALLAST_YARD)] = dict(
     snow_skin={_n: _yard_snow if _m is _snow_bed else _m for _n, _m in _yard_base["snow_skin"].items()} | {"base": ("ami_yard_snow", YARD_SNOW_RGB)},
     mat_skin=_yard_base["mat_skin"] | {"ami_yard_floor": lambda: R.tiled_concrete_material("ami_yard_floor", _yard_rgb, **YARD_FLOOR),
                                        "ami_yard_snow": _yard_snow})  # カーブ・近い斜めの扱いは基盤の版から継ぐ（dat が指すセルも基盤の版と同じ）
+# 造成中の線路（ami_rail_construction。#2142）: 在来線の通常の版の道床と同じ裾と高さの、砕石の路盤（rail_construction.py）
+R.TRACK_PROFILES[_p(catalog.RAIL_CONSTRUCTION)] = rail_construction.profile(
+    R.TRACK_PROFILES[catalog.RAIL_BALLAST.key], catalog.RAIL_CONSTRUCTION, _BALLAST_BOTTOM, EMBED_TOP, _cut_branch, _near_sides)
 # 架線つきの壁は基盤の版の描き分けを上で写したもの（mat_skin を持たない）なので、壁の表を渡す
 for _w, _ in _WALL_TRACKS:
     for _v in BASE_VARIANTS:
@@ -1614,6 +1619,7 @@ SHEETS[catalog.NARROW_TUNNEL] = lambda: R.tunnel_sheet("track", profile=_p(catal
                                                         **_tunnel_split("narrow"))
 SHEETS[catalog.RAIL_DOUBLE] = _track_target(_p(catalog.RAIL_DOUBLE))  # 1 マス複線（#1103）
 SHEETS[catalog.RAIL_BALLAST_YARD] = _track_target(_p(catalog.RAIL_BALLAST_YARD))  # 床が砕石の線路（#2128）
+SHEETS[catalog.RAIL_CONSTRUCTION] = _track_target(_p(catalog.RAIL_CONSTRUCTION))  # 造成中の線路（#2142）
 # FFU（#477）: 地上の way のシートを先に、坑口が線路のトンネルと同じトンネルを後に描く
 SHEETS[catalog.FFU] = _track_target(_p(catalog.FFU))
 SHEETS[catalog.UNDERGROUND_WAYS[catalog.FFU]] = lambda: R.tunnel_sheet(
@@ -1633,6 +1639,17 @@ def _street_sheet(name, style):
 
 for _name, _style in catalog.STREETS.items():
     SHEETS[_name] = (lambda n, k: lambda: _street_sheet(n, k))(_name, _style)
+
+
+# 造成中の道路（#2141）: 細い田舎道と同じく生活道路のシートの持ち分を下地に塗る（sheetlib の construction_road.py）
+def _construction_sheet():
+    from sheetlib import construction_road  # 読み込むときに numpy で模様を作るので、描くときに読む
+    ref = R.load_rgba8(R.sheet_path(catalog.STREET_SOURCE + ".png"))
+    R.save_rgba(R.sheet_path(catalog.ROAD_CONSTRUCTION + ".png"),
+                construction_road.make_sheet(ref, set(R.SPECIAL_COLORS), scale=R.SCALE))
+
+
+SHEETS[catalog.ROAD_CONSTRUCTION] = _construction_sheet
 
 
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に、重ねる画素だけを塗る（worn_road.py）。一般道路の後に描く（render_after.py）
