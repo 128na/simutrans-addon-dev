@@ -20,8 +20,9 @@ local OX = 0, OY = 0, AX = 0, AY = 0, ZZ = 0, KIND = "", LIGHTS = true;
 local cars = [], dep = null, st = null, ncar = 0;
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function g(x, y) { return coord3d(OX + AX + x, OY + AY + y, square_x(OX + AX + x, OY + AY + y).get_ground_tile().z + ZZ); }
+// 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
 // 高架の道は地面の高さで敷き、重ねる物は床の高さ（ZZ）で敷く
-function way(n, a, b, c, d, up = 0) { local w = way_desc_x(n); if (!w.is_valid()) { report += n + "=[missing]\n"; return; } report += r(n + " " + a + "," + b, command_x.build_way(pl, g(a, b) + coord3d(0, 0, up - ZZ), g(c, d) + coord3d(0, 0, up - ZZ), w, true)); }
+function way(n, a, b, c, d, up = 0) { local w = way_desc_x(n); if (!w.is_valid()) { report += n + "=[missing]\n"; return; } report += r(n + " " + a + "," + b, (n.find("ami_mark_") == 0 ? command_x.build_road(pl, g(a, b) + coord3d(0, 0, up - ZZ), g(c, d) + coord3d(0, 0, up - ZZ), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, g(a, b) + coord3d(0, 0, up - ZZ), g(c, d) + coord3d(0, 0, up - ZZ), w, true))); }
 function obj(n, a, b, c, d) { local w = wayobj_desc_x(n); if (!w.is_valid()) { report += n + "=[missing]\n"; return; } report += r(n + " " + a + "," + b, command_x.build_wayobj(pl, g(a, b), g(c, d), w)); }
 function light(n, x, y) { if (LIGHTS) obj(n + "_light", x, y, x, y); }
 function path(f, n, p) { for (local i = 1; i < p.len(); i++) f(n, p[i-1][0], p[i-1][1], p[i][0], p[i][1]); }
