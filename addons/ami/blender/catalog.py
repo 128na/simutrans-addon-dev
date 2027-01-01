@@ -618,6 +618,8 @@ KOBAN_INTRO_YEAR = 1950
 FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926), f"{PREFIX}civic_fire_tower_wood": ("wood", 15000, 1900)}
 # ごみの集積所（#2269）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。1964 は東京で容器による定時収集が全域に広がった年（袋と網が広まった年の資料は無く、便宜の値）
 GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}
+# 消防団の詰所（#2270）の見本
+FIRE_POST_BUILDINGS = {f"{PREFIX}civic_fire_post_a": ("a", (1, 1), 25000), f"{PREFIX}civic_fire_post_b": ("b", (1, 1), 25000)}
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}

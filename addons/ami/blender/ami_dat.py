@@ -943,6 +943,11 @@ def koban_dat_text(name):
     return _cur_wa_dat_text(name, catalog.KOBAN_BUILDINGS, "昭和の交番", "koban.py", catalog.KOBAN_INTRO_YEAR)
 
 
+def fire_post_dat_text(name):
+    """消防団の詰所（#2270）の dat"""
+    return _cur_wa_dat_text(name, catalog.FIRE_POST_BUILDINGS, "消防団の詰所", "fire_post.py", 1950)
+
+
 def garbage_dat_text(name):
     """ごみの集積所（#2269）。名所の道具にしか出ないのでアイコン・カーソルは持たない。旅客 0・維持費 0"""
     cost, intro = catalog.GARBAGE_BUILDINGS[name]
@@ -3366,6 +3371,8 @@ def write_all():
         put(name, fire_tower_dat_text(name))
     for name in catalog.GARBAGE_BUILDINGS:
         put(name, garbage_dat_text(name))
+    for name in catalog.FIRE_POST_BUILDINGS:
+        put(name, fire_post_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
     for name in catalog.BEACH_HOUSES:
