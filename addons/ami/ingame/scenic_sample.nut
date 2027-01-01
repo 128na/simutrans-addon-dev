@@ -27,7 +27,9 @@ function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
 function way(tag, n, x0, y0, x1, y1) {
   local w = wdx(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
-  report += r(tag + " " + n, command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
+  // 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+  local res = n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(x0, y0), c(x1, y1), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true);
+  report += r(tag + " " + n, res);
 }
 // 南へ下る坂の道路（#1139）。(x, y) が坂の始まり、high は下る段の数、per は 1 マスで下る段（1 か 2）。
 // 坂の上の台地は y より北の 3 マスで、幅は side が [-3, 0] なら道路の 1 マスだけ、[-3, 3] なら両脇 3 マスまで。cut なら坂の外（2・3 マス目）も台地の高さにする
