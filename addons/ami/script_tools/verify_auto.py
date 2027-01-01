@@ -22,10 +22,11 @@ import verify as v  # noqa: E402
 
 ADDON = v.ADDON
 FOOT = os.path.join(ADDON, "work", "auto_footprints.json")
-DUMP_M = '''function ami_dump_m(x0, y0, w, h) {
+DUMP_M = v.STACK + '''function ami_dump_m(x0, y0, w, h) {
 local s = "";
 for (local y = 0; y < h; y++) for (local x = 0; x < w; x++) {
 local t = square_x(x0 + x, y0 + y).get_ground_tile();
+ami_one(t, x0 + x, y0 + y);
 local m = t.get_way(wt_rail);
 if (m != null) s += x + "," + y + " " + m.get_desc().get_name() + "/" + m.get_dirs() + "\\n";
 }
