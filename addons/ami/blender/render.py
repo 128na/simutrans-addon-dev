@@ -50,6 +50,7 @@
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
     src/ami_rail_ballast_double.png  1 マス複線のバラスト軌道（OTRP 専用。#1103）
+    src/ami_rail_ballast_yard.png  床が砕石の線路（電車区用。#2128）
     src/ami_narrow_*.png・ami_monorail_*.png・ami_maglev_*.png・ami_rail_ffu*.png  狭軌・モノレール・リニア・FFU の way・橋・トンネル・架線の類
     src/ami_tunnel_<box|shield>_*.png  トンネルの内壁の way-object（#688）
     src/ami_taxiway_*・ami_apron*・ami_runway_*.png  空港の誘導路・エプロン・滑走路と、路肩・端の建物

@@ -1077,8 +1077,8 @@ for _w in MAGLEV_BEAMS:
 BUILT_WAYS += list(NARROWS)  # 狭軌（#370。線路の通常の版と同じく近い斜めの絵を持つ）
 BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を持つ）
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
+BUILT_WAYS.append(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128）
 BUILT_WAYS = tuple(BUILT_WAYS)
-BUILT_WAYS = BUILT_WAYS + (RAIL_BALLAST_YARD,)
 NO_CLOSE_WAYS.add(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128。基盤の版と同じ並び）
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
 ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
