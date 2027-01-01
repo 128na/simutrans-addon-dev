@@ -205,11 +205,24 @@ def strip(text):
 
 
 def sh(cmd, env_extra):
+    """cmd（ingame/game.sh の呼び出し）を流す。STOP 以外が失敗したら、理由を出して終了コード 1 で止まる。
+
+    起動を断られたまま MCP に送ると、同じポートの別のゲーム（別の地図）で確かめが流れる（#2244）。
+    STOP の失敗では止めない（後始末で、確かめの結果を捨てない）。
+    """
     env = dict(os.environ)
     env.update(env_extra)
     log = os.path.join(ADDON, "work", "script_tools_game.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
     with open(log, "ab") as f:  # パイプにつなぐと、子のゲームがパイプを握って終わらない
-        return subprocess.run([BASH] + cmd, cwd=ADDON, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=900)
+        start = f.seek(0, os.SEEK_END)
+        done = subprocess.run([BASH] + cmd, cwd=ADDON, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=900)
+    if done.returncode and cmd[1:] != ["STOP"]:
+        with open(log, "rb") as f:  # 今回の呼び出しが書いた分だけを出す
+            f.seek(start)
+            said = f.read().decode("utf-8", "replace").strip()
+        sys.exit(f"[verify] {' '.join(cmd)} が失敗した（終了コード {done.returncode}）ので、確かめを止める。ログ: {log}\n{said[-2000:]}")
+    return done
 
 
 def run_stayed(name, c, k):
