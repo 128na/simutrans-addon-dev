@@ -20,7 +20,9 @@ ami_crossing_rail_slab_canal_fast
 ami_crossing_road_sidewalk_ditch
 歩道と用水路の暗渠（AMI）
 ami_crossing_road_sidewalk_canal
-歩道と運河の踏切（跳ね橋）（AMI）
+歩道と運河の踏切（石の橋）（AMI）
+ami_crossing_road_stone_steps_canal
+石段の路地と運河の踏切（石の橋）（AMI）
 ami_crossing_road_narrow_dirt_ditch
 土の道と用水路の暗渠（AMI）
 ami_crossing_road_narrow_dirt_canal

@@ -20,7 +20,9 @@ Drawbridge crossing: high-speed slab track and canal (AMI)
 ami_crossing_road_sidewalk_ditch
 Culvert: sidewalk and ditch (AMI)
 ami_crossing_road_sidewalk_canal
-Drawbridge crossing: sidewalk and canal (AMI)
+Stone bridge crossing: sidewalk and canal (AMI)
+ami_crossing_road_stone_steps_canal
+Stone bridge crossing: stone steps alley and canal (AMI)
 ami_crossing_road_narrow_dirt_ditch
 Culvert: dirt road and ditch (AMI)
 ami_crossing_road_narrow_dirt_canal

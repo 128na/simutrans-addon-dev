@@ -196,6 +196,7 @@ class CatalogNameTest(unittest.TestCase):
                           "ami_crossing_narrow_road_expressway", "ami_crossing_narrow_rail", "ami_crossing_road_narrow_paved",
                           "ami_crossing_road_narrow_dirt", "ami_crossing_narrow_road_narrow_paved", "ami_crossing_narrow_road_narrow_dirt",
                           "ami_crossing_road_sidewalk", "ami_crossing_narrow_road_sidewalk",
+                          "ami_crossing_road_sidewalk_canal", "ami_crossing_road_stone_steps_canal",  # #2126
                           # 狭軌 × 水路（#1952）
                           "ami_crossing_canal_narrow_rail", "ami_crossing_narrow_wood_ditch", "ami_crossing_narrow_ballast_ditch",
                           # 暗渠の踏切（#1802）
@@ -420,11 +421,12 @@ class SidewalkRoadTest(unittest.TestCase):
             self.assertTrue(road["cursor"].startswith(f"{name}.0.1,"), name)
 
     def test_stone_alley(self):
-        """石段の路地（#2099）: 値は道路の版の歩道と同じ、絵は自分のシート、手前の絵は無い"""
+        """石段の路地（#2099）: 値は道路の版の歩道と同じ（速さだけ 2。#2126）、絵は自分のシート、手前の絵は無い"""
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
         alley, walk = dats[catalog.STONE_ALLEY], dats[f"{catalog.SIDEWALK}{catalog.SIDEWALK_ROAD_SUFFIX}"]
-        for key in ("waytype", "topspeed", "system_type", "cost", "maintenance", "intro_year"):
+        for key in ("waytype", "system_type", "cost", "maintenance", "intro_year"):
             self.assertEqual(alley[key], walk[key], key)
+        self.assertEqual((walk["topspeed"], alley["topspeed"]), ("1", "2"))
         images = [v for k, v in alley.items() if k.startswith("image")]
         self.assertTrue(images)
         self.assertTrue(all(v.startswith(f"{catalog.STONE_ALLEY}.") for v in images))
@@ -714,12 +716,15 @@ class DatTest(unittest.TestCase):
         # 速さは両方の way の最高速度（踏切で速度を落とさない）、登場年は遅い方
         pairs = [(name, road.way, track.way) for name, (track, road) in catalog.CROSSINGS.items()]
         pairs += [(name, way.way, "ami_canal") for name, way in catalog.CANAL_CROSSINGS.items()]
-        pairs += [(name, catalog.SIDEWALK_CROSSING_WAY if road == catalog.SIDEWALK_CROSSING_ROAD else road.way, narrow)
+        # 歩道の踏切の道の側は、歩道（速さ 1）にも出るが速さは石段の路地の 2（#2126）
+        pairs += [(name, catalog.STONE_ALLEY if road == catalog.SIDEWALK_CROSSING_ROAD else road.way, narrow)
                   for name, (narrow, road) in catalog.NARROW_ROAD_CROSSINGS.items()]
         pairs += [(name, "ami_canal", narrow) for name, (narrow, speed) in catalog.NARROW_CANAL_CROSSINGS.items() if speed is None]
         pairs += [(name, catalog.DITCH, narrow) for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items()]
         pairs += [(name, catalog.SIDEWALK, narrow) for name, narrow in catalog.NARROW_SIDEWALK_CROSSINGS.items()]
-        pairs += [(name, catalog.SIDEWALK_CROSSING_WAY, track.way) for name, (track, _road) in catalog.SIDEWALK_CROSSINGS.items()]
+        pairs += [(name, catalog.STONE_ALLEY, track.way) for name, (track, _road) in catalog.SIDEWALK_CROSSINGS.items()]
+        pairs += [(name, catalog.STONE_ALLEY if alley else catalog.SIDEWALK_CROSSING_WAY, "ami_canal")
+                  for name, alley in catalog.FOOT_CANAL_CROSSINGS.items()]
         pairs += [(name, track.way, narrow) for name, (narrow, track) in catalog.NARROW_RAIL_CROSSINGS.items()]
         pairs += [(name, road.way, track.way) for name, (track, road) in catalog.STREET_CROSSINGS.items()]
         # 舗装の里道（第 3 種）と土の道（第 4 種）は速さで分かれる（#1348）

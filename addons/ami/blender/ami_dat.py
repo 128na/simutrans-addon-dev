@@ -1439,6 +1439,10 @@ def marking_dat_text(name, kind):
 SIDEWALK_VALUES = dict(waytype="water", cost=1000, maintenance=20, intro_year=1900, topspeed=1)
 # 道路の属性の歩道（catalog.SIDEWALK_ROADS。#1180）: 値は歩道と同じで waytype だけ道路。速さ 1 なので、Ctrl を押さずに車道に重ねて引くと車道が残る
 SIDEWALK_ROAD_VALUES = dict(SIDEWALK_VALUES, waytype="road")
+# 石段の路地（catalog.STONE_ALLEY）の速さは 2（#2126）。本体は踏切を速さだけで選ぶので、歩道（1）と分けて路地用の水路の踏切を持てる。
+# 歩道の踏切（線路・狭軌・暗渠）の道の側も、路地が土の道の踏切に替わらないように同じ速さにする（歩道の 1 にも同じ物が選ばれる）
+STONE_ALLEY_VALUES = dict(SIDEWALK_ROAD_VALUES, topspeed=2)
+FOOT_CROSSING_SPEED = STONE_ALLEY_VALUES["topspeed"]
 # 高架の歩道（ami_sidewalk_elev。#119）: 値は #110 の一覧（docs/objects/roadside.md の「歩道の作り」）。高架は地上の 2 倍
 SIDEWALK_ELEV_VALUES = dict(SIDEWALK_VALUES, cost=2000, maintenance=40)
 # 歩道の柵（ami_wall_sidewalk_<版>。#119）: water の way-object。値は #110 の一覧（壁と同じ。速さ 1000 は道路の壁と同じで、
@@ -1492,7 +1496,8 @@ def sidewalk_dat_text(name, sheet):
     絵の行が sheet（元の歩道のシート）を、アイコンとカーソルが自分の名前のシートを指す"""
     elevated = name == catalog.SIDEWALK_ELEV
     road = name in catalog.SIDEWALK_ROADS or name == catalog.STONE_ALLEY
-    v = SIDEWALK_ELEV_VALUES if elevated else SIDEWALK_ROAD_VALUES if road else SIDEWALK_VALUES
+    v = SIDEWALK_ELEV_VALUES if elevated else STONE_ALLEY_VALUES if name == catalog.STONE_ALLEY else \
+        SIDEWALK_ROAD_VALUES if road else SIDEWALK_VALUES
     what = "高架の歩道の way（道路の高架の隣に敷く）" if elevated else \
         "幅の狭い石段の路地の way（道路の属性。道につながる。#2099）" if name == catalog.STONE_ALLEY else \
         f"道路の属性の歩道の way（橋脚と同じマスに敷ける。絵は {sheet} のシート）" if road else "道路の隣のタイルに敷く歩道の way"
@@ -1994,7 +1999,7 @@ def crossing_dat_text(name, track_way, road, sheet):
     road_way, r = road.way, VALUES.get(road.way)
     if road == catalog.SIDEWALK_CROSSING_ROAD:  # 歩道の踏切（#1373）。値は道路の属性の歩道の物
         road_way, v = catalog.SIDEWALK_CROSSING_WAY, SIDEWALK_ROAD_VALUES
-        r = dict(speed=v["topspeed"], intro_year=v["intro_year"])
+        r = dict(speed=FOOT_CROSSING_SPEED, intro_year=v["intro_year"])
     t = VALUES[track_way]
     out = _head(f"# AMI: {name}（CC BY 4.0）。{track_way} × {road_way} の踏切。シートは blender/render.py が描く",
                 "crossing", name, max(t["intro_year"], r["intro_year"]),
@@ -2009,14 +2014,16 @@ def crossing_dat_text(name, track_way, road, sheet):
 # 登場年は 2 つの way の遅い方、音なし。シートの並びは線路×道路の踏切と同じ（sheetlib の canal_crossing.py）
 
 
-def canal_crossing_dat_text(name, way, art=None, water_speed=None):
-    """art は絵を借りる道・線路（既定は way）、water_speed は水の側の速さ（既定は運河の値）。写し（catalog.CANAL_CROSSING_COPIES）で使う"""
+def canal_crossing_dat_text(name, way, art=None, water_speed=None, sheet=None, road_speed=None):
+    """art は絵を借りる道・線路（既定は way）、water_speed は水の側の速さ（既定は運河の値）。写し（catalog.CANAL_CROSSING_COPIES）で使う。
+    sheet・road_speed は、歩道・石段の路地の踏切（catalog.FOOT_CANAL_CROSSINGS。#2126）の専用のシートと道の速さ"""
     w, c = _values_of(way), VALUES[catalog.CANAL]
     speed = water_speed or c["speed"]
-    sheet = catalog.canal_crossing_sheet(art or way)
-    out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.CANAL} の踏切（跳ね橋）。シートは blender/render.py が描く",
+    sheet = sheet or catalog.canal_crossing_sheet(art or way)
+    kind = "石の橋" if way == catalog.SIDEWALK_CROSSING_ROAD and road_speed else "跳ね橋"
+    out = _head(f"# AMI: {name}（CC BY 4.0）。{way.way} × {catalog.CANAL} の踏切（{kind}）。シートは blender/render.py が描く",
                 "crossing", name, max(w["intro_year"], c["intro_year"], _values_of(art or way)["intro_year"]),  # 写しは絵を借りる道が出てから
-                after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
+                after=["sound=-1", f"waytype[0]={w['waytype']}", f"speed[0]={road_speed or w['speed']}", "waytype[1]=water", f"speed[1]={speed}"])
     return NL.join(out + _crossing_images(sheet)) + NL
 
 
@@ -2069,7 +2076,7 @@ def ditch_crossing_dat_text(name, way):
 
 def _values_of(way):
     """踏切の相手の値。歩道の踏切の相手 road_sidewalk という way は無いので、道路の属性の歩道の値"""
-    return dict(SIDEWALK_ROAD_VALUES, speed=SIDEWALK_ROAD_VALUES["topspeed"]) if way == catalog.SIDEWALK_CROSSING_ROAD else VALUES[way.way]
+    return dict(SIDEWALK_ROAD_VALUES, speed=FOOT_CROSSING_SPEED) if way == catalog.SIDEWALK_CROSSING_ROAD else VALUES[way.way]
 
 
 # ---------------------------------------------------------------- 狭軌 × 線路の交差（#663）
@@ -3206,6 +3213,9 @@ def write_all():
         put(name, canal_crossing_dat_text(name, way))
     for name, (way, art, water_speed) in catalog.CANAL_CROSSING_COPIES.items():  # 用水路の暗渠に替わらないための写し（#1802）
         put(name, canal_crossing_dat_text(name, way, art, water_speed))
+    for name, alley in catalog.FOOT_CANAL_CROSSINGS.items():  # 歩道・石段の路地の水路の踏切（#2126）
+        put(name, canal_crossing_dat_text(name, catalog.SIDEWALK_CROSSING_ROAD, catalog.ROAD_LOCAL, sheet=name,
+                                          road_speed=FOOT_CROSSING_SPEED if alley else SIDEWALK_ROAD_VALUES["topspeed"]))
     for name, (narrow, water_speed) in catalog.NARROW_CANAL_CROSSINGS.items():  # 狭軌 × 運河（#1952）
         put(name, narrow_water_crossing_dat_text(name, narrow, catalog.CANAL, catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, water_speed))
     for name, narrow in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）

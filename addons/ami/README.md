@@ -194,7 +194,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
 | 里道・土の道 | 30・20 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり。里道は第 3 種、土の道は第 4 種） |
-| 石段の路地 | 1 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
+| 石段の路地 | 2 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |

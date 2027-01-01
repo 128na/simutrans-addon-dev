@@ -859,10 +859,13 @@ CANAL_CROSSING_FAST_SPEED = DITCH_SPEED + 1
 CANAL_CROSSING_COPIES = {
     # 運河の踏切の無い道の速さ（60 km/h 以下の water の way 用）
     **{canal_crossing(_w): (_w, _as, None) for _w, _as in (
-        (SIDEWALK_CROSSING_ROAD, ROAD_LOCAL), (STREET_ROAD_DIRT, ROAD_LOCAL), (STREET_ROAD, ROAD_LOCAL), (ROAD_TRUNK, ROAD_EXPRESSWAY))},
+        (STREET_ROAD_DIRT, ROAD_LOCAL), (STREET_ROAD, ROAD_LOCAL), (ROAD_TRUNK, ROAD_EXPRESSWAY))},
     # 用水路より速い water の way 用（水の速さ CANAL_CROSSING_FAST_SPEED）
     **{f"{_n}_fast": (_w, _w, CANAL_CROSSING_FAST_SPEED) for _n, _w in CANAL_CROSSINGS.items()},
 }
+
+# 歩道・石段の路地の水路の踏切（#2126）: 専用の石の橋。名前はシートの名前も同じ → 石段の路地用か。道の側の速さは ami_dat が決める（路地 2、歩道 1）
+FOOT_CANAL_CROSSINGS = {f"{PREFIX}crossing_road_sidewalk_canal": False, f"{PREFIX}crossing_road_stone_steps_canal": True}
 
 # AMI では配らない物（#680。2026-12-16、ユーザーの決定）。dat を作らず、pak にも入れない。
 # 残っているのは水面がマスいっぱいの運河 ami_canal だけ。景観の運河と船の車庫は #1138（2026-12-22、ADR 0033）、水路の踏切 7 個は #1056（ADR 0031）で配布に戻した。
@@ -1357,6 +1360,6 @@ WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VAR
 PICTURED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in WALL_SINGLES)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(FOOT_CANAL_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                    + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                    + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))
