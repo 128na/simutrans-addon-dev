@@ -2621,6 +2621,7 @@ def guideway_signal_dat_text(name):
                 after=[f"cost={ROADSIGN_COST}", "is_signal=1", "offset_left=0",
                        f"icon=> {name}.{ROADSIGN_ICON_CELL}", f"cursor={name}.{ROADSIGN_CURSOR_CELL},-64,-64"])
     out += [f"image[{s * 4 + d}]={name}.{s}.{d},-64,-64" for s in range(2) for d in range(4)]
+    out += [f"frontimage[{s * 4 + d}]={name}.{s + 2}.{d},-64,-64" for s in range(2) for d in range(4)]
     return NL.join(out) + NL
 
 

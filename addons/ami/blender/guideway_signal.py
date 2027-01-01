@@ -8,6 +8,8 @@ pak128 の信号は、奥の向きの絵が高架の床の外に浮くので、�
 シート（2 行 5 列）: 行 0 は停止、行 1 は進行。列 0〜3 が image の向き、列 4 の行 0 はアイコン・行 1 はカーソル（icons.py が書く）。
 dat の番号は image[向き + 状態 * 4]（状態 0 が停止）。雪の絵は無い（roadsign は季節の絵を持たない）。
 """
+import numpy as np
+
 import guideway_dims as D
 import ropeway
 import ropeway_models as M
@@ -22,7 +24,10 @@ DARK = (flat("gsig_red_off", (0.22, 0.07, 0.07), 0.7), flat("gsig_green_off", (0
 # image[n] の向き: 北・南・西・東に進む列車の信号。進む向きの単位ベクトル（+y が北、+x が東）
 DIRS = ((0, 1), (0, -1), (-1, 0), (1, 0))
 AHEAD = 3.6                     # タイルの中心から、進む先の側へ
-ASIDE = 0.42                    # 通路の中で、進む向きの左へ
+ASIDE = D.HALF - D.WALL / 2     # 外の側壁の上（進む向きの左）
+BASE_HALF = 0.24                # 側壁の上の台座の半幅
+# 手前の側壁に立つ向き（南・西へ進む）は frontimage に、奥に立つ向き（北・東）は image に絵を置く
+NEAR = (1, 2)
 POLE_HALF = 0.11                # 画面で 2px ほど
 HEAD_W, HEAD_D = 0.34, 0.20     # 灯の箱の半分の幅（進む向きに直角）と奥行き
 HEAD_Z = (2.30, 3.40)           # 灯の箱。灯の中心は車両の屋根（RUN_Z + 2.2）より上
@@ -41,7 +46,8 @@ def signal(direction, state):
         ax, ay = (along, across) if dx else (across, along)
         m.add("b", mat, box(cx - ax, cx + ax, cy - ay, cy + ay, z0, z1))
 
-    slab(POLE, POLE_HALF, POLE_HALF, D.RUN_Z, HEAD_Z[0])
+    slab(EDGE, BASE_HALF, BASE_HALF, D.WALL_TOP - 0.06, D.WALL_TOP + 0.16)
+    slab(POLE, POLE_HALF, POLE_HALF, D.WALL_TOP, HEAD_Z[0])
     slab(HEAD, HEAD_D, HEAD_W, *HEAD_Z)
     slab(EDGE, HEAD_D + 0.02, HEAD_W + 0.02, HEAD_Z[1], HEAD_Z[1] + 0.09)          # 上の縁
     for s in (-1, 1):                                                                # 左右の縁
@@ -63,4 +69,10 @@ def sheet(name):
     cells = {(i // 4, i % 4): im for i, im in enumerate(ims)}
     for (row, _), im in cells.items():
         im[..., :3] = ropeway._even_colours(im[..., :3], False)
-    ropeway.write(name, 2, 5, cells)
+    for (row, d), im in list(cells.items()):
+        # 本体は frontimage があるときだけ前後をその指定どおりに描くので、使わない側にも柱の足元の 1 画素を置く
+        dot = np.zeros_like(im)
+        ys, xs = np.nonzero(im[..., 3])
+        dot[ys[-1], xs[-1]] = im[ys[-1], xs[-1]]
+        cells[row, d], cells[row + 2, d] = (dot, im) if d in NEAR else (im, dot)
+    ropeway.write(name, 4, 5, cells)
