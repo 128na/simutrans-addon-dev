@@ -803,6 +803,8 @@ ami_road_general_elev_single
 一般道路の高架（AMI）
 ami_road_general_tunnel
 一般道路のトンネル（AMI）
+ami_road_construction
+造成中の道路（AMI）
 ami_road_general_under_tunnel
 一般道路の地下道（AMI）
 ami_road_local

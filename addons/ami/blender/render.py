@@ -1639,6 +1639,17 @@ for _name, _style in catalog.STREETS.items():
     SHEETS[_name] = (lambda n, k: lambda: _street_sheet(n, k))(_name, _style)
 
 
+# 造成中の道路（#2141）: 細い田舎道と同じく生活道路のシートの持ち分を下地に塗る（sheetlib の construction_road.py）
+def _construction_sheet():
+    from sheetlib import construction_road  # 読み込むときに numpy で模様を作るので、描くときに読む
+    ref = R.load_rgba8(R.sheet_path(catalog.STREET_SOURCE + ".png"))
+    R.save_rgba(R.sheet_path(catalog.ROAD_CONSTRUCTION + ".png"),
+                construction_road.make_sheet(ref, set(R.SPECIAL_COLORS), scale=R.SCALE))
+
+
+SHEETS[catalog.ROAD_CONSTRUCTION] = _construction_sheet
+
+
 # 傷んだ路面と路肩の草（#1517）: 一般道路のシートを下地に、重ねる画素だけを塗る（worn_road.py）。一般道路の後に描く（render_after.py）
 def _road_wear_sheet(name, wear):
     import worn_road  # numpy で模様を作るので、描くときに読む（_street_sheet と同じ理由）
