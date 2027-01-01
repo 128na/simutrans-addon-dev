@@ -55,7 +55,9 @@ class AmiRenderAfterTest(unittest.TestCase):
                 "('ami_embankment_front_pyramid', 'ami_embankment_front'),"
                 "('ami_sign_traffic_light_stop', 'ami_sign_traffic_light'),"
                 "('ami_temple_main_hall', 'ami_sidewalk_gravel_white'),"
-                "('ami_temple_belfry', 'ami_sidewalk_gravel_white')];"
+                "('ami_temple_belfry', 'ami_sidewalk_gravel_white'),"
+                "('ami_beach_parasol', 'ami_sidewalk_beach'), ('ami_beach_tower', 'ami_sidewalk_beach'),"
+                "('ami_beach_hut', 'ami_sidewalk_beach')];"
                 "miss = [(t, b) for t, b in need if b not in a.AFTER.get(t, ())]; assert not miss, miss")
         for size in ("128", "256"):
             env = dict(os.environ, SHEET_PAK_SIZE=size, PYTHONPATH=os.pathsep.join((AMI, TOOLS)))

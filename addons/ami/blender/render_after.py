@@ -57,6 +57,9 @@ for _n in catalog.QUAY_BUILDINGS:  # 護岸の建物の版（#1638）は、奥�
     _after(_n, catalog.QUAY_PAVING, catalog.QUAY_STOP)
 for _n in catalog.QUAY_WALL_BUILDINGS:  # 胸壁つきの岸壁の建物の版（#1646）は、舗装と胸壁つきの停留所の版を読む
     _after(_n, catalog.QUAY_PAVING, catalog.QUAY_WALL_STOP)
+# 海水浴場の区画（#2219）: 足元は砂浜の舗装のセルを写す
+for _n in catalog.BEACH_PLOTS:
+    _after(_n, catalog.sidewalk("beach"))
 # 懸垂式の柱の way-object（#1831）: center と front の way のシートを読む。給電＋柱は柱と給電のシートを重ねる
 for _n, _power in catalog.MONORAIL_PILLARS.items():
     if _power:
