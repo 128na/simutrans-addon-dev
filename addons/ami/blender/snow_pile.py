@@ -110,10 +110,11 @@ def wave(t, u, seed, k=1.0):
     return noise.noise(Vector((math.cos(w) * 1.6 * k + seed * 3.1, math.sin(w) * 1.6 * k - seed * 1.7, u + seed * 0.37)))
 
 
-def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime, taper=None, grit=1.0, hem=1.0, lumps=False, blunt=3.2, step=0.07):
+def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime, taper=None, grit=1.0, hem=1.0, lumps=False, calm=1.0, blunt=3.2, step=0.07):
     """除雪の山。道の側（d = foot〜crest）は切り立ち、裏（crest〜back）はなだらか。height(t) は高さ。
     taper(t) は帯の端のすぼみ（0〜1。無ければ単独の山で、両端を丸める）、dirt・grime は断面と裏の汚れ、cold は日かげの色、grit は細かい汚れの強さ、
-    hem は裾の出入りの強さ（どちらも強いと、裏の斜面の縦の筋に見える）、lumps は雪の丸い塊を足すか"""
+    hem は裾の出入りの強さ（どちらも強いと、裏の斜面の縦の筋に見える）、lumps は雪の丸い塊を足すか、
+    calm は 1 より小さいと、塊の間の折れ目を無くし、塊と縦に通る出入りをその割合まで浅くする（並べたときに 1 升ごとの陰の模様が見える西の帯だけ）"""
     n = int(round((t1 - t0) / step))
     ss = [i / 11 for i in range(12)]
     us = [(i + 1) / 20 for i in range(20)]
@@ -127,6 +128,8 @@ def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime
                 rocks.append((10 * (i + r.uniform(0.1, 0.9)) / count - 5, r.uniform(low, high), q, q * r.uniform(0.30, 0.46)))
 
     def knob(t, v):
+        if calm < 1:                                            # max でつなぐと塊の間に鋭い谷ができるので、なめらかな山の和にする
+            return calm * sum(g * (1 - f) ** 2 for a, b, q, g in rocks if (f := (((t - a + 5) % 10 - 5) ** 2 + (v - b) ** 2) / (q * q)) < 1)
         return max((g * (1 - f) ** 0.8 for a, b, q, g in rocks if (f := (((t - a + 5) % 10 - 5) ** 2 + (v - b) ** 2) / (q * q)) < 1), default=0.0)
     for i in range(n + 1):
         t = t0 + (t1 - t0) * i / n
@@ -134,7 +137,7 @@ def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime
         h = max(0.0, height(t)) * e
         lump = 0.20 * h
         pull = lambda d: mid + (d - mid) * (0.35 + 0.65 * e)
-        wob = 0.20 * wave(t, 0, seed + 5, 1.1) + 0.30 * wave(t, 0, seed + 6, 0.55) + 0.16 * wave(t, 0, seed + 7, 2.0)
+        wob = calm * (0.20 * wave(t, 0, seed + 5, 1.1) + 0.30 * wave(t, 0, seed + 6, 0.55) + 0.16 * wave(t, 0, seed + 7, 2.0))
         skirt = hem * (1.15 * wave(t, 0, seed + 32, 0.6) + 0.55 * wave(t, 0, seed + 33, 1.9))
         col = []
         for s in ss:
@@ -145,7 +148,7 @@ def ridge(m, fr, seed, t0, t1, foot, crest, back, height, sun, cold, dirt, grime
                 z += lump * wave(t, crest * 1.0, seed + 41, 1.0) * (s - 0.8) / 0.2
             col.append((fr(t, pull(d), z), ("face", s, t)))
         for u in us:
-            d = crest + (back - crest) * u + wob * (1 - u) + 0.35 * u * wave(t, 1, seed + 31, 1.6) + skirt * u
+            d = crest + (back - crest) * u + wob * (1 - u) + calm * 0.35 * u * wave(t, 1, seed + 31, 1.6) + skirt * u
             z = h * (0.5 + 0.5 * math.cos(math.pi * u ** 0.85)) + lump * (wave(t, d * 1.0, seed + 41, 1.0) + 0.30 * wave(t, d * 2.6, seed + 42, 2.6) * min(1, u * 5)) * (1 - u ** 3)
             z += knob(t, d) * e * (1 - u ** 4)
             col.append((fr(t, pull(d), max(0.0, z)), ("back", u, t)))
@@ -263,7 +266,7 @@ def line_taper(t):
 
 def line_height_low(t):
     """西の帯の高さ。裏の全体が見えて峰と谷が波形に見えるので、うねりを浅くする"""
-    return 1.24 + 0.5 * (line_height(t) - 1.22)
+    return 1.24 + 0.3 * (line_height(t) - 1.22)
 
 
 # 雪の無い季節の、砂利と草のかたまり (t, d, 大きさ)。帯は 1 升に大きな株 1 つと小さな物 1 つで、残りは空き
@@ -281,7 +284,10 @@ def strip(m, turn, season, endless=False):
         verge(m, fr, r, season, STRIP_SPOTS[turn], 1.0)
         return []
     span, taper = (9.0, lambda t: 1.0) if endless else (REACH, line_taper)
-    ridge(m, fr, 7, -span, span, 0.42, 1.0, 3.3, line_height_low if edge == "W" else line_height, taper=taper, **SNOW_LOOK[edge])
+    look = dict(SNOW_LOOK[edge])
+    if edge == "W":                                             # 単独の山は SNOW_LOOK のまま。帯だけ陰を浅く、明るくする
+        look.update(calm=0.4, hem=0.12, cold=(194, 195, 205))
+    ridge(m, fr, 7, -span, span, 0.42, 1.0, 3.3, line_height_low if edge == "W" else line_height, taper=taper, **look)
     near = [(r.uniform(-4.1, 4.1), r.uniform(0.04, 0.22)) for _ in range(7 if edge in "SE" else 0)]      # 北・西では道の側が山に隠れる
     clods(m, fr, r, near + [(r.uniform(-4.0, 4.0), r.uniform(3.6, 4.4)) for _ in range(4)])
     return []
