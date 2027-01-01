@@ -94,6 +94,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 砂浜の舗装「歩道（砂浜）」と、海岸の坂に敷く「歩道（波打ち際）」（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#砂浜と波打ち際)） | 船のメニュー（水路を引く道具） |
 | 波打ち際の角の升を埋める地面の置物「海岸の角（砂浜）」（[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#砂浜と波打ち際)） | マップ編集ツールの修景物設置ツール（公共事業者のプレイヤー）。一覧のいちばん下。新しい地図に自然には生えません |
 | 海水浴場の区画 3 種（パラソルと人・監視台・よしず張りの休憩所。砂浜の舗装の中に置きます。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#海水浴場の区画)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 海水浴場の海の家（2×2。シャワーと更衣室。1955 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#海水浴場の区画)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ### 工事中の景観
 
@@ -116,12 +117,6 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 軒の下が通路になる町家「町家（雁木・板壁）」「町家（雁木・白壁）」（続けて並べると通路がつながります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪国の町雁木の町家)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 裏庭に置く雪囲い「雪囲い（雪つり）」「雪囲い（三角の囲い）」「雪囲い（屏風）」「雪囲い（組み合わせ）」（[雪囲い](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪囲い)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 道端に置く雪の山「雪の山（単独）」「雪の山（帯）」（帯は向きを選んで置きます。[雪の山](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪の山)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
-
-### 海辺
-
-| 物 | 置き場所 |
-|---|---|
-| 海水浴場の海の家（2×2。シャワーと更衣室。1955 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#海水浴場の区画)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ## できるようになったこと・変わったこと
 
