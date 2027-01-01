@@ -142,7 +142,7 @@ def _gate(back, front, ew):
     out = SHIFT if ew else -SHIFT                               # 看板の面が向く側（画面の左右）
     ground = lambda x: cy + s * ((x - cx) // 2)
     arch = lambda x: TOP + round(RISE * math.cos(math.pi / 2 * min(1, abs(x + 1.5 - cx) / HALF_W)))
-    cols = range(cx - HALF_W - 1, cx + HALF_W - 1)                 # 左右の余白をそろえるため、1 列左へ寄せる
+    cols = range(cx - HALF_W - 1, cx + HALF_W - 1)                 # 面の中心を cx - 1 にする（看板の面の左右の列）
     for k in range(DEPTH, 0, -1):                               # 厚み: 上の面は明るく、端の面は暗く
         dx = -k if ew else k
         for x in cols:
