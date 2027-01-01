@@ -1585,6 +1585,10 @@ ami_civic_gas_station_2x2
 Large gas station\n\n(AMI, civic)
 ami_civic_koban
 Koban (old police box)\n\n(AMI, civic)
+ami_civic_fire_post_gable
+Volunteer fire brigade post (gable front)\n\n(AMI, civic)
+ami_civic_fire_post_side
+Volunteer fire brigade post (side front)\n\n(AMI, civic)
 ami_civic_garbage_net
 Garbage collection point\n\n(AMI, civic)
 ami_civic_fire_tower_steel

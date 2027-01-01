@@ -1585,6 +1585,10 @@ ami_civic_gas_station_2x2
 大きな給油所\n\n（AMI・公共の施設）
 ami_civic_koban
 昭和の交番\n\n（AMI・公共の施設）
+ami_civic_fire_post_gable
+消防団の詰所（妻入り）\n\n（AMI・公共の施設）
+ami_civic_fire_post_side
+消防団の詰所（平入り）\n\n（AMI・公共の施設）
 ami_civic_garbage_net
 ごみの集積所\n\n（AMI・公共の施設）
 ami_civic_fire_tower_steel

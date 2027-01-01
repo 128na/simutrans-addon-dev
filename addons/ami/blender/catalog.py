@@ -618,6 +618,10 @@ KOBAN_INTRO_YEAR = 1950
 FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926), f"{PREFIX}civic_fire_tower_wood": ("wood", 15000, 1900)}
 # ごみの集積所（#2269）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。1964 は東京で容器による定時収集が全域に広がった年（袋と網が広まった年の資料は無く、便宜の値）
 GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}
+# 消防団の詰所（#2270）: type=cur の 1x1。名前 → (fire_post.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 登場年 FIRE_POST_INTRO_YEAR は昭和 22 年の消防団令で消防団が組織された年（ja.wikipedia「消防団」）
+FIRE_POST_BUILDINGS = {f"{PREFIX}civic_fire_post_gable": ("gable", (1, 1), 25000), f"{PREFIX}civic_fire_post_side": ("side", (1, 1), 25000)}
+FIRE_POST_INTRO_YEAR = 1947
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -734,7 +738,7 @@ VISITOR_PASSENGERS = {
     "beach_tower": 1, "beach_hut": 2,
     # 海の家（#2234）: 2x2 なので重みは 1 × 4 × 4 = 16
     "beach_house": 1,
-    "fire_station": 1, "civic_koban": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "fire_station": 1, "civic_koban": 1, "civic_fire_post_gable": 1, "civic_fire_post_side": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 
@@ -1219,6 +1223,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("civic_fire_tower_", NameKind("road", "火の見やぐら", speed=False)),  # #2265
     ("civic_garbage_", NameKind("road", "ごみの集積所", speed=False)),  # #2269
+    ("civic_fire_post_", NameKind("road", "消防団の詰所", speed=False)),  # #2270
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_snow_pile_", NameKind("rail", "雪の山", speed=False)),  # 除雪の雪の山（#2188）
