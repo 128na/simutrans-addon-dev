@@ -24,7 +24,8 @@ local pl = player_x(0), pub = player_x(1);
 local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
-function way(n, a, b, p, q) { local w = way_desc_x(n); report += r(n + " " + a + "," + b, command_x.build_way(pl, c(a, b), c(p, q), w, true)); }
+// 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+function way(n, a, b, p, q) { local w = way_desc_x(n); report += r(n + " " + a + "," + b, (n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(a, b), c(p, q), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(a, b), c(p, q), w, true))); }
 function obj(n, a, b, p, q, z = 0) { local w = wayobj_desc_x(n); report += r(n + " " + a + "," + b, command_x.build_wayobj(pl, c(a, b, z), c(p, q, z), w)); }
 function stop(n, x, y, z = 0) { local e; try { e = command_x.build_station(pl, c(x, y, z), building_desc_x(n)); } catch (k) { e = "例外 " + k; } report += r(n + " " + x + "," + y, e); }
 function house(n, x, y, rot = 0) { local e; try { e = command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n); } catch (k) { e = "例外 " + k; } report += r(n + " " + x + "," + y, e); }

@@ -21,7 +21,9 @@ function c(p, h) { return coord3d(OX + p[0], OY + p[1], zg(OX + p[0], OY + p[1])
 function way(tag, n, p0, p1, h = 0) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
-  report += r(tag + " " + n, command_x.build_way(pl, c(p0, h), c(p1, h), w, true));
+  // 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+  local res = n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(p0, h), c(p1, h), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(p0, h), c(p1, h), w, true);
+  report += r(tag + " " + n, res);
 }
 local CX = 0, CY = 0, FV = [1, 0], LV = [0, -1];
 function P(f, l) { return [CX + FV[0] * f + LV[0] * l, CY + FV[1] * f + LV[1] * l]; }

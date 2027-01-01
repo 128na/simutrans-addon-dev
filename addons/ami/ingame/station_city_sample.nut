@@ -28,7 +28,8 @@ local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); return e; }
 function c(x, y, z = 0) { return coord3d(OX + x, OY + y, z + gz(OX + x)); }
-function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true)); }
+// 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
+function way(n, a, b, p, q) { tr(n + " " + a + "," + b, @() (n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(a, b), c(p, q), way_desc_x(n), true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true))); }
 function obj(n, a, b, p, q, z = 0) { tr(n + " " + a + "," + b, @() command_x.build_wayobj(pl, c(a, b, z), c(p, q, z), wayobj_desc_x(n))); }
 function stop(n, x, y, z = 0) { tr(n + " " + x + "," + y, @() command_x.build_station(pl, c(x, y, z), building_desc_x(n))); }
 // lim: "0" は気候と高さを確かめる、"1" は確かめない
