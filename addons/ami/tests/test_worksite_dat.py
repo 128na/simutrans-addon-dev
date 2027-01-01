@@ -18,6 +18,9 @@ class WorksiteTest(unittest.TestCase):
             k = dict(line.split("=", 1) for line in text.splitlines() if "=" in line and not line.startswith("#"))
             self.assertEqual(("building", "cur", "1,1,4", "0", "0"), (k["obj"], k["type"], k["dims"], k["passengers"], k["chance"]), name)
             self.assertEqual(("1000", "1", "1"), (k["cost"], k["noconstruction"], k["needs_ground"]), name)
+            self.assertEqual((name, "1900", "desert,tropic,mediterran,temperate,tundra,rocky,arctic"), (k["name"], k["intro_year"], k["climates"]), name)
+            self.assertNotIn("enables_pax", k, name)
+            self.assertEqual({"-64,-32"}, set(re.findall(r"image\[[^\n]*=[^,\n]+,(-?\d+,-?\d+)", text)), name)
             for image, base in (("backimage", 0), ("frontimage", 2)):
                 cells = re.findall(rf"^{image}\[(\d)\]\[0\]\[0\]\[0\]\[0\]\[(\d)\]={name}\.(\d+)\.(\d+),", text, re.M)
                 self.assertEqual(sorted((l, s, str(base + int(s)), l) for l in "0123" for s in "01"), sorted(cells), name + " " + image)

@@ -48,14 +48,12 @@ def trampled(x, y, spots, seed):
     return np.clip((1.15 + 0.55 * noise - near) * 1.7, 0, 1)
 
 
-def pool(floor):
-    """floor（光を置ける画素の真偽。1 セル）に、投光器の地面の光を置いた RGBA を返す。
-    菱形は floor の外接の箱から取る（floor は地面の菱形から物を抜いた形）"""
+def pool(diamond, floor):
+    """floor（光を置ける画素の真偽。1 セル。地面の菱形 diamond から物を抜いた形）に、投光器の地面の光を置いた RGBA を返す。
+    光の中心と大きさは diamond から取る（物が菱形の角を覆っても動かない）"""
     n = floor.shape[0]
-    ys, xs = np.nonzero(floor)
+    ys, xs = np.nonzero(diamond)
     out = np.zeros((n, n, 4), np.uint8)
-    if not len(ys):
-        return out
     cx, cy = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
     hx, hy = (xs.max() + 1 - xs.min()) / 2, (ys.max() + 1 - ys.min()) / 2
     yy, xx = np.mgrid[0:n, 0:n] + 0.5

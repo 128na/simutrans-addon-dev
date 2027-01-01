@@ -248,7 +248,7 @@ SPOTS = {
     "crane": ((-1.4, 0.35, 2.6, 2.0), (1.4, -2.7, 2.6, 1.0), (2.4, 0.4, 1.4, 1.3), (0.2, -1.2, 1.2, 1.6)),
     "roller": ((0.7, 1.9, 2.4, 1.4), (-0.4, -1.4, 2.8, 1.6), (1.9, 0.3, 1.0, 1.9), (-2.2, 0.3, 1.0, 1.9)),
 }
-SPREAD = 1.7                                             # SPOTS の半径の倍率。物の下に隠れる分を見込み、見える土が面の 3〜5 割になる大きさ
+SPREAD = {"earth": 1.85, "crane": 1.7, "roller": 1.75}                                             # SPOTS の半径の倍率。物の下に隠れる分を見込み、見える土が面の 3〜5 割になる大きさ
 
 
 def _trample(cell, kind, layout, dia, seed):
@@ -256,7 +256,7 @@ def _trample(cell, kind, layout, dia, seed):
     x, y = W.ground_xy(dia)
     t = math.radians(-90 * layout)
     x, y = x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)      # 向き 0 の座標へ戻す
-    soil = np.where(dia, W.trampled(x, y, [(a, b, c * SPREAD, d * SPREAD) for a, b, c, d in SPOTS[kind]], seed), 0.0)
+    soil = np.where(dia, W.trampled(x, y, [(a, b, c * SPREAD[kind], d * SPREAD[kind]) for a, b, c, d in SPOTS[kind]], seed), 0.0)
     soil = np.where(cell[..., 3] == 255, 0.0, soil)
     a_soil = soil * W.SNOW_SOIL_ALPHA / 255
     a_top = cell[..., 3] / 255 * (cell[..., 3] < 255)                               # 影
@@ -296,7 +296,7 @@ def sheet(name, path):
             objects = (cell[..., 3] == 255) & ~ground
             if season:
                 print(f"[snow] {name} 向き {layout}: 土がのぞく割合 {_trample(out[at], name, layout, dia, 11 + layout):.0%}")
-            out[(2 + season) * CELL:(3 + season) * CELL, col] = W.pool(dia & ~objects)
+            out[(2 + season) * CELL:(3 + season) * CELL, col] = W.pool(dia, dia & ~objects)
     rgb, _ = R.finalize(out[:2 * CELL])
     rgb[lit] = W.LAMP_RGB                                        # finalize は特殊色をずらすので、その後に塗る
     alpha = np.where(out[:2 * CELL, :, 3] == 0, 255, out[:2 * CELL, :, 3])
