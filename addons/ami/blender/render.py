@@ -91,6 +91,7 @@
     src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_nature_yukigakoi_<版>.png  裏庭の雪囲い（rope・frame・screen・mix。向き 4 つ、夏・秋・冬・春・雪と半透明の影。yukigakoi.py。#2188）
+    src/ami_nature_snow_pile_<版>.png  道端の雪の山（single・strip。版 4 つ、5 季節。snow_pile.py。#2188）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
     src/ami_sidewalk_bridge_<形>.png・…_road.png 温泉街の橋（arch・wood。南北と東西、夏・雪と手前の絵。_road は床の広い道路用。onsen_bridge.py。#1505・#1564）
     src/ami_sidewalk_bridge_suspension.png   歩行者の吊り橋（木の主塔。中間と端の坂 4 種、夏・雪と手前の絵。suspension_bridge.py。#1514）

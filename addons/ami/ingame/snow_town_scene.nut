@@ -79,7 +79,7 @@ function site(by, after) {
   if (after) {
     obj("ami_wall_road_snow_pole", 1, 0, 20, 0);
     way("ami_snow_fence", 2, -1, 16, -1);
-    // 町はずれの道沿いは、1 升あけた南の升に雪の帯（向き 2 = 北の辺）。町の中は裏庭の切れ目に雪囲いと単独の山
+    // 町はずれの道沿いは、道のすぐ南の空いた升に雪の帯（向き 2 = 北の辺）。町の中は裏庭の切れ目に雪囲いと単独の山
     for (local x = 2; x <= 16; x++) house(SB, x, 1, 2);
     local yk = [[-11, "rope"], [-9, "frame"], [-8, "screen"], [-3, "mix"]];
     foreach (p in yk) house("ami_nature_yukigakoi_" + p[1], p[0], 2, 0);

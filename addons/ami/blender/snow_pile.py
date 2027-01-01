@@ -240,6 +240,7 @@ def boards(m, fr, r, t0, t1, d, w, layers, cols=PLANKS):
 
 def verge(m, fr, r, season, spots, thin):
     """道端の砂利と低い草の小さなかたまり。spots は (t, d, 大きさ)"""
+    fall = random.Random(97)                                 # 落ち葉だけ別の乱数（秋の行で砂利・草・束がずれないように）
     for t, d, q in spots:
         for _ in range(int(34 * q)):                         # 砂利: 辺に沿って細長く散らす
             p = fr(t + r.gauss(0, 0.62) * q, max(0.06, d + r.gauss(0, 0.20) * thin))
@@ -250,7 +251,7 @@ def verge(m, fr, r, season, spots, thin):
             m.tuft(r, p.x, p.y, r.uniform(0.26, 0.58), 4, [B.grade(c, LOOKS[season], r.uniform(0.5, 1)) for c in [(70, 122, 44), (94, 148, 56), (122, 160, 70)]], w=0.14, root=0.56)
         if season == "autumn":
             for _ in range(int(5 * q)):
-                m.dab(fr(t + r.gauss(0, 0.8), d + r.uniform(0, 0.7), 0.04), r.uniform(0.08, 0.12), r.choice(LEAVES), flat=0.7)
+                m.dab(fr(t + fall.gauss(0, 0.8), d + fall.uniform(0, 0.7), 0.04), fall.uniform(0.08, 0.12), fall.choice(LEAVES), flat=0.7)
 
 
 def line_height(t):
