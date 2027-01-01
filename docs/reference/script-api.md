@@ -235,3 +235,10 @@ AMI の撮影では `MONTH=<1〜12>`（`ingame/month_wait.py`。使い方は [AM
 | 欄がある窓と版 | 名所の建物（`dialog_tool[21]`）の欄は遅くとも OTRP v62_5_2 から。way（37）・wayobj（38）・駅（39）・標識（40）の窓は v63_4 から。本家の trunk の `curiosity_edit`・`way_builder_frame` には無い | タグ `v62_5_2`・`v63_3`・`v63_4`・`v64`〜`v64_3` のソース（teamhimeh/simutrans）と simutrans/simutrans の master（コードの読み。2026-12-29、#1830） |
 | pak128 の `menuconf.tab` で開ける窓 | 名所の建物は地図の編集ツール。way の窓はメインのツールバーの王冠のボタン（`toolbar[0][22]=dialog_tool[37]`。pak128 2.10.1・2.10.3 にあり、2.8.2 のタグには無い。simutrans/pak128 の `pak128.prototype/config/menuconf.tab`、コードの読み）。`dialog_tool[37]=38,F7` の行は、同じキーの先の行が勝つので読まれず、F7 は効かない。wayobj・駅・標識の窓は割り当てが無い（下の行のスクリプトツールで開ける） | pak128 の `menuconf.tab` と `dataobj/tabfile.cc` の `tabfileobj_t::put`（F7 はコードの読み）。王冠のボタンで開くことはゲームで確認（`gui.click`。2026-12-29、#1830。`addon_check` の v64_3） |
 | スクリプトツールから窓を開く | `gui.open_dialog_tool(38)`（wayobj）・`39`（駅）・`40`（標識・信号）は、配るスクリプトツールの `init` の中からも呼べる。地図を押さず、道具を選んだだけで開く。`init` が false を返せば、ふつうの道具を選んでいるときは替わらない。1 クリックのスクリプトツールは 1 つの実体（`general_tool[TOOL_EXEC_SCRIPT]`）に読み込むので、直前がスクリプトツールだと、選択中の実体が新しい道具の中身に替わる（地図を押すと新しい道具の `work` が呼ばれる）。3 つは初めは同じ場所に重なって開く（ずらした位置は本体が覚える）。`gui.open_dialog_tool` はタグ `v64` にある（本家は無し） | `script/api/api_gui.cc`（`export_gui`）・`simworld.cc`（`local_set_tool`）・`gui/script_tool_frame.cc`（`item_action`）のコードの読み。開くことと、直前がスクリプトツールのときに地図を押すと新しい道具の `work` が呼ばれることはゲームで確認（2026-12-29、#1851。`addon_check` の v64_3・pak128） |
+
+## 23. スクリプトツールが黙って選ばれないとき・一時停止
+
+| 物 | 挙動 | 根拠 |
+|---|---|---|
+| ゲームのフォルダの `script/tool_base.nut` か `script/script_base.nut` が無い | 配るスクリプトツールが、画面に何も出さずに選ばれない。照会の道具のままなので、地図を押すとマスの詳細の窓が開く。`ami_place_taxiway_shoulder` と `ami_place_auto` で同じ。読み込めたときは、カーソルが虫眼鏡からショベルカーに変わる。ログを有効にすると `simu.log` に `load_base_script: error [Reading / compiling script failed]` が残る。`script/` を本家 125.0.1 の配布版にすると敷けた。OTRP v65 の配布物は実行ファイルだけで `script/` は入っていない | 公式の v65 の exe と AMI v1.22 で再現（`flat_1024_left_3.sve`、画面の操作と同じ経路。2027-01-01、#2204）。黙って終わるのは `simworld.cc` の `local_set_tool`（タグ `v65`、コードの読み） |
+| 一時停止中に `ami_place_taxiway_shoulder` で押す | 路肩が一部だけ敷かれ、解除すると残りが敷かれる。途中で止まる理由は未確認 | 同上（2027-01-01、#2204。OTRP v65） |
