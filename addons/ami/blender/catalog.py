@@ -608,6 +608,9 @@ RYOKAN_LAYOUTS = 4
 REST_AREA_BUILDINGS = {f"{PREFIX}civic_rest_area": ("rest", (3, 2), 20000)}
 # 給油所（#2111）: type=cur。名前 → (gas_station.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)
 GAS_STATION_BUILDINGS = {f"{PREFIX}civic_gas_station_2x1": ("a", (2, 1), 20000), f"{PREFIX}civic_gas_station_2x2": ("b", (2, 2), 20000)}
+# 昭和の交番（#2202）: type=cur の 1x1。名前 → (koban.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。登場年は KOBAN_INTRO_YEAR
+KOBAN_BUILDINGS = {f"{PREFIX}civic_koban": ("koban", (1, 1), 30000)}
+KOBAN_INTRO_YEAR = 1950
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -685,7 +688,7 @@ def sidewalk_wall(variant):
 # 給油所（#2111）は 1（2x1 は重み 4、2x2 は 16。車で寄るだけの場所なので小さくする）
 # 休憩所（#2110）は 1（6 升で重み 36 = 寺の本堂）: 客は高速の車で来て町からは主に働く人で、停留所が無い所に建つことが多く、大きいと「行けない」旅客が増える
 VISITOR_PASSENGERS = {
-    "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1,
+    "civic_rest_area": 1, "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1,
     "ryokan_2f": 4, "ryokan_3f": 6, "ryokan_copper": 4, "ryokan_garden": 3,
     "temple_main_hall": 1, "shrine_red": 4, "shrine_wood": 4,
     "shop_teahouse": 3, "shop_souvenir": 3,
@@ -1164,6 +1167,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_playground$", NameKind("rail", "児童遊園", speed=False)),  # #2067
     ("civic_rest_area$", NameKind("road", "高速道路の休憩所", speed=False)),  # #2110
     ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
+    ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_bench_tree_", NameKind("rail", "ベンチの木", speed=False)),  # ベンチを囲む大きな木（#2065）
