@@ -28,6 +28,14 @@
 | `building.get_name()` | 常に `Gebaeude`（建物の種類の名前）で、`dat` の名前ではない | ゲームで確認（2026-11-25） |
 | スクリプトで公共事業者として置いた名所の建物の撤去（`tool_remover`、`tile.remove_object`） | どちらも撤去できなかった。公共事業者を渡しても「Der Besitzer erlaubt das Entfernen nicht」（原因は調べていない） | ゲームで確認（2027-01-01、OTRPv64_3_1） |
 
+町の建物（住宅・商業・工業。例 `JPN_com_zk2_*`）は、地図に町が 1 つも無いとスクリプトで建てられない（`No suitable ground` が返る）。町の建物を並べて見本の通りを作るときは、次の順にする。
+
+1. 見本から離れた所に町を作る（`command_x(tool_add_city).work(player_x(1), pos)`）。
+2. 建物を建てる（`command_x(tool_build_house).work(player_x(1), pos, "1<向き>名前")`。先頭の `1` は気候を無視する指定）。
+3. 撮る前に時間を進めて、建設中の絵を終わらせる（`debug.set_game_speed(64)` で 15〜20 秒）。
+
+確かめた場所: 本体の `simtool.cc` の `tool_build_house_t::work_on_ground`（町の建物で、近い町が無ければ断る。OTRP-KUTAv6、コードの読み。2027-01-01）。ゲームで確認（2027-01-01、OTRPv64_3_1、#2193・#2199）。
+
 次の 2 つの呼び出しは、エラーを返さずにゲームが落ちる。
 
 | 呼び出し | 落ちる理由と避け方 | 確かめた場所（日付） |
