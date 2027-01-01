@@ -29,6 +29,9 @@ TRACK_SOURCES = NARROW_RAIL_SOURCES | {"ami_narrow_ballast.png"}
 # 何も写さないシート: 歩道の踏切（#1373）
 NO_COPY_SHEETS = {"ami_crossing_road_sidewalk.png", "ami_crossing_narrow_road_sidewalk.png"}
 
+# 運河を渡る低い桁橋（#2126。stone_bridge_crossing.py）は、道の直線のセルだけを写す
+BRIDGE_SOURCES = {"ami_crossing_road_stone_steps_canal.png": {"ami_road_stone_steps.png"}, "ami_crossing_road_sidewalk_canal.png": {"ami_sidewalk.png"}}
+
 
 def is_ditch(name):
     return name.startswith("ami_crossing_") and name.endswith("_ditch.png")
@@ -41,6 +44,8 @@ def expected_sources(name):
     水路の踏切（#1056）: ami_crossing_canal_road_<道路>.png → {ami_canal.png, ami_road_<道路>.png}、ami_crossing_canal_rail.png → {ami_canal.png}"""
     if name == NARROW_RAIL_SHEET:
         return NARROW_RAIL_SOURCES
+    if name in BRIDGE_SOURCES:
+        return BRIDGE_SOURCES[name]
     if is_ditch(name):  # 暗渠の踏切（#1802）は、下の道・線路の直線のシートだけを写す
         way = name[len("ami_crossing_"):-len("_ditch.png")]
         return {"ami_sidewalk.png" if way == "road_sidewalk" else f"ami_{way}.png"}

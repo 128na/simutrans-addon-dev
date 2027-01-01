@@ -153,7 +153,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 狭軌 | 30 km/h の `ami_narrow_wood`・60 km/h の `ami_narrow_ballast`、トンネル `ami_narrow_ballast_tunnel`（#370） |
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
-| 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`（歩道は `ami_crossing_road_sidewalk_canal`）と `ami_crossing_<線路\|道路>_canal_fast` |
+| 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`と `ami_crossing_<線路\|道路>_canal_fast`。歩道と石段の路地の石の橋は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（[作り](docs/objects/crossing.md#歩道と石段の路地の水路の踏切2126)） |
 | 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
 | 岩の建物 | `ami_nature_rock_cliff`（岩壁）・`ami_nature_rock_field`（岩場）。谷川の脇に置く名所の建物（公共事業者）。向きは 4 つ。#1512 |
 | 踏切 | `ami_crossing_<線路>_<道路>`（例 `ami_crossing_rail_ballast_road_general`。道路には歩道の `road_sidewalk` も入る。[「踏切の作り」](docs/objects/crossing.md)） |
@@ -197,7 +197,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 種類 | 速度 | 中央線 | way | 版 |
 |---|---|---|---|---|
 | 里道・土の道 | 30・20 km/h | なし | `ami_road_narrow_paved`・`ami_road_narrow_dirt` | 地上だけ（踏切あり。里道は第 3 種、土の道は第 4 種） |
-| 石段の路地 | 1 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
+| 石段の路地 | 2 km/h | なし | `ami_road_stone_steps` | 地上だけ。坂は 1 段も 2 段も石段 |
 | 生活道路 | 40 km/h | なし | `ami_road_local` | 通常・基盤 single・高架 single・橋・トンネル（#260） |
 | 一般道路 | 120 km/h | 白線 | `ami_road_general` | 同上 |
 | 幹線道路 | 240 km/h | 破線 | `ami_road_trunk` | 同上 |

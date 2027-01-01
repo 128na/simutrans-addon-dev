@@ -80,6 +80,8 @@ for _r in catalog.CANAL_ROADS:
     AFTER[catalog.canal_crossing_sheet(_r)] = (catalog.CANAL, _r.way)
 AFTER[catalog.CANAL_CROSSING_RAIL_SHEET] = (catalog.CANAL,)
 AFTER[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = (catalog.CANAL,)
+AFTER["ami_crossing_road_stone_steps_canal"] = (catalog.STONE_ALLEY,)  # 運河を渡る低い桁橋（#2126）: 路地・歩道の直線のセルを写す
+AFTER["ami_crossing_road_sidewalk_canal"] = (catalog.SIDEWALK,)
 for _n, _w in catalog.NARROW_DITCH_CROSSINGS.items():  # 狭軌の暗渠（#1952）: 狭軌の直線のセルを写す
     AFTER[_n] = (_w,)
 for _n, _w in catalog.DITCH_CROSSINGS.items():  # 用水路の暗渠（#1802）: 道・線路の直線のセルを写す

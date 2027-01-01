@@ -273,8 +273,8 @@ STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を�
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
 STREET_ROADS = (STREET_ROAD, STREET_ROAD_DIRT)
-# 歩道の踏切の相手（#1373）。道路の属性の歩道 4 物（SIDEWALK_ROADS。1 km/h）で共通の 1 組（本体は way の名前を見ない）。
-# 名前の語にするだけで ami_road_sidewalk という way は無い。値は SIDEWALK_CROSSING_WAY の物
+# 歩道の踏切の相手（#1373）。道路の属性の歩道 4 物（SIDEWALK_ROADS。1 km/h）と石段の路地（2 km/h）で共通の 1 組（本体は way の名前を見ない）。
+# 名前の語にするだけで ami_road_sidewalk という way は無い。値は SIDEWALK_CROSSING_WAY の物で、道の速さだけ FOOT_CROSSING_SPEED
 SIDEWALK_CROSSING_ROAD = Road("road_sidewalk", ())
 # 地下の道路（#478。案 A）: way の名前 → 元の道路。路面・白線・値は元の道路と同じで、両端に点検用の縁石を足し、雪は積もらない。ROADS には入れない（基盤・高架・橋・壁を作らない）
 UNDERGROUND_ROADS = {f"{_r.way}_under": _r for _r in (ROAD_GENERAL, ROAD_EXPRESSWAY)}
@@ -725,7 +725,7 @@ SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
 SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS)}
-# 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ。
+# 幅の狭い石段の路地（#2099。ADR 0076）: 道路の属性の way（道につながる）。地上の平らな所と坂だけで、坂は 1 段も 2 段も石段。値は ami_sidewalk_road と同じ（速さだけ 2。#2126）。
 # 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
 # 並びは歩道のシートと同じ
 STONE_ALLEY = f"{PREFIX}road_stone_steps"
@@ -865,10 +865,13 @@ CANAL_CROSSING_FAST_SPEED = DITCH_SPEED + 1
 CANAL_CROSSING_COPIES = {
     # 運河の踏切の無い道の速さ（60 km/h 以下の water の way 用）
     **{canal_crossing(_w): (_w, _as, None) for _w, _as in (
-        (SIDEWALK_CROSSING_ROAD, ROAD_LOCAL), (STREET_ROAD_DIRT, ROAD_LOCAL), (STREET_ROAD, ROAD_LOCAL), (ROAD_TRUNK, ROAD_EXPRESSWAY))},
+        (STREET_ROAD_DIRT, ROAD_LOCAL), (STREET_ROAD, ROAD_LOCAL), (ROAD_TRUNK, ROAD_EXPRESSWAY))},
     # 用水路より速い water の way 用（水の速さ CANAL_CROSSING_FAST_SPEED）
     **{f"{_n}_fast": (_w, _w, CANAL_CROSSING_FAST_SPEED) for _n, _w in CANAL_CROSSINGS.items()},
 }
+
+# 歩道・石段の路地の水路の踏切（#2126）: 専用の石の橋。名前はシートの名前も同じ → 石段の路地用か。道の側の速さは ami_dat が決める（路地 2、歩道 1）
+FOOT_CANAL_CROSSINGS = {f"{PREFIX}crossing_road_sidewalk_canal": False, f"{PREFIX}crossing_road_stone_steps_canal": True}
 
 # AMI では配らない物（#680。2026-12-16、ユーザーの決定）。dat を作らず、pak にも入れない。
 # 残っているのは水面がマスいっぱいの運河 ami_canal だけ。景観の運河と船の車庫は #1138（2026-12-22、ADR 0033）、水路の踏切 7 個は #1056（ADR 0031）で配布に戻した。
@@ -1366,6 +1369,6 @@ WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VAR
 PICTURED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in WALL_SINGLES)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(FOOT_CANAL_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                    + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                    + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

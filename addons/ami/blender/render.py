@@ -2404,6 +2404,13 @@ SHEETS[catalog.CANAL_CROSSING_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS, rail=(RAIL_IN, RAIL_OUT, RAIL_Z1), cut_edges=True,
     under_grid=True, girder_rgb=CANAL_CROSSING_GIRDER_RGB)
 
+# 運河を渡る低い桁橋の踏切（#2126。sheetlib の stone_bridge_crossing.py）: 石段の路地の石橋と、歩道（道路の属性）の橋。跳ねずに、船は下をくぐる。
+# 床は道の直線のセルを写すので、路地・歩道のシートの後に描く
+SHEETS["ami_crossing_road_stone_steps_canal"] = lambda: R.stone_bridge_crossing_sheet(
+    "ami_crossing_road_stone_steps_canal", catalog.STONE_ALLEY + ".png", "stone", sheet_rows.SIDEWALK_SNOW_ROWS)
+SHEETS["ami_crossing_road_sidewalk_canal"] = lambda: R.stone_bridge_crossing_sheet(
+    "ami_crossing_road_sidewalk_canal", catalog.SIDEWALK + ".png", "paved", sheet_rows.SIDEWALK_SNOW_ROWS)
+
 # 狭軌の跳ね橋（#1952）: 線路の版と同じ作りで、レール・床の半幅・まくらぎの長さを狭軌に合わせる（床は道床の幅の倍率、まくらぎは軌間の倍率）
 SHEETS[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS,
