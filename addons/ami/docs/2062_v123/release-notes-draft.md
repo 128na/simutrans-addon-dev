@@ -95,7 +95,6 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 物 | 置き場所 |
 |---|---|
 | 軒の下が通路になる町家「町家（雁木・板壁）」「町家（雁木・白壁）」（続けて並べると通路がつながります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#雪国の町雁木の町家)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
-| 道路の路肩の両側に立つ紅白の縞の柱「スノーポール（AMI）」（[スノーポール](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#スノーポール)） | 道路のメニュー（重ねる道具。アイコンの左上が「雪」） |
 
 ## できるようになったこと・変わったこと
 
