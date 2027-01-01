@@ -83,6 +83,7 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 | 物 | 置き場所 |
 |---|---|
 | 昭和の交番（2 階建て。町の角や駅前に。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#昭和の交番)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 火の見やぐら（鉄骨と木造。町家の通りや村の道端に。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#火の見やぐら)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 | 丹頂形の電話ボックス（赤い屋根の昭和の公衆電話。歩道用と、道路の奥・手前用。1954 年から。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#丹頂形の電話ボックス)） | 標識の道具（道路用は道路のメニュー、歩道用は船のメニュー） |
 
 商店街の門の看板は桜の模様、交番の看板は白い枠です（読める字は書きません）。すずらん灯・商店街の門・電話ボックス・交番を 1 本の通りに並べた例は[商店街の作り方（例）](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#商店街の作り方例)にあります。
