@@ -503,8 +503,10 @@ def select(only):
 def nut(only):
     lines = [
         "local pl = player_x(0);", "local report = \"\";",
-        "function way_z(n, OX, OY, s, z) { local e = command_x.build_way(pl, coord3d(OX + s[0], OY + s[1], z), "
-        "coord3d(OX + s[2], OY + s[3], z), way_desc_x(n), true); if (e != null) report += n + \" \" + (OX + s[0]) + \",\" + (OY + s[1]) + \" \" + e + \"; \"; }",
+        # 路面表示は「斜めの併設」を閉じて敷く（v65 では build_way の曲がりへの重ね敷きが 2 枚目になる。#2229）
+        "function way_z(n, OX, OY, s, z) { local a = coord3d(OX + s[0], OY + s[1], z), b = coord3d(OX + s[2], OY + s[3], z), w = way_desc_x(n); "
+        "local e = n.find(\"ami_mark_\") == 0 ? command_x.build_road(pl, a, b, w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, a, b, w, true); "
+        "if (e != null) report += n + \" \" + (OX + s[0]) + \",\" + (OY + s[1]) + \" \" + e + \"; \"; }",
         "function way(n, OX, OY, s) { way_z(n, OX, OY, s, 0); }",
         # "0" は気候と高さを確かめる指定、続く数字が向き（0 は正面が南。駐輪場は列が東西）。公共事業者で建てる
         "function house(n, x, y) { local e = command_x(tool_build_house).work(player_x(1), coord3d(x, y, 0), \"00\" + n); "

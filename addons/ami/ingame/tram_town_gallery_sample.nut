@@ -17,8 +17,9 @@ local report = "", checks = "";
 function r(n, v) { return v == null ? "" : n + "=[" + v + "]\n"; }
 function tr(n, f) { local e; try { e = f(); } catch (k) { e = "例外 " + k; } report += r(n, e); return e; }
 function c(x, y) { return coord3d(OX + x, OY + y, gz(OX + x)); }
+// 路面表示と路面軌道は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 本目になる（#2229）
 function way(n, a, b, p, q) {
-  tr(n + " " + a + "," + b, @() command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true));
+  tr(n + " " + a + "," + b, @() (n.find("ami_mark_") == 0 || n.find("ami_tram") == 0 ? command_x.build_road(pl, c(a, b), c(p, q), way_desc_x(n), true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(a, b), c(p, q), way_desc_x(n), true)));
   for (local y = min(b, q); y <= max(b, q); y++) for (local x = min(a, p); x <= max(a, p); x++)
     if (!square_x(OX + x, OY + y).get_ground_tile().has_ways()) { report += "道が敷けない " + n + " " + x + "," + y + "\n"; return; }
 }

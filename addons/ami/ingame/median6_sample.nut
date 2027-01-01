@@ -24,10 +24,11 @@ local cars = [], dep = null, st = null, ncar = 0;
 function r(name, v) { return v == null ? "" : name + "=[" + v + "]\n"; }
 function at(x, y) { return square_x(OX + x, OY + y).get_ground_tile(); }
 function c(x, y) { local t = at(x, y); return coord3d(OX + x, OY + y, t.z); }
+// 路面表示は「斜めの併設」を閉じて敷く。build_way は開くので、v65 では曲がりへの重ね敷きが 2 枚目になる（#2229）
 function way(n, x0, y0, x1, y1) {
   local w = way_desc_x(n);
   if (!w.is_valid()) { report += n + " desc=[missing]\n"; return; }
-  report += r(n + " " + x0 + "," + y0, command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true));
+  report += r(n + " " + x0 + "," + y0, (n.find("ami_mark_") == 0 ? command_x.build_road(pl, c(x0, y0), c(x1, y1), w, true, {allow_closed_diagonal = false}) : command_x.build_way(pl, c(x0, y0), c(x1, y1), w, true)));
 }
 function obj(n, x0, y0, x1, y1) {
   local w = wayobj_desc_x(n);
