@@ -320,6 +320,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [snow-fence.md](docs/objects/snow-fence.md) | 道路・線路の隣の升に引く防雪柵 |
 | [snow-pole.md](docs/objects/snow-pole.md) | 道路に重ねるスノーポール |
+| [snow-country-items.md](docs/objects/snow-country-items.md) | 裏庭に置く雪囲い |
 | [ditch.md](docs/objects/ditch.md) | 細い用水路の way と、道・線路の下をくぐる暗渠の踏切 |
 | [ravine.md](docs/objects/ravine.md) | 谷川（滝・段の滝）の way と岩壁・岩場 |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |

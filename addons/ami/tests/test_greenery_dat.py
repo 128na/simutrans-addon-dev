@@ -1,4 +1,4 @@
-"""草花の植え込み・低木の寄せ植え・木立・杉林（ami_flowerbed_*・ami_shrubbery_*・ami_grove_*・ami_cedar_*。#1461・#1462・#1800）の dat のキーが指すセルの確かめ。Blender は使わない。
+"""草花の植え込み・低木の寄せ植え・木立・杉林（ami_flowerbed_*・ami_shrubbery_*・ami_grove_*・ami_cedar_*・ami_nature_yukigakoi_*。#1461・#1462・#1800・#2188）の dat のキーが指すセルの確かめ。Blender は使わない。
 
 期待は実装から導かず、決まりで書く: シートは列が向き 0〜3、行が季節（0 夏・1 秋・2 冬・3 春・4 雪）。
 """

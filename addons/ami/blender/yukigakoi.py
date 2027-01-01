@@ -234,9 +234,11 @@ class Yard(G.Plants):
                 p = c + s * k * (w * (1 - f) + 0.22) + UP * h * f
                 j, col = a * (ln / 2 + r.uniform(0.0, 0.14)), mul(r.choice(PLANKS), r.uniform(0.98, 1.08))
                 self.bar(p - j, p + j, 0.10, 0.25, col, up=tilt)
-                if self.snow and i == 2:                         # 上の板に残る雪
-                    o = (s * k * h + UP * w).normalized() * 0.10 + UP * 0.10
-                    self.bar(p - j * 0.95 + o, p + j * r.uniform(0.45, 0.75) + o, 0.12, 0.17, (236, 238, 250), up=tilt)
+                if i == 2:
+                    left = r.uniform(0.45, 0.75)                 # 雪の無い行でも引く（引く回数が違うと、後の板と丸太が雪の行だけ変わる）
+                    if self.snow:                                # 上の板に残る雪
+                        o = (s * k * h + UP * w).normalized() * 0.10 + UP * 0.10
+                        self.bar(p - j * 0.95 + o, p + j * left + o, 0.12, 0.17, (236, 238, 250), up=tilt)
         for e in (-1, 1):
             b = c + a * e * (ln / 2 - 0.12)
             for k in (-1, 1):
@@ -257,10 +259,10 @@ class Yard(G.Plants):
             w = math.pi / 4 + i * math.pi / 2
             d = self.at(math.cos(w), math.sin(w))
             self.log(c + d * rad, c - d * 0.12 + UP * (h + 0.25), 0.095, r.choice(LOGS))
-        for z in (0.42,):
-            q = [c + self.at(math.cos(math.pi / 4 + i * math.pi / 2), math.sin(math.pi / 4 + i * math.pi / 2)) * rad * (1 - z) * 1.1 + UP * z * h for i in range(4)]
-            for i in range(4):
-                self.cord(q[i], q[(i + 1) % 4], 0.15, LOGS[2], LOGS[0])
+        z = 0.42
+        q = [c + self.at(math.cos(math.pi / 4 + i * math.pi / 2), math.sin(math.pi / 4 + i * math.pi / 2)) * rad * (1 - z) * 1.1 + UP * z * h for i in range(4)]
+        for i in range(4):
+            self.cord(q[i], q[(i + 1) % 4], 0.15, LOGS[2], LOGS[0])
         self.cord(c + UP * h - RIGHT * 0.17, c + UP * h + RIGHT * 0.17, 0.22, SNOW_LIT if self.snow else TIE, BED if self.snow else mul(TIE, 0.84), lift=0.2)
 
     def screen(self, pts, h, seed):
@@ -304,9 +306,9 @@ class Yard(G.Plants):
                 self.log(p, q, 0.135, mul(r.choice(LOGS), 1.10))
             else:
                 self.bar(p, q, 0.27, 0.10, mul(r.choice(PLANKS), r.uniform(0.98, 1.10)), up=s, amb=0.78, k=0.40)
-        for z in (0.95,):
-            o = s * (0.55 * (1 - z / 1.66) + 0.15) + UP * z
-            self.cord(c - a * half + o, c + a * half + o, 0.15, TIE, mul(TIE, 0.90), lift=0.06)
+        z = 0.95
+        o = s * (0.55 * (1 - z / 1.66) + 0.15) + UP * z
+        self.cord(c - a * half + o, c + a * half + o, 0.15, TIE, mul(TIE, 0.90), lift=0.06)
         self.shade(c - a * half + s * 0.3, c + a * half + s * 0.3, 0.85)
         for e in (-0.8, 0.0, 0.8):
             self.grass(r, c + a * e * half + s * 0.55, 0.45, 5)
