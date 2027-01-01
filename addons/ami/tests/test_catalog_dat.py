@@ -956,6 +956,8 @@ class DatTest(unittest.TestCase):
                            ("ami_wall_road_twin_planter_light", "ami_wall_road_front_planter_light")):
             with self.subTest(twin=twin):
                 self.assertEqual(speed(twin), speed(base) + 1)
+        # 商店街の門（#2200）はすずらん灯より速い: 灯の上に置くと置き換わり、後から灯を引いても門が残る
+        self.assertLess(speed("ami_wall_road_suzuran_lamp"), speed("ami_wall_road_shotengai_gate"))
         # 壁の上に重ねると置き換わる順: 壁 < 分離帯つき、壁 < 架線つき。路面軌道の架線は壁より遅い（#376）
         self.assertLess(speed("ami_wall_road_twin"), speed("ami_wall_road_front_divider"))
         self.assertLess(speed("ami_wall_road_front_divider"), speed("ami_wall_road_front_planter"))  # 分離帯の上に植栽を重ねると置き換わる（#693）
