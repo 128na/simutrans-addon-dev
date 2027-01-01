@@ -4,7 +4,7 @@
 向きの決まらない 1 升（single）は、升の奥の角に立つ縦の看板の標柱（奥の絵だけ。どちら向きの道でも車道の外で、車も店も隠さない）。
 坂・斜め・曲がり・T 字・十字は空。シートの並びはすずらん灯と同じ（guard_lines.CELLS と曲がり。奥の絵は行 0〜3、手前の絵は FRONT 下）。
 画面の画素で塗る。大きさは pak128 の px。色と頭の玉はすずらん灯（suzuran_lamp.py）と同じ物を使う。
-看板の地と模様は光らない色で、内側の 1 周の枠と、門の上の弓形に並ぶ丸い灯りだけが夜に光る（地を光らせると桜が黒く沈む。#2238）。
+看板の地と模様は光らない色で、看板では内側の 1 周の枠と、門の上の弓形に並ぶ丸い灯りだけが夜に光る（ほかに柱の頭の玉と足元の光）（地を光らせると桜が黒く沈む。#2238）。
 way-object は雪の絵を持てないので、外周を濃い色で締める。
 """
 import math
@@ -165,7 +165,7 @@ def _gate(back, front, ew):
         hi, edge = arch(x), min(x - cols[0], cols[-1] - x)
         for z in range(LOW, hi + 1):
             e = min(edge, z - LOW, hi - z)
-            rgb = (DARK if z == LOW or edge == 0 else GREEN) if e == 0 else RED if e == 1 else FACE_EDGE if z == LOW + 2 or e == 2 else BOARD
+            rgb = (DARK if z == LOW or edge == 0 else GREEN) if e == 0 else RED if e == 1 else FACE_EDGE if e == 2 else BOARD
             front.put(x + out, ground(x) + 1 - z, rgb)
     for (u, v), rgb in _pattern("gate").items():                # 縁取りの内側だけに塗る
         x, z = cx - 1 + u, LOW + 11 + v
@@ -193,7 +193,7 @@ def _pillar(cv):
                 if k:
                     rgb = GREEN_LIT if z == top else DARK
                 else:
-                    rgb = GREEN if e == 0 else FACE_EDGE if z == SIGN_LOW + 1 or e == 1 else BOARD
+                    rgb = GREEN if e == 0 else FACE_EDGE if e == 1 else BOARD
                 cv.put(px + k, ground(px + k) - k - z, rgb)
     for (u, v), rgb in _pattern("pillar").items():
         px, z = left + half + u, (SIGN_LOW + top) // 2 + v
