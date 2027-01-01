@@ -575,6 +575,8 @@ CEDAR_BUILDINGS = {f"{PREFIX}cedar_{_k}": _k for _k in ("plantation", "shrine")}
 BENCH_TREE_BUILDINGS = {f"{PREFIX}nature_bench_tree_zelkova": "plaza", f"{PREFIX}nature_bench_tree_camphor": "park"}
 # 雪囲い（裏庭用。#2188）: type=cur の 1x1。名前 → blender/yukigakoi.py の kind（rope = 雪つり、frame = 三角の囲い、screen = 屏風、mix = 組み合わせ）。向き・季節の並びは植え込みと同じ（向きは地図の向き）
 YUKIGAKOI_BUILDINGS = {f"{PREFIX}nature_yukigakoi_{_k}": _k for _k in ("rope", "frame", "screen", "mix")}
+# 除雪の雪の山（道端用。#2188）: type=cur の 1x1。名前 → blender/snow_pile.py の kind（single = 単独の山、strip = 続く帯）。向きは山が寄る辺（南・東・北・西）、季節の並びは植え込みと同じ
+SNOW_PILE_BUILDINGS = {f"{PREFIX}nature_snow_pile_{_k}": _k for _k in ("single", "strip")}
 # 空港の外周の柵（#2083。ADR 0074）: type=cur の 1x1。名前 → (blender/airport_fence.py の kind, 向きの数)。行は夏・雪の 2 つ
 AIRPORT_FENCE_BUILDINGS = {f"{PREFIX}civic_airport_fence_straight": ("straight", 2), f"{PREFIX}civic_airport_fence_corner": ("corner", 4),
                            f"{PREFIX}civic_airport_fence_end": ("end", 4)}
@@ -754,6 +756,8 @@ SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tupl
 STONE_ALLEY = f"{PREFIX}road_stone_steps"
 # 道路のスノーポール（#2175）: 道路に重ねる way-object（ガードレールと同じ作り）。両側の路肩の紅白の柱。曲がりは円弧の絵。絵は blender/snow_pole.py
 SNOW_POLE = f"{PREFIX}wall_road_snow_pole"
+# 商店街のすずらん灯（#2199）: 道路に重ねる way-object。道の両側の縁に灯が立つ。曲がりと斜めは別の絵。絵は blender/suzuran_lamp.py
+SUZURAN_LAMP = f"{PREFIX}wall_road_suzuran_lamp"
 # 防雪柵（#2174）: 道路・線路の隣のマスに敷く、waytype=water の way。絵は blender/snow_fence.py。並びは歩道のシートと同じで、斜めの絵も持つ
 SNOW_FENCE = f"{PREFIX}snow_fence"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
@@ -974,7 +978,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -1170,6 +1174,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
+    ("nature_snow_pile_", NameKind("rail", "雪の山", speed=False)),  # 除雪の雪の山（#2188）
     ("nature_bench_tree_", NameKind("rail", "ベンチの木", speed=False)),  # ベンチを囲む大きな木（#2065）
     ("paddy", NameKind("rail", "田んぼ", speed=False)),  # 季節で替わる田んぼ（#1761）
     ("field_", NameKind("rail", "畑", speed=False)),  # 季節で替わる畑（#1786）
@@ -1355,6 +1360,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
     ("wall_road_hoarding_", NameKind("road", "工事の仮囲い", mark="囲")),  # #2143
     ("wall_road_snow_pole$", NameKind("road", "スノーポール", speed=False, mark="雪")),  # #2175
+    ("wall_road_suzuran_lamp$", NameKind("road", "すずらん灯", speed=False, mark="灯")),  # #2199
     ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
     ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
     ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511

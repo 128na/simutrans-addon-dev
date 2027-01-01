@@ -132,6 +132,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 高圧の送電線 | `ami_power_66p`（鋼管の柱）・`ami_power_66`・`ami_power_275`・`ami_power_500`・`ami_power_500r`（赤白）。橋（川や谷を越える径間）`ami_power_275_bridge`、地下 `ami_power_275_tunnel`（坑口。中の洞道は `ami_power_275_under`）。waytype は `power`。2 マスおきに鉄塔が立つ。見た目だけの変電設備 `ami_civic_power_substation_1x1`・`ami_civic_power_substation_2x2`（名所の建物。4 向き、雪と夜の灯の絵）。景観用の版（電気は送らない。地上の道路・線路を越えて敷ける）は、モノレールの高架の way `ami_power_scenic_66`・`ami_power_scenic_275`・`ami_power_scenic_275_high`（高架越え用）と鉄塔の標識 `ami_power_scenic_66_tower`・`ami_power_scenic_275_tower`・`ami_power_scenic_275_high_tower`、末端に立てて隣の変電設備（1×1・2×2）へ電線を引く標識 `ami_power_scenic_66_lead`・`ami_power_scenic_275_lead`・`ami_power_scenic_275_high_lead`（#1933）。#1523・#1767・ADR 0055。[「作り」](docs/objects/power.md) |
 | 公園の木立 | `ami_nature_grove_{bright,deep,open}`（雑木林・常緑の混じる木立・疎らな木立）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#1462・ADR 0049 |
 | 雪囲い | `ami_nature_yukigakoi_{rope,frame,screen,mix}`（雪つり・三角の囲い・屏風・組み合わせ）。裏庭に置く名所の建物（公共事業者）。向き 4 つ、絵は 5 季節（冬は組んだ囲い、雪は雪が載る）。#2188。[「作り」](docs/objects/snow-country-items.md) |
+| 雪の山 | `ami_nature_snow_pile_single`（単独。版 4 つは寄る辺と形の違い）・`ami_nature_snow_pile_strip`（道沿いの帯。向き 4 つ）。名所の建物（公共事業者）。絵は 5 季節（雪は雪の山、夏は草と砂利。単独の版 0・3 は束やスノーダンプもある）。#2188。[「作り」](docs/objects/snow-country-items.md) |
 | ベンチを囲む大きな木 | `ami_nature_bench_tree_{zelkova,camphor}`（広場用のケヤキ・公園用のクスノキ）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2065・ADR 0073。[「作り」](docs/objects/greenery.md#ベンチを囲む大きな木2065) |
 | 桜の並木 | `ami_nature_grove_sakura`（太い幹が低く分かれる横長の傘形の大木）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。#2066・ADR 0073 |
 | 児童遊園 | `ami_civic_playground`（すべり台・ブランコ・砂場の 1×1）。名所の建物（公共事業者）。向き 0〜3 は置き方 2 つ × 左右の鏡映し、絵は 5 季節。#2067・ADR 0073。[「作り」](docs/objects/greenery.md#児童遊園2067) |
@@ -163,6 +164,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
 | 防雪柵 | `ami_snow_fence`（道路・線路の隣の升に引く way。waytype は `water`。#2174。[「防雪柵の作り」](docs/objects/snow-fence.md)） |
+| 商店街のすずらん灯 | `ami_wall_road_suzuran_lamp`（道の両側の縁に立つ灯。#2199。[「すずらん灯」](docs/objects/roadside.md#商店街のすずらん灯)） |
 | 道路のスノーポール | `ami_wall_road_snow_pole`（道路の路肩の両側に立つ紅白の柱。#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） |
 | 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`と `ami_crossing_<線路\|道路>_canal_fast`。歩道と石段の路地の石の橋は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（[作り](docs/objects/crossing.md#歩道と石段の路地の水路の踏切2126)） |
 | 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
@@ -243,6 +245,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
 | 道路の壁 | way-object。`single`・`back`・`center`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
 | 山道のガードレールと落石防護柵 | way-object。道路の縁の白いガードレール（反射材つき）と、山側のロープの落石防護柵、その組み合わせ（#1511） | `ami_wall_road_guardrail_*`・`ami_wall_road_rockfall_*` |
+| 商店街のすずらん灯 | way-object。道の両側の縁に立つ、玉の房の灯（#2199。[「すずらん灯」](docs/objects/roadside.md#商店街のすずらん灯)） | `ami_wall_road_suzuran_lamp` |
 | 道路のスノーポール | way-object。路肩の両側に立つ紅白の柱（#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） | `ami_wall_road_snow_pole` |
 | 工事の仮囲い | way-object。工事現場の鋼板の囲い。道路と線路で同じ絵を使う（#2143）。`single`・`back`・`front` | `ami_wall_road_hoarding_*`・`ami_wall_rail_hoarding_*` |
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
@@ -322,7 +325,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [snow-fence.md](docs/objects/snow-fence.md) | 道路・線路の隣の升に引く防雪柵 |
 | [snow-pole.md](docs/objects/snow-pole.md) | 道路に重ねるスノーポール |
-| [snow-country-items.md](docs/objects/snow-country-items.md) | 裏庭に置く雪囲い |
+| [snow-country-items.md](docs/objects/snow-country-items.md) | 裏庭に置く雪囲いと、道端の雪の山 |
 | [ditch.md](docs/objects/ditch.md) | 細い用水路の way と、道・線路の下をくぐる暗渠の踏切 |
 | [ravine.md](docs/objects/ravine.md) | 谷川（滝・段の滝）の way と岩壁・岩場 |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |

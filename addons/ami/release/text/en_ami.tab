@@ -1229,6 +1229,8 @@ ami_wall_road_guardrail_single
 Guardrail (both sides) (AMI)
 ami_wall_road_snow_pole
 Snow pole (AMI)
+ami_wall_road_suzuran_lamp
+Lily-of-the-valley street lamp (AMI)
 ami_wall_road_guardrail_single_arc
 Guardrail (both sides, arc curve for general road) (AMI)
 ami_wall_road_guardrail_single_ell
@@ -1891,3 +1893,7 @@ ami_nature_yukigakoi_screen
 Snow guard (screens)\n\n(AMI, nature)
 ami_nature_yukigakoi_mix
 Snow guard (mixed)\n\n(AMI, nature)
+ami_nature_snow_pile_single
+Snow pile (heap)\n\n(AMI, nature)
+ami_nature_snow_pile_strip
+Snow pile (roadside bank)\n\n(AMI, nature)

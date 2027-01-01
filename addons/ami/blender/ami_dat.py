@@ -246,6 +246,8 @@ ROAD_WALLS.update({_n: _n for _n in catalog.LANE_WALLS})  # 見た目だけ 1 �
 ROAD_GUARD_VALUES = {("guard",): ("道路のガードレール", WALL_VALUES), ("rock",): ("道路の落石防護柵", dict(WALL_VALUES, cost=6000, maintenance=90)),
                      ("guard", "rock"): ("道路の落石防護柵とガードレール", dict(WALL_VALUES, cost=9000, maintenance=150))}
 ROAD_GUARDS = {_n: ROAD_GUARD_VALUES[tuple(sorted({_k for _k in (_b, _f) if _k}))] for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items()}
+# 商店街のすずらん灯（#2199）: 灯柱 2 本ぶんの費用と維持費。速さは壁と同じ（後で商店街の門が置き換えられるよう、壁より上にしない）
+SUZURAN_VALUES = dict(WALL_VALUES, cost=2000, maintenance=40, intro_year=1924)
 ROAD_TWIN_FROM = {k: v.replace("ami_wall_rail_", "ami_wall_road_") for k, v in TWIN_FROM.items()}
 # 中央分離帯つきの壁（#118）: 値は #110 で決めた一覧（README の「第 2 弾の物の値」）。速さは壁（1000）・twin（1001）より大きく、壁の上に
 # 重ねると分離帯つきに置き換わる。近い斜めの分け合うタイル用の twin_divider は 1 速くする（壁の twin と同じ理由）。
@@ -528,7 +530,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     tram は路面軌道の架線（#376。waytype=tram_track。catenary と一緒に渡す。値は TRAM_CATENARY_VALUES、カーブは自分のセル（曲線））"""
     median = name in ROAD_MEDIAN_VALUES
     light = name in ROAD_LIGHT_VALUES  # 中央分離帯の街灯（#1143）
-    v = ROAD_MEDIAN_VALUES[name] if median else ROAD_LIGHT_VALUES[name] if light else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else ROAD_GUARDS[name][1] if name in ROAD_GUARDS else WALL_VALUES
+    v = ROAD_MEDIAN_VALUES[name] if median else ROAD_LIGHT_VALUES[name] if light else TRAM_CATENARY_VALUES if tram else CATENARY_VALUES if catenary else DIVIDER_VALUES if divider else PLANTER_VALUES if planter else ROAD_GUARDS[name][1] if name in ROAD_GUARDS else SUZURAN_VALUES if name == catalog.SUZURAN_LAMP else WALL_VALUES
     # 壁だけの twin は back の版のシートを借りるので、アイコン・カーソルは back の版のセル（0.0・0.1）でなく、使っていないセルに置く（#25）。線路の仮囲いも道路の版のシートを借りるので同じ（#2143）
     icon_cell, cursor_cell = TWIN_ICON_CELLS if (twin and not catenary) or (name in catalog.HOARDINGS and not road) else ("0.0", "0.1")
     twin_from = (TWIN_FROM_CATENARY if catenary else ROAD_DIVIDER_TWIN_FROM if divider else ROAD_PLANTER_TWIN_FROM if planter else ROAD_TWIN_FROM if road
@@ -543,6 +545,8 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
         kind = ROAD_GUARDS[name][0]
     if name == catalog.SNOW_POLE:
         kind = "道路のスノーポール"
+    if name == catalog.SUZURAN_LAMP:
+        kind = "商店街のすずらん灯"
     if name in catalog.HOARDINGS:
         kind = ("道路" if road else "線路") + "の工事の仮囲い"
     if median:
@@ -566,7 +570,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
                 continue
             if donor:
                 row, col = EX_CELLS[idx]
-        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and name != catalog.SNOW_POLE and name not in catalog.HOARDINGS and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
+        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and name not in (catalog.SNOW_POLE, catalog.SUZURAN_LAMP) and name not in catalog.HOARDINGS and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
         if twin:
@@ -1253,7 +1257,7 @@ def onsen_dat_text(name):
 
 
 def greenery_dat_text(name, what="公園や広場の植え込み", module="sheetlib の greenery.py"):
-    """草花の植え込み・低木の寄せ植え（#1461）・木立（#1462。ADR 0049）・杉林（#1800）・雪囲い（#2188）の dat。シートの列は layout（絵の版の違い。雪囲いは向き）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
+    """草花の植え込み・低木の寄せ植え（#1461）・木立（#1462。ADR 0049）・杉林（#1800）・雪囲い・雪の山（#2188）の dat。シートの列は layout（絵の版の違い。雪囲いと雪の山は向き）、行は季節（夏・秋・冬・春・雪の順。本体の並び）。
     費用は盛土の建物と同じ。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
     v = EMBANKMENT_BUILDING_VALUES
     layouts = catalog.GREENERY_LAYOUTS
@@ -3091,6 +3095,7 @@ def write_all():
     for name in ROAD_GUARDS:
         put(name, wall_dat_text(name, name, road=True))
     put(catalog.SNOW_POLE, wall_dat_text(catalog.SNOW_POLE, catalog.SNOW_POLE, road=True))  # スノーポール（#2175）。値はガードレールと同じ
+    put(catalog.SUZURAN_LAMP, wall_dat_text(catalog.SUZURAN_LAMP, catalog.SUZURAN_LAMP, road=True))  # すずらん灯（#2199）
     # 工事の仮囲い（#2143）。値は道路の壁と同じ（wall_dat_text の既定）。線路の版は道路の版のシートを借り、アイコン・カーソルは別のセル
     for name in catalog.HOARDINGS:
         put(name, wall_dat_text(name, name.replace("_rail_", "_road_"), road="_road_" in name))
@@ -3278,6 +3283,8 @@ def write_all():
         put(name, greenery_dat_text(name, "杉林", "cedar.py"))
     for name in catalog.YUKIGAKOI_BUILDINGS:
         put(name, greenery_dat_text(name, "雪囲い", "yukigakoi.py"))
+    for name in catalog.SNOW_PILE_BUILDINGS:
+        put(name, greenery_dat_text(name, "雪の山", "snow_pile.py"))
     for name in catalog.BENCH_TREE_BUILDINGS:
         put(name, greenery_dat_text(name, "ベンチを囲む大きな木", "bench_tree.py"))
     for name in catalog.PADDY_BUILDINGS:

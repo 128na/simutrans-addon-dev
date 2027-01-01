@@ -1229,6 +1229,8 @@ ami_wall_road_guardrail_single
 ガードレール（両側）（AMI）
 ami_wall_road_snow_pole
 スノーポール（AMI）
+ami_wall_road_suzuran_lamp
+すずらん灯（AMI）
 ami_wall_road_guardrail_single_arc
 ガードレール（両側。円弧のカーブ。一般道路用）（AMI）
 ami_wall_road_guardrail_single_ell
@@ -1891,3 +1893,7 @@ ami_nature_yukigakoi_screen
 雪囲い（屏風）\n\n（AMI・山と川）
 ami_nature_yukigakoi_mix
 雪囲い（組み合わせ）\n\n（AMI・山と川）
+ami_nature_snow_pile_single
+雪の山（単独）\n\n（AMI・山と川）
+ami_nature_snow_pile_strip
+雪の山（帯）\n\n（AMI・山と川）
