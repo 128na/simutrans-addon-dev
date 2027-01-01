@@ -1,13 +1,13 @@
 """給油所（#2111。catalog.GAS_STATION_BUILDINGS）の形。計量機の上の大きな平屋根と、ガラス張りの事務所。道の側は -y。
 
-    a（2×1。x ±10・y ±5）   計量機の島 1 本の町なかの小型。帯は青緑
-    b（2×2。x ±10・y ±10）  島 2 本・整備の棟・洗車機の大型。帯は濃い灰色
+    a（2×1。x ±10・y ±5）   計量機の島 1 本の町なかの小型
+    b（2×2。x ±10・y ±10）  島 2 本・整備の棟・洗車機の大型
 
-描く流れとシートの並びは wa_parts.py。文字・値段・実在の印は描かず、看板は計量機の絵だけにする。屋根は白に 1 色の帯。
+描く流れとシートの並びは wa_parts.py。文字・値段・実在の印は描かず、看板は計量機の絵だけにする。屋根は白に 1 色の帯（休憩所の木の柱に近い茶色）。
 
 平屋根の下の物は、屋根の縁から内へ 1 入るごとに、屋根の下の面から 0.82 低い所までしか見えない（カメラの見下ろしの角度）。
 島を縁から 2.1〜2.7 に置き、屋根の下の面を 4.0〜4.2 にして、計量機（高さ 2）の全体がどの向きでも見えるようにしてある。
-夜も明るい所（屋根の縁の下の灯・計量機の面・看板の地）は、夜に暗くならない灰色（grey5）で描く。窓は LIT、地面は spills。
+夜も明るい所（屋根の縁の下の灯・計量機の面・看板の計量機の絵）は、夜に暗くならない灰色（grey5）で描く。窓は LIT、地面は spills。
 """
 import wa_parts
 from sheetlib import station_house as H
@@ -30,11 +30,12 @@ def band(name, rgb):
     return flat(name, rgb, 0.6), glowing(name + "_shade", tuple(min(1, v * 1.25) for v in rgb), 0.12)
 
 
-TEAL = band("gs_teal", (0.018, 0.305, 0.285))
-SLATE = band("gs_slate", (0.070, 0.082, 0.098))
+BROWN = band("gs_brown", (0.40, 0.225, 0.105))                                # 帯と看板の地
 WHITE = pair("gs_white", (0.82, 0.83, 0.82), (0.95, 0.95, 0.93), 0.02)         # 屋根の縁・事務所の壁
-ROOF = mottled("gs_roof", (0.70, 0.715, 0.715), 0.04, 2.0, 0.09)              # 平屋根の上の面
-ROOF_SEAM = flat("gs_roof_seam", (0.555, 0.575, 0.585), 0.8)
+ROOF = mottled("gs_roof", (0.90, 0.905, 0.89), 0.03, 2.0, 0.07)              # 平屋根の上の面
+ROOF_SEAM = flat("gs_roof_seam", (0.64, 0.66, 0.665), 0.8)
+RIM = flat("gs_rim", (0.96, 0.96, 0.94), 0.7)                                  # 屋根の縁の上の面
+SNOW_EDGE = flat("gs_snow_edge", (0.38, 0.41, 0.48), 0.9)                      # 雪の屋根の奥の縁。雪の地面に溶けないように引く線
 LAMP = flat("gs_lamp", (0.74, 0.74, 0.74), 0.4, "grey5")                       # 昼も夜も #DFDFDF
 POST = pair("gs_post", (0.66, 0.67, 0.67), (0.80, 0.81, 0.80), 0.02)
 FRAME = flat("gs_frame", (0.055, 0.060, 0.066), 0.6)
@@ -55,6 +56,8 @@ SOIL = flat("gs_soil", (0.115, 0.085, 0.055), 0.95)
 NOZZLES = (glowing("gs_noz_red", (0.66, 0.035, 0.030), 0.25), glowing("gs_noz_yellow", (0.82, 0.50, 0.020), 0.25), glowing("gs_noz_green", (0.030, 0.360, 0.085), 0.25))
 DRUMS = (flat("gs_drum_a", (0.06, 0.20, 0.27), 0.6), flat("gs_drum_b", (0.50, 0.25, 0.05), 0.6), flat("gs_drum_c", (0.30, 0.32, 0.33), 0.6))
 BRUSH = (flat("gs_brush", (0.08, 0.27, 0.40), 0.95), flat("gs_brush_hi", (0.22, 0.50, 0.64), 0.95))
+HOSE = glowing("gs_sign_hose", (0.86, 0.86, 0.84), 0.15)                       # 看板の絵のホースと窓
+SIGN_WINDOW = flat("gs_sign_window", (0.075, 0.105, 0.135), 0.6)
 CAR_GLASS = flat("gs_car_glass", (0.045, 0.065, 0.085), 0.25)
 CAR_PAINT = {k: pair("gs_car_" + k, c, tuple(min(1, v * 1.25) for v in c), 0.01) for k, c in
              {"wine": (0.36, 0.035, 0.050), "silver": (0.58, 0.60, 0.62), "cream": (0.72, 0.63, 0.42), "navy": (0.045, 0.085, 0.190)}.items()}
@@ -63,13 +66,14 @@ TAIL = glowing("gs_car_tail", (0.55, 0.02, 0.02), 0.2)
 
 
 class Station(Builder):
-    """給油所の部品を足した Builder。accent は帯の色の (日なた, 日陰)"""
+    """給油所の部品を足した Builder"""
 
     snow_roof = ROOF_SNOW
 
-    def __init__(self, m, layout, accent):
+    def __init__(self, m, layout):
         super().__init__(m, layout, None, WHITE)
-        self.accent = accent
+        self.accent = BROWN                                     # 帯の色の (日なた, 日陰)
+        self.back = ("nw", "ne", "se", "sw")[layout]            # カメラから見て奥の 2 辺
 
     def dim(self, side):
         return int(side == self.shade)
@@ -102,8 +106,10 @@ class Station(Builder):
         n = max(1, round((inner[1] - inner[0]) / seam))
         w, half, zs = (inner[1] - inner[0]) / n, 0.07 if self.snow else 0.09, z - (0.03 if self.snow else 0.10)     # 雪では、継ぎ目がうっすら透ける
         self.add(self.snow_roof[1] if self.snow else ROOF_SEAM, *(box(inner[0] + w * k - half, inner[0] + w * k + half, inner[2], inner[3], zs - 0.06, zs) for k in range(1, n)))
-        rims = ((x0, x1, y0, y0 + rim), (x0, x1, y1 - rim, y1), (x0, x0 + rim, y0, y1), (x1 - rim, x1, y0, y1))
-        self.add(self.snow_roof[0] if self.snow else WHITE[0], *(box(*r, z - 0.30, z + (0.08 if self.snow else 0)) for r in rims))
+        rims = {"s": (x0, x1, y0, y0 + rim), "n": (x0, x1, y1 - rim, y1), "w": (x0, x0 + rim, y0, y1), "e": (x1 - rim, x1, y0, y1)}
+        for s, r in rims.items():
+            far = self.snow and s in self.back
+            self.add(SNOW_EDGE if far else self.snow_roof[0] if self.snow else RIM, box(*r, z - 0.30, z + (0.10 if far else 0.08 if self.snow else 0)))
 
     def canopy(self, x0, x1, y0, y1, z):
         """計量機の上の平屋根。縁は下から、夜も光る灯の帯・色の帯・白"""
@@ -253,6 +259,10 @@ class Station(Builder):
                 c = x + sg * (hx - 0.93)
                 self.add(BRUSH[0], cyl(c, yy, 0.38, 0.12, h - 0.9))
                 self.add(BRUSH[1], *(cyl(c, yy, 0.41, z, z + 0.18) for z in (0.45, 1.0, 1.55)))
+        for s, p in (("e", x + hx), ("w", -(x - hx))):           # 横の窓から見えるブラシ（入口が屋根に隠れる向きの手がかり）
+            self.add(FRAME, fbox(s, p, y - 0.98, y + 0.98, 0.50, 2.24, 0, 0.06))
+            self.add(BRUSH[0], fbox(s, p, y - 0.80, y + 0.80, 0.68, 2.06, 0, 0.10))
+            self.add(BRUSH[1], *(fbox(s, p, y + u - 0.16, y + u + 0.16, 0.68, 2.06, 0, 0.13) for u in (-0.52, 0.12, 0.64)))
         f = self.block(x - hx - 0.1, x + hx + 0.1, y - hy - 0.1, y + hy + 0.1, h - 0.75, h, WHITE)
         for s, (p, a, b) in f.items():
             self.add(self.accent[self.dim(s)], fbox(s, p, a - 0.02, b + 0.02, h - 0.50, h - 0.18, 0, 0.05))
@@ -261,6 +271,8 @@ class Station(Builder):
             self.add(LAMP, fbox(s, p, x - 0.85, x + 0.85, h - 0.75, h - 0.50, 0, 0.06))
         self.add(UNIT[0], box(x - 0.9, x + 0.5, y - 0.5, y + 0.5, h, h + 0.35))
         self.cap(x - hx - 0.1, x + hx + 0.1, y - hy - 0.1, y + hy + 0.1, h, 0.14)
+        if self.snow:
+            self.add(SNOW_EDGE, *(fbox(s, *f[s], h, h + 0.17, -0.28, 0.01) for s in self.back))
 
     def car(self, x, y, along, paint, flip=1, snow=False):
         """止まっている車（長さ 3.2・幅 1.42）。along は向きの軸（0 = x・1 = y）、flip = 1 で前が + の側"""
@@ -292,25 +304,26 @@ class Station(Builder):
             self.add(P.SNOW, prof([(-1.12, 1.29), (0.26, 1.27), (0.20, 1.40), (-1.06, 1.42)], -w + 0.18, w - 0.18))
 
     def sign(self, x, y, top, side="s"):
-        """道の脇の看板: 柱と、計量機の絵の板（両面）。地は夜も明るい"""
-        hw, d, z = 1.18, 0.24, top - 2.65
+        """道の脇の看板: 柱と、計量機の絵の板（両面）。地は帯の色。
+        線だけで描くと文字に見えるので、白い箱の塊・表示の窓・箱の上から回るホース・赤いノズルに色を分ける。
+        夜に光るのは箱だけ（ホースも光らせると、つながって文字に見える）"""
+        hw, d, z = 1.26, 0.24, top - 2.75
         self.add(BASE[0], box(x - 0.45, x + 0.45, y - 0.35, y + 0.35, 0, 0.3))
         self.block(x - 0.2, x + 0.2, y - 0.16, y + 0.16, 0.3, z, POST)
         for s, (p, a, b) in self.faces(x - hw, x + hw, y - d, y + d).items():
             self.add(self.accent[self.dim(s)], fbox(s, p, a, b, z - 0.02, top, -0.2, 0))
         for s, p in (("s", -(y - d)), ("n", y + d)):
             m = 1 if s == "s" else -1                                # 裏でも、ホースが見る人の右に来る
-            self.add(LAMP, fbox(s, p, x - hw + 0.16, x + hw - 0.16, z + 0.34, top - 0.16, 0, 0.05))
 
-            def q(u0, u1, v0, v1, mat):
+            def q(u0, u1, v0, v1, mat, out=0.05):
                 u0, u1 = sorted((x + m * u0, x + m * u1))
-                self.add(mat, fbox(s, p, u0, u1, z + 0.34 + v0, z + 0.34 + v1, 0.04, 0.09))
-            ink = self.accent[0]
-            q(-0.74, 0.12, 0.20, 1.92, ink)
-            q(-0.86, 0.24, 0.16, 0.44, ink)
-            self.add(LAMP, fbox(s, p, *sorted((x - m * 0.50, x - m * 0.12)), z + 1.50, z + 1.98, 0.05, 0.12))
-            q(0.12, 0.76, 0.60, 0.86, ink)
-            q(0.48, 0.76, 0.60, 1.72, ink)
+                self.add(mat, fbox(s, p, u0, u1, z + v0, z + v1, 0, out))
+            q(-0.90, 0.22, 0.30, 2.42, LAMP)                         # 箱
+            q(-1.04, 0.36, 0.30, 0.58, LAMP)                         # 台
+            q(-0.74, 0.06, 1.42, 2.10, SIGN_WINDOW, 0.09)                # 表示の窓
+            q(0.22, 0.98, 1.94, 2.24, HOSE)
+            q(0.68, 0.98, 1.20, 2.24, HOSE)
+            q(0.52, 0.98, 0.78, 1.34, NOZZLES[0], 0.09)
         self.add(self.snow_roof[0] if self.snow else WHITE[0], box(x - hw - 0.04, x + hw + 0.04, y - d - 0.04, y + d + 0.04, top, top + 0.12))
 
     def planter(self, x0, x1, y0, y1, seed, h=0.72):
@@ -356,7 +369,7 @@ class Station(Builder):
 
 def small(m, layout):
     """a: 島 1 本の小型。左に屋根、右の奥に事務所"""
-    k = Station(m, layout, TEAL)
+    k = Station(m, layout)
     roof, z = (-9.3, 3.5, -4.55, 0.95), 4.0
     k.grounds(5, roof, [(-9.3, -4.9, -5, -4.5), (-0.6, 3.5, -5, -4.5), (3.5, 8.0, -3.4, -0.5), (-3.2, 1.6, 0.9, 3.4)])
     k.island(-8.3, 2.5, -1.8, (-5.0, -0.8), (-7.3, 1.5), z)
@@ -383,8 +396,8 @@ def small(m, layout):
     k.tyres(2.2, 3.95)
     # 道の側
     k.planter(-4.5, -1.0, -4.98, -4.50, 41, 0.50)
-    k.sign(5.6, -4.25, 6.2)
-    k.planter(7.2, 9.4, -4.85, -4.05, 61, 0.6)
+    k.sign(7.6, -4.25, 6.2)                                  # どの向きでも、平屋根に隠れず事務所の窓に重ならない所
+    k.planter(4.3, 6.4, -4.85, -4.05, 61, 0.6)
     k.light(*roof, 15)
     k.spills += [(7.0, -1.6, 3.4, 2.0, 14), (4.4, 0.8, 1.6, 2.4, 10)]
     return k
@@ -392,7 +405,7 @@ def small(m, layout):
 
 def large(m, layout):
     """b: 島 2 本の大型。右に事務所と整備の棟、左の奥に洗車機"""
-    k = Station(m, layout, SLATE)
+    k = Station(m, layout)
     roof, z = (-9.3, 3.5, -9.0, 0.6), 4.2
     k.grounds(10, roof, [(-9.3, -4.9, -10, -8.9), (-0.9, 3.5, -10, -8.9), (3.5, 5.3, -6.5, 9.2), (5.3, 9.0, -6.5, -3.6), (-8.4, -5.0, 0.5, 9.2)])
     for y in (-6.75, -1.65):
