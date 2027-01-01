@@ -541,6 +541,8 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
     wt = "road" if road else "tram_track" if tram else "track"
     if name in ROAD_GUARDS:
         kind = ROAD_GUARDS[name][0]
+    if name == catalog.SNOW_POLE:
+        kind = "道路のスノーポール"
     if name in catalog.HOARDINGS:
         kind = ("道路" if road else "線路") + "の工事の仮囲い"
     if median:
@@ -564,7 +566,7 @@ def wall_dat_text(name, sheet, twin=False, catenary=False, road=False, donor=Fal
                 continue
             if donor:
                 row, col = EX_CELLS[idx]
-        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and name not in catalog.HOARDINGS and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
+        if key == "image" and idx in CURVE_TO_DIAG and name not in catalog.ROAD_WALL_CURVED and name not in catalog.TUNNEL_WALL_CURVED and not catalog.ROAD_GUARDS.get(name, (None,) * 3)[2] and name != catalog.SNOW_POLE and name not in catalog.HOARDINGS and not tram and not median:  # カーブの形ごとの壁（#260）と路面軌道の架線（曲線）は、カーブのセルが自分の絵
             row, col = CURVE_TO_DIAG[idx]
         src = sheet
         if twin:
@@ -3083,6 +3085,7 @@ def write_all():
         put(name, wall_dat_text(name, sheet, road=True))
     for name in ROAD_GUARDS:
         put(name, wall_dat_text(name, name, road=True))
+    put(catalog.SNOW_POLE, wall_dat_text(catalog.SNOW_POLE, catalog.SNOW_POLE, road=True))  # スノーポール（#2175）。値はガードレールと同じ
     # 工事の仮囲い（#2143）。値は道路の壁と同じ（wall_dat_text の既定）。線路の版は道路の版のシートを借り、アイコン・カーソルは別のセル
     for name in catalog.HOARDINGS:
         put(name, wall_dat_text(name, name.replace("_rail_", "_road_"), road="_road_" in name))

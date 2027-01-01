@@ -160,6 +160,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 運河 | `ami_canal_scenic`（景観の運河。水面が地面より低く、護岸の壁が見える。閘門つきの坂。地上だけで、waytype は `water`。#161・#1138・ADR 0033。[「運河の作り」](docs/objects/canal.md)）。運河の船庫は「車庫」の行 |
 | 細い用水路 | `ami_canal_ditch`（waytype は `water`。#1802。[「細い用水路の作り」](docs/objects/ditch.md)） |
 | 防雪柵 | `ami_snow_fence`（道路・線路の隣の升に引く way。waytype は `water`。#2174。[「防雪柵の作り」](docs/objects/snow-fence.md)） |
+| 道路のスノーポール | `ami_wall_road_snow_pole`（道路の路肩の両側に立つ紅白の柱。#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） |
 | 暗渠の踏切 | `ami_crossing_<線路\|道路>_ditch`（例 `ami_crossing_road_local_ditch`。歩道は `ami_crossing_road_sidewalk_ditch`）。運河の踏切の写しは `ami_crossing_road_<道路>_canal`と `ami_crossing_<線路\|道路>_canal_fast`。歩道と石段の路地の石の橋は `ami_crossing_road_sidewalk_canal`・`ami_crossing_road_stone_steps_canal`（[作り](docs/objects/crossing.md#歩道と石段の路地の水路の踏切2126)） |
 | 谷川 | `ami_ravine_fall`（滝）・`ami_ravine_cascade`（段の滝）。岩の岸の細い流れで、坂の 1 段・2 段が滝になる。waytype は `water`。#1512。[「谷川の作り」](docs/objects/ravine.md) |
 | 岩の建物 | `ami_nature_rock_cliff`（岩壁）・`ami_nature_rock_field`（岩場）。谷川の脇に置く名所の建物（公共事業者）。向きは 4 つ。#1512 |
@@ -239,6 +240,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | 路面軌道の架線 | way-object（電化）。歩道の片側の柱と腕に、線路の架線の線（#376。橋・トンネル・高架は無い） | `ami_tram_catenary` |
 | 道路の壁 | way-object。`single`・`back`・`center`・`front`。中央分離帯つきの `front_divider`・`center_divider`・`back_divider`（#498）・`twin_divider`（#118） | `ami_wall_road_*` |
 | 山道のガードレールと落石防護柵 | way-object。道路の縁の白いガードレール（反射材つき）と、山側のロープの落石防護柵、その組み合わせ（#1511） | `ami_wall_road_guardrail_*`・`ami_wall_road_rockfall_*` |
+| 道路のスノーポール | way-object。路肩の両側に立つ紅白の柱（#2175。[「スノーポールの作り」](docs/objects/snow-pole.md)） | `ami_wall_road_snow_pole` |
 | 工事の仮囲い | way-object。工事現場の鋼板の囲い。道路と線路で同じ絵を使う（#2143）。`single`・`back`・`front` | `ami_wall_road_hoarding_*`・`ami_wall_rail_hoarding_*` |
 | 橋脚 | 高架の真下の地面に敷く、別の waytype の way。線路用（単柱と門型）と道路用。2 層の高架の下の段に立てる高架属性の版（単柱。`_elev`。下の段の高架が通るタイルには置けない。[rail.md](docs/objects/rail.md)） | `ami_pier_rail`・`ami_pier_rail_gate`・`ami_pier_road`・`ami_pier_rail_elev`・`ami_pier_road_elev` |
 | 歩道 | 道路の隣のタイルに敷く、別の waytype の way。舗装の種類と高架の版がある | `ami_sidewalk`・`ami_sidewalk_<舗装>`・`ami_sidewalk_elev`。橋脚の足元の舗装用の道路の版 `ami_sidewalk_road`・`ami_sidewalk_<舗装>_road`（#1180） |
@@ -315,6 +317,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [narrow.md](docs/objects/narrow.md) | 狭軌（30・60）とそのトンネル |
 | [canal.md](docs/objects/canal.md) | 運河、景観の運河、運河の汚しと景観の運河の斜め・行き止まり（`ami_canal` は配らない。#680） |
 | [snow-fence.md](docs/objects/snow-fence.md) | 道路・線路の隣の升に引く防雪柵 |
+| [snow-pole.md](docs/objects/snow-pole.md) | 道路に重ねるスノーポール |
 | [ditch.md](docs/objects/ditch.md) | 細い用水路の way と、道・線路の下をくぐる暗渠の踏切 |
 | [ravine.md](docs/objects/ravine.md) | 谷川（滝・段の滝）の way と岩壁・岩場 |
 | [depot.md](docs/objects/depot.md) | 車庫、操車場、転車台・遷車台 |

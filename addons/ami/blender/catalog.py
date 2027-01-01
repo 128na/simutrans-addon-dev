@@ -747,6 +747,8 @@ SIDEWALK_ROADS = {f"{_n}{SIDEWALK_ROAD_SUFFIX}": _n for _n in (SIDEWALK,) + tupl
 # 手すりは坂の升の奥側だけで、way の絵（backimage）に描き込む（手前の絵は車両と歩行者の後に描かれる）。絵は sheetlib の stone_alley.py。
 # 並びは歩道のシートと同じ
 STONE_ALLEY = f"{PREFIX}road_stone_steps"
+# 道路のスノーポール（#2175）: 道路に重ねる way-object（ガードレールと同じ作り）。両側の路肩の紅白の柱。曲がりは円弧の絵。絵は blender/snow_pole.py
+SNOW_POLE = f"{PREFIX}wall_road_snow_pole"
 # 防雪柵（#2174）: 道路・線路の隣のマスに敷く、waytype=water の way。絵は blender/snow_fence.py。並びは歩道のシートと同じで、斜めの絵も持つ
 SNOW_FENCE = f"{PREFIX}snow_fence"
 # 温泉街の橋（#1505）: 幅の狭い川を渡る橋（obj=bridge。#1594。前の版の高架の way も同じ名前で残す）。歩道用（水路）と、同じ形で床の広い道路用（歩行者が欄干の内側を歩く。#1564）。
@@ -1345,6 +1347,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("wall_road_.*_planter$", NameKind("road", "中央分離帯の植栽", mark="緑")),  # #693
     ("wall_road_lane_", NameKind("road", "1 車線の{wt}の壁", mark="1")),  # 見た目だけ 1 車線の道路の壁（#1089）
     ("wall_road_hoarding_", NameKind("road", "工事の仮囲い", mark="囲")),  # #2143
+    ("wall_road_snow_pole$", NameKind("road", "スノーポール", speed=False, mark="雪")),  # #2175
     ("wall_road_guardrail_", NameKind("road", "ガードレール", mark="柵")),  # #1511
     ("wall_road_rockfall_guardrail_", NameKind("road", "落石防護柵とガードレール", mark="落柵")),  # #1511
     ("wall_road_rockfall_", NameKind("road", "落石防護柵", mark="落")),  # #1511

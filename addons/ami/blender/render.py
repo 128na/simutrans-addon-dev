@@ -48,6 +48,7 @@
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile・concrete。形は ami_sidewalk と同じで敷石の材質だけ違う。#119・#1638）
     src/ami_road_stone_steps.png  幅の狭い石段の路地の way（道路の属性。平地と坂。坂の奥側に手すりと足元の灯。#2099）
     src/ami_sidewalk_elev.png  高架の歩道（板の下に道路の高架と同じ深さの基盤と躯体。#119）
+    src/ami_wall_road_snow_pole.png  道路のスノーポールの way-object（並びは道路の壁と同じ。曲がりは円弧。snow_pole.py。#2175）
     src/ami_snow_fence.png      防雪柵の way（道路・線路の隣のタイルに敷く。夏・雪、斜めも。snow_fence.py。#2174）
     src/ami_wall_sidewalk_<版>.png  歩道の柵の way-object（single・back・front。#119）
 上は主な種類の例。ほかに次の物もシートを持つ（全部の名前は `python -X utf8 tools/blender/render_parallel.py --list` か、下の SHEETS）:
@@ -193,6 +194,7 @@ import worksite_barrier  # noqa: E402  工事の通行止めの柵の標識（#2
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
 import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
+import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
@@ -2130,6 +2132,8 @@ SHEETS[catalog.sidewalk("path")] = lambda: park_path.sheet(catalog.sidewalk("pat
 # 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じ並びのシート（road_guards.py）
 for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
     SHEETS[_n] = (lambda n, sides, curve: lambda: road_guards.sheet(n, sides, curve))(_n, (_b, _f), _s)
+# 道路のスノーポール（#2175。snow_pole.py）: 道路の壁と同じ並びのシート
+SHEETS[catalog.SNOW_POLE] = lambda: snow_pole.sheet(catalog.SNOW_POLE)
 # 工事現場の仮囲い（#2143。hoarding.py）。線路の版は道路の版のシートを借りるので、描くのは道路の版だけ
 for _n, _sides in catalog.HOARDINGS.items():
     if "_road_" in _n:
