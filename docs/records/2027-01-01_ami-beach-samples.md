@@ -30,7 +30,7 @@
 
 ### 波打ち際の線
 
-- 大きい弧を 1 升に 3 つ並べた版は、1 升ごとの同じ山がフリルの縁に見えた。山の数 2・3・5 の小さな揺れ（振れは計 ±0.28 以下。1 升 = 10）の和にすると、26 升並べても 1 升ごとの山は数えられない。山の数が整数なので、升の境で高さも傾きもそろう。山が 1 つの波は 1 升ごとの山に見える。
+- 大きい弧を 1 升に 3 つ並べた版は、1 升ごとの同じ山がフリルの縁に見えた。山の数 2・3・5 の小さな揺れ（振れの合計は泡の線 ±0.28、湿りの縁 ±0.31。1 升 = 10）の和にすると、26 升並べても 1 升ごとの山は数えられない。山の数が整数なので、升の境で高さも傾きもそろう。山が 1 つの波は 1 升ごとの山に見える。
 - 道路との縁は、すき間なく張り出すと舗装の黒が歯の列に見えた。塗る幅を約 1〜2px にし、その外へ約 6px まで粒をまばらにこぼすと直った。
 
 ### 敷ける海岸
@@ -51,7 +51,7 @@
 ### 作りのこつ
 
 - 見本の pak は `makeobj pak256` で作る（セルが 256px）。
-- 人は実寸の約 1.25 倍、傘の半径 1.45〜1.75（1 升 = 10）で等倍で読めた。
+- 人は実寸の約 1.25 倍、傘の半径 1.45〜1.75（やぐらの上の傘は 1.25。1 升 = 10）で等倍で読めた。
 - 区画の影は升の縁で直線に切れるので、奥と右の辺の手前で薄くする。
 - 向き（layout）は回さず、4 つとも並びを書き分けると、同じ種類を並べても同じ絵にならない。
 - たたんだ傘に横縞を入れると漁の浮きに見えた（縦縞にした）。小屋とやぐらは屋根が低いと中の人が隠れる。
@@ -70,7 +70,7 @@ python -X utf8 work/2216/beach_ground.py
 blender -b --factory-startup --python-exit-code 1 --python work/2216/plots/beach_plots.py
 python -X utf8 work/2216/make_ground_pak.py
 python -X utf8 work/2216/make_plot_pak.py
-GAME_DIR=<検証用のフォルダ> PORT=47500 EXTRA_PAKS="work/2216/beach_ground.pak=ami_beach_sample.pak work/2216/beach_plot.pak=ami_beach_plot.pak" NUT=work/2216/scene_plots.nut bash ingame/game.sh
+MONTH=7 GAME_DIR=<検証用のフォルダ> PORT=47500 EXTRA_PAKS="work/2216/beach_ground.pak=ami_beach_sample.pak work/2216/beach_plot.pak=ami_beach_plot.pak" NUT=work/2216/scene_plots.nut bash ingame/game.sh
 ```
 
 ## 結果どうしたか
