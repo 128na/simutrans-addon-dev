@@ -80,8 +80,10 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 |---|---|
 | 舗装前の路盤の道路「造成中の道路」（20 km/h。上に完成した道を引くと替わります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#造成中の道路)） | 道路のメニュー |
 | まくらぎもレールも無い砕石の路盤「造成中の線路」（20 km/h。上に完成した線路を引くと替わります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#造成中の線路)） | 線路のメニュー |
+| 床が途中で切れて鉄筋の出た「造成中の高架」（道路と線路。20 km/h。上に完成した高架を引くと替わります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#造成中の高架)） | 道路のメニュー・線路のメニュー |
 | 工事現場の鋼板の仮囲い（道路と線路に重ねる。両側・奥・手前の版。車の通る道は奥の版を使います。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事の仮囲い)） | 道路のメニュー・鉄道のメニュー（重ねる道具） |
 | 工事現場の重機の区画（土工・クレーン・ローラーとダンプ。夜は投光器がともります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事現場の重機)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
+| 工事現場の土砂の山と現場事務所（夜は事務所の窓と投光器がともります。[敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#工事現場の土砂の山と現場事務所)） | 地図の編集ツール（公共事業者のプレイヤーだけ）の「ランドマーク建設ツール」 |
 
 ## できるようになったこと・変わったこと
 
@@ -123,7 +125,6 @@ v1.22 と v1.21 から上げる人は、置き直しは要りません。前に�
 ## 動作確認
 
 - 確かめた版: Simutrans OTRP v64_3_1（pak128）。v65 は前の版の保存データを開けることを確かめました。本家 125.0.1（pak128）は起動することを確かめました。OTRP v64・v64_3・v63.3 は確かめていません。
-- 見ていない画面: 地図を回したときの、桜の並木の冬の夜・児童遊園の夜・運河の石の橋の雪と夜と船が通る所・運河の桁橋・造成中の道路（回転と 1/2）・砕石の線路と信号扱所の雪と夜。
 - **ヘリポートが滑走路の無い 1 マスで離着陸できるのは、OTRP v65 からです**（それより前の版と本家では、ヘリポートは見た目の違う駐機場です）。
 - 導入・敷き方・道具の場所は zip の `ami_readme.txt` にあります。
 

@@ -271,6 +271,7 @@ ami_rail_concrete_old_elev_single rail way 240 旧 elev 単 240単
 ami_rail_concrete_old_tunnel rail tunnel 240 旧 tunnel - 240
 ami_rail_concrete_tunnel rail tunnel 240 - tunnel - 240
 ami_rail_construction rail way 20 - - - 20
+ami_rail_construction_elev rail way 20 - elev - 20
 ami_rail_depot rail depot 庫 - - - 庫
 ami_rail_ffu rail way 360 - tunnel - 360
 ami_rail_ffu_tunnel rail tunnel 360 - tunnel 地 360
@@ -362,6 +363,7 @@ ami_rail_yard rail yard 操 - - - 操
 ami_ravine_cascade canal way 20 - - 段 20段
 ami_ravine_fall canal way 20 - - - 20
 ami_road_construction road way 20 - - - 20
+ami_road_construction_elev road way 20 - elev - 20
 ami_road_depot road depot 庫 - - - 庫
 ami_road_expressway expwy way 360 - - - 360
 ami_road_expressway_base_back expwy way 360 - - 後 360後
