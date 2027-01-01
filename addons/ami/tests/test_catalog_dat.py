@@ -607,6 +607,15 @@ class DatTest(unittest.TestCase):
                     ("image", "imageup", "diagonal", "frontimage", "frontimageup", "frontdiagonal")}
         self.assertEqual(cells(catalog.RAIL_BALLAST_YARD), cells(catalog.RAIL_BALLAST.base("center")))
 
+    def test_elevated_construction(self):
+        # 造成中の高架（#2154）: 値は地上の造成中の way に高架の倍率。system_type=1 の高架で、分岐の絵は持たない
+        for name, ground, waytype in ((catalog.ROAD_CONSTRUCTION_ELEV, catalog.ROAD_CONSTRUCTION, "road"),
+                                      (catalog.RAIL_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION, "track")):
+            d, g = self.dats[name], self.dats[ground]
+            self.assertEqual((d["waytype"], d["topspeed"], d["system_type"]), (waytype, "20", "1"))
+            self.assertEqual((int(d["cost"]), int(d["maintenance"])), (int(g["cost"]) * 2, int(g["maintenance"]) * 2))
+            self.assertFalse([k for k in d if k.startswith(("switch", "diagonal_switch"))])
+
     def test_rail_construction(self):
         # 造成中の線路（#2142）: 敷き替えるどの線路よりも遅く、絵のキーと指すセルは在来線と同じ
         d = self.dats[catalog.RAIL_CONSTRUCTION]

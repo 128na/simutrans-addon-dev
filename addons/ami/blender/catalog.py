@@ -254,6 +254,8 @@ RAIL_BALLAST_YARD = "ami_rail_ballast_yard"
 
 # 造成中の線路（まくらぎもレールも無い砕石の路盤。#2142）。完成した線路を上に引いて敷き替える。地上だけ
 RAIL_CONSTRUCTION = "ami_rail_construction"
+# 造成中の高架の線路（桁が途中で切れて鉄筋の出た高架。#2154）。完成した高架を上に引いて敷き替える
+RAIL_CONSTRUCTION_ELEV = f"{RAIL_CONSTRUCTION}_elev"
 
 # ---------------------------------------------------------------- 地下の way（トンネルの中だけで使う way。#477）
 # 本体に system_type 64 の扱いは無い（simtypes.h の systemtype_t は 0・1・7・255）。建設メニューは system_type が一致する way だけを並べるので、
@@ -275,6 +277,7 @@ STREET_SOURCE = ROAD_LOCAL.way  # 塗りの下地（形と坂の明るさ）を�
 # 造成中の道路（#2141。ADR 0080）: 工事の途中の路盤。上に完成した道を引くと敷き替わる（速さ 20 はどの道より遅い側）。通常の版だけで、
 # 専用の踏切は作らない（本体は速さで踏切を選ぶので、土の道の踏切の絵が出る）。絵は sheetlib の construction_road.py が塗る
 ROAD_CONSTRUCTION = f"{PREFIX}road_construction"
+ROAD_CONSTRUCTION_ELEV = f"{ROAD_CONSTRUCTION}_elev"  # 造成中の高架の道路（#2154）。線路は RAIL_CONSTRUCTION_ELEV
 # 踏切の相手（#1348）。踏切は速さで選ばれるので、舗装の里道（30 km/h・第 3 種）と土の道（20 km/h・第 4 種）で別の組を持つ
 STREET_ROAD = Road("road_narrow_paved", ())
 STREET_ROAD_DIRT = Road("road_narrow_dirt", ())
@@ -1101,6 +1104,9 @@ BUILT_WAYS.append(RAIL_DOUBLE)  # 1 マス複線（#1103。近い斜めの絵を
 BUILT_WAYS += list(UNDERGROUND_WAYS)  # 地下の way（#477）
 BUILT_WAYS.append(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128）
 BUILT_WAYS.append(RAIL_CONSTRUCTION)  # 造成中の線路（#2142。線路の通常の版と同じく近い斜め・分岐の絵を持つ）
+BUILT_WAYS += [ROAD_CONSTRUCTION_ELEV, RAIL_CONSTRUCTION_ELEV]  # 造成中の高架（#2154。完成した高架と同じく近い斜め無し）
+NO_CLOSE_WAYS.update((ROAD_CONSTRUCTION_ELEV, RAIL_CONSTRUCTION_ELEV))
+ELEVATED_WAYS.update((ROAD_CONSTRUCTION_ELEV, RAIL_CONSTRUCTION_ELEV))
 BUILT_WAYS = tuple(BUILT_WAYS)
 NO_CLOSE_WAYS.add(RAIL_BALLAST_YARD)  # 床が砕石の線路（#2128。基盤の版と同じ並び）
 NO_CLOSE_WAYS = frozenset(NO_CLOSE_WAYS)  # 書き換えられないようにする（ami_dat.py などが別名で持つ）
@@ -1110,7 +1116,7 @@ ELEVATED_WAYS = frozenset(ELEVATED_WAYS)
 NO_CLIP_BELOW_WAYS = frozenset([_t.elev(_v) for _t in ALL_TRACKS for _v in VARIANTS]
                                + list(MONORAIL_ELEVS) + list(MONORAIL_SUSPENDED_ELEVS)
                                + [_n for _w in MAGLEV_BEAMS for _n in MAGLEV_BEAM_ELEVS[_w]]
-                               + [GUIDEWAY_WAY, GUIDEWAY_NOPILLAR])  # 新交通の高架も桁が細い（#1702）
+                               + [GUIDEWAY_WAY, GUIDEWAY_NOPILLAR, RAIL_CONSTRUCTION_ELEV])  # 新交通の高架も桁が細い（#1702）
 FRONT_WAYS = frozenset(FRONT_WAYS)
 
 # ---------------------------------------------------------------- 名前から引く種類（#751）

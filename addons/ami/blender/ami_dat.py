@@ -171,6 +171,10 @@ for _r in catalog.ROADS:
         VALUES[_n] = dict(VALUES[_r.way], cost=VALUES[_r.way]["cost"] * ELEV_COST_K,
                           maintenance=VALUES[_r.way]["maintenance"] * ELEV_COST_K)
 
+# 造成中の高架（#2154）: 値は地上の造成中の way に、高架の倍率を掛ける
+for _n, _g in ((catalog.ROAD_CONSTRUCTION_ELEV, catalog.ROAD_CONSTRUCTION), (catalog.RAIL_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION)):
+    VALUES[_n] = dict(VALUES[_g], cost=VALUES[_g]["cost"] * ELEV_COST_K, maintenance=VALUES[_g]["maintenance"] * ELEV_COST_K)
+
 # ---------------------------------------------------------------- 跨座式モノレール（#113）
 # 物の並びは iss の跨座式に合わせる（2026-11-21、ユーザーの決定）: 地上・高架の 3 版（front・center・back。system_type=1）・トンネル。
 # 近い斜めの絵は持たない（iss の dat にキーが無い）。分岐の絵（1・2）は iss と同じく書く（ゲームは monorail_track の T字にも 1・2 を
@@ -195,7 +199,8 @@ for _n in (*catalog.MAGLEV_GUIDEWAY_ELEVS, *catalog.MAGLEV_TUBE_ELEVS,
 # 地上の版だけ（iss の運河と同じ。2026-11-22、ユーザーの決定）。近い斜めの絵は持つ（壁の無い way と同じ）。分岐の絵（1・2）は持たない
 # （運河に分岐の絵は要らない。本体が分岐の絵を選ぶ条件は docs/reference/way-switch-images.md の 9.2）
 NO_DIAG = {catalog.CANAL_SCENIC, *catalog.RAVINES}  # 斜めの絵（diagonal[...]）を書かない way。景観の運河（#217）と谷川（#1512）は、斜めを L 字のカーブのジグザグにする（iss と同じ）
-NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.RAVINES, *catalog.LANE_ROADS, *catalog.STREETS, catalog.ROAD_CONSTRUCTION, catalog.RAIL_DOUBLE}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
+NO_SWITCH = {catalog.CANAL, catalog.CANAL_SCENIC, *catalog.RAVINES, *catalog.LANE_ROADS, *catalog.STREETS, catalog.ROAD_CONSTRUCTION, catalog.RAIL_DOUBLE,
+             catalog.ROAD_CONSTRUCTION_ELEV, catalog.RAIL_CONSTRUCTION_ELEV}  # 分岐の絵（image[nse1] など）を書かない way（見た目だけ 1 車線の高速道路は #802・#1088、1 マス複線は #1103）
 
 # ---------------------------------------------------------------- 橋脚の way（#18）
 # 高架の真下の地面のタイルに敷く。waytype は tram_track（iss と同じ。ユーザーの決定、2026-11-18。docs/objects/rail.md の「高架と橋脚の作り」）。
