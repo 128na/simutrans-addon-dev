@@ -79,6 +79,7 @@
     src/ami_civic_rest_area.png  高速道路の休憩所の建物（3×2・向き 4 つ、夏・雪と看板の光。rest_area.py・wa_parts.py。#2110）
     src/ami_civic_gas_station_<2x1|2x2>.png  給油所（向き 4 つ、夏・雪と足元の光。gas_station.py・wa_parts.py。#2111）
     src/ami_beach_<parasol|tower|hut>.png  海水浴場の区画（向き 4 つ、夏・夏の外・雪。beach_plots.py。#2219）
+    src/ami_beach_house.png  海の家（2x2・向き 4 つ、夏・夏の外・雪。beach_house.py。#2234）
     src/ami_civic_koban.png  昭和の交番（向き 4 つ、夏・雪と足元の光。koban.py・wa_parts.py。#2202）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
@@ -165,6 +166,7 @@ import wave_blocks  # noqa: E402  消波ブロックの船の停留所（#1650�
 import rest_area  # noqa: E402  高速道路の休憩所の建物（#2110）
 import gas_station  # noqa: E402  給油所（#2111）
 import beach_plots  # noqa: E402  海水浴場の区画（#2219）
+import beach_house  # noqa: E402  海の家（#2234）
 import koban  # noqa: E402  昭和の交番（#2202）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
@@ -2297,6 +2299,9 @@ for _name, (_kind, _size, _cost) in catalog.REST_AREA_BUILDINGS.items():
 # 海水浴場の区画（#2219）: 名前ごとに 1 枚（beach_plots.py。列 = 向き、行 = 夏・夏の外・雪）
 for _name, (_kind, _cost, _intro) in catalog.BEACH_PLOTS.items():
     SHEETS[_name] = (lambda n, k: lambda: beach_plots.sheet(n, k))(_name, _kind)
+# 海の家（#2234）: 2x2（beach_house.py。列 = 向き × マス、行 = 夏・夏の外・雪）
+for _name in catalog.BEACH_HOUSES:
+    SHEETS[_name] = (lambda n: lambda: beach_house.sheet(n))(_name)
 # 昭和の交番（#2202）: 名前ごとに 1 枚（koban.py。シートの並びは旅館と同じ）
 for _name, (_kind, _size, _cost) in catalog.KOBAN_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: koban.sheet(n, k))(_name, _kind)

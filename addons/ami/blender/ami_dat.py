@@ -956,6 +956,22 @@ def beach_plot_dat_text(name):
     return NL.join(out) + NL
 
 
+def beach_house_dat_text(name):
+    """海の家（#2234）の dat。シートの列は（向き × マス。マスは y・x の小さい順）、行は 夏・夏の外・雪で、季節の絵 5 枚の指し方は区画（beach_plot_dat_text）と同じ"""
+    (w, h), cost, intro = catalog.BEACH_HOUSES[name]
+    n = w * h
+    out = _head(f"# AMI: {name}（CC BY 4.0）。海の家。シートは blender/render.py が描く（beach_house.py）", "building", name,
+                intro, before=["type=cur"],
+                after=[f"dims={w},{h},4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        sw, sh = (w, h) if layout % 2 == 0 else (h, w)
+        for i, (y, x) in enumerate((y, x) for y in range(sh) for x in range(sw)):
+            for season, row in enumerate((0, 1, 1, 1, 2)):
+                out.append(f"backimage[{layout}][{y}][{x}][0][0][{season}]={name}.{row}.{layout * n + i},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def ryokan_dat_text(name):
     """和風の旅館（#1508。ADR 0053）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、
     行は 夏の奥・雪の奥・夏の足元の光（手前の絵・半透明）・雪の足元の光（ryokan.py）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
@@ -3291,6 +3307,8 @@ def write_all():
         put(name, koban_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
+    for name in catalog.BEACH_HOUSES:
+        put(name, beach_house_dat_text(name))
     for name in catalog.RYOKAN_BUILDINGS:
         put(name, ryokan_dat_text(name))
     for name in catalog.SHRINE_BUILDINGS:

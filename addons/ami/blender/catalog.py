@@ -640,6 +640,8 @@ MARKET_COST = 15000   # cost の値（100 が 1 cr）
 # 向き 4 つは回さず並びを書き分ける。季節の絵は 5 枚（夏だけ人が出る）で、シートの行は 夏・夏の外・雪
 BEACH_PLOTS = {f"{PREFIX}beach_parasol": ("parasol", 1000, 1930), f"{PREFIX}beach_tower": ("tower", 3000, 1930),
                f"{PREFIX}beach_hut": ("hut", 5000, 1930)}
+# 海の家（#2234）: type=cur の 2x2。名前 → (向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。本体がマスの数を掛けて 320 cr〕, 登場年)。絵は beach_house.py。季節の絵は区画と同じ 5 枚
+BEACH_HOUSES = {f"{PREFIX}beach_house": ((2, 2), 8000, 1955)}
 
 # 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
 # 湯気は手前の絵のコマで動かす。向きは 4 つ
@@ -710,6 +712,8 @@ VISITOR_PASSENGERS = {
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     # 海水浴場の区画（#2219）: パラソルは何十も並べるので 0。数の少ない監視台と休憩所だけで呼ぶ
     "beach_tower": 1, "beach_hut": 2,
+    # 海の家（#2234）: 2x2 なので重みは 1 × 4 × 4 = 16
+    "beach_house": 1,
     "fire_station": 1, "civic_koban": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
