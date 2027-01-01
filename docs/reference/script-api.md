@@ -26,6 +26,7 @@
 | `tile.find_object(mo_building)` | タイルの建物（`building_x`）。停留所・車庫など | `api_tiles.cc` の 168 行、`script/api/api_const.cc` の 254 行（`mo_building`）。ゲームで確認（2026-11-25） |
 | `building.get_desc().get_name()` | 建物の `dat` の `name`（例 `ami_road_bus_stop`） | `script/api/api_map_objects.cc` の 615 行（`gebaeude_t::get_tile` を `get_desc` の名前で公開している）。ゲームで確認（2026-11-25）。`get_desc().get_desc()` は無い（「index 'get_desc' does not exist」） |
 | `building.get_name()` | 常に `Gebaeude`（建物の種類の名前）で、`dat` の名前ではない | ゲームで確認（2026-11-25） |
+| スクリプトで公共事業者として置いた名所の建物の撤去（`tool_remover`、`tile.remove_object`） | どちらも撤去できなかった。公共事業者を渡しても「Der Besitzer erlaubt das Entfernen nicht」（原因は調べていない） | ゲームで確認（2027-01-01、OTRPv64_3_1） |
 
 次の 2 つの呼び出しは、エラーを返さずにゲームが落ちる。
 
