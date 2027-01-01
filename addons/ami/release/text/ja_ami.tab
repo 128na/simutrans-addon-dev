@@ -495,6 +495,8 @@ ami_rail_ballast_base_single
 在来線（バラスト軌道）の基盤（AMI）
 ami_rail_ballast_yard
 在来線（構内用・砕石の床）（AMI）
+ami_rail_construction
+造成中の線路（AMI）
 ami_rail_ballast_bridge
 在来線（バラスト軌道）の橋（AMI）
 ami_rail_ballast_truss_bridge
