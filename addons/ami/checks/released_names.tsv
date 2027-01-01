@@ -975,6 +975,9 @@ way-object	ami_wall_rail_gate_back_catenary	ami-v1.17	正式版				waytype=track
 way-object	ami_wall_rail_gate_center_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1050
 way-object	ami_wall_rail_gate_front_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1050
 way-object	ami_wall_rail_gate_twin_catenary	ami-v1.17	正式版				waytype=track;own_waytype=electrified_track;topspeed=1051
+way-object	ami_wall_rail_hoarding_back	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
+way-object	ami_wall_rail_hoarding_front	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
+way-object	ami_wall_rail_hoarding_single	ami-v1.23	プレリリース				waytype=track;own_waytype=track;topspeed=1000
 way-object	ami_wall_rail_old_back	ami-beta.2	正式版				waytype=track;own_waytype=track;topspeed=1000
 way-object	ami_wall_rail_old_back_catenary	ami-beta.2	正式版				waytype=track;own_waytype=electrified_track;topspeed=1100
 way-object	ami_wall_rail_old_center	ami-beta.2	正式版				waytype=track;own_waytype=track;topspeed=1000
@@ -1018,6 +1021,9 @@ way-object	ami_wall_road_guardrail_front	ami-v1.18	正式版				waytype=road;own
 way-object	ami_wall_road_guardrail_single	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_guardrail_single_arc	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_guardrail_single_ell	ami-v1.18	正式版				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_back	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_front	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
+way-object	ami_wall_road_hoarding_single	ami-v1.23	プレリリース				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_lane_back	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_lane_front	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1000
 way-object	ami_wall_road_median_hedge	ami-v1.5	正式版				waytype=road;own_waytype=road;topspeed=1022
