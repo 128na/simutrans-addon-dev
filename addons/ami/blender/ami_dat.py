@@ -978,6 +978,20 @@ def dozo_dat_text(name):
     return NL.join(out) + NL
 
 
+def slope_dat_text(name):
+    """坂の宅地の掘り込み車庫と玄関階段（#2106。ADR 0079）の dat。1x1 で、シートの並びは土蔵と同じ（slope_garage.py）。
+    夜の灯は奥の絵の特別な色だけで、手前の絵は持たない。人は住まないので passengers=0・maintenance=0"""
+    _kind, cost, intro_year = catalog.SLOPE_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。坂の下の段の升に建てる掘り込み車庫・玄関階段。シートは blender/render.py が描く（slope_garage.py）", "building", name,
+                intro_year, before=["type=cur"],
+                after=["dims=1,1,4", "passengers=0", "maintenance=0", "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def farmhouse_dat_text(name):
     """農家の母屋（#1789。ADR 0065）の dat。シートの列は（向き × 向きの中のマス。マスは y・x の小さい順）、行は季節（夏・秋・冬・春・雪の順。本体の並び。farmhouse.py）。
     夜の明かりは窓の特別な色だけで、手前の絵は持たない。住む家なので町家と同じく passengers=0、maintenance=0"""
@@ -3070,6 +3084,8 @@ def write_all():
         put(name, machiya_dat_text(name))
     for name in catalog.DOZO_BUILDINGS:
         put(name, dozo_dat_text(name))
+    for name in catalog.SLOPE_BUILDINGS:
+        put(name, slope_dat_text(name))
     for name in catalog.FARMHOUSE_BUILDINGS:
         put(name, farmhouse_dat_text(name))
     for name in catalog.MARKET_BUILDINGS:

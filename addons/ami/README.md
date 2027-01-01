@@ -134,6 +134,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 寺の本堂 | `ami_temple_main_hall`（正面 3 × 奥行き 2）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。足元は白砂で、白砂の玉砂利の境内に置く。#1716・#1856・ADR 0062。[「作り」](docs/objects/temple.md) |
 | 寺の鐘楼 | `ami_temple_belfry`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵（夜の灯は無い）。足元は白砂で、白砂の玉砂利の境内に置く。#1719・ADR 0062。[「作り」](docs/objects/temple.md#鐘楼の作り1719) |
 | 土蔵 | `ami_town_dozo_{namako,yakisugi}`（1×1）。名所の建物（公共事業者）。4 向き、雪の絵。旅客 0・維持費 0。説明の画像 `release/guide/dozo.png` は `ingame/dozo_sample.nut` の秋の画面から切り出す。#1788・ADR 0063。[「作り」](docs/objects/dozo.md) |
+| 坂の宅地の車庫と階段 | `ami_town_slope_garage`（2 段の坂用）・`ami_town_slope_steps`（1 段の坂用）。名所の建物（公共事業者）。下の段の平らな升に建てる。4 向き、雪の絵と夜の灯。旅客 0・維持費 0。#2106・ADR 0079。[「作り」](docs/objects/slope-house.md) |
 | 農家の母屋 | `ami_farm_farmhouse_{irimoya,tsushi}`（irimoya は 2×1、tsushi は 1×1）。名所の建物（公共事業者）。4 向き、季節の絵は夏・秋・冬・春・雪。旅客 0・維持費 0。説明の画像 `release/guide/farmhouse.png` は `ingame/farmhouse_sample.nut` の秋の画面から切り出す。#1789・ADR 0065。[「作り」](docs/objects/farmhouse.md) |
 | 町家と茶屋・土産物屋 | `ami_town_machiya_{plaster,board,low}`・`ami_town_shop_{teahouse,souvenir}`（1×1）。名所の建物（公共事業者）。4 向き、雪と夜の灯の絵。横に並べると軒がつながる。#1718・ADR 0062。[「作り」](docs/objects/machiya.md) |
 | 駅前ロータリーの停留所 | `ami_stop_rotary_bus`・`ami_stop_rotary_taxi`（停車枠の絵だけの道路の停留所。48 配置で曲がりにも建つ。OTRP 専用。#1181・ADR 0035。[「停車枠の停留所の作り」](docs/objects/rotary-stop.md)） |
@@ -271,6 +272,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [temple.md](docs/objects/temple.md) | 町の寺の本堂と鐘楼 |
 | [machiya.md](docs/objects/machiya.md) | 町家と茶屋・土産物屋 |
 | [dozo.md](docs/objects/dozo.md) | 土蔵 |
+| [slope-house.md](docs/objects/slope-house.md) | 坂の宅地の掘り込み車庫と玄関階段 |
 | [farmhouse.md](docs/objects/farmhouse.md) | 農家の母屋 |
 | [onsen.md](docs/objects/onsen.md) | 足湯・源泉のやぐら・湯けむり |
 | [onsen-bridge.md](docs/objects/onsen-bridge.md) | 温泉街の橋（朱塗りの反り橋・木の小橋） |
@@ -356,6 +358,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
     | `onsen`（温泉街と参道の完成の例） | `mountain_resort_sample.nut` |
     | `field` | `field_sample.nut` |
     | `dozo` | `dozo_sample.nut` |
+    | `slope_house` | `slope_house_sample.nut` |
     | `farmhouse` | `farmhouse_sample.nut` |
     | `paddy`（春・夏・秋・冬・雪） | `countryside_sample.nut` |
     | `paddy_hasa` | `paddy_hasa_sample.nut` |

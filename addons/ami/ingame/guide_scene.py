@@ -106,6 +106,8 @@ def groups():
               wait=100),
         Group("dozo", "ingame/dozo_sample.nut", "2400x1400",
               {"dozo": one((1000, 380), Shot("dozo", 108, 309, (580, 540), month=10))}),
+        Group("slope_house", "ingame/slope_house_sample.nut", "1600x1000",
+              {"slope_house": one((800, 450), Shot("slope_house", 104, 303, (440, 320)))}, wait=90),
         Group("farmhouse", "ingame/farmhouse_sample.nut", "2400x1400",
               {"farmhouse": one((1000, 380), Shot("farmhouse", 108, 309, (524, 512), month=10))}),
         # tree083（pak128 の木）は、木なしの地図では公共事業者でないと植えられない（game.sh は 0 番のプレイヤーで流す）。

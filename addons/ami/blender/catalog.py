@@ -587,6 +587,9 @@ MACHIYA_COST = 60000   # cost の値（100 が 1 cr）。素木の社殿・2 階
 # 土蔵（#1788。ADR 0063）: type=cur の 1x1。名前 → dozo.py の kind。向きは 4 つ（正面が南・東・北・西）
 DOZO_BUILDINGS = {f"{PREFIX}dozo_{_k}": _k for _k in ("namako", "yakisugi")}
 DOZO_COST = 30000   # cost の値（100 が 1 cr）
+# 坂の宅地の掘り込み車庫と玄関階段（#2106。ADR 0079）: 下の段の平らな升に建てる 1x1。名前 → (slope_garage.py の kind, cost, 登場年)。
+# 向きは 4 つ（正面が南・東・北・西。壁は反対の辺）
+SLOPE_BUILDINGS = {f"{PREFIX}slope_garage": ("garage", 30000, 1960), f"{PREFIX}slope_steps": ("steps", 10000, 1900)}
 # 農家の母屋（#1789。ADR 0065）: type=cur。名前 → (farmhouse.py の kind, 向き 0 の (横, 縦) のマス)。向きは 4 つ（正面が南・東・北・西）
 FARMHOUSE_BUILDINGS = {f"{PREFIX}farmhouse_irimoya": ("irimoya", (2, 1)), f"{PREFIX}farmhouse_tsushi": ("tsushi", (1, 1))}
 FARMHOUSE_COST = 60000   # 1 マスの費用（cost の値。100 が 1 cr）。町家と同じ
@@ -1115,6 +1118,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("temple_", NameKind("road", "本堂", speed=False)),  # 町の寺の本堂（#1716）
     ("machiya_", NameKind("road", "町家", speed=False)),  # 町家（#1718）
     ("dozo_", NameKind("road", "土蔵", speed=False)),  # 土蔵（#1788）
+    ("slope_", NameKind("road", "坂の宅地の物", speed=False)),  # 掘り込み車庫と玄関階段（#2106）
     ("farmhouse_", NameKind("road", "母屋", speed=False)),  # 農家の母屋（#1789）
     ("shop_", NameKind("road", "店", speed=False)),  # 茶屋と土産物屋（#1718）
     ("chozuya_", NameKind("road", "手水舎", speed=False)),  # 手水舎（#1510）

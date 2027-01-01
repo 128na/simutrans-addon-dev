@@ -74,6 +74,8 @@ RENAMES = {
     # town: 町並み
     "ami_dozo_namako": "ami_town_dozo_namako",
     "ami_dozo_yakisugi": "ami_town_dozo_yakisugi",
+    "ami_slope_garage": "ami_town_slope_garage",
+    "ami_slope_steps": "ami_town_slope_steps",
     "ami_machiya_board": "ami_town_machiya_board",
     "ami_machiya_low": "ami_town_machiya_low",
     "ami_machiya_plaster": "ami_town_machiya_plaster",

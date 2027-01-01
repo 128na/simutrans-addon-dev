@@ -73,6 +73,7 @@
     src/ami_temple_belfry.png  寺の鐘楼（向き 4 つ、夏・雪。belfry.py。#1719）
     src/ami_machiya_<版>.png・ami_shop_<版>.png  町家（plaster・board・low）と茶屋・土産物屋（向き 4 つ、夏・雪と足元の光。machiya.py・wa_parts.py。#1718）
     src/ami_dozo_<版>.png  土蔵（namako・yakisugi。向き 4 つ、夏・雪。dozo.py。#1788）
+    src/ami_slope_<版>.png  石積みに掘り込んだ車庫 garage（2 段用）と玄関階段 steps（1 段用）。向き 4 つ、夏・雪。slope_garage.py。#2106
     src/ami_nature_bench_tree_<樹種>.png  ベンチを囲む大きな木（zelkova = 広場、camphor = 公園。版の違い 4 つ、夏・秋・冬・春・雪。bench_tree.py。#2065）
     src/ami_cedar_<版>.png  杉林（plantation・shrine。版の違い 4 つ、夏・秋・冬・春・雪。cedar.py。#1800）
     src/ami_farmhouse_<版>.png  農家の母屋（irimoya・tsushi。向き 4 つ、夏・秋・冬・春・雪。farmhouse.py。#1789）
@@ -148,6 +149,7 @@ import temple  # noqa: E402  町の寺の本堂（#1716）
 import belfry  # noqa: E402  寺の鐘楼（#1719）
 import machiya  # noqa: E402  町家と茶屋・土産物屋（#1718）
 import dozo  # noqa: E402  土蔵（#1788）
+import slope_garage  # noqa: E402  石積みに掘り込んだ車庫と玄関階段（#2106）
 import farmhouse  # noqa: E402  農家の母屋（#1789）
 import cedar  # noqa: E402  杉林（#1800）
 import bench_tree  # noqa: E402  ベンチを囲む大きな木（#2065）
@@ -2163,6 +2165,9 @@ for _name, _kind in catalog.MACHIYA_BUILDINGS.items():
 # 土蔵（#1788）: 名前ごとに 1 枚（dozo.py。並びは町家と同じ）
 for _name, _kind in catalog.DOZO_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: dozo.sheet(n, k))(_name, _kind)
+# 石積みに掘り込んだ車庫と玄関階段（#2106）: 名前ごとに 1 枚（slope_garage.py。列 = 向き 4 つ、行 = 夏・雪）
+for _name, (_kind, _cost, _year) in catalog.SLOPE_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: slope_garage.sheet(n, k))(_name, _kind)
 # 農家の母屋（#1789）: 名前ごとに 1 枚（farmhouse.py。列 = 向き 4 つ × マス、行 = 季節 5 つ）
 for _name, (_kind, _size) in catalog.FARMHOUSE_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k, z: lambda: farmhouse.sheet(n, k, z))(_name, _kind, _size)
