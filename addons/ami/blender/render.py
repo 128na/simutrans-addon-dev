@@ -42,6 +42,7 @@
     src/ami_sidewalk_lantern_kasuga_<版>.png・ami_sidewalk_light_andon_<版>.png  和風の歩道の灯の way-object（春日形の石灯籠・行灯の街灯。版は back・front。wa_lamps.py。#1506）
     src/ami_wall_sidewalk_<種類>_<版>.png  和風の歩道の柵の way-object（種類は stone・log・stone_andon、版は back・front。wa_railings.py。#1507）
     src/ami_wall_road_<guardrail|rockfall|rockfall_guardrail>_<版>.png  山道のガードレール・落石防護柵の way-object（並びは道路の壁と同じ。road_guards.py。#1511）
+    src/ami_wall_road_hoarding_<版>.png  工事現場の仮囲いの way-object（道路と線路で同じシート。hoarding.py。#2143）
     src/ami_sign_deck_lamp.png  歩行者デッキの灯（歩道に置く信号。行 0 が直線の 4 枚、行 1・2 が斜めの 8 枚。deck_lamps.py。#1453）
     src/ami_sidewalk_flowers_<色>_<版>.png  歩道の草花の帯の way-object（低い縁石の花壇。色は pink・yellow、版は back・front。#1463）
     src/ami_sidewalk_<舗装>.png  歩道の種類（asphalt・brick・tile・concrete。形は ami_sidewalk と同じで敷石の材質だけ違う。#119・#1638）
@@ -182,6 +183,7 @@ import temple_gate  # noqa: E402  楼門の標識（#1822）
 import temple_wall  # noqa: E402  寺社の塀の way-object（#1715）
 import airport_gate  # noqa: E402  空港の門の標識（#2090）
 import airport_guard  # noqa: E402  空港の守衛所（#2090）
+import hoarding  # noqa: E402  工事現場の仮囲いの way-object（#2143）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
 import sheetlib.road_parts as RP  # noqa: E402  路面の走行跡の色（色の舗装の走行跡。#331）
 import sheetlib.slab_parts as SP  # noqa: E402  スラブの道床の幅（狭軌との交差の雪。#1414）
@@ -2108,6 +2110,10 @@ SHEETS[catalog.sidewalk("path")] = lambda: park_path.sheet(catalog.sidewalk("pat
 # 山道のガードレールと落石防護柵（#1511）: 道路の壁と同じ並びのシート（road_guards.py）
 for _n, (_b, _f, _s) in catalog.ROAD_GUARDS.items():
     SHEETS[_n] = (lambda n, sides, curve: lambda: road_guards.sheet(n, sides, curve))(_n, (_b, _f), _s)
+# 工事現場の仮囲い（#2143。hoarding.py）。線路の版は道路の版のシートを借りるので、描くのは道路の版だけ
+for _n, _sides in catalog.HOARDINGS.items():
+    if "_road_" in _n:
+        SHEETS[_n] = (lambda n, sides: lambda: hoarding.sheet(n, sides))(_n, _sides)
 # 歩行者デッキの灯（#1453）: 柵の内側に立つ細い角柱の灯と、夜の光だまり（deck_lamps.py）
 SHEETS[catalog.DECK_LAMP] = lambda: deck_lamps.sheet(catalog.DECK_LAMP)
 # 道路の電柱（ami_road_pole_<版>。#662）: 道路の片側の柱と電線の way-object（sheetlib の road_pole_sheet）
