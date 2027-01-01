@@ -124,6 +124,16 @@ class ChangelogTest(unittest.TestCase):
         note.write_bytes(text.encode("utf-8"))
         self.assertIn("5 行は全部載っている", self.out("--version", "v1.14", "--missing", str(note)))
 
+    def test_draft_priority_and_shape(self):
+        """2 つの分け方に当たる行、番号が 2 つ、字下げした続き、表の |、見出しの順"""
+        self.put("v1.14-1.md", "- 注意を足した（#1）\n- 柵を足した。雪の絵がある（#1・#2）\n- 物|印を足した\n- 青い点を消した\n  - 内訳\n- 段を直した\n")
+        text = self.out("--version", "v1.14", "--draft")
+        self.assertIn("| 柵を足した。雪の絵がある <!-- v1.14-1.2 --> |  |\n| 物\\|印を足した <!-- v1.14-1.3 --> |  |\n", text)
+        self.assertIn("## 見た目が変わる所\n\n- 青い点を消した <!-- v1.14-1.4 -->\n  - 内訳\n", text)
+        self.assertIn("## 手引きだけ\n\n- 注意を足した <!-- v1.14-1.1 -->\n", text)
+        heads = [line[3:] for line in text.split("\n") if line.startswith("## ")]
+        self.assertEqual(heads, list(changelog.ORDER))
+
     def test_missing(self):
         self.put("v1.14-1.md", "- 一\n- 後から足した行\n")
         self.put("v1.14-12.md", "- 十二\n")

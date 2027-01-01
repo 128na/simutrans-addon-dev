@@ -31,7 +31,8 @@ NAME = re.compile(rf"^({VERSION})-[0-9a-z-]+\.md$")
 SECTION = re.compile(rf"^- ({VERSION})（")
 HEADING = "## 変更履歴"
 GUIDE_URL = "https://github.com/128na/simutrans-addon-dev/blob/ami-{}/addons/ami/docs/player-guide.md#"
-# --draft の見出し。上から順に当て、どれにも当たらない行は「直し」
+ORDER = ("増えた物", "見た目が変わる所", "直し", "手引きだけ")  # --draft の見出しを出す順
+# 行の分け方。上から順に当て、どれにも当たらない行は「直し」
 KINDS = (
     ("手引きだけ", r"敷き方の頁に[^。]*(足し|書い)|注意を足し|説明書の"),
     ("増えた物", r"を(?: ?\d+ ?つ)?足し(た|、)"),
@@ -85,7 +86,7 @@ def entries(found, version):
 
 def draft(items, version):
     """公開の説明の素。見出しに分け、増えた物は表にする。行の名前は、貼った先で見えないコメントに入れる"""
-    groups = {kind: [] for kind, _ in KINDS}
+    groups = {kind: [] for kind in ORDER}
     for name, lines in items:
         text = "\n".join([lines[0][2:]] + lines[1:])
         kind = next(kind for kind, pattern in KINDS if re.search(pattern, text))
