@@ -262,8 +262,7 @@ def _trample(cell, kind, layout, dia, seed):
     a_top = cell[..., 3] / 255 * (cell[..., 3] < 255)                               # 影
     alpha = a_top + a_soil * (1 - a_top)
     on = (soil > 0) & (alpha > 0)
-    rgb = np.array(W.SNOW_SOIL, float)[None, None] * (a_soil * (1 - a_top))[..., None] / np.maximum(alpha, 1e-6)[..., None]
-    cell[on, :3] = np.clip(np.rint(rgb[on]), 0, 255)
+    cell[on, :3] = np.where((a_top > 0)[..., None], W.SNOW_SOIL_SHADE, W.SNOW_SOIL)[on]
     cell[on, 3] = np.clip(np.rint(alpha[on] * 255), 0, 255)
     return float((soil[dia] > 0.25).mean())
 

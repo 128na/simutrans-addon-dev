@@ -13,7 +13,8 @@ LAMP_RGB = SPECIAL["grey5"][0]                                                  
 POOL_RGB = SPECIAL["grey4"][0]                                                  # 地面の光
 POOL_PEAK = 12                                                                  # 31 段のうちの濃さ（12 段 = アルファ 96）
 POOL_AT, POOL_R = (0.0, 0.10), (0.46, 0.46)                                     # 菱形の中心からのずれと半径（菱形の半分の幅・高さに対する比）
-SNOW_SOIL = (138, 104, 76)                                                      # 雪の上の踏み荒らした土。造成中の道路の雪の土（construction_road の 0.90 × SOIL）に合わせる
+SNOW_SOIL, SNOW_SOIL_SHADE = (160, 112, 64), (128, 96, 64)                       # 雪の上の踏み荒らした土と、影の中の色。造成中の道路の雪の土（黄みの茶）に合わせる。
+# 半透明の画素は makeobj が R・B を 32 刻み、G を 16 刻みに切り捨てる（image_writer.cc の pixrgb_to_pixval）ので、刻みに合う色にする（半端な色は緑がかった）
 SNOW_SOIL_ALPHA = 215                                                           # 踏み荒らした所の一番濃いアルファ。縁はここから 0 へ落とす
 
 
