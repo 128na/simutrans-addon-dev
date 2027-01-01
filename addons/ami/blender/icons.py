@@ -710,6 +710,8 @@ def icon_picture(d, info, dats):
     if info["kind"] == "embankment" and info["name"].startswith(f"{catalog.PREFIX}embankment_front"):
         # 盛土の手前の版は、1/2 だと法面がアイコンをほぼ覆って地の色が見えないので、1/3 に縮める（#974）
         return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)
+    if info["name"] == catalog.ROAD_CONSTRUCTION:  # 造成中の道路（#2141）: 土の色が 1/2 だとアイコンの上と左を覆い、地の色が見えないので、1/3 に縮める
+        return down(center_crop(big, 3 * ICON * SCALE), 3 * SCALE)
     for sd, sk in above:
         over(big, layers(sd, sk, extend=True))
     return down(center_crop(big, 2 * ICON * SCALE), 2 * SCALE)

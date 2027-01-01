@@ -931,7 +931,7 @@ def self_test_run():
             setattr(shelf, k, v)
         real_items = [i for i in real["read_items"](os.path.join(HERE, "src")) if i["name"].startswith(("ami_rail_", "ami_road_"))]
         globals().update(nut_code=lambda cells_, *_: cells_, missing_crossings=lambda *_: [], read_items=lambda *_: real_items)
-        os.environ["CHECKMAP_MAX_ROWS"] = "1"
+        os.environ["CHECKMAP_MAX_ROWS"] = "2"  # 1 段では線路・道の区画（60 升）が入らない
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
             count = map_count(plan(real_items, {}))
             if count < 2:
