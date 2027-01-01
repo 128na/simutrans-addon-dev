@@ -13,6 +13,7 @@ SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 NAMES = [f"ami_tollgate_{b}_{lanes}" for b in ("staffed", "etc") for lanes in ("opposite", "same", "same_reverse")]
 CELL = 256
 POOL = (0x4D, 0x4D, 0x4D)
+PAVE, PAVE_LIT = (96, 144, 224), (0x7F, 0x9B, 0xF1)  # ETC の舗装の色と、屋根の下の明かりを受ける画素（sheetlib/tollgate.py の PAVE_RGB・PAVE_LIT）
 BACK_ROWS, FRONT_ROWS = (0, 2), (1, 3)  # 夏の奥・手前、雪の奥・手前（列 0・1 が layout）
 
 
@@ -43,23 +44,23 @@ class TollgateLightSheets(unittest.TestCase):
                         hit = (np.abs(part[..., :3] - white).max(-1) <= 2) & (part[..., 3] == 255)
                         self.assertGreaterEqual(int(hit.sum()), 100, "矢印 2 本分の白が無い")
 
-    def test_sign_frame_glows_and_etc_keeps_its_height(self):
-        # 札の縁の発光色（夜に地の色を見分ける）と、ETC の字の高さ 9px（上の 1 行が欠けたことがある。#1583）
+    def test_etc_pavement_is_lit_and_only_under_vehicles(self):
+        # ETC の青い舗装（#2230）: 奥の絵だけに置き、屋根の下は夜に光る特殊色（#7F9BF1）にする（普通の色だけだと、淡い光が隠れて ETC だけ暗く沈む）
         for name in NAMES:
             a = np.array(Image.open(os.path.join(SRC, name + ".png")).convert("RGBA"))
-            light = (0x01, 0xDD, 0x01) if "staffed" in name else (0x01, 0x01, 0xFF)
-            for row in FRONT_ROWS:
-                with self.subTest(name, row=row):
-                    part = a[row * CELL:(row + 1) * CELL, :2 * CELL]
-                    frame = (part[..., :3] == light).all(-1) & (part[..., 3] > 0) & (part[..., 3] < 255)
-                    self.assertGreater(int(frame.sum()), 0, "札の縁に発光色が無い")
-                    if "etc" in name:
-                        text = (part[..., :3] == 0xC9).all(-1) & (part[..., 3] == 255)
-                        for col in (0, 1):
-                            cell = text[:, col * CELL:(col + 1) * CELL]
-                            if cell.any():
-                                runs = [max(map(len, "".join("#" if v else " " for v in cell[:, x]).split())) for x in np.nonzero(cell.any(0))[0]]
-                                self.assertEqual(max(runs), 9, "ETC の字の高さが違う")
+            semi = (a[..., 3] > 0) & (a[..., 3] < 255)
+            for row in range(4):
+                for col in (0, 1):
+                    with self.subTest(name, row=row, col=col):
+                        cell = (slice(row * CELL, (row + 1) * CELL), slice(col * CELL, (col + 1) * CELL))
+                        pave, lit = (int(((a[cell][..., :3] == rgb).all(-1) & semi[cell]).sum()) for rgb in (PAVE, PAVE_LIT))
+                        if "etc" in name and row in BACK_ROWS:
+                            self.assertGreater(pave, 0, "舗装が無い")
+                            self.assertGreater(lit, 0, "舗装の上に明かりが無い")
+                        else:
+                            self.assertEqual((pave, lit), (0, 0), "舗装が、ETC の奥の絵の外にある")
+                        if row in FRONT_ROWS:
+                            self.assertEqual(int(semi[cell].sum()), 0, "手前の絵に半透明がある")
 
     def test_reverse_differs_from_same(self):
         # 逆向きの反転が抜けると、描き直したときに今の版と同じ絵になる（#1500）
