@@ -17,6 +17,9 @@ jump_nut() { :; }
 stub_m() { echo x >> calls; }
 M=stub_m
 sleep() { :; }
+game_defaults() { SAVE=${SAVE:-flat_a}; }
+game_up() { [ -f running ]; }
+game_start() { [ ! -f running ] || return 1; mkdir -p "$WORK"; }
 """
 
 
@@ -61,6 +64,60 @@ class CaptureNameTest(unittest.TestCase):
     def test_distinct_names_are_shot(self):
         code, err, shot = self.capture("a3:1:2 a5:3:4 A4:1:1")
         self.assertEqual((code, shot), (0, True), err)
+
+
+@unittest.skipIf(
+    BASH is None or "system32" in BASH.lower(),
+    "bash が無い（Windows は Git Bash の PATH で流す）",
+)
+class RunningGameTest(unittest.TestCase):
+    """同じ PORT で別の地図のゲームが動いていて起動を断った後は、RUN・CAPTURE を流さない（#2226）。続けて流す使い方は通る"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "ingame").mkdir()
+        shutil.copy(INGAME / "game.sh", self.root / "ingame")
+        (self.root / "ingame" / "game_lib.sh").write_bytes(STUB_LIB.encode("utf-8"))
+        (self.root / "ingame" / "nut_lib.sh").write_bytes(b"")
+        self.work = self.root / "work" / "game" / "1"
+
+    def game(self, *args, **extra):
+        drop = ("NUT", "MONTH", "STOP", "RUN", "CAPTURE", "SAVE", "SAVE_FILE", "OUT")
+        env = {k: v for k, v in os.environ.items() if k not in drop}
+        env.update(PORT="1", SPOTS="a:1:2", **extra)
+        done = subprocess.run([BASH, "ingame/game.sh", *args], cwd=self.root, env=env, capture_output=True, timeout=60, check=False)
+        return done.returncode, done.stderr.decode("utf-8", errors="replace")
+
+    def boot(self, **extra):
+        code, err = self.game(**extra)
+        if code == 0:
+            (self.root / "running").write_bytes(b"")
+        return code, err
+
+    def test_refused_boot_of_another_map_blocks_following_calls(self):
+        self.assertEqual(self.boot()[0], 0)
+        code, err = self.boot(SAVE="flat_b")
+        self.assertEqual(code, 1)
+        self.assertIn("flat_b", err)
+        self.assertEqual(self.game("CAPTURE")[0], 1)
+        self.assertEqual(self.game("CAPTURE", SAVE="flat_b")[0], 1)
+        # 動いている地図を名指しすれば続けられ、その後は今までどおり
+        self.assertEqual(self.game("CAPTURE", SAVE="flat_a")[0], 0)
+        self.assertEqual(self.game("CAPTURE")[0], 0)
+
+    def test_unknown_running_game_blocks_following_calls(self):
+        (self.root / "running").write_bytes(b"")
+        self.assertEqual(self.boot()[0], 1)
+        self.assertEqual(self.game("CAPTURE")[0], 1)
+
+    def test_continuing_the_running_game_is_unchanged(self):
+        self.assertEqual(self.boot()[0], 0)
+        self.assertEqual(self.game("CAPTURE")[0], 0)
+        self.assertEqual(self.boot()[0], 1)   # 同じ地図の二重起動は断るが、続けて流せる
+        self.assertEqual(self.game("CAPTURE")[0], 0)
+        self.assertEqual(self.game("CAPTURE", SAVE="flat_b")[0], 1)
 
 
 if __name__ == "__main__":

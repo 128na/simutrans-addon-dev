@@ -8,6 +8,7 @@
 #   PORT=47300 OUT=work/x SPOTS="名前:x:y 名前:x:y" bash ingame/game.sh CAPTURE             … 等倍（ZOOM）で場所ごとに撮る
 #     ZOOM は gui.set_zoom の番号（3 が等倍。小さいほど寄り、4 からは縮小）。開いた道具の窓を撮るときは、CAPTURE は移動で窓が閉じるので、mcp の --capture を直に使う
 #   PORT=47300 bash ingame/game.sh STOP                                                    … 閉じて写しを消す
+# 同じ PORT で別の地図のゲームが動いていて起動を断ったら、その後の RUN・CAPTURE も断る（#2226）。閉じるか、SAVE=<動いている地図> を付ける
 # SPOTS の x:y は地図の絶対のタイル座標（NUT の原点 OX・OY からの相対ではない。原点から (dx, dy) の所は OX+dx:OY+dy）。
 # OX を渡して敷いた場所（SNOW=1 も）を撮るときは、SPOTS の x もずらした後の値にする
 # OX を渡す（SNOW=1 も）NUT には、行頭の local OX = <数>; と function gz(x)（置き場の高さを返す関数）が要る。
@@ -82,6 +83,21 @@ case "$MODE" in
   STOP|RUN|CAPTURE) ;;
   *) echo "game.sh の引数は STOP・RUN・CAPTURE か、無し（起動）: $MODE" >&2; exit 1 ;;
 esac
+# 同じ PORT で別のゲームが動いているときの起動は断られる。続けて流す RUN・CAPTURE が別の地図で走らないように（#2226）、
+# 起動した地図を $WORK/.save に控え、違う地図の起動を断ったら $WORK/.refused を残す（どちらも STOP と次の起動で消える）
+same_map_check() {
+  local running want=${SAVE_FILE:-${SAVE:-}}
+  running=$(cat "$WORK/.save" 2> /dev/null)
+  if [ -f "$WORK/.refused" ]; then
+    [ -n "$want" ] && [ "$want" = "$running" ] && { rm -f "$WORK/.refused"; return 0; }
+    echo "[game] 直前の起動（地図 $(cat "$WORK/.refused")）は、ポート $PORT で別のゲーム（地図 ${running:-不明}）が動いていて断った。流さない。閉じる（PORT=$PORT bash ingame/game.sh STOP。ほかの場所で起動したゲームは起動した側で閉じるか PORT を替える）か、動いている地図で続けるなら SAVE=<その地図> を付ける" >&2
+    return 1
+  fi
+  [ -z "$want" ] || [ -z "$running" ] || [ "$want" = "$running" ] ||
+    { echo "[game] ポート $PORT のゲームの地図は $running（指定は $want）。流さない" >&2; return 1; }
+}
+case "$MODE" in RUN|CAPTURE) same_map_check || exit 1 ;; esac
+
 case "$MODE" in
   STOP) game_stop || exit 1; echo "[game] stopped"; exit 0 ;;
   RUN) echo "$($M --run-squirrel "$(script_of "${NUT:?NUT を指定する}" | guard_nut)" --timeout 300)"; month_to || exit 1; exit 0 ;;
@@ -106,7 +122,15 @@ case "$MODE" in
 esac
 
 PAK=${PAK:-dist/ami.pak}
-game_start "$PAK=ami.pak" ${EXTRA_PAKS:-} || exit 1
+want=$(game_defaults; echo "${SAVE_FILE:-$SAVE}") || exit 1
+if ! game_start "$PAK=ami.pak" ${EXTRA_PAKS:-}; then
+  if game_up "$PORT" && [ "$(cat "$WORK/.save" 2> /dev/null)" != "$want" ]; then
+    mkdir -p "$WORK" && printf '%s\n' "$want" > "$WORK/.refused"
+    echo "[game] 起動していない。指定の地図は $want。続けて RUN・CAPTURE を流しても、断る" >&2
+  fi
+  exit 1
+fi
+printf '%s\n' "$want" > "$WORK/.save"
 [ -n "$NUT" ] && echo "$($M --run-squirrel "$(script_of "$NUT" | guard_nut)" --timeout 300)"
 month_to || { echo "[game] 月を進められなかった。ゲームは開いたまま（PORT=$PORT bash ingame/game.sh STOP で閉じる）" >&2; exit 1; }
 exit 0
