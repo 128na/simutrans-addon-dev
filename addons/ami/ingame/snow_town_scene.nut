@@ -19,7 +19,7 @@ function way(n, x0, y0, x1, y1) {
   err("way " + n + " " + x0 + "," + y0, command_x.build_way(pl, c(x0, y0), c(x1, y1), d, true));
 }
 function obj(n, x0, y0, x1, y1) { err("wayobj " + n + " " + x0, command_x.build_wayobj(pl, c(x0, y0), c(x1, y1), wayobj_desc_x(n))); }
-function house(n, x, y, rot = 0) { if (n != "") err("house " + n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n)); }
+function house(n, x, y, rot = 0) { err("house " + n + " " + x + "," + y, command_x(tool_build_house).work(pub, c(x, y), "1" + rot + n)); }
 // 文字の並びを x0 から順に置く。"." は空き
 function row(x0, y, rot, names) { for (local i = 0; i < names.len(); i++) if (names[i] != ".") house(names[i], x0 + i, y, rot); }
 
