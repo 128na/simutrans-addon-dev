@@ -465,6 +465,8 @@ ami_sidewalk_path road sidewalk 歩 - - - 歩
 ami_sidewalk_pole_back road wall 柱 - - 後 柱後
 ami_sidewalk_pole_front road wall 柱 - - 前 柱前
 ami_sidewalk_road road sidewalk 歩 - - 道 歩道
+ami_sidewalk_soil road sidewalk 歩 - - - 歩
+ami_sidewalk_soil_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_tile road sidewalk 歩 - - - 歩
 ami_sidewalk_tile_road road sidewalk 歩 - - 道 歩道
 ami_sidewalk_tree_dogwood_back road wall 緑 - - 後 緑後

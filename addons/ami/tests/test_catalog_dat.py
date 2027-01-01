@@ -410,7 +410,7 @@ class SidewalkRoadTest(unittest.TestCase):
 
     def test_values_and_images(self):
         dats = {name: parse_dat(text)[0] for name, text in generate()[0]}
-        self.assertEqual(len(catalog.SIDEWALK_ROADS), 5)
+        self.assertEqual(len(catalog.SIDEWALK_ROADS), 6)
         for name, base in catalog.SIDEWALK_ROADS.items():
             road, walk = dats[name], dats[base]
             self.assertEqual((road["waytype"], road["topspeed"], road["system_type"]), ("road", "1", "0"), name)

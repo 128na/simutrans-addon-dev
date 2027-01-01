@@ -941,6 +941,10 @@ ami_sidewalk_gravel_white
 Sidewalk (white sand) (AMI)
 ami_sidewalk_path
 Sidewalk (park earth path) (AMI)
+ami_sidewalk_soil
+Sidewalk (worksite soil) (AMI)
+ami_sidewalk_soil_road
+Sidewalk (worksite soil, under elevated) (AMI)
 ami_sidewalk_concrete
 Sidewalk (light concrete) (AMI)
 ami_sidewalk_concrete_road
