@@ -2422,6 +2422,11 @@ SHEETS["ami_crossing_road_stone_steps_canal"] = lambda: R.stone_bridge_crossing_
 SHEETS["ami_crossing_road_sidewalk_canal"] = lambda: R.stone_bridge_crossing_sheet(
     "ami_crossing_road_sidewalk_canal", catalog.SIDEWALK + ".png", "paved", sheet_rows.SIDEWALK_SNOW_ROWS)
 
+# 里道・土の道の低いコンクリートの桁橋（#2136）: 石の橋と同じ描き方で、幅は道の舗装に合わせる。道の直線のセルを写すので、道のシートの後に描く
+for _name, _road in catalog.LANE_CANAL_CROSSINGS.items():
+    SHEETS[_name] = (lambda n, w, t: lambda: R.stone_bridge_crossing_sheet(n, w + ".png", t, sheet_rows.WAY_SNOW_ROWS))(
+        _name, _road.way, "lane_" + catalog.STREETS[_road.way])
+
 # 狭軌の跳ね橋（#1952）: 線路の版と同じ作りで、レール・床の半幅・まくらぎの長さを狭軌に合わせる（床は道床の幅の倍率、まくらぎは軌間の倍率）
 SHEETS[catalog.CANAL_CROSSING_NARROW_RAIL_SHEET] = lambda: R.canal_crossing_sheet(
     catalog.CANAL_CROSSING_NARROW_RAIL_SHEET, catalog.CANAL + ".png", "rail", datums=_DATUMS,

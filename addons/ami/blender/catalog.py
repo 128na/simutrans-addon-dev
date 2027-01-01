@@ -873,6 +873,9 @@ CANAL_CROSSING_COPIES = {
     **{f"{_n}_fast": (_w, _w, CANAL_CROSSING_FAST_SPEED) for _n, _w in CANAL_CROSSINGS.items()},
 }
 
+# 里道・土の道の運河の踏切（#2136）: 上の写しの名前と値のまま、絵は生活道路の跳ね橋でなく低いコンクリートの桁橋。名前はシートの名前も同じ → 道
+LANE_CANAL_CROSSINGS = {canal_crossing(_w): _w for _w in STREET_ROADS}
+
 # 歩道・石段の路地の水路の踏切（#2126）: 専用の石の橋。名前はシートの名前も同じ → 石段の路地用か。道の側の速さは ami_dat が決める（路地 2、歩道 1）
 FOOT_CANAL_CROSSINGS = {f"{PREFIX}crossing_road_sidewalk_canal": False, f"{PREFIX}crossing_road_stone_steps_canal": True}
 
@@ -1374,6 +1377,6 @@ WALL_SINGLES = tuple(wall_rail(_v, _old) for _old in (False, True) for _v in VAR
 PICTURED_TARGETS = tuple(_n for _n in _src_names(".png") if _n not in WALL_SINGLES)
 # 踏切のシート（道路の種類ごとと、線路で共通の水路のもの、狭軌 × 線路で共通のもの）。dat を持たず、踏切の dat が指す
 CROSSING_SHEETS = (tuple(crossing_sheet(_r) for _r in ROADS) + tuple(canal_crossing_sheet(_w) for _w in CANAL_ROADS)
-                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(FOOT_CANAL_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
+                   + (CANAL_CROSSING_RAIL_SHEET, CANAL_CROSSING_NARROW_RAIL_SHEET) + tuple(DITCH_CROSSINGS) + tuple(NARROW_DITCH_CROSSINGS) + tuple(FOOT_CANAL_CROSSINGS) + tuple(LANE_CANAL_CROSSINGS) + tuple(crossing_sheet(_r) for _r in STREET_ROADS)
                    + tuple(narrow_crossing_sheet(_r) for _r in ROADS + STREET_ROADS) + (NARROW_CROSSING_RAIL_SHEET,)
                    + (crossing_sheet(SIDEWALK_CROSSING_ROAD), narrow_crossing_sheet(SIDEWALK_CROSSING_ROAD)))

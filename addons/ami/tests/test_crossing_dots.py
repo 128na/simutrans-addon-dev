@@ -61,6 +61,19 @@ class CrossingDotsTest(unittest.TestCase):
                 changed = {tuple(p) for p in np.argwhere((out != img).any(axis=2)).tolist()}
                 self.assertEqual(changed, set(filled))  # ほかの画素は変えない（4 段目も）
 
+    def test_lane_bridge_far_edge(self):
+        """里道・土の道の桁橋（#2136）: 奥の辺のすぐ上の 1 段が透けない。コミット済みのシートの開いた絵（奥の絵の行）を見る"""
+        for style in ("dirt", "paved"):
+            sheet = np.asarray(Image.open(os.path.join(SRC, f"ami_crossing_road_narrow_{style}_canal.png")).convert("RGBA"))
+            opaque = (sheet[..., 3] > 0) & (sheet[..., :3] != (231, 255, 255)).any(axis=2)
+            for way_dir, col, xs, step in (("ns", 0, range(CELL // 2, 3 * CELL // 4), -2), ("ew", 2, range(CELL // 4, CELL // 2), 2)):
+                with self.subTest(style=style, way_dir=way_dir):
+                    cell = opaque[:CELL, col * CELL:(col + 1) * CELL]
+                    rows = [(((x if way_dir == "ns" else CELL - 1 - x) + CELL // 4) // 2, x) for x in xs]
+                    on_deck = [(y, x) for y, x in rows if cell[y + 1, x] and cell[y + 1, x + step]]
+                    self.assertGreater(len(on_deck), 30)
+                    self.assertEqual([(y, x) for y, x in on_deck if not cell[y, x]], [])
+
     def test_fill_far_edge_scales(self):
         # 256px（SCALE=2）は段の数も、踏切の絵から写す段も 2 倍
         n = 256

@@ -336,7 +336,7 @@ def command_of(check, files):
 
 def run_check(check, files):
     start = time.time()
-    env = {k: v for k, v in os.environ.items() if k != "SHEET_PAK_SIZE"}
+    env = {k: v for k, v in run_tests.child_env().items() if k != "SHEET_PAK_SIZE"}
     out, ok = "", True
     for command in command_of(check, files):
         try:

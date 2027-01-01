@@ -54,7 +54,7 @@
     greenery     公園や広場の植え込み（草花・つつじ・丸刈りと下草。5 季節。riverbed の部品を使う。#1461。greenery_sheet だけを出す）
     flowerstrip  歩道の草花の帯の way-object（低い縁石の花壇。sidewalk の生け垣と同じ並び、greenery の花。#1463。sidewalk_flower_sheet だけを出す）
     stone_alley  幅の狭い石段の路地の way（道路の属性。並びは歩道のシートと同じ。#2099。stone_alley_sheet だけを出す）
-    stone_bridge_crossing 運河を渡る低い桁橋の踏切（石段の路地・歩道。桁は動かない。#2126。stone_bridge_crossing_sheet だけを出す）
+    stone_bridge_crossing 運河を渡る低い桁橋の踏切（石段の路地・歩道・土の道・里道。桁は動かない。#2126・#2136。stone_bridge_crossing_sheet だけを出す）
     grove        郊外の広い公園の木立（雑木と下草。5 季節。greenery の部品を使う。#1462。grove_sheet だけを出す）
     playground   児童遊園（すべり台・ブランコ・砂場。1×1 の建物、植え込みと同じ並び。#2067。playground_sheet だけを出す）
     ravine_parts 谷川の滝と岩場の部品（岩・落ちる水・泡・低木・松。低木と松は grove の作りを使う。ravine が使う。#1512）
