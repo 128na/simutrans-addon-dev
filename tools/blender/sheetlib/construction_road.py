@@ -3,7 +3,7 @@
 セルの並び・画素と地面の対応・持ち分・縁の整え方は narrow_road.py のものを使う。numpy だけで動き、画像の読み書きは呼び出し側が行う。
 
 - 平らな面の半幅 BED は生活道路の白線（3.2）のすぐ外、荒れの外の縁 EDGE_RANGE は生活道路の端（5.0）の内側。
-  完成した道に敷き替えると、路床は舗装の下に隠れる
+  敷き替えると、絵は完成した道の物に差し替わる
 - 面のむらは 1 マスの周期なので、長い直線では同じむらがマスごとに並ぶ。マスの大きさに近いゆるいむら（BROAD・CLUMP）は弱く使う
 """
 import numpy as np
@@ -168,6 +168,7 @@ def surface(kind, arg, snowy, x, y, d, hub):
 
 def _paint(kind, arg, slope, snowy, box, own, scale):
     """narrow_road.paint で 1 セルを塗る。塗り方は呼ぶ間だけ登録し、narrow_road の種類の一覧を変えない"""
+    # 雪のセルも夏の側（snowy=False）で塗り、雪の色は surface が作る。粒は夏だけなので、雪では強さ 0 にする
     key = "construction"
     N.STYLES[key] = dict(summer=lambda x, y, d, hub: surface(kind, arg, snowy, x, y, d, hub), grain=(0, 0, 0) if snowy else GRAIN)
     N.STONES[key] = STONES

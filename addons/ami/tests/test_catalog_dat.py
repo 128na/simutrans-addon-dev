@@ -707,6 +707,12 @@ class DatTest(unittest.TestCase):
             seen[dat["obj"]] += 1
         self.assertTrue(seen["bridge"] and seen["tunnel"])
 
+    def test_construction_road_values_match_the_dirt_lane(self):
+        # #2141: 本体は踏切と橋を速さで選ぶ。値は土の道と同じで、速さがそろう間は土の道の踏切と橋が出る
+        road, dirt = self.dats[catalog.ROAD_CONSTRUCTION], self.dats["ami_road_narrow_dirt"]
+        for key in ("waytype", "topspeed", "cost", "maintenance", "intro_year"):
+            self.assertEqual(road[key], dirt[key], key)
+
     def test_crossing_grade_sheets_and_speeds(self):
         # #1348: 舗装の里道は 30 km/h、土の道は 20 km/h。細い田舎道の踏切は、その道のシートを指し、線路の速さは線路の列
         self.assertEqual({road.way: self.num(road.way, "topspeed") for road in catalog.STREET_ROADS},
