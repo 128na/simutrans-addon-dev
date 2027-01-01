@@ -6,6 +6,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import run_tests
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run_tests.py")
 OK = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n"
@@ -59,6 +62,23 @@ class RunTestsTest(unittest.TestCase):
                 self.assertEqual(done.returncode, want, out)
                 self.assertEqual("追跡しているファイルに書いた" in out, bool(want), out)
                 self.assertEqual("kept.txt" in out, bool(want), out)
+
+    def test_child_writes_bytecode(self):
+        """子に PYTHONDONTWRITEBYTECODE を渡さず、翻訳の結果を残す（#2144）。ほかの変数は渡り、呼んだ側の環境は変わらない"""
+        text = OK.replace("pass", "import os, helper\n        self.assertNotIn('PYTHONDONTWRITEBYTECODE', os.environ)\n"
+                                  "        self.assertEqual(os.environ['KEEP_2144'], 'x')")
+        for given in ({"PYTHONDONTWRITEBYTECODE": "1"}, {}):
+            with self.subTest(given), tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"KEEP_2144": "x"}):
+                os.environ.pop("PYTHONDONTWRITEBYTECODE", None)
+                os.environ.pop("PYTHONPYCACHEPREFIX", None)
+                os.environ.update(given)
+                before = dict(os.environ)
+                (Path(tmp) / "helper.py").write_text("", encoding="utf-8")
+                (Path(tmp) / "test_a.py").write_text(text, encoding="utf-8")
+                ok, _, _, _, out = run_tests.run(tmp, "test_a.py")
+                self.assertTrue(ok, out)
+                self.assertTrue(list(Path(tmp).glob("__pycache__/helper.*.pyc")))
+                self.assertEqual(dict(os.environ), before)
 
     def test_nothing_to_run_fails(self):
         self.assertEqual(self.run_folder({})[0], 1)
