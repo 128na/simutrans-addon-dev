@@ -636,6 +636,11 @@ FARMHOUSE_COST = 60000   # 1 マスの費用（cost の値。100 が 1 cr）。�
 # 漁港の荷さばき場（#1645）: type=cur の 1x1。名前 → market.py の荷の版。向きは 4 つ（海の側が南・東・北・西）。同じ絵を並べると 1 棟につながる
 MARKET_BUILDINGS = {f"{PREFIX}market_{_k}": _k for _k in ("fish", "cart", "empty")}
 MARKET_COST = 15000   # cost の値（100 が 1 cr）
+# 海水浴場の区画（#2219）: type=cur の 1x1。名前 → (beach_plots.py の kind, 費用〔cost の値。100 が 1 cr〕, 登場年)。
+# 向き 4 つは回さず並びを書き分ける。季節の絵は 5 枚（夏だけ人が出る）で、シートの行は 夏・夏の外・雪
+BEACH_PLOTS = {f"{PREFIX}beach_parasol": ("parasol", 1000, 1930), f"{PREFIX}beach_tower": ("tower", 3000, 1930),
+               f"{PREFIX}beach_hut": ("hut", 5000, 1930)}
+
 # 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
 # 湯気は手前の絵のコマで動かす。向きは 4 つ
 ONSEN_BUILDINGS = {f"{PREFIX}footbath_gable": ("ashiyu_a", 15000), f"{PREFIX}footbath_pavilion": ("ashiyu_b", 15000),
@@ -703,6 +708,8 @@ VISITOR_PASSENGERS = {
     "viaduct_shop_a": 1, "viaduct_shop_b": 1,
     # 働く人だけ
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
+    # 海水浴場の区画（#2219）: パラソルは何十も並べるので 0。数の少ない監視台と休憩所だけで呼ぶ
+    "beach_tower": 1, "beach_hut": 2,
     "fire_station": 1, "civic_koban": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
@@ -1182,6 +1189,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_playground$", NameKind("rail", "児童遊園", speed=False)),  # #2067
     ("civic_rest_area$", NameKind("road", "高速道路の休憩所", speed=False)),  # #2110
     ("civic_gas_station_", NameKind("road", "給油所", speed=False)),  # #2111
+    ("beach_", NameKind("road", "海水浴場の区画", speed=False)),  # #2219
     ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
