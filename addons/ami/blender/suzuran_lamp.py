@@ -8,6 +8,7 @@
 import math
 
 import guard_lines as L
+import half_zoom
 import numpy as np
 import road_guards as G
 import sheetlib as R
@@ -125,17 +126,8 @@ def _cell(name):
         light = SL._pool((x, y), slope, *POOL)
         m = (light[..., 3] > back[..., 3]) & (back[..., 3] < 255) & own
         back[m, :3], back[m, 3] = GLASS, light[m, 3]  # 行灯の街灯と同じ色。昼は雪の上でもほとんど見えない
-    _clear_for_half(back)
+    half_zoom.clear_glow(back, back[..., 3] == 255)  # 光の輪の中の柱が 1/2 で切れないように（#2240）
     return out
-
-
-def _clear_for_half(im):
-    """不透明の画素がある 2x2（セルの偶数の座標で区切る）から半透明の画素を抜く（#2240）。
-    本体の 1/2 の表示は、2x2 に半透明が 1 つでもあるとその画素だけを出すので、光の輪の中の柱が消える。"""
-    half = C.CELL // 2
-    a = im[..., 3]
-    solid = (a == 255).reshape(half, 2, half, 2).any(axis=(1, 3)).repeat(2, 0).repeat(2, 1)
-    a[solid & (a < 255)] = 0
 
 
 def sheet(name):

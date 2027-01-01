@@ -13,6 +13,7 @@
 import math
 import os
 
+import half_zoom
 import numpy as np
 import sheetlib as R
 from sheet_rows import WALL_FRONT_ROW
@@ -228,6 +229,8 @@ def sheet(name, base, version):
         low = on & (rows > foot - SPLIT6) if six else on & (version != "back" and d is None)
         back[low] = lamp[low]
         front[on & ~low] = lamp[on & ~low]
+        if not six:  # 光だまりと影の中の柱が 1/2 で切れないように（#2250）。6 車線は切れないので触らない
+            half_zoom.clear_glow(back, low)
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
     C.save_rgba(R.sheet_path(name + ".png"), out)
     print(f"[sheet] {name}: {base} に街灯を重ねた")
