@@ -642,6 +642,15 @@ BEACH_PLOTS = {f"{PREFIX}beach_parasol": ("parasol", 1000, 1930), f"{PREFIX}beac
                f"{PREFIX}beach_hut": ("hut", 5000, 1930)}
 # 海の家（#2234）: type=cur の 2x2。名前 → (向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。本体がマスの数を掛けて 320 cr〕, 登場年)。絵は beach_house.py。季節の絵は区画と同じ 5 枚
 BEACH_HOUSES = {f"{PREFIX}beach_house": ((2, 2), 8000, 1955)}
+# 河川敷のグラウンド（#2251）: type=cur の 3x3。名前 → 全面が土か（False は内野だけ土で外野は草地に続く）。向き 4 つは本塁の角が画面の上・左・下・右。
+# 描くのは blender/riverside_ground.py。費用は 1 マスの cost の値（本体がマスの数を掛けて 900 cr）
+RIVERSIDE_GROUNDS = {f"{PREFIX}civic_riverside_ground": True, f"{PREFIX}civic_riverside_ground_grass": False}
+RIVERSIDE_GROUND_COST = 10000
+# バックネット（#2251）: type=cur の 1x1。グラウンドの本塁の角の斜め外の升に、同じ向きの番号で建てる
+BACKSTOP = f"{PREFIX}civic_backstop"
+BACKSTOP_COST = 3000
+RIVERSIDE_INTRO_YEAR = 1950
+RIVERSIDE_LAYOUTS = 4
 
 # 湯けむり・足湯・源泉のやぐら（#1509。ADR 0053）: type=cur の 1x1。名前 → (onsen.py の kind, 費用〔cost の値。100 が 1 cr〕)。
 # 湯気は手前の絵のコマで動かす。向きは 4 つ
@@ -1315,6 +1324,8 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("stop_shelter_[a-z]+_taxi$", NameKind("road", "停留所", speed=False, icon="shelter_stop", mark="タ")),
     ("civic_airport_fence_", NameKind("air", "空港の外周の柵", speed=False)),  # #2083
     ("civic_airport_windsock$", NameKind("air", "空港の吹き流し", speed=False)),  # #2092
+    ("civic_riverside_ground", NameKind("road", "河川敷のグラウンド", speed=False)),  # #2251
+    ("civic_backstop$", NameKind("road", "バックネット", speed=False)),  # #2251
     ("civic_rail_material_", NameKind("rail", "鉄道の資材置き場", speed=False)),  # #2123
     ("civic_worksite_spoil$", NameKind("road", "工事現場の土砂の山", speed=False)),  # #2153
     ("civic_worksite_office$", NameKind("road", "工事現場の事務所", speed=False)),  # #2153
