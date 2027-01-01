@@ -71,6 +71,7 @@ for _r in catalog.ROADS:  # 雪の絵の端は線路の雪の絵へなじませ�
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way, catalog.NARROW_BALLAST)
 for _n in catalog.STREETS:  # 細い田舎道（#1331）: 生活道路のシートを下地に塗る。踏切はそれぞれの道のセルを写す
     AFTER[_n] = (catalog.STREET_SOURCE,)
+AFTER[catalog.ROAD_CONSTRUCTION] = (catalog.STREET_SOURCE,)  # 造成中の道路（#2141）
 for _r in catalog.STREET_ROADS:  # 狭軌の版も同じ道のセルを写す（#1348）
     AFTER[catalog.crossing_sheet(_r)] = (_r.way,)
     AFTER[catalog.narrow_crossing_sheet(_r)] = (_r.way,)

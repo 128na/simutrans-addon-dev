@@ -801,6 +801,8 @@ ami_road_general_elev_single
 Elevated general road (AMI)
 ami_road_general_tunnel
 General road tunnel (AMI)
+ami_road_construction
+Road under construction (AMI)
 ami_road_general_under_tunnel
 General road underpass tunnel (AMI)
 ami_road_local
