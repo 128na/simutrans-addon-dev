@@ -98,10 +98,11 @@ def sheet(name):
             x, y = (side * POLE_X, POLE_T[side]) if k == 0 else (POLE_T[side], side * POLE_X)
             _flag(cv, *ipx(x, y, 0), colour, -1 if k == 0 else 1, 0.90 if k == 0 else 1.0)
             pics.append((cv, _shadow(x, y)))
-        # 影はそれぞれの旗の絵に入れる。十字・T 字・曲がりの升では本体が手前の絵を出さないので、奥の絵に手前の影を入れると旗の無い影が残る
+        # 影はそれぞれの旗の絵に入れる。十字・T 字・曲がりの升では本体が image のうち 2 つを向きに応じて組にするので、影は旗と同じ絵でないと離れる
         back, front = (_finish(cv, shade) for cv, shade in pics)
+        # 列 6・7 は行き止まりの frontimage。北と東の行き止まりは image が手前の旗なので、手前の影は入れない（2 枚重なって濃くなる）
         whole = back.copy()
-        over(whole, front)
+        over(whole, pics[1][0].done())
         for c, pic in (((1, 2)[k], back), ((0, 3)[k], front), (4 + k, whole)):
             out[:, (2 + c) * N:(3 + c) * N] = pic
     out[out[..., 3] == 0] = (*core.TRANSPARENT, 255)
