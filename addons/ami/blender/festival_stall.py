@@ -331,15 +331,28 @@ def _put_night(back, front, at, day, night):
 
 EDGE = (1.2, 1.0, 1.5)                      # 夏の土の縁: 升の辺から引っ込める量・大きいむら・草の株のむら（縦の px）
 SIDE = 0.9                                  # 屋台どうしが並ぶ脇の辺で、引っ込める量を減らす px（間に草の帯を作らない）
+CURB = 2.0                                  # 升の辺から床を空ける量（縦の px。夏も雪も）。辺まで描くと、隣の歩道の縁石の線（1px）にかぶって点線に見える
 WEEDS = (1.15, 0.16)                        # 縁の内側に残る草の株: 出にくさと、縁から 1px 入るごとの減り方
 OLIVE = (98, 104, 50)                       # 草ぎわの土に混ぜる色
 
 
-def _ragged(back, front, floor, layout, seed):
-    """夏の土の縁を、草の株の形に抜いて入り組ませる（riverside_ground._ground と同じ考え方）。floor = 見えている地面。物の絵とその縁の 1px は残す"""
+def _edge_px():
+    """画素ごとの、升の辺からの縦の px（a = 右下と左上の辺、b = 左下と右上の辺。升の外は負）"""
     yy, xx = np.mgrid[0:N, 0:N] + 0.5
     s, q = (xx - N / 2) / 64, (yy - 192.5) / 32            # 192 行目が升の中心（pak128）
-    a, b = (1 - abs(s + q)) * 32, (1 - abs(s - q)) * 32    # 升の辺からの縦の px（a = 右下と左上の辺、b = 左下と右上の辺）
+    return (1 - abs(s + q)) * 32, (1 - abs(s - q)) * 32
+
+
+def _clear_curb(back, front, floor):
+    """升の辺ぎわの床を抜く。物は残す"""
+    at = floor & (np.minimum(*_edge_px()) < CURB)
+    for pic in (back, front):
+        pic[at] = (*core.TRANSPARENT, 0)
+
+
+def _ragged(back, front, floor, layout, seed):
+    """夏の土の縁を、草の株の形に抜いて入り組ませる（riverside_ground._ground と同じ考え方）。floor = 見えている地面。物の絵とその縁の 1px は残す"""
+    a, b = _edge_px()
     side, other = (a, b) if layout % 2 == 0 else (b, a)
     edge = np.minimum(side + SIDE, other)
     mid, tuft, fine = (G._noise(w, seed + i, (N, N), f) for i, (w, f) in enumerate(((26, 2.0), (7, 1.6), (3.2, 1.2))))
@@ -394,8 +407,10 @@ def light_inside(name, kind):
             _put_night(back, front, at, back[at][:, :3], NIGHT)
             for tone, on in bulb_at.items():
                 _put_night(back, front, on, np.tile(np.uint8(BULB_DAY[tone]), (on.sum(), 1)), BULB_NIGHT)
+            floor = mask[(2 + row) * N:(3 + row) * N, x, 3] > 0
             if row == 0:
-                _ragged(back, front, mask[2 * N:3 * N, x, 3] > 0, q, 100 * list(KINDS).index(kind) + 10 * q)
+                _ragged(back, front, floor, q, 100 * list(KINDS).index(kind) + 10 * q)
+            _clear_curb(back, front, floor)
     C.save_rgba(R.sheet_path(name + ".png"), out)
 
 
