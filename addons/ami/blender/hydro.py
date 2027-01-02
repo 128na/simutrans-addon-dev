@@ -405,6 +405,7 @@ def control(k):
         k.ground(wa_parts.MOSS, box(-4.9, 0.3, -4.66, -3.7, M.UNDER, 0.03))
     for i, (x, r) in enumerate(((-4.1, 0.50), (-2.9, 0.42), (-1.75, 0.50), (-0.6, 0.40))):
         k.bush(x, -4.15, r, 0.72, 50 + i)
+        snow_on(k, x - r, x + r, -4.15 - r, -4.15 + r, 0.66, 0.16)
 
 
 KINDS = {"hall": hall, "control": control}

@@ -7,7 +7,7 @@
 
 AMI v1.23。v1.22 から上げる人に向けて書いています。
 
-- **増えた物**: 大型空港の仕上げ（高い管制塔・貨物上屋・外周の柵など）、町の公園、坂の町、高速道路の休憩所と駐車場、車両基地、商店街、海辺、河川敷の運動場（サッカーゴール・テントも）、町の火の見やぐら・消防団の詰所・ごみの集積所、縁日の屋台、工事現場、雪国の町の物。
+- **増えた物**: 大型空港の仕上げ（高い管制塔・貨物上屋・外周の柵など）、町の公園、坂の町、高速道路の休憩所と駐車場、車両基地、商店街、海辺、河川敷の運動場（サッカーゴール・テントも）、ダムの堤体、水力発電所の建屋、町の火の見やぐら・消防団の詰所・ごみの集積所、祭り（提灯の列・屋台・盆踊りのやぐら・のぼり旗）、工事現場、雪国の町の物。
 - **直した所**: 空港の路肩の欠け、雪の日の屋根の色、橋の登り口の青い点など。料金所と新交通は絵が変わります。
 - **保存データ**: v1.22 と v1.21 で作った保存データは、置き直し無しで続けられます。開く前に、別の名前で控えを残してください。**v1.20 までの版から上げる人は、`compat.tab` を入れないと名所の建物が消えます**（次の節）。
 - **入れ替え**: 前の版の pak（`ami*.pak`）を全部消してから入れます。
@@ -100,6 +100,8 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 | 昭和の交番（2 階建て。1950 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#昭和の交番) |
 | 火の見やぐら（鉄骨は 1926 年から。木造） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#火の見やぐら) |
 | ごみの集積所（道ばたの青い網の袋の山。1964 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ごみの集積所) |
+| 祭りの提灯の列（赤白の提灯の綱。両側・奥・手前。夜は灯る） | 船のメニュー（重ねる道具） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#祭りの提灯の列) |
+| 盆踊りのやぐら（太鼓と提灯の台） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#盆踊りのやぐら) |
 | 縁日の屋台（焼き物・金魚すくい・りんご飴とわたあめ。1926 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#縁日の屋台) |
 | 祭りののぼり旗（歩道の両側に立つ赤と白の旗） | 標識の道具（船のメニュー） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#祭りののぼり旗) |
 | 消防団の詰所（妻入り・平入り。赤い扉と赤い丸灯。1947 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#消防団の詰所) |
@@ -121,6 +123,13 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 | 土の野球グラウンド（全面が土・内野だけ土。3×3）、バックネット。1950 年から | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
 | サッカーゴール（2 つを向かい合わせに置くと草地がサッカー場に見えます）、テントとベンチ。1950 年から | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
 | 防球ネット（運動場や校庭の隣のマスに引く。道路・線路を横切らせないでください。1950 年から） | 船のメニュー（水路を引く道具） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#河川敷の運動場) |
+
+### ダム
+
+| 物 | 置き場所 | 敷き方 |
+|---|---|---|
+| ダムの堤体（面と、左右の端。4 段の崖の手前に並べてコンクリートのダムに見せる） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ダムの堤体) |
+| 水力発電所の建屋（ホール・制御室と変圧器。ダムの下や川の横に並べる。1924 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#水力発電所の建屋) |
 
 ### 工事現場
 

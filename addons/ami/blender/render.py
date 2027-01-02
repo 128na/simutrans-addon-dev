@@ -86,6 +86,7 @@
     src/ami_civic_hydro_<hall|control>.png  水力発電所の建屋（向き 4 つ、夏・雪と灯。hydro.py・wa_parts.py。#2298）
     src/ami_civic_stall_<grill|goldfish|candy>.png  縁日の屋台（向き 4 つ、夏・雪と灯。festival_stall.py。#2283）
     src/ami_civic_bon_yagura.png  盆踊りのやぐら（向き 4 つ、夏・雪と夜の灯。festival_yagura.py・wa_parts.py。#2285）
+    src/ami_civic_dam_<wall|end_left|end_right>.png  ダムの堤体（向き 4 つ、夏・雪。dam.py・weathered_concrete.py。#2296）
     src/ami_civic_fire_tower_<steel|wood>.png  火の見やぐら（向き 4 つ、夏・雪。fire_tower.py。#2265）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
@@ -178,6 +179,7 @@ import fire_tower  # noqa: E402  火の見やぐら（#2265）
 import garbage_station  # noqa: E402  ごみの集積所（#2269）
 import fire_post  # noqa: E402  消防団の詰所（#2270）
 import festival_stall  # noqa: E402  縁日の屋台（#2283）
+import dam  # noqa: E402  ダムの堤体（#2296）
 import hydro  # noqa: E402  水力発電所の建屋（#2298）
 import festival_yagura  # noqa: E402  盆踊りのやぐら（#2285）
 import ryokan  # noqa: E402  和風の旅館（#1508）
@@ -2342,6 +2344,10 @@ for _name in catalog.GARBAGE_BUILDINGS:
 # 盆踊りのやぐら（#2285。festival_yagura.py。列 = 向き 4 つ、行 = 夏・雪の奥と手前）
 for _name in catalog.BON_YAGURA_BUILDINGS:
     SHEETS[_name] = (lambda n: lambda: festival_yagura.sheet(n))(_name)
+
+# ダムの堤体（#2296。dam.py。列 = 向き 4 つ、行 = 夏・雪）
+for _name, (_kind, _cost) in catalog.DAM_BUILDINGS.items():
+    SHEETS[_name] = (lambda n, k: lambda: dam.sheet(n, k))(_name, _kind)
 
 # 消防団の詰所（#2270）: シートの並びは旅館と同じ
 for _name, (_kind, _size, _cost) in catalog.FIRE_POST_BUILDINGS.items():

@@ -13,7 +13,7 @@ EXPECTED = {
     "fishing_banya": 1, "fishing_banya_grass": 1, "fishing_gear_shed": 1, "fishing_gear_shed_grass": 1,
     "civic_rest_area": 1, "beach_tower": 1, "beach_hut": 2, "beach_house": 1,
     "civic_riverside_ground": 1, "civic_riverside_ground_grass": 1,
-    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "civic_fire_post_gable": 1, "civic_fire_post_side": 1, "civic_fire_tower_steel": 0, "civic_fire_tower_wood": 0, "civic_garbage_net": 0, "civic_bon_yagura": 2, "civic_stall_grill": 0, "civic_stall_goldfish": 0, "civic_stall_candy": 0, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    "civic_gas_station_2x1": 1, "civic_gas_station_2x2": 1, "civic_koban": 1, "civic_fire_post_gable": 1, "civic_fire_post_side": 1, "civic_fire_tower_steel": 0, "civic_fire_tower_wood": 0, "civic_garbage_net": 0, "civic_bon_yagura": 2, "civic_hydro_hall": 0, "civic_hydro_control": 0, "civic_stall_grill": 0, "civic_stall_goldfish": 0, "civic_stall_candy": 0, "fire_station": 1, "onsen_wellhouse": 1, "market_empty": 1,
 }
 
 

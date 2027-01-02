@@ -2,7 +2,9 @@
 // 使い方（addons/ami で、python -X utf8 pack/build.py の後）:
 //   GAME_DIR=<検証用のフォルダ> PORT=47300 GAME_ARGS="-screensize 1600x1000" NUT=docs/2298/hydro_scene.nut bash ingame/game.sh
 // 区画（原点から）: A = 4 段の崖の下の列（堤体の代わりは崖の土台の壁）と、その前の運河と道路。横に 変電設備を置く。
-//   B = 平地に単独で置いた列。後ろと前に道路（前をトラックが走る）。C = 4 つの向き。D = 東向きの縦の列と運河。
+//   B = 平地に単独で置いた列。後ろと前に道路（前を車両が走る）。C = 4 つの向き。D = 東向きの縦の列と運河。
+// 撮る位置（ingame/game.sh CAPTURE の SPOTS）: "A:302:301 B:303:307 Bb:308:307 C:306:313 D:314:304"（SNOW=1 は x に 512 を足す）。
+// rot3/ は画面の右上の回転ボタンで地図を 270 度回して撮る。
 local OX = 300;
 local OY = 300;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }

@@ -949,8 +949,9 @@ def fire_post_dat_text(name):
 
 
 def hydro_dat_text(name):
-    """水力発電所の建屋（#2298）の dat"""
-    return _cur_wa_dat_text(name, catalog.HYDRO_BUILDINGS, "水力発電所の建屋", "hydro.py", catalog.HYDRO_INTRO_YEAR)
+    """水力発電所の建屋（#2298）の dat。旅客 0・維持費 0（書かないと値に応じた維持費が付く）"""
+    text = _cur_wa_dat_text(name, catalog.HYDRO_BUILDINGS, "水力発電所の建屋", "hydro.py", catalog.HYDRO_INTRO_YEAR)
+    return text.replace(f"passengers=0{NL}", f"passengers=0{NL}maintenance=0{NL}")
 
 
 def stall_dat_text(name):
@@ -996,6 +997,19 @@ def bon_yagura_dat_text(name):
         for season in (0, 1):
             out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
             out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
+def dam_dat_text(name):
+    """ダムの堤体（#2296）。名所の道具にしか出ないのでアイコン・カーソルは持たない"""
+    _kind, cost = catalog.DAM_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。ダムの堤体。シートは blender/render.py が描く（dam.py）", "building", name,
+                catalog.DAM_INTRO_YEAR, before=["type=cur"],
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{OFFSET}")
     return NL.join(out) + NL
 
 
@@ -3419,6 +3433,8 @@ def write_all():
         put(name, stall_dat_text(name))
     for name in catalog.BON_YAGURA_BUILDINGS:
         put(name, bon_yagura_dat_text(name))
+    for name in catalog.DAM_BUILDINGS:
+        put(name, dam_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
     for name in catalog.BEACH_HOUSES:
