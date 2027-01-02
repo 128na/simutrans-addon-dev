@@ -1597,6 +1597,10 @@ ami_civic_fire_post_gable
 消防団の詰所（妻入り）\n\n（AMI・公共の施設）
 ami_civic_fire_post_side
 消防団の詰所（平入り）\n\n（AMI・公共の施設）
+ami_civic_hydro_hall
+水力発電所の建屋（ホール）\n\n（AMI・公共の施設）
+ami_civic_hydro_control
+水力発電所の建屋（制御室と変圧器）\n\n（AMI・公共の施設）
 ami_civic_stall_grill
 屋台（焼き物）\n\n（AMI・公共の施設）
 ami_civic_stall_goldfish

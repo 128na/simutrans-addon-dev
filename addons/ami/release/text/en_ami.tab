@@ -1597,6 +1597,10 @@ ami_civic_fire_post_gable
 Volunteer fire brigade post (gable front)\n\n(AMI, civic)
 ami_civic_fire_post_side
 Volunteer fire brigade post (side front)\n\n(AMI, civic)
+ami_civic_hydro_hall
+Hydroelectric powerhouse (turbine hall)\n\n(AMI, civic)
+ami_civic_hydro_control
+Hydroelectric powerhouse (control room and transformers)\n\n(AMI, civic)
 ami_civic_stall_grill
 Festival food stall (grill)\n\n(AMI, civic)
 ami_civic_stall_goldfish
