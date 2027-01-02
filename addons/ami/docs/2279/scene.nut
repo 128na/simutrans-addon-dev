@@ -1,9 +1,9 @@
 // #2279 神社の祭りの場面（記録 2027-01-02_ami-theme-gap-3 の場面と同じ形）。使い方は docs/records/2027-01-02_ami-festival-samples.md。
-// 同じ場面を 2 つ: 左 = 足す前（白いテント）、右 = 見本。見本は下の PLAN で案を切り替える。
+// 同じ場面を 3 つ: x = OX が足す前（白いテント）、OX+30 が案 a（PA）、OX+60 が案 b（PB）。
 local OX = 200;
 local OY = 300;
 function gz(x) { return x >= 512 ? square_x(514, 1).get_ground_tile().z : 0; }
-// 見本の名前（sed で書き換える）
+// 見本の名前
 local PA = { lan = "zz_fes_lantern_a", nob = "zz_fes_nobori_a", y1 = "zz_fes_stall_grill_a", y2 = "zz_fes_stall_goldfish", y3 = "zz_fes_stall_candy", yag = "zz_fes_yagura_a" };
 local PB = { lan = "zz_fes_lantern_b", nob = "zz_fes_nobori_b", y1 = "zz_fes_stall_grill_b", y2 = "zz_fes_stall_goldfish", y3 = "zz_fes_stall_candy", yag = "zz_fes_yagura_b" };
 local P = PA;
