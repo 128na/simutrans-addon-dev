@@ -86,7 +86,7 @@
     src/ami_civic_hydro_<hall|control>.png  水力発電所の建屋（向き 4 つ、夏・雪と灯。hydro.py・wa_parts.py。#2298）
     src/ami_civic_stall_<grill|goldfish|candy>.png  縁日の屋台（向き 4 つ、夏・雪と灯。festival_stall.py。#2283）
     src/ami_civic_bon_yagura.png  盆踊りのやぐら（向き 4 つ、夏・雪と夜の灯。festival_yagura.py・wa_parts.py。#2285）
-    src/ami_civic_dam_<wall|end_left|end_right>.png  ダムの堤体（向き 4 つ、夏・雪。dam.py・weathered_concrete.py。#2296）
+    src/ami_civic_dam_<wall|end_left|end_right|spillway|penstock>.png  ダムの堤体と放流の升・鉄管の升（向き 4 つ、夏・雪。dam.py・weathered_concrete.py。#2296・#2297）
     src/ami_civic_fire_tower_<steel|wood>.png  火の見やぐら（向き 4 つ、夏・雪。fire_tower.py。#2265）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）

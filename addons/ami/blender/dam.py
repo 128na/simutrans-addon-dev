@@ -9,10 +9,10 @@
 import math
 
 import bpy
+import hydro
 import numpy as np
 import sheetlib as R
 import weathered_concrete as W
-from koban import lifted
 from sheetlib import core as C
 from sheetlib import station_parts as P
 from sheetlib.canal import SCENIC_STYLE, _holdout
@@ -56,13 +56,10 @@ SMOOTH_RGB, FOAM_RGB = (0.16, 0.26, 0.39), (0.88, 0.92, 0.95)   # ゲートを�
 FOAM_EMIT = 0.20                 # 泡の白い所の底上げ（側壁の影の中でも白く見せる）
 GATE_RGB, STEEL_RGB = (0.36, 0.095, 0.05), (0.16, 0.20, 0.23)   # 扉（運河の閘門と同じ赤茶）と巻き上げ機
 
-# 鉄管の升（#2297）。台と管の値は発電所の建屋（hydro.py）と同じ
-PIPE_X, PIPE_R = (-2.5, 0.0, 2.5), 0.38
+# 鉄管の升（#2297）。台（hydro_pad）と管の位置・太さ・色は発電所の建屋（hydro.py）と同じ
+PIPE_X, PIPE_R = hydro.PIPE_XS, hydro.PIPE_R
 PIPE_GAP = 0.26                  # 管の下の面と堤体の面のすき間
 PIPE_END_Y = -4.3                # 管が台へ潜る所
-PIPE = lifted("dam_pipe", (0.175, 0.255, 0.31), 0.10)
-PIPE_RING = lifted("dam_pipe_ring", (0.47, 0.53, 0.56), 0.12)
-PAD_X, PAD_Z = 3.5, 0.5          # 台の半幅と上の面の高さ
 
 
 def _picture(side, snow):
@@ -376,24 +373,27 @@ def _bend(points, radius=0.75, n=7):
     return res
 
 
-def pad(layout, season, shade):
-    """管の下の台。発電所の建屋の台と同じ値（あとで建屋の側の共通の関数に差し替える）"""
-    slab("pad", -PAD_X, PAD_X, -HALF, 0.0, -0.05, PAD_Z, plain("pad", (0.40, 0.39, 0.36), shade), layout)
-    if season:
-        slab("pad_snow", -PAD_X, PAD_X, -HALF, 0.0, PAD_Z, PAD_Z + 0.10, snow_mat(), layout)
-        return
-    for i, x in enumerate((-PAD_X, PAD_X - 0.28)):
-        slab(f"pad_curb{i}", x, x + 0.28, -HALF, 0.0, PAD_Z, PAD_Z + 0.06, plain("pad_curb", (0.56, 0.55, 0.51), shade), layout)
+class _PadBuilder:
+    """建屋の台（hydro.hydro_pad）を、この升の向きに回して置くための口。地面より下は切る（堤体の絵には地面が無い）"""
+    snow_roof = P.ROOF_SNOW
+
+    def __init__(self, layout, season):
+        self.layout, self.snow = layout, bool(season)
+
+    def add(self, spec, *geos):
+        for v, f in geos:
+            ob = C.mesh_object("pad", [(x, y, max(z, -0.05)) for x, y, z in v], f, P.make(spec))
+            ob.rotation_euler.z = math.pi / 2 * self.layout
 
 
 def penstocks(layout, season, shade):
     off = PIPE_R + PIPE_GAP
-    flat_z = PAD_Z + PIPE_R + 0.10
+    flat_z = hydro.PAD_Z + PIPE_R + 0.10
     dy = on_face(0, off)
     foot = on_face(flat_z - dy[1], off)
     head = on_face(6.55, off)
     path = _bend([(HALF - 1.0, head[1] + 0.12), head, foot, (PIPE_END_Y, flat_z), (PIPE_END_Y, 0.1)])
-    pipe, ring = P.make(PIPE), P.make(PIPE_RING)
+    pipe, ring = P.make(hydro.PIPE), P.make(hydro.PIPE_RING)
     block = plain("anchor", (0.56, 0.55, 0.51), shade)
     t = math.atan2(-(HALF - CREST - FOOT_Y), TOP_Z)
     for i, x in enumerate(PIPE_X):
@@ -413,11 +413,11 @@ def penstocks(layout, season, shade):
                     a, b = sorted((x + sx * w, x + sx * PIPE_R * 0.9))
                     prism(f"anchor_snow{i}{k}{sx}", a, b, [on_face(hi, 0), on_face(hi + 0.10, 0), on_face(hi + 0.10, up), on_face(hi, up)], snow_mat(), layout)
         slab(f"thrust{i}", x - 0.66, x + 0.66, foot[0] - 0.75, 0.3, 0.3, flat_z + 0.12, block, layout)   # 足元の曲がりを押さえる台
-        slab(f"sink{i}", x - 0.60, x + 0.60, PIPE_END_Y - 0.55, PIPE_END_Y + 0.50, 0.3, PAD_Z + 0.16, block, layout)   # 台へ潜る口
+        slab(f"sink{i}", x - 0.60, x + 0.60, PIPE_END_Y - 0.55, PIPE_END_Y + 0.50, 0.3, hydro.PAD_Z + 0.16, block, layout)   # 台へ潜る口
         if season:
             tube(f"pipe_snow{i}", x, path[1:-3], PIPE_R + 0.06, snow_mat(), layout, math.radians(-124), math.radians(-56), 12)
             slab(f"thrust_snow{i}", x - 0.66, x + 0.66, foot[0] - 0.75, 0.3, flat_z + 0.12, flat_z + 0.20, snow_mat(), layout)
-    pad(layout, season, shade)
+    hydro.hydro_pad(_PadBuilder(layout, season), -HALF, 0.0)
 
 
 def parts(kind, layout, season):

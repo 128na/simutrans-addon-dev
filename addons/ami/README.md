@@ -150,7 +150,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 海の家 | `ami_beach_house`（木造の仮設の平屋の海の家。座敷・売店・板のテラス・シャワー・更衣室の 2×2 の名所の建物。4 向き、夏だけ人が出て、ほかの月は閉めた店。雪の絵と夏の夜の灯。旅客 1）。#2234。[「作り」](docs/objects/roadside.md#海の家の作り2234) |
 | 昭和の交番 | `ami_civic_koban`（1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜の赤い灯と窓）。#2202。[「作り」](docs/objects/koban.md) |
 | 盆踊りのやぐら | `ami_civic_bon_yagura`。紅白の幕の舞台と太鼓、板屋根、軒の提灯の 1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は提灯・足元と舞台の明かり。旅客 2・維持費 0。#2285。[「作り」](docs/objects/festival-yagura.md) |
-| ダムの堤体 | `ami_civic_dam_wall`・`ami_civic_dam_end_left`・`ami_civic_dam_end_right`（4 段の崖の手前に並べるコンクリートの面と左右の端の 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0）。#2296。[「作り」](docs/objects/dam.md) |
+| ダムの堤体 | `ami_civic_dam_wall`・`ami_civic_dam_end_left`・`ami_civic_dam_end_right`・`ami_civic_dam_spillway`・`ami_civic_dam_penstock`（4 段の崖の手前に並べるコンクリートの面と左右の端、放流ゲート、水圧鉄管の 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0）。#2296・#2297。[「作り」](docs/objects/dam.md) |
 | 火の見やぐら | `ami_civic_fire_tower_steel`（鉄骨の四角い脚と傘の屋根）・`ami_civic_fire_tower_wood`（黒い板張りの低い胴と瓦屋根）。半鐘を吊った 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0。#2265。[「作り」](docs/objects/fire-tower.md) |
 | ごみの集積所 | `ami_civic_garbage_net`（コンクリの土間と低い塀に、青い網をかぶせた袋の山と口を結んだ袋。道ばたの 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0）。#2269。[「作り」](docs/objects/garbage-station.md) |
 | 縁日の屋台 | `ami_civic_stall_grill`（焼き物・赤白の屋根）・`ami_civic_stall_goldfish`（金魚すくい・青白）・`ami_civic_stall_candy`（りんご飴とわたあめ・黄白）。土の床の 1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は裸電球と品物の灯り。旅客 0・維持費 0。#2283。[「作り」](docs/objects/festival-stall.md) |

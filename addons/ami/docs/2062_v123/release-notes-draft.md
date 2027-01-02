@@ -128,7 +128,7 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 
 | 物 | 置き場所 | 敷き方 |
 |---|---|---|
-| ダムの堤体（面と、左右の端。4 段の崖の手前に並べてコンクリートのダムに見せる） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ダムの堤体) |
+| ダムの堤体（面と、左右の端・放流ゲート・水圧鉄管。4 段の崖の手前に並べてコンクリートのダムに見せる） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ダムの堤体) |
 | 水力発電所の建屋（ホール・制御室と変圧器。ダムの下や川の横に並べる。1924 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#水力発電所の建屋) |
 
 ### 工事現場
