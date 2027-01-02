@@ -1,4 +1,4 @@
-"""work/2279/sample/ の dat を書き、work/2279/fes.pak を作る（makeobj の大きさは pak256 = シートの 1 マス 256px）"""
+"""work/2279/sample/（fes.py が描く）の dat を書き、work/2279/fes.pak を作る（makeobj の大きさは pak256 = シートの 1 マス 256px）"""
 import os
 import subprocess
 import sys
@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 AMI = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.join(AMI, "blender"), os.path.join(AMI, "..", "..", "tools", "blender")]
 import ami_dat as D  # noqa: E402
-OUT = os.path.join(HERE, "sample")
+WORK = os.path.join(AMI, "work", "2279")
+OUT = os.path.join(WORK, "sample")
 
 
 def building(name):
@@ -28,7 +29,7 @@ for k in "ab":
 for n, t in dats.items():
     with open(os.path.join(OUT, n + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(t)
-pak = os.path.join(HERE, "fes.pak")
+pak = os.path.join(WORK, "fes.pak")
 if os.path.exists(pak):
     os.remove(pak)
 p = subprocess.run(["makeobj", "pak256", pak] + [n + ".dat" for n in dats], cwd=OUT, capture_output=True)

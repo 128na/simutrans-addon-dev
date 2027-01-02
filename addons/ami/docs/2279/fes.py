@@ -1,7 +1,7 @@
 """神社の祭り・縁日の見本（#2279）: 提灯の列（歩道の way-object）・のぼり旗（歩道の標識）・屋台・盆踊りのやぐら。
 
-    "$SHEET_BLENDER" -b --factory-startup --python-exit-code 1 --python work/2279/fes.py [-- 名前…]     シートを work/2279/sample/ へ
-    python -X utf8 work/2279/fes_pak.py                                                                dat と work/2279/fes.pak
+    "$SHEET_BLENDER" -b --factory-startup --python-exit-code 1 --python docs/2279/fes.py [-- 名前…]     シートを work/2279/sample/ へ
+    python -X utf8 docs/2279/fes_pak.py                                                                dat と work/2279/fes.pak
 
 提灯とのぼりは画面の画素で塗る（Blender で描くと、8px の提灯が 1 つずつ違う形になる）。大きさは pak128 の px。雪の絵を持てないので、提灯・旗・柱に濃い縁を付ける。
 屋台とやぐらは wa_parts の Builder で組み、shrine.sheet の流れで描く（4 向き、夏・雪、夜の足元の光）。座標はタイル 1 辺 10、正面は -y、z は上。
@@ -772,7 +772,8 @@ SHEETS = {**{n: (lambda n=n: building_sheet(n)) for n in BUILDINGS}, **{n: (lamb
 
 if __name__ == "__main__":
     import sheetlib.sheetlib as _s
-    _s.SRC = os.path.join(HERE, "sample")
+    _s.SRC = os.path.join(AMI, "work", "2279", "sample")
+    os.makedirs(_s.SRC, exist_ok=True)
     os.makedirs(_s.WORK, exist_ok=True)
     R.skip_placeholder_icons()
     R.run_targets(SHEETS, sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SHEETS))
