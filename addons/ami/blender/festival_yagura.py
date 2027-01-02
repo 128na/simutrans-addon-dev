@@ -3,7 +3,7 @@
 紅白の幕を巻いた低い 2 段の舞台に、4 本の柱と板葺きの方形の屋根、軒に赤白の提灯、上の段の真ん中に太鼓。字は書かない。
 太鼓は上の段の真ん中に置く。正面寄りに置くと、裏から見る向き（2・3）で手前の軒に隠れる。屋根は、軒の提灯の下に太鼓の全体が見える高さにする。
 提灯は、描いた後に画素で塗る（色は festival_lantern.py の PAL。軒が小さいので大きさだけ 5×7px に縮める）。手前の 2 辺だけに塗る。奥の 2 辺の提灯は、屋根と手前の提灯に隠れる。
-夜に灯るのは提灯と足元の光。太鼓と上の段の床は、手前の絵の半透明の光で夜だけ明るくする（昼の色は変わらない）。
+夜に灯るのは提灯と足元の光。屋根の下の物（太鼓・上の段の床と手すり・紅白の幕・柱の内側）は、手前の絵の半透明の光で夜だけ明るくする（festival_stall.py の _put_night。昼の色は変わらない）。屋根の上は暗いまま。
 座標と描く流れは wa_parts.py・shrine.py と同じ（タイル 1 辺 10、z は上）。
 """
 import math
@@ -15,6 +15,7 @@ import shrine
 import wa_parts
 from festival_lantern import PAL
 from festival_paint import KX, KY, KZ, N, Canvas
+from festival_stall import LIGHTS, _put_night
 from koban import lifted
 from mathutils import Vector
 from sheetlib import cells as C
@@ -39,9 +40,13 @@ EAVE, TOP, RISE = 2.25, 6.50, 1.15                   # 屋根の軒の半分の�
 POST, POST_W = 1.82, 0.13                            # 柱の位置と、太さの半分
 DRUM_R, DRUM_HALF = 0.88, 0.92                       # 太鼓の胴の半径（ふくらみの所）と、長さの半分
 LANTERNS = (-1.80, -0.60, 0.60, 1.80)                # 1 辺の提灯の位置。角をまたいでも 7.7px おきに並ぶ
-# 夜に明るくする物: 印の特殊色（マスクの絵だけで使う）→ (重ねる光の色の候補, 31 段の明るさ)。皮は明るいので light_white でないと昼の色に戻せない。床を胴と同じ段にすると、太鼓が床に溶ける
-GLOW = {"light_blue": (("light_white",), 15), "light_green": (("window_lit2", "window_lit1"), 9), "window_dark": (("window_lit2", "window_lit1"), 5)}
-MARKS = {n: flat("fy_mark_" + n, (0.5, 0.5, 0.5), 0.8, n) for n in GLOW}
+# 夜に明るくする物 → (印の特殊色〔マスクの絵だけで使う〕, 夜に見せる明るさ〔昼の何倍か。照らさない物は約 0.32〕)
+GLOW = {"skin": ("light_blue", 0.82), "drum": ("light_green", 0.95), "floor": ("window_dark", 0.56), "curtain_high": ("light_red", 0.76),
+        "curtain_low": ("light_yellow", 0.50), "post": ("light_purple", 0.72), "rail": ("window_light", 0.58)}
+POWER = 1.0                                          # 灯り全体の強さ（GLOW の明るさに掛ける）
+TINT, VIVID = (1.0, 1.0, 0.80), 1.25                 # 提灯の光の色と、照らされた物の色の濃さ。緑を下げると、日陰の皮が昼に桃色へ寄る
+TONES = {"drum": ("window_lit1", "window_lit2")}     # 使う光を絞る物（ほかは全部から選ぶ）。胴は、赤の光も選ばせると赤と茶のまだらになる
+MARKS = {part: flat("fy_mark_" + part, (0.5, 0.5, 0.5), 0.8, tone) for part, (tone, _) in GLOW.items()}
 # festival_lantern の WHITE_LANTERN・RED_LANTERN を 5×7px に縮めた形（記号と色は同じ）。W・o を広く使うと、昼に青紫がかる
 WHITE_SMALL = [".kkk.", ".rrr.", "eGWGe", "eGWGe", "eGGGe", ".rrr.", ".kkk."]
 RED_SMALL = [".kkk.", ".RRR.", "doRRd", "doRRd", "dRRRd", ".rrr.", ".kkk."]
@@ -49,30 +54,30 @@ RED_SMALL = [".kkk.", ".RRR.", "doRRd", "doRRd", "dRRRd", ".rrr.", ".kkk."]
 _mask = False                                        # True の間は、夜に明るくする物を印の色で描く（その画素を知るため）
 
 
-def _in(k, mat, *geos):
-    """屋根の下の、夜に提灯で明るくなる物"""
-    k.add(MARKS["light_blue" if mat is SKIN else "light_green" if mat in (DRUM, RIM) else "window_dark"] if _mask else mat, *geos)
+def _in(k, part, mat, *geos):
+    """屋根の下の、夜に提灯で明るくなる物。part は GLOW の名前（None なら暗いまま）"""
+    k.add(MARKS[part] if _mask and part else mat, *geos)
 
 
-def _stage(k, r, z0, z1, n, floor):
-    """紅白の幕を巻いた四角い台。上に木の床と縁"""
+def _stage(k, r, z0, z1, n, curtain, floor):
+    """紅白の幕を巻いた四角い台。上に木の床と縁。curtain・floor は GLOW の名前"""
     k.add(WOOD_DK, box(-r + 0.08, r - 0.08, -r + 0.08, r - 0.08, z0, z1 - 0.05))
     w = 2 * r / n
     for s in "senw":
         for i in range(n):
-            k.add((RED, CLOTH)[i % 2][s == k.shade], fbox(s, r - 0.02, -r + w * i, -r + w * (i + 1), z0 + 0.08, z1 - 0.10, 0, 0.07))
-    floor(k, WOOD_LT, box(-r - 0.18, r + 0.18, -r - 0.18, r + 0.18, z1 - 0.12, z1 + 0.06))
+            _in(k, curtain, (RED, CLOTH)[i % 2][s == k.shade], fbox(s, r - 0.02, -r + w * i, -r + w * (i + 1), z0 + 0.08, z1 - 0.10, 0, 0.07))
+    _in(k, floor, WOOD_LT, box(-r - 0.18, r + 0.18, -r - 0.18, r + 0.18, z1 - 0.12, z1 + 0.06))
     if k.snow:
-        floor(k, SNOW, box(-r - 0.10, r + 0.10, -r - 0.10, r + 0.10, z1 + 0.06, z1 + 0.14))
+        _in(k, floor, SNOW, box(-r - 0.10, r + 0.10, -r - 0.10, r + 0.10, z1 + 0.06, z1 + 0.14))
 
 
-def _rail(k, r, z, gap, h):
-    """台の縁の手すり。gap は正面の階段の口の半分の幅"""
+def _rail(k, r, z, gap, h, part=None):
+    """台の縁の手すり。gap は正面の階段の口の半分の幅。part は GLOW の名前"""
     for s in "senw":
         for a, b in ((-r, -gap), (gap, r)) if gap and s == "s" else ((-r, r),):
-            k.add(RED[s == k.shade], fbox(s, r, a, b, z + h - 0.20, z + h, -0.18, 0))
+            _in(k, part, RED[s == k.shade], fbox(s, r, a, b, z + h - 0.20, z + h, -0.18, 0))
             m = max(1, round((b - a) / 1.3))
-            k.add(WOOD_LT, *(fbox(s, r, a + (b - a - 0.2) * i / m, a + (b - a - 0.2) * i / m + 0.2, z, z + h - 0.2, -0.18, 0) for i in range(m + 1)))
+            _in(k, part, WOOD_LT, *(fbox(s, r, a + (b - a - 0.2) * i / m, a + (b - a - 0.2) * i / m + 0.2, z, z + h - 0.2, -0.18, 0) for i in range(m + 1)))
 
 
 def _stairs(k):
@@ -88,13 +93,13 @@ def _taiko(k, z):
     mid = z + 0.22 + r
     at = lambda v: Vector((v[1], v[2] - mid, mid + v[0]))
     for u in (-0.52, 0.52):                               # 胴を受ける 2 本の枕と、つなぐ桟
-        _in(k, WOOD_LT, box(-0.78, 0.78, u - 0.14, u + 0.14, z, z + 0.34))
+        _in(k, "floor", WOOD_LT, box(-0.78, 0.78, u - 0.14, u + 0.14, z, z + 0.34))
     for v in (-0.70, 0.70):
-        _in(k, WOOD_DK, box(v - 0.12, v + 0.12, -0.66, 0.66, z, z + 0.56))
+        _in(k, "floor", WOOD_DK, box(v - 0.12, v + 0.12, -0.66, 0.66, z, z + 0.56))
 
     def ring(mat, r0, r1, a, b):
         vs, fs = cyl(0, 0, r0, mid + a, mid + b, r1, n=20)
-        _in(k, mat, ([at(v) for v in vs], fs))
+        _in(k, "skin" if mat is SKIN else "drum", mat, ([at(v) for v in vs], fs))
     prof = lambda t: r * (1 - 0.17 * t * t)
     ts = (-1, -0.6, -0.2, 0.2, 0.6, 1)
     for a, b in zip(ts, ts[1:]):
@@ -113,6 +118,9 @@ def _roof(k):
     for x in (-POST, POST):
         for y in (-POST, POST):
             k.add(RED[1], box(x - w, x + w, y - w, y + w, HIGH[2], TOP))
+            if _mask:                                     # 太鼓の側を向いた 2 面だけに印を付ける
+                a, b = math.copysign(w, x), math.copysign(w, y)
+                k.add(MARKS["post"], box(*sorted((x - a, x - a * 1.1)), y - w, y + w, HIGH[2], TOP), box(x - w, x + w, *sorted((y - b, y - b * 1.1)), HIGH[2], TOP))
     for s, (p, q) in {"s": ((-1, -1), (1, -1)), "e": ((1, -1), (1, 1)), "n": ((1, 1), (-1, 1)), "w": ((-1, 1), (-1, -1))}.items():
         f = lambda x, y, s=s: TOP + RISE * (e - (abs(y) if s in "sn" else abs(x))) / e
         for i in range(4):                                # 板の段
@@ -136,44 +144,33 @@ def _roof(k):
 
 def yagura(k):
     k.ground(SNOW_OPEN if k.snow else GRAVEL, box(-5, 5, -5, 5, -0.13, -0.01))
-    _stage(k, *LOW, 9, lambda k, *a: k.add(*a))
+    _stage(k, *LOW, 9, "curtain_low", None)
     _rail(k, LOW[0], LOW[2] + 0.06, 0.85, 0.62)
-    _stage(k, *HIGH, 5, _in)
-    _rail(k, HIGH[0], HIGH[2] + 0.06, 0, 0.45)
+    _stage(k, *HIGH, 5, "curtain_high", "floor")
+    _rail(k, HIGH[0], HIGH[2] + 0.06, 0, 0.45, "rail")
     _stairs(k)
     _taiko(k, HIGH[2] + 0.06)
     _roof(k)
     k.spills.append((0, 0, 5.2, 5.2, 13))
 
 
-def _night_only(day, tones, most):
-    """昼の色 day（n×3）が、光を重ねた後も同じ画面の色になる（奥の絵の色, 光の色, アルファ）。most 段から下へ、戻せる段を画素ごとに探す。
-    混ぜ方は本体の colorpixcopy（station_canopy._under_glow と同じ式）。tones は光の色の候補。暗い画素は window_lit2、明るい画素は window_lit1 で濃くできる"""
-    want = day.astype(int) >> 3
-    under, light, level = day.copy(), np.zeros_like(day), np.zeros(len(day), int)
-    fine, d = np.array((1, 2, 1)), np.arange(32)
-    for n in range(most, 0, -1):
-        if n % 8 == 0:                                   # 8・16・24 段は本体の計算が粗い
-            continue
-        for tone in tones:
-            rgb = core.SPECIAL[tone][0]
-            pick, ok = np.zeros_like(want), level == 0
-            for c in range(3):
-                shown = d * fine[c] + (((rgb[c] >> (3, 2, 3)[c]) - d * fine[c]) * n >> 5)
-                gap = abs(shown[None, :] - np.arange(32)[:, None] * fine[c])
-                pick[:, c] = gap.argmin(1)[want[:, c]]
-                ok &= gap.min(1)[want[:, c]] < fine[c]
-            under[ok], light[ok], level[ok] = pick[ok] * 8, rgb, n
-    return under, light, np.where(level > 0, 255 - 8 * (31 - level), 0).astype(np.uint8)
+def _parts(mask):
+    """マスクの絵の画素ごとの、GLOW の番号（印が無ければ -1）。印の面どうしの境に出る別の特殊色の点は、まわり 8 画素に多い印にする"""
+    is_tone = lambda tone: (mask[..., :3] == core.SPECIAL[tone][0]).all(-1) & (mask[..., 3] == 255)
+    part = np.full(mask.shape[:2], -1)
+    for i, (tone, _) in enumerate(GLOW.values()):
+        part[is_tone(tone)] = i
+    stray = np.any([is_tone(tone) for tone in LIGHTS], axis=0) & (part < 0)
+    near = np.array([sum(np.roll(part == i, (dy, dx), (0, 1)).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) for i in range(len(GLOW))])
+    return np.where(stray & (near.max(0) > 0), near.argmax(0), part)
 
 
 def _light_inside(back, front, mask):
-    """mask で印の付いた画素（太鼓と床）を、昼の色のまま夜だけ明るくする"""
-    for name, (tones, most) in GLOW.items():
-        at = (mask[..., :3] == core.SPECIAL[name][0]).all(-1) & (mask[..., 3] == 255) & (back[..., 3] == 255)
-        under, light, alpha = _night_only(back[at][:, :3], tones, most)
-        back[at, :3] = under
-        front[at] = np.where(alpha[:, None] > 0, np.column_stack([light, alpha]), (*core.TRANSPARENT, 0)).astype(np.uint8)
+    """屋根の下の物を、昼の色のまま夜だけ明るくする"""
+    part = _parts(mask)
+    for i, (name, (_, gain)) in enumerate(GLOW.items()):
+        at = (part == i) & (back[..., 3] == 255)
+        _put_night(back, front, at, back[at][:, :3], (TONES.get(name, tuple(LIGHTS)), gain * POWER, TINT, VIVID))
 
 
 def _hang(back, front, layout):
