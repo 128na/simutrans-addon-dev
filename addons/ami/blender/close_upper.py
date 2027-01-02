@@ -22,6 +22,7 @@ SHEETS = (
     "ami_beach_tower",
     "ami_chozuya_red",
     "ami_chozuya_wood",
+    "ami_civic_bon_yagura",
     "ami_civic_gas_station_2x1",
     "ami_civic_fire_post_gable",
     "ami_civic_fire_post_side",
