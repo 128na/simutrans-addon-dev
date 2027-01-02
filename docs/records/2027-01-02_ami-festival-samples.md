@@ -66,7 +66,7 @@ PORT=<ポート> OUT=work/2279/slope SPOTS="a:221:307" bash ingame/game.sh CAPTU
 PORT=<ポート> bash ingame/game.sh STOP
 ```
 
-雪は起動の行に `SNOW=1`（撮る x は +512）、夜は `DAYNIGHT_LEVEL=4` を足す。場面は (200, 300) が「今ある物だけ」、x+30 が案 a、x+60 が案 b。坂（1 段）は各場面の南西にある。仕組みの表の「置けた・置けない」は、歩道に way-object を敷いてから `command_x.build_sign_at`・`command_x.build_wayobj` を重ねて返り値を見た。
+雪は起動の行に `SNOW=1`（撮る x は +512）、夜は `DAYNIGHT_LEVEL=4` を足す。場面は (200, 300) が「今ある物だけ」、x+30 が案 a、x+60 が案 b。坂（1 段）は案 a・案 b の場面の南西にある。仕組みの表のうち、way-object どうしと標識の「置けた・置けない」は、歩道に way-object か標識を置いてから `command_x.build_sign_at`・`command_x.build_wayobj` を重ねて返り値と升の中身を見た。名所の建物が歩道の升に建たないことは、この確かめでは建てて試していない。
 
 ## 結果どうしたか
 
