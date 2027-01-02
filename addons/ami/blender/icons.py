@@ -289,7 +289,7 @@ def cell_rgba(sheet, r, c):
         clear |= x[..., 3] < 1
     if sheet in catalog.ONSEN_BRIDGES or sheet in catalog.ONSEN_BRIDGE_ROADS or sheet in (catalog.SUSPENSION_BRIDGE, catalog.SIDEWALK_STAIRS_BRIDGE):  # 温泉街の橋・吊り橋の水面の影と、歩道橋の階段の下の陰（半透明の黒）も、同じ理由で外す（#1505・#1514・#1596）
         clear |= x[..., 3] < 1
-    if sheet in catalog.PHONE_BOOTHS or sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIGN_TORII or sheet in (catalog.AIRPORT_GATE_SIGN, catalog.WORKSITE_BARRIER_SIGN) or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIGN_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
+    if sheet in catalog.PHONE_BOOTHS or sheet in catalog.PLAZA_ITEMS or sheet in catalog.SIGN_TORII or sheet in (catalog.FESTIVAL_NOBORI, catalog.AIRPORT_GATE_SIGN, catalog.WORKSITE_BARRIER_SIGN) or sheet in catalog.SIDEWALK_WA_LAMPS or sheet in catalog.SIDEWALK_WA_RAILS or sheet in catalog.TEMPLE_WALLS or sheet in catalog.SIGN_GATES:  # 小物・鳥居・石灯籠と行灯（#1506）・和風の柵（#1507）の影も、不透明にすると物より目立つ黒い塊になるので外す（#1456）
         clear |= x[..., 3] < 1
     if sheet in (*catalog.ROPEWAY_TOWERS, *catalog.ROPEWAY_MASTS, *catalog.ROPEWAY_STATIONS, catalog.ROPEWAY_HALL):  # 支柱の影と駅の口の夜の灯り（半透明）は、不透明にすると塊になるので外す（#1513）
         clear |= x[..., 3] < 1
@@ -662,6 +662,10 @@ def icon_picture(d, info, dats):
         return crosswalk_picture(layers(d, keys))
     if info["name"] == catalog.DECK_LAMP:  # 歩行者デッキの灯（#1453）: 柱が細く、標識の 2 倍の切り取りでは何か分からないので、1 本の全体を等倍で見せる
         return down(center_crop(layers(d, keys), ICON * SCALE), SCALE)
+    if info["name"] == catalog.FESTIVAL_NOBORI:  # 祭りののぼり旗（#2284）: 手前の旗 1 本の上の 32px を等倍で見せる。左上の「祭」に布が隠れないように右下へ寄せる
+        pic = np.roll(top_crop(layers(d, keys), ICON, 1), (4, 5), axis=(0, 1))
+        pic[:4] = 0
+        return pic
     if info["name"] in catalog.SIGN_GATES:  # 楼門の標識（#1822）: 門と脇の塀を 1/2 に縮めて見せる
         return gate_picture(layers(d, keys))
     if info["name"] in (*catalog.SIGN_TORII, catalog.AIRPORT_GATE_SIGN):  # 鳥居の標識（#1595）と空港の門（#2090）

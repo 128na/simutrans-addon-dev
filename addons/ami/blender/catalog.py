@@ -1101,6 +1101,8 @@ AIRPORT_GATE_SIGN = f"{PREFIX}sign_airport_gate"
 AIRPORT_GUARDHOUSE = f"{PREFIX}civic_airport_guardhouse"
 # 工事の通行止めの柵（道路の標識。#2155）。絵は blender/worksite_barrier.py
 WORKSITE_BARRIER_SIGN = f"{PREFIX}sign_worksite_barrier"
+# 祭りののぼり旗（#2284）: 歩道（waytype=water）の標識で、直線の道の両側に 1 本ずつ立つ。絵は blender/festival_nobori.py
+FESTIVAL_NOBORI = f"{PREFIX}sign_nobori"
 # 鳥居の標識（#1595）: 下の路面を選べる版。歩道用（waytype=water）と、柱の間を広げた道路用（road）。絵は blender/torii.py。名前 → (材, 道路用か)
 SIGN_TORII = {f"{PREFIX}sign_torii_{_k}{_s}": (_k, bool(_s)) for _s in ("", "_road") for _k in ("red", "stone", "wood")}
 # 楼門の標識（#1822・#1859）: 歩道（waytype=water）に置き、下の路面を選べる。升の 1 つの辺に二層の楼門と脇の塀が立ち、single_way なので
@@ -1474,6 +1476,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_airport_guardhouse$", NameKind("air", "空港の守衛所", speed=False)),  # #2090
     ("sign_gate_", NameKind("road", "楼門の標識", speed=False, mark="門")),  # #1822
     ("sign_torii_", NameKind("road", "鳥居の標識", speed=False, mark="鳥")),  # #1595
+    ("sign_nobori$", NameKind("road", "祭りののぼり旗", speed=False, mark="祭")),  # #2284
     ("sign_", NameKind("road")),  # 道路標識（#122）
     # 踏切（#111・#117・#663）はアイコンを持たない
     ("crossing_", NameKind("road")),

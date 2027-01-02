@@ -1819,6 +1819,7 @@ TORII_COLUMN = 2
 AIRPORT_GATE_COST = 50  # 空港の門の値段（cr。#2090）
 WORKSITE_BARRIER_COST = 20  # 工事の通行止めの柵の値段（cr。#2155）
 TORII_SIGN_COSTS = {"red": 50, "stone": 80, "wood": 30}
+FESTIVAL_NOBORI_COST = 10  # 祭りののぼり旗の値段（cr。#2284）
 GATE_COLUMN = 2
 GATE_SIGN_COST = 200
 
@@ -2891,6 +2892,17 @@ def sign_torii_dat_text(name, material, road):
     return NL.join(out) + NL
 
 
+def festival_nobori_dat_text(name):
+    """祭りののぼり旗（#2284）。歩道の標識で、通り方は変えない。絵の並びと frontimage の使い方は鳥居の標識（sign_torii_dat_text）と同じ"""
+    out = _head(f"# AMI: {name}（CC BY 4.0）。祭りののぼり旗（歩道に置く）。シートは blender/render.py が描く（festival_nobori.py。#2284）",
+                "roadsign", name, ROADSIGN_INTRO_YEAR, before=["waytype=water"],
+                after=[f"cost={FESTIVAL_NOBORI_COST}", "offset_left=0", f"icon=> {name}.0.0", f"cursor={name}.0.1,{ROADSIGN_OFFSET}"])
+    for i in range(4):
+        out += [f"image[{i}]={name}.0.{TORII_COLUMN + i},{ROADSIGN_OFFSET}",
+                f"frontimage[{i}]={name}.0.{TORII_COLUMN + SIGN_TORII_FRONT[i]},{ROADSIGN_OFFSET}"]
+    return NL.join(out) + NL
+
+
 def airport_gate_dat_text(name):
     """空港の門（#2090。ADR 0074）。道路の標識で、車の動きは変えない。絵の並びと frontimage の使い方は鳥居の標識（sign_torii_dat_text）と同じ"""
     out = _head(f"# AMI: {name}（CC BY 4.0）。空港の門（上がった遮断機。道路に置く）。シートは blender/render.py が描く（airport_gate.py。#2090）",
@@ -3591,6 +3603,7 @@ def write_all():
         put(name, sign_gate_dat_text(name))
     for name, (material, road) in catalog.SIGN_TORII.items():
         put(name, sign_torii_dat_text(name, material, road))
+    put(catalog.FESTIVAL_NOBORI, festival_nobori_dat_text(catalog.FESTIVAL_NOBORI))
     put(catalog.AIRPORT_GATE_SIGN, airport_gate_dat_text(catalog.AIRPORT_GATE_SIGN))
     put(catalog.WORKSITE_BARRIER_SIGN, worksite_barrier_dat_text(catalog.WORKSITE_BARRIER_SIGN))
     put(catalog.AIRPORT_GUARDHOUSE, airport_guard_dat_text(catalog.AIRPORT_GUARDHOUSE))
