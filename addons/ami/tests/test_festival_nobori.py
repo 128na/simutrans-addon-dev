@@ -44,7 +44,7 @@ class FestivalNoboriTest(unittest.TestCase):
         self.assertNotIn("free_route", d)
 
     def test_every_picture_has_its_flag_and_shadow(self):
-        d, sheet = load()
+        _, sheet = load()
         for c in range(2, 8):
             with self.subTest(column=c):
                 flag, shadow = parts(sheet, c)
