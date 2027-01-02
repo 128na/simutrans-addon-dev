@@ -84,6 +84,7 @@
     src/ami_civic_garbage_net.png  ごみの集積所（向き 4 つ、夏・雪。garbage_station.py。#2269）
     src/ami_civic_fire_post_<gable|side>.png  消防団の詰所（向き 4 つ、夏・雪と灯。fire_post.py・wa_parts.py。#2270）
     src/ami_civic_stall_<grill|goldfish|candy>.png  縁日の屋台（向き 4 つ、夏・雪と灯。festival_stall.py。#2283）
+    src/ami_civic_bon_yagura.png  盆踊りのやぐら（向き 4 つ、夏・雪と夜の灯。festival_yagura.py・wa_parts.py。#2285）
     src/ami_civic_fire_tower_<steel|wood>.png  火の見やぐら（向き 4 つ、夏・雪。fire_tower.py。#2265）
     src/ami_civic_rail_material_<wheel|rail|sleeper>.png  鉄道の資材置き場（向き 2 つ、夏・雪。rail_material_yard.py。#2123）
     src/ami_civic_rail_signal_box.png  鉄道の信号扱所（向き 4 つ、夏・雪と窓の灯。signal_box.py。#2124）
@@ -176,6 +177,7 @@ import fire_tower  # noqa: E402  火の見やぐら（#2265）
 import garbage_station  # noqa: E402  ごみの集積所（#2269）
 import fire_post  # noqa: E402  消防団の詰所（#2270）
 import festival_stall  # noqa: E402  縁日の屋台（#2283）
+import festival_yagura  # noqa: E402  盆踊りのやぐら（#2285）
 import ryokan  # noqa: E402  和風の旅館（#1508）
 import shrine  # noqa: E402  山の小さな神社の社殿と手水舎（#1510）
 import temple  # noqa: E402  町の寺の本堂（#1716）
@@ -2335,6 +2337,10 @@ for _name, (_kind, _cost, _intro) in catalog.FIRE_TOWER_BUILDINGS.items():
 # ごみの集積所（#2269）: 列 = 向き 4 つ、行 = 夏・雪
 for _name in catalog.GARBAGE_BUILDINGS:
     SHEETS[_name] = (lambda n: lambda: garbage_station.sheet(n))(_name)
+# 盆踊りのやぐら（#2285。festival_yagura.py。列 = 向き 4 つ、行 = 夏・雪の奥と手前）
+for _name in catalog.BON_YAGURA_BUILDINGS:
+    SHEETS[_name] = (lambda n: lambda: festival_yagura.sheet(n))(_name)
+
 # 消防団の詰所（#2270）: シートの並びは旅館と同じ
 for _name, (_kind, _size, _cost) in catalog.FIRE_POST_BUILDINGS.items():
     SHEETS[_name] = (lambda n, k: lambda: fire_post.sheet(n, k))(_name, _kind)

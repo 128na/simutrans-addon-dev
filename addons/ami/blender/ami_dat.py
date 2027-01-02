@@ -980,6 +980,20 @@ def fire_tower_dat_text(name):
     return NL.join(out) + NL
 
 
+def bon_yagura_dat_text(name):
+    """盆踊りのやぐら（#2285）。名所の道具にしか出ないのでアイコン・カーソルは持たない。手前の絵は夜の足元と舞台の明かり"""
+    cost, intro = catalog.BON_YAGURA_BUILDINGS[name]
+    out = _head(f"# AMI: {name}（CC BY 4.0）。盆踊りのやぐら。シートは blender/render.py が描く（festival_yagura.py）", "building", name,
+                intro, before=["type=cur"],
+                after=["dims=1,1,4", *catalog.visitor_lines(name), "chance=0", "noconstruction=1", "needs_ground=1",
+                       "climates=desert,tropic,mediterran,temperate,tundra,rocky,arctic", f"cost={cost}"])
+    for layout in range(4):
+        for season in (0, 1):
+            out.append(f"backimage[{layout}][0][0][0][0][{season}]={name}.{season}.{layout},{DEPOT_OFFSET}")
+            out.append(f"frontimage[{layout}][0][0][0][0][{season}]={name}.{2 + season}.{layout},{DEPOT_OFFSET}")
+    return NL.join(out) + NL
+
+
 def beach_plot_dat_text(name):
     """海水浴場の区画（#2219）の dat。季節の絵は 5 枚（夏・秋・冬・春・雪）で、夏の外の 3 つは同じ行を指す（beach_plots.py）"""
     _kind, cost, intro = catalog.BEACH_PLOTS[name]
@@ -3396,6 +3410,8 @@ def write_all():
         put(name, fire_post_dat_text(name))
     for name in catalog.STALL_BUILDINGS:
         put(name, stall_dat_text(name))
+    for name in catalog.BON_YAGURA_BUILDINGS:
+        put(name, bon_yagura_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
     for name in catalog.BEACH_HOUSES:
