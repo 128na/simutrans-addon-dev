@@ -948,6 +948,12 @@ def fire_post_dat_text(name):
     return _cur_wa_dat_text(name, catalog.FIRE_POST_BUILDINGS, "消防団の詰所", "fire_post.py", catalog.FIRE_POST_INTRO_YEAR)
 
 
+def stall_dat_text(name):
+    """縁日の屋台（#2283）の dat。旅客 0・維持費 0（書かないと値に応じた維持費が付く）"""
+    text = _cur_wa_dat_text(name, catalog.STALL_BUILDINGS, "縁日の屋台", "festival_stall.py", catalog.STALL_INTRO_YEAR)
+    return text.replace(f"passengers=0{NL}", f"passengers=0{NL}maintenance=0{NL}")
+
+
 def garbage_dat_text(name):
     """ごみの集積所（#2269）。名所の道具にしか出ないのでアイコン・カーソルは持たない。旅客 0・維持費 0"""
     cost, intro = catalog.GARBAGE_BUILDINGS[name]
@@ -3376,6 +3382,8 @@ def write_all():
         put(name, garbage_dat_text(name))
     for name in catalog.FIRE_POST_BUILDINGS:
         put(name, fire_post_dat_text(name))
+    for name in catalog.STALL_BUILDINGS:
+        put(name, stall_dat_text(name))
     for name in catalog.BEACH_PLOTS:
         put(name, beach_plot_dat_text(name))
     for name in catalog.BEACH_HOUSES:

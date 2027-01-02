@@ -622,6 +622,11 @@ GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}
 # 登場年 FIRE_POST_INTRO_YEAR は昭和 22 年の消防団令で消防団が組織された年（ja.wikipedia「消防団」）
 FIRE_POST_BUILDINGS = {f"{PREFIX}civic_fire_post_gable": ("gable", (1, 1), 25000), f"{PREFIX}civic_fire_post_side": ("side", (1, 1), 25000)}
 FIRE_POST_INTRO_YEAR = 1947
+# 縁日の屋台（#2283）: type=cur の 1x1。名前 → (festival_stall.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 登場年 STALL_INTRO_YEAR は、屋台の裸電球が使える頃の便宜の値
+STALL_BUILDINGS = {f"{PREFIX}civic_stall_grill": ("grill", (1, 1), 5000), f"{PREFIX}civic_stall_goldfish": ("goldfish", (1, 1), 5000),
+                   f"{PREFIX}civic_stall_candy": ("candy", (1, 1), 5000)}
+STALL_INTRO_YEAR = 1926
 # 山の小さな神社の社殿と手水舎（#1510）: type=cur の 1x1。名前 → (shrine.py の kind, 1 マスの費用〔cost の値。100 が 1 cr〕)。向きは 4 つ（正面が南・東・北・西）
 SHRINE_BUILDINGS = {f"{PREFIX}shrine_wood": ("shrine_a", 60000), f"{PREFIX}shrine_red": ("shrine_b", 80000),
                     f"{PREFIX}chozuya_wood": ("chozu_a", 15000), f"{PREFIX}chozuya_red": ("chozu_b", 20000)}
@@ -1226,6 +1231,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_fire_tower_", NameKind("road", "火の見やぐら", speed=False)),  # #2265
     ("civic_garbage_", NameKind("road", "ごみの集積所", speed=False)),  # #2269
     ("civic_fire_post_", NameKind("road", "消防団の詰所", speed=False)),  # #2270
+    ("civic_stall_", NameKind("road", "屋台", speed=False)),  # #2283
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
     ("nature_snow_pile_", NameKind("rail", "雪の山", speed=False)),  # 除雪の雪の山（#2188）
