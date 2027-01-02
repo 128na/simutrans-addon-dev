@@ -4,7 +4,7 @@
 端の版は、南向きの形で西の端（x = -5。堤体を正面から見て左）が left、東の端が right。回しても左右は変わらない。
 
 部品は分けてある: face_material（面の材質）・face（傾いた面）・crest（天端の縁と持ち送り）・end_parts（端の側壁と崖の壁を覆う取り付け部）。
-放流の升（spillway）と鉄管の升（penstocks と pad）は #2297。face と crest を使う。模様は升の 1 辺を周期にするので、並べた升でつながる。
+放流の升（spillway）と鉄管の升（penstocks と pad）は #2297。放流は face_material と crest、鉄管は face と crest を使う。模様は升の 1 辺を周期にするので、並べた升でつながる。
 """
 import math
 

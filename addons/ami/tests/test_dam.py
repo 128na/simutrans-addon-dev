@@ -46,6 +46,16 @@ class DamTest(unittest.TestCase):
                     else:
                         self.assertLess(count, 300, (name, season, layout))
 
+    def test_spillway_water_does_not_freeze_and_new_tiles_reach_front(self):
+        # 放流の水は雪でも凍らない（青みの画素が夏と雪でほぼ同じ）。放流と鉄管は、面より手前（向き 0 で画面の左下）へ延びる
+        spill = np.array(Image.open(os.path.join(SRC, "ami_civic_dam_spillway.png")).convert("RGB")).astype(int)
+        blue = [int((((c := spill[s * N:(s + 1) * N, :N])[..., 2] - c[..., 0] > 30) & (c != BACKGROUND).any(-1)).sum()) for s in (0, 1)]
+        self.assertGreater(blue[0], 800)
+        self.assertGreater(blue[1], blue[0] * 0.85)
+        wall = silhouette("ami_civic_dam_wall")[:N, :N]
+        for name in ("ami_civic_dam_spillway", "ami_civic_dam_penstock"):
+            self.assertGreater(int((silhouette(name)[:N, :N] & ~wall).sum()), 400, name)
+
 
 if __name__ == "__main__":
     unittest.main()
