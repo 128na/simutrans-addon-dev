@@ -659,6 +659,9 @@ ami_wall_road_twin_planter road wall 緑 - - 双 緑双
 ami_wall_road_twin_planter_light road wall 緑 - - 双灯 緑双灯
 ami_wall_sidewalk_back road wall - - - 後 後
 ami_wall_sidewalk_back_pole road wall 柱 - - 後 柱後
+ami_wall_sidewalk_chochin_back road wall 祭 - - 後 祭後
+ami_wall_sidewalk_chochin_front road wall 祭 - - 前 祭前
+ami_wall_sidewalk_chochin_single road wall 祭 - - 単 祭単
 ami_wall_sidewalk_front road wall - - - 前 前
 ami_wall_sidewalk_front_pole road wall 柱 - - 前 柱前
 ami_wall_sidewalk_itabei_back road wall - - - 後 後

@@ -217,6 +217,7 @@ import ball_net  # noqa: E402  防球ネットの way（#2256）
 import snow_fence  # noqa: E402  防雪柵の way（#2174）
 import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import suzuran_lamp  # noqa: E402  商店街のすずらん灯（#2199）
+import festival_lantern  # noqa: E402  祭りの提灯の列（#2282）
 import shotengai_gate  # noqa: E402  商店街の入口の門（#2200）
 import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
@@ -2145,6 +2146,9 @@ for _n, (_k, _v) in catalog.SIDEWALK_WA_LAMPS.items():
 # 和風の歩道の柵（#1507）: 石の欄干・丸太の柵・石の欄干と行灯（wa_railings.py）
 for _n, (_k, _v) in catalog.SIDEWALK_WA_RAILS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: wa_railings.sheet(n, k, v))(_n, _k, _v)
+# 祭りの提灯の列（#2282。festival_lantern.py）
+for _n, _v in catalog.FESTIVAL_LANTERNS.items():
+    SHEETS[_n] = (lambda n, v: lambda: festival_lantern.sheet(n, v))(_n, _v)
 # 寺社の塀（#1715）: 築地塀と板塀（temple_wall.py）
 for _n, (_k, _v) in catalog.TEMPLE_WALLS.items():
     SHEETS[_n] = (lambda n, k, v: lambda: temple_wall.sheet(n, k, v))(_n, _k, _v)
