@@ -13,12 +13,12 @@ from sheetlib import core
 from sheetlib import sidewalk as S
 
 FRONT = S.FENCE_FRONT_ROW
-# k = 上下の輪・綱、c = 白い提灯の紙、r = 赤い帯、d = 赤い提灯の濃い縁、e = 白い提灯の濃い縁（紙の影の色）、1・2・3 = 柱の木、s・t = 根元の石
-PAL = {"k": (48, 36, 32), "r": (200, 32, 24), "d": (128, 16, 16), "e": (96, 72, 64), "c": (248, 232, 192),
+# k = 上下の輪・綱、G = 白い提灯の紙（grey5）、r = 赤い帯、d = 赤い提灯の濃い縁、e = 白い提灯の濃い縁（紙の影の色）、1・2・3 = 柱の木、s・t = 根元の石
+PAL = {"k": (48, 36, 32), "r": (200, 32, 24), "d": (128, 16, 16), "e": (96, 72, 64), 
        "1": (168, 120, 72), "2": (120, 80, 48), "3": (72, 48, 32), "s": (152, 152, 144), "t": (96, 96, 92)}
-# 白い提灯: 胴は紙の白（c。少し黄みのふつうの色で、夜は暗くなる）、芯（W = light_white）は夜に灯る。
-# 胴に window_lit1（昼が藤色）を使うと昼に青紫がかって見え、grey5 でも夜は暗くなるので芯だけが光る（#2282）
-WHITE_LANTERN = ["..kkk..", ".rrrrr.", ".eWWWe.", "ecWWWce", "ecWWWce", ".eccce.", ".rrrrr.", "..kkk.."]
+# 白い提灯: 紙は grey5（昼も夜も #DFDFDF の色の付かない白で、暗くならない）、芯の 5px は light_white（夜に黄みになる）。
+# light_white を広く使うと昼が青紫がかり、ふつうの色の紙は夜に暗くなって灯が小さくなる（#2282）
+WHITE_LANTERN = ["..kkk..", ".rrrrr.", ".eGGGe.", "eGGWGGe", "eGWWWGe", "eGGWGGe", ".eGGGe.", ".rrrrr.", "..kkk.."]
 # 赤い提灯: 胴の全体を夜に暗くならない赤（R）にする。左上の 2×2 の o は、昼はつや、夜は中の火に見える
 RED_LANTERN = ["..kkk..", ".dRRRd.", "dRooRRd", "dRooRRd", "dRRRRRd", "dRRRRRd", ".drrrd.", "..kkk.."]
 
