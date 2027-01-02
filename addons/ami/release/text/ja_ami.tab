@@ -1595,6 +1595,12 @@ ami_civic_fire_post_gable
 消防団の詰所（妻入り）\n\n（AMI・公共の施設）
 ami_civic_fire_post_side
 消防団の詰所（平入り）\n\n（AMI・公共の施設）
+ami_civic_stall_grill
+屋台（焼き物）\n\n（AMI・公共の施設）
+ami_civic_stall_goldfish
+屋台（金魚すくい）\n\n（AMI・公共の施設）
+ami_civic_stall_candy
+屋台（りんご飴とわたあめ）\n\n（AMI・公共の施設）
 ami_civic_garbage_net
 ごみの集積所\n\n（AMI・公共の施設）
 ami_civic_fire_tower_steel

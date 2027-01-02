@@ -151,6 +151,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | 盆踊りのやぐら | `ami_civic_bon_yagura`。紅白の幕の舞台と太鼓、板屋根、軒の提灯の 1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は提灯と足元の光。旅客 2・維持費 0。#2285。[「作り」](docs/objects/festival-yagura.md) |
 | 火の見やぐら | `ami_civic_fire_tower_steel`（鉄骨の四角い脚と傘の屋根）・`ami_civic_fire_tower_wood`（黒い板張りの低い胴と瓦屋根）。半鐘を吊った 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0。#2265。[「作り」](docs/objects/fire-tower.md) |
 | ごみの集積所 | `ami_civic_garbage_net`（コンクリの土間と低い塀に、青い網をかぶせた袋の山と口を結んだ袋。道ばたの 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0）。#2269。[「作り」](docs/objects/garbage-station.md) |
+| 縁日の屋台 | `ami_civic_stall_grill`（焼き物・赤白の屋根）・`ami_civic_stall_goldfish`（金魚すくい・青白）・`ami_civic_stall_candy`（りんご飴とわたあめ・黄白）。土の床の 1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は裸電球と品物の灯り。旅客 0・維持費 0。#2283。[「作り」](docs/objects/festival-stall.md) |
 | 消防団の詰所 | `ami_civic_fire_post_gable`（妻入り）・`ami_civic_fire_post_side`（平入り）。車庫 1 台分の赤い扉と赤い丸灯の小さな 2 階建て。1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は赤い灯だけ。旅客 1・維持費 0。#2270。[「作り」](docs/objects/fire-brigade-post.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
@@ -314,6 +315,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [festival-yagura.md](docs/objects/festival-yagura.md) | 盆踊りのやぐら |
 | [fire-tower.md](docs/objects/fire-tower.md) | 火の見やぐら |
 | [garbage-station.md](docs/objects/garbage-station.md) | ごみの集積所 |
+| [festival-stall.md](docs/objects/festival-stall.md) | 縁日の屋台 |
 | [fire-brigade-post.md](docs/objects/fire-brigade-post.md) | 消防団の詰所 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
