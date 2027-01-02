@@ -220,6 +220,7 @@ import snow_fence  # noqa: E402  防雪柵の way（#2174）
 import snow_pile  # noqa: E402  除雪の雪の山（#2188）
 import suzuran_lamp  # noqa: E402  商店街のすずらん灯（#2199）
 import festival_lantern  # noqa: E402  祭りの提灯の列（#2282）
+import festival_nobori  # noqa: E402  祭りののぼり旗（#2284）
 import shotengai_gate  # noqa: E402  商店街の入口の門（#2200）
 import snow_pole  # noqa: E402  道路のスノーポール（#2175）
 import road_guards  # noqa: E402  山道のガードレールと落石防護柵の way-object（#1511）
@@ -2664,6 +2665,8 @@ for _n, _k in catalog.PHONE_BOOTHS.items():
 # 楼門の標識（ami_sign_gate_romon。#1822・#1859。temple_gate.py）
 for _n in catalog.SIGN_GATES:
     SHEETS[_n] = (lambda n: lambda: temple_gate.sheet(n))(_n)
+# 祭りののぼり旗（#2284。festival_nobori.py）
+SHEETS[catalog.FESTIVAL_NOBORI] = lambda: festival_nobori.sheet(catalog.FESTIVAL_NOBORI)
 # 鳥居の標識（ami_sign_torii_<材>[_road]。#1595。torii.py）
 for _n, (_k, _r) in catalog.SIGN_TORII.items():
     SHEETS[_n] = (lambda n, k, r: lambda: torii.sign_sheet(n, k, r))(_n, _k, _r)

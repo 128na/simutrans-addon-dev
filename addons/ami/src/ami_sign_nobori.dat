@@ -1,0 +1,21 @@
+# AMI: ami_sign_nobori（CC BY 4.0）。祭りののぼり旗（歩道に置く）。シートは blender/render.py が描く（festival_nobori.py。#2284）
+obj=roadsign
+name=ami_sign_nobori
+copyright=AMI (CC BY 4.0)
+waytype=water
+intro_year=1900
+intro_month=1
+retire_year=2999
+retire_month=1
+cost=10
+offset_left=0
+icon=> ami_sign_nobori.0.0
+cursor=ami_sign_nobori.0.1,-64,-32
+image[0]=ami_sign_nobori.0.2,-64,-32
+frontimage[0]=ami_sign_nobori.0.6,-64,-32
+image[1]=ami_sign_nobori.0.3,-64,-32
+frontimage[1]=ami_sign_nobori.0.2,-64,-32
+image[2]=ami_sign_nobori.0.4,-64,-32
+frontimage[2]=ami_sign_nobori.0.5,-64,-32
+image[3]=ami_sign_nobori.0.5,-64,-32
+frontimage[3]=ami_sign_nobori.0.7,-64,-32

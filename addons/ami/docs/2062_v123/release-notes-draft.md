@@ -101,6 +101,7 @@ AMI v1.23。v1.22 から上げる人に向けて書いています。
 | 火の見やぐら（鉄骨は 1926 年から。木造） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#火の見やぐら) |
 | ごみの集積所（道ばたの青い網の袋の山。1964 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#ごみの集積所) |
 | 縁日の屋台（焼き物・金魚すくい・りんご飴とわたあめ。1926 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#縁日の屋台) |
+| 祭りののぼり旗（歩道の両側に立つ赤と白の旗） | 標識の道具（船のメニュー） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#祭りののぼり旗) |
 | 消防団の詰所（妻入り・平入り。赤い扉と赤い丸灯。1947 年から） | 名所の建物 | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#消防団の詰所) |
 | 丹頂形の電話ボックス（赤い屋根の公衆電話。歩道用と、道路の奥・手前用。1954 年から） | 標識の道具（歩道用は船のメニュー、道路用は道路のメニュー） | [敷き方](https://github.com/128na/simutrans-addon-dev/blob/ami-v1.23/addons/ami/docs/player-guide.md#丹頂形の電話ボックス) |
 
