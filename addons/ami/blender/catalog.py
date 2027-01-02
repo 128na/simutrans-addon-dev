@@ -616,6 +616,8 @@ KOBAN_INTRO_YEAR = 1950
 # 火の見やぐら（#2265）: type=cur の 1x1。名前 → (fire_tower.py の kind, 費用〔cost の値。100 が 1 cr〕, 登場年)。1900 は AMI の「昔からある物」の値（形は江戸の時代からある）、
 # 1926 は大正15年竣工の鉄骨の櫓（鉄骨造としては最初期。ja.wikipedia「火の見櫓」）
 FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926), f"{PREFIX}civic_fire_tower_wood": ("wood", 15000, 1900)}
+# 盆踊りのやぐら（#2285）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。絵は festival_yagura.py。1900 は AMI の「昔からある物」の値
+BON_YAGURA_BUILDINGS = {f"{PREFIX}civic_bon_yagura": (20000, 1900)}
 # ごみの集積所（#2269）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。1964 は東京で容器による定時収集が全域に広がった年（袋と網が広まった年の資料は無く、便宜の値）
 GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}
 # 消防団の詰所（#2270）: type=cur の 1x1。名前 → (fire_post.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。
@@ -744,6 +746,8 @@ VISITOR_PASSENGERS = {
     # 海の家（#2234）: 2x2 なので重みは 1 × 4 × 4 = 16
     "beach_house": 1,
     "fire_station": 1, "civic_koban": 1, "civic_fire_post_gable": 1, "civic_fire_post_side": 1, "onsen_wellhouse": 1, "market_empty": 1,
+    # 盆踊りのやぐら（#2285）: 広場に 1 つだけ置き、客が集まる
+    "civic_bon_yagura": 2,
 }
 
 
@@ -1230,6 +1234,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_koban$", NameKind("road", "交番", speed=False)),  # #2202
     ("civic_fire_tower_", NameKind("road", "火の見やぐら", speed=False)),  # #2265
     ("civic_garbage_", NameKind("road", "ごみの集積所", speed=False)),  # #2269
+    ("civic_bon_yagura$", NameKind("road", "盆踊りのやぐら", speed=False)),  # #2285
     ("civic_fire_post_", NameKind("road", "消防団の詰所", speed=False)),  # #2270
     ("civic_stall_", NameKind("road", "屋台", speed=False)),  # #2283
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
