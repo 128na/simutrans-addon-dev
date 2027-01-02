@@ -43,6 +43,15 @@ class FestivalLanternTest(unittest.TestCase):
             self.assertEqual([d[k] for k in ("cost", "maintenance", "topspeed")], ["1500", "30", "1000"])
             self.assertEqual((d["waytype"], d["own_waytype"], d["intro_year"]), ("water", "water", "1900"))
 
+    def test_white_paper_does_not_darken(self):
+        """白い提灯は、紙が grey5（昼夜とも #DFDFDF）16px と、芯の light_white 5px。ふつうの色や window_lit1 に戻すと、夜に暗くなるか昼が藤色になる"""
+        for version in LAYERS:
+            _, sheet = load(version)
+            with self.subTest(version=version):
+                grey, core = (int((sheet[..., :3] == c).all(-1).sum()) for c in (0xDF, (0xE3, 0xE3, 0xFF)))
+                self.assertGreater(core, 0)
+                self.assertEqual(grey * 5, core * 16)
+
     def test_layers(self):
         """版の絵だけに描く。十字の升は空"""
         for version, mine in LAYERS.items():
