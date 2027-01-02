@@ -59,7 +59,7 @@ Wikimedia Commons の「炭鉱 竪坑櫓」「選炭場」「ボタ山」の検�
 
 ### 4. pak128 の炭鉱と並べた大きさと色
 
-pak128 の `shaft_coal_mine`・`shaft_coal_mine_small`・`open_coal_mine` を `tool_build_factory` で置き、並べた。ほかの作者の石炭の停留所・付属の建物も並べた（画像は載せていない）。寸法は画面（等倍）で測ったおよその値。
+pak128 の `shaft_coal_mine`・`shaft_coal_mine_small`・`open_coal_mine` を `tool_build_factory` で置き、並べた。ほかの作者の石炭の停留所・付属の建物も並べた（画像は載せていない）。寸法は画面（等倍）で測ったおよその値。表の高さは、pak128 の 3 つは敷地の下の角から上端までの縦の長さ、試しの物は台座や裾の中ほどからの高さで、基準がそろっていない（やぐらは台座の下の角からだと約 130px）。
 
 ![pak128 の炭鉱と試しの物](2027-01-02_ami-mine-survey_pak128.png)
 
@@ -67,7 +67,7 @@ pak128 の `shaft_coal_mine`・`shaft_coal_mine_small`・`open_coal_mine` を `t
 |---|---|---|
 | pak128 の `shaft_coal_mine`（建屋込み） | 約 270px | AMI の家並みより大きく描かれている |
 | pak128 の `shaft_coal_mine_small` | 約 255px | 大きい版とほぼ同じ高さ |
-| pak128 の `open_coal_mine` | 約 260px（重機の腕） | 広い敷地の露天掘り。試しの物はどれも小さい |
+| pak128 の `open_coal_mine` | 約 260px（敷地を含む。重機だけなら約 100px） | 広い敷地の露天掘り |
 | ほかの作者の石炭の貯蔵の建物（枠と起重機） | 約 60px | 試しの石炭の山（約 40px）より少し大きい |
 | 試しの竪坑やぐら | 約 100〜120px | 半分以下で小さい |
 | 試しの積込ホッパー | 約 60px | ほかの作者の石炭の停留所（軒約 65px・棟約 80px）と近い |
