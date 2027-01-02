@@ -1589,6 +1589,12 @@ ami_civic_fire_post_gable
 Volunteer fire brigade post (gable front)\n\n(AMI, civic)
 ami_civic_fire_post_side
 Volunteer fire brigade post (side front)\n\n(AMI, civic)
+ami_civic_stall_grill
+Festival food stall (grill)\n\n(AMI, civic)
+ami_civic_stall_goldfish
+Festival goldfish scooping stall\n\n(AMI, civic)
+ami_civic_stall_candy
+Festival candy apple and cotton candy stall\n\n(AMI, civic)
 ami_civic_garbage_net
 Garbage collection point\n\n(AMI, civic)
 ami_civic_fire_tower_steel
