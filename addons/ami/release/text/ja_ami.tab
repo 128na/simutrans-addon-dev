@@ -1291,6 +1291,12 @@ ami_wall_sidewalk_back
 歩道の柵（奥）（AMI）
 ami_wall_sidewalk_back_pole
 歩道の柵（奥。電柱つき）（AMI）
+ami_wall_sidewalk_chochin_single
+祭りの提灯の列（両側）（AMI）
+ami_wall_sidewalk_chochin_back
+祭りの提灯の列（奥）（AMI）
+ami_wall_sidewalk_chochin_front
+祭りの提灯の列（手前）（AMI）
 ami_wall_sidewalk_front
 歩道の柵（手前）（AMI）
 ami_wall_sidewalk_front_pole
