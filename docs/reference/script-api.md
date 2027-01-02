@@ -153,6 +153,7 @@
 | 呼び方 | 挙動 | 根拠 |
 |---|---|---|
 | `command_x(tool_build_groundobj).work(pl, pos, "100<名前>")` | pak に無い名前を渡すと exe が落ちる（エラーは返らない）。先に `makeobj list` で名前を確かめる | 本体の `simtool.cc` の `tool_plant_groundobj_t::work` が、名前の引けなかった NULL を読む（OTRP-KUTAv6 の c0e87f65a）。ゲームで確認（2026-12-25、OTRP v64.1。`100cactus000_0` は植わり、pak128 に無い `100bushes` は落ちた。#1325） |
+| 木を植える `command_x(tool_plant_tree).work(player_x(1), tile, "11,<名前>")` | 地図の設定で木が無効（`flat_1024_left_3.sve`）のとき、公共事業者でない呼び出しは `Trees disabled!` を返す。`player_x(1)` を渡した呼び出しでも、`mcp_client.py` を `--player-nr 1` を付けずに流すと返った。付けると植わる。坂の升（角の坂も）にも植わる | 本体の `simtool.cc` の `tool_plant_tree_t::work`（`get_tree_distribution()==TREE_DIST_NONE && !player->is_public_service()`。OTRP-KUTAv6）。ゲームで確認（2027-01-02、OTRP v64_3_1、#2280） |
 
 ## 14. 道具のエラーの窓は時間で消える
 
