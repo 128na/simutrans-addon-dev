@@ -32,6 +32,7 @@ EXPECTED = {
     "sidewalk_pole_back": ("road", "電柱", "柱"),
     "wall_sidewalk_back_pole": ("road", "柵つきの電柱", "柱"),
     "wall_sidewalk_back": ("road", "歩道の柵", None),
+    "wall_sidewalk_chochin_single": ("road", "祭りの提灯の列", "祭"),  # #2282
     "wall_sidewalk_stone_andon_front": ("road", "歩道の柵", None),  # #1507
     "wall_road_clear": ("road", "{wt}の壁", "透"),
     "wall_road_back_divider": ("road", "中央分離帯", "分"),

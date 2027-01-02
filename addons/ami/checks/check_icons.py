@@ -47,7 +47,7 @@ sys.path.append(os.path.join(_ADDON, "pack"))  # ex_graft
 from check_lib import CELL, CURSOR_RAISE, SCALE, SRC, TRANSPARENT, cell_digest, cell_of, fmt, is_hidden_way, offset_of, read_dats, read_rows, size_error  # noqa: E402
 from ex_graft import DONOR_SUFFIX as SHARE_SUFFIX  # noqa: E402
 
-from catalog import PHONE_BOOTHS, DECK_LAMP, MENU_HIDDEN_BUILDINGS, ONSEN_BRIDGES, PLAZA_ITEMS, AIRPORT_GATE_SIGN, SIGN_GATES, SIGN_TORII, POWER_LINE_LOWER, POWER_LINES, POWER_SCENIC, POWER_SCENIC_ALL, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, TEMPLE_WALLS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
+from catalog import PHONE_BOOTHS, DECK_LAMP, MENU_HIDDEN_BUILDINGS, ONSEN_BRIDGES, PLAZA_ITEMS, AIRPORT_GATE_SIGN, SIGN_GATES, SIGN_TORII, POWER_LINE_LOWER, POWER_LINES, POWER_SCENIC, POWER_SCENIC_ALL, SIDEWALK_FLOWERS, SIDEWALK_LIGHTS, SIDEWALK_TREES, SIDEWALK_WA_LAMPS, SIDEWALK_WA_RAILS, TEMPLE_WALLS, FESTIVAL_LANTERNS, catenary_track  # noqa: E402  catenary_track は架線・電化のアイコンの下の軌道（#549）、SIDEWALK_TREES は歩道の街路樹（#825）
 
 ICON = 32  # アイコンは大きさによらず 32px（pak256 の menuconf.tab も icon_width = 32）
 
@@ -98,6 +98,7 @@ BG_BORROW = {
     "ami_sidewalk_light_quay": "road",  # 岸壁の投光灯（舗装用。#1659）。歩道の街灯と同じ
     **{_n: "road" for _n in SIDEWALK_LIGHTS},  # 同上（歩道の街灯。#1182）
     **{_n: "road" for _n in SIDEWALK_WA_LAMPS},  # 同上（石灯籠・行灯の街灯。#1506）
+    **{_n: "road" for _n in FESTIVAL_LANTERNS},  # 同上（祭りの提灯の列。#2282）
     **{_n: "road" for _n in SIDEWALK_WA_RAILS},  # 同上（石の欄干・丸太の柵。#1507）
     **{_n: "road" for _n in TEMPLE_WALLS},  # 同上（寺社の塀。#1715）
     "ami_sidewalk_gravel": "road", "ami_sidewalk_gravel_white": "road",  # 同上（玉砂利の地面。#1715）

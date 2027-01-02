@@ -791,6 +791,8 @@ SIDEWALKS = (SIDEWALK,) + tuple(sidewalk(_p) for _p in SIDEWALK_PAVINGS + SIDEWA
 # 草の生えた歩道（#1517）: 敷石の歩道の way の版。絵は weeds_walk.py が敷石の歩道のシートに草を重ねて描く。名前 → 草の量（weeds_walk の name）
 SIDEWALK_WEEDS = {f"{SIDEWALK}_weeds_{_k}": _k for _k in ("sparse", "dense")}
 SIDEWALK_WALLS = tuple(sidewalk_wall(_v) for _v in SIDEWALK_WALL_VARIANTS)
+# 祭りの提灯の列（#2282）: 歩道の way-object。版は歩道の柵と同じ。絵は blender/festival_lantern.py。名前 → 版
+FESTIVAL_LANTERNS = {sidewalk_wall(f"chochin_{_v}"): _v for _v in SIDEWALK_WALL_VARIANTS}
 # 道路の属性の歩道（#1180）: 地上の歩道 4 種の絵をそのまま指す道路の way。橋脚の way（tram_track）と同じマスに敷けるので、高架の下を舗装にできる。
 # 自分のシートはアイコンとカーソルの 2 セルだけ。名前 → 絵を指す歩道
 SIDEWALK_ROAD_SUFFIX = "_road"
@@ -1031,7 +1033,7 @@ DEPOTS = (Depot("rail", "track"), Depot("tram", "tram_track"), Depot("road", "ro
           Depot("narrow", "narrowgauge_track"))  # 狭軌（#370）
 # 昼の絵のアイコン・カーソル（icons.py の cell_rgba）で夜の光（半透明の灯り）を抜くシート（光を持つ物の全部ではない）:
 # 街灯の夜の光だまり（#1143・#1182）と車庫の口の中の灯り（#1231）は、昼の絵に要らない（不透明に重ねると灰色の円になる）。料金所の屋根の下の光（#1245）も同じ
-NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset(PHONE_BOOTHS) | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP, SHOTENGAI_GATE)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
+NIGHT_LIGHT_SHEETS = frozenset(ROAD_MEDIAN_LIGHTS) | frozenset(SIDEWALK_LIGHTS) | frozenset(SIDEWALK_WA_LAMPS) | frozenset(FESTIVAL_LANTERNS) | frozenset(_n for _n, (_k, _v) in SIDEWALK_WA_RAILS.items() if _k == "stone_andon") | frozenset(PHONE_BOOTHS) | frozenset((DECK_LAMP, QUAY_LIGHT, APRON_LIGHT, SUZURAN_LAMP, SHOTENGAI_GATE)) | frozenset(d.name for d in DEPOTS) | frozenset(TOLLGATES)
 # 車庫の戸口の奥の床を抜くのに使う way（種類ごとに 1 つ。#500）。render.py がそのシートを読むので、render_after.py が先に描く対象にする
 DEPOT_FLOOR_WAYS = {"rail": "ami_rail_ballast", "tram": "ami_tram", "road": "ami_road_general", "monorail": "ami_monorail_straddle",
                     "maglev": "ami_maglev_guideway_single", "canal": CANAL, "narrow": "ami_narrow_ballast"}
@@ -1414,6 +1416,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("sidewalk", NameKind("road", "歩道", speed=False, icon="sidewalk", mark="歩")),
     ("snow_fence$", NameKind("road", "防雪柵", speed=False, icon="snow_fence", mark="雪")),  # #2174
     ("ball_net$", NameKind("road", "防球ネット", speed=False, icon="ball_net", mark="網")),  # #2256
+    ("wall_sidewalk_chochin_", NameKind("road", "祭りの提灯の列", speed=False, mark="祭")),  # #2282
     ("wall_sidewalk_.*_pole", NameKind("road", "柵つきの電柱", speed=False, mark="柱")),  # #120
     ("wall_sidewalk_", NameKind("road", "歩道の柵", speed=False)),
     ("wall_road_clear$", NameKind("road", "{wt}の壁", icon="floor", mark="透")),  # 絵の無い道路の壁（#706）: 絵は置かない

@@ -1626,6 +1626,7 @@ TEMPLE_WALL_VALUES = {"tsuiji": ("築地塀", dict(SIDEWALK_WALL_VALUES, cost=50
                       "itabei": ("板塀", dict(SIDEWALK_WALL_VALUES, cost=2500, maintenance=50))}
 # 歩道の街灯（#1182）: 低い灯の費用・維持費は、中央分離帯の街灯が灯柱 1 本に足す分（LIGHT_COST・LIGHT_MAINTENANCE。電柱と同じ値）。
 # 3 灯で背の高い広場の灯は、生け垣・街路樹と同じ値。速さと登場年は、柵・電柱・生け垣・街路樹と同じ（重ねても、先に置いた方が残る）
+FESTIVAL_LANTERN_VALUES = dict(SIDEWALK_WALL_VALUES, cost=1500, maintenance=30)  # 提灯の列（#2282）
 SIDEWALK_LIGHT_LOW_VALUES = dict(SIDEWALK_HEDGE_VALUES, cost=LIGHT_COST, maintenance=LIGHT_MAINTENANCE)
 SIDEWALK_LIGHT_VALUES = {"back": SIDEWALK_LIGHT_LOW_VALUES, "front": SIDEWALK_LIGHT_LOW_VALUES, "center": SIDEWALK_HEDGE_VALUES}
 assert all(v["topspeed"] <= SIDEWALK_HEDGE_VALUES["topspeed"] for v in SIDEWALK_LIGHT_VALUES.values()), \
@@ -3304,6 +3305,8 @@ def write_all():
         put(name, sidewalk_wall_dat_text(name, name, SIDEWALK_LIGHT_LOW_VALUES, f"歩道の{WA_LAMP_KINDS[kind]}（{version}）"))
     for name, (kind, version) in catalog.SIDEWALK_WA_RAILS.items():
         put(name, sidewalk_wall_dat_text(name, name, WA_RAILS[kind][1], f"歩道の{WA_RAILS[kind][0]}（{version}）"))
+    for name, version in catalog.FESTIVAL_LANTERNS.items():  # 祭りの提灯の列（#2282）: 費用は歩道の柵の半分
+        put(name, sidewalk_wall_dat_text(name, name, FESTIVAL_LANTERN_VALUES, f"祭りの提灯の列（{version}）"))
     for name, (kind, version) in catalog.TEMPLE_WALLS.items():
         put(name, sidewalk_wall_dat_text(name, name, TEMPLE_WALL_VALUES[kind][1], f"歩道の{TEMPLE_WALL_VALUES[kind][0]}（{version}）"))
     for name, base in catalog.SIDEWALK_LIGHT_ROADS.items():

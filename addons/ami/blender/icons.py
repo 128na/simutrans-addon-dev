@@ -697,6 +697,8 @@ def icon_picture(d, info, dats):
         return snow_pole_picture(layers(d, keys))
     if info["kind"] == "guideway_footbridge":  # 升より高く長いので、1/4 で全体を見せる（#1766）
         return down(center_crop(layers(d, keys, extend=True), 4 * ICON * SCALE), 4 * SCALE)
+    if catalog.FESTIVAL_LANTERNS.get(info["name"]) == "single":  # 提灯の列の両側（#2282）: 2 列を入れると切れるので、手前の列だけを 1/2 で見せる
+        return down(center_crop(layers(d, [["frontimage[ew]"]]), 2 * ICON * SCALE), 2 * SCALE)
     if info["name"] == catalog.SUZURAN_LAMP:  # すずらん灯（#2199）: 手前の灯 1 本の上の 32px（玉の房）を等倍で見せる。2 本入れると縮めて玉が点になる
         pic = np.roll(top_crop(layers(d, [["frontimage[ns]"]]), ICON, 1), 7, axis=0)  # 左上の「灯」の札に玉が隠れないように下げる
         pic[:7] = 0
