@@ -542,8 +542,8 @@ class DatTest(unittest.TestCase):
                     self.assertIn(dat["system_type"], ("0", "1", "64"))
                 # 歩道の草花の帯（#1463。ユーザーの決定）と傷んだ路面・路肩の草（#1517）は維持費なし。岸壁の護岸の停留所の版も維持費なし（#1638。消波ブロックの停留所 #1650 も同じ。
                 # 荷を扱わない飾りで何十マスも並べるので、掛けると岸を囲むだけで赤字の元になる）
-                # 旅客の付く名所の建物（#1765）も維持費なし（旅客を付ける前と同じ）。田んぼ（#1761）と畑・茶畑（#1786）は何百マスも敷くので維持費なし。土蔵（#1788）と坂の宅地の車庫・階段（#2106）と農家の母屋（#1789。町家と同じく旅客 0）も維持費なし。縁日の屋台（#2283）も旅客 0 の飾りで維持費なし
-                upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.ANTISLIP, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.SLOPE_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *catalog.FIRE_TOWER_BUILDINGS, *catalog.GARBAGE_BUILDINGS, *catalog.FIRE_POST_BUILDINGS, *catalog.STALL_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
+                # 旅客の付く名所の建物（#1765）も維持費なし（旅客を付ける前と同じ）。田んぼ（#1761）と畑・茶畑（#1786）は何百マスも敷くので維持費なし。土蔵（#1788）と坂の宅地の車庫・階段（#2106）と農家の母屋（#1789。町家と同じく旅客 0）も維持費なし。縁日の屋台（#2283）も旅客 0 の飾りで維持費なし。水力発電所の建屋（#2298）も同じ
+                upkeep = 0 if name in (*catalog.SIDEWALK_FLOWERS, *catalog.ROAD_WEARS, catalog.ANTISLIP, catalog.QUAY_STOP, catalog.QUAY_WALL_STOP, catalog.QUAY_LIGHT_STOP, catalog.QUAY_BOAT_STOP, *catalog.WAVE_STOPS, *catalog.QUAY_END_STOPS, *catalog.PADDY_BUILDINGS, *catalog.FIELD_BUILDINGS, *catalog.DOZO_BUILDINGS, *catalog.SLOPE_BUILDINGS, *catalog.FARMHOUSE_BUILDINGS, *catalog.FIRE_TOWER_BUILDINGS, *catalog.GARBAGE_BUILDINGS, *catalog.FIRE_POST_BUILDINGS, *catalog.STALL_BUILDINGS, *catalog.HYDRO_BUILDINGS, *(catalog.PREFIX + n for n in catalog.VISITOR_PASSENGERS)) else 1
                 for key, low, high in (("cost", 0 if dat["obj"] == "ground_obj" else 1, 10 ** 7), ("maintenance", upkeep, 10 ** 5), ("topspeed", 1, 65535),
                                        ("speed[0]", 1, 65535), ("speed[1]", 1, 65535), ("intro_year", 1900, 2100)):
                     if key in dat:

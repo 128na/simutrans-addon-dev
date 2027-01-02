@@ -628,6 +628,10 @@ GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}
 # 登場年 FIRE_POST_INTRO_YEAR は昭和 22 年の消防団令で消防団が組織された年（ja.wikipedia「消防団」）
 FIRE_POST_BUILDINGS = {f"{PREFIX}civic_fire_post_gable": ("gable", (1, 1), 25000), f"{PREFIX}civic_fire_post_side": ("side", (1, 1), 25000)}
 FIRE_POST_INTRO_YEAR = 1947
+# 水力発電所の建屋（#2298）: type=cur の 1x1。名前 → (hydro.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。
+# 登場年 HYDRO_INTRO_YEAR は、コンクリートの大井ダムと大井発電所ができた年（ja.wikipedia「大井ダム」）
+HYDRO_BUILDINGS = {f"{PREFIX}civic_hydro_hall": ("hall", (1, 1), 60000), f"{PREFIX}civic_hydro_control": ("control", (1, 1), 60000)}
+HYDRO_INTRO_YEAR = 1924
 # 縁日の屋台（#2283）: type=cur の 1x1。名前 → (festival_stall.py の kind, 向き 0 の (横, 縦) のマス, 1 マスの費用〔cost の値。100 が 1 cr〕)。
 # 登場年 STALL_INTRO_YEAR は、屋台の裸電球が使える頃の便宜の値
 STALL_BUILDINGS = {f"{PREFIX}civic_stall_grill": ("grill", (1, 1), 5000), f"{PREFIX}civic_stall_goldfish": ("goldfish", (1, 1), 5000),
@@ -1243,6 +1247,7 @@ NAME_KINDS = tuple((re.compile(PREFIX + _p), _k) for _p, _k in (
     ("civic_dam_", NameKind("road", "ダム", speed=False)),  # #2296
     ("civic_bon_yagura$", NameKind("road", "盆踊りのやぐら", speed=False)),  # #2285
     ("civic_fire_post_", NameKind("road", "消防団の詰所", speed=False)),  # #2270
+    ("civic_hydro_", NameKind("road", "水力発電所", speed=False)),  # #2298
     ("civic_stall_", NameKind("road", "屋台", speed=False)),  # #2283
     ("cedar_", NameKind("rail", "杉林", speed=False)),  # 杉林（#1800）
     ("nature_yukigakoi_", NameKind("rail", "雪囲い", speed=False)),  # 雪囲い（#2188）
