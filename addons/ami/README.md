@@ -154,6 +154,7 @@ pak128 用のインフラアドオン集。絵は Blender のスクリプトで�
 | ごみの集積所 | `ami_civic_garbage_net`（コンクリの土間と低い塀に、青い網をかぶせた袋の山と口を結んだ袋。道ばたの 1×1 の名所の建物。公共事業者。4 向き、夏・雪。夜の灯なし。旅客 0・維持費 0）。#2269。[「作り」](docs/objects/garbage-station.md) |
 | 縁日の屋台 | `ami_civic_stall_grill`（焼き物・赤白の屋根）・`ami_civic_stall_goldfish`（金魚すくい・青白）・`ami_civic_stall_candy`（りんご飴とわたあめ・黄白）。土の床の 1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は裸電球と品物の灯り。旅客 0・維持費 0。#2283。[「作り」](docs/objects/festival-stall.md) |
 | 消防団の詰所 | `ami_civic_fire_post_gable`（妻入り）・`ami_civic_fire_post_side`（平入り）。車庫 1 台分の赤い扉と赤い丸灯の小さな 2 階建て。1×1 の名所の建物。公共事業者。4 向き、夏・雪、夜は赤い灯だけ。旅客 1・維持費 0。#2270。[「作り」](docs/objects/fire-brigade-post.md) |
+| 水力発電所の建屋 | `ami_civic_hydro_hall`（ホール）・`ami_civic_hydro_control`（制御室と変圧器）。ダムの下や川の横に横へ並べる 1×1 の名所の建物。公共事業者。4 向き、夏・雪、窓の灯。旅客 0・維持費 0。#2298。[「作り」](docs/objects/hydro-powerhouse.md) |
 | 高速道路の休憩所の建物 | `ami_civic_rest_area`（売店とトイレを 1 棟にまとめた 3×2 の名所の建物。公共事業者。4 向き、夏・雪、夜の窓・庇の下の灯・光るトイレの印）。#2110。[「作り」](docs/objects/rest-area.md) |
 | 杉林 | `ami_nature_cedar_{plantation,shrine}`（植林・社寺林）。名所の建物（公共事業者）。向き 0〜3 は絵の違い、絵は 5 季節。旅客 0・維持費 0。説明の画像 `release/guide/cedar{,_snow}.png` は `ingame/cedar_sample.nut` の秋と雪の画面から切り出す。#1800・ADR 0063。[「作り」](docs/objects/greenery.md#杉林1800) |
 | 田んぼ | `ami_farm_paddy`（向き 0・2 は畦が南北の辺で東西に長い田、1・3 は東西の辺）・`ami_farm_paddy_end`（外周の端の版。3 辺に畦）・`ami_farm_paddy_hasa`（秋は刈った田に稲架）。名所の建物（公共事業者）。絵は 5 季節で月と雪で替わる。#1761・ADR 0063・[docs/objects/paddy.md](docs/objects/paddy.md) |
@@ -319,6 +320,7 @@ dat のファイル名と pak に入る名前は同じ（`src/<名前>.dat`）�
 | [garbage-station.md](docs/objects/garbage-station.md) | ごみの集積所 |
 | [festival-stall.md](docs/objects/festival-stall.md) | 縁日の屋台 |
 | [fire-brigade-post.md](docs/objects/fire-brigade-post.md) | 消防団の詰所 |
+| [hydro-powerhouse.md](docs/objects/hydro-powerhouse.md) | 水力発電所の建屋 |
 | [ryokan.md](docs/objects/ryokan.md) | 和風の旅館 |
 | [shrine.md](docs/objects/shrine.md) | 山の小さな神社の社殿と手水舎 |
 | [paddy.md](docs/objects/paddy.md) | 季節で替わる田んぼとはさ掛け |

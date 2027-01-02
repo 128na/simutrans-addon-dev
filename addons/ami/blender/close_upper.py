@@ -26,6 +26,8 @@ SHEETS = (
     "ami_civic_gas_station_2x1",
     "ami_civic_fire_post_gable",
     "ami_civic_fire_post_side",
+    "ami_civic_hydro_control",
+    "ami_civic_hydro_hall",
     "ami_civic_koban",
     "ami_civic_stall_candy",
     "ami_civic_stall_goldfish",
