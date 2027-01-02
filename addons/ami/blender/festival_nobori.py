@@ -61,14 +61,16 @@ def _flag(cv, x, y, colour, slant, shade):
         cv.put(x + 1, y - POLE_H + 2 + j, FLAGS[colour][1])
 
 
-_gy, _gx = np.mgrid[0:N, 0:N] + 0.5
-_s, _q = (_gx - N / 2) / KX, (_gy - C.ROAD_CY + SL.Z0 * KZ) / KY
-GROUND = (_s + _q) / 2, (_s - _q) / 2                     # 画素 → 敷石の面の (x, y)
+def _ground():
+    """画素 → 敷石の面の (x, y)。テストが numpy を差し替えて render を読むので、モジュールの直下では計算しない"""
+    gy, gx = np.mgrid[0:N, 0:N] + 0.5
+    s, q = (gx - N / 2) / KX, (gy - C.ROAD_CY + SL.Z0 * KZ) / KY
+    return (s + q) / 2, (s - q) / 2
 
 
 def _shadow(x, y):
     """足元 (x, y) の竿の影（升の中だけ）。足元から右へ短く延びる"""
-    gx, gy = GROUND
+    gx, gy = _ground()
     m = np.zeros((N, N), bool)
     for z in np.arange(0.0, SHADOW_TOP + 1e-6, 0.1):
         d = z * SHADOW
