@@ -55,6 +55,13 @@ class VisitorPassengersTest(unittest.TestCase):
             self.assertIn("cost=25000", lines)
             self.assertIn("intro_year=1947", lines)
 
+    def test_bon_yagura_cost_and_intro_year(self):
+        """盆踊りのやぐらの費用と登場年（#2285。200 cr・1900）"""
+        with open(os.path.join(ADDON, "src", "ami_civic_bon_yagura.dat"), encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        self.assertIn("cost=20000", lines)
+        self.assertIn("intro_year=1900", lines)
+
     def test_garbage_station_cost_and_intro_year(self):
         """ごみの集積所の費用と登場年（#2269。50 cr・1964）"""
         with open(os.path.join(ADDON, "src", "ami_civic_garbage_net.dat"), encoding="utf-8") as f:
