@@ -981,7 +981,7 @@ def fire_tower_dat_text(name):
 
 
 def bon_yagura_dat_text(name):
-    """盆踊りのやぐら（#2285）。名所の道具にしか出ないのでアイコン・カーソルは持たない。手前の絵は夜の足元の光"""
+    """盆踊りのやぐら（#2285）。名所の道具にしか出ないのでアイコン・カーソルは持たない。手前の絵は夜の足元と舞台の明かり"""
     cost, intro = catalog.BON_YAGURA_BUILDINGS[name]
     out = _head(f"# AMI: {name}（CC BY 4.0）。盆踊りのやぐら。シートは blender/render.py が描く（festival_yagura.py）", "building", name,
                 intro, before=["type=cur"],
