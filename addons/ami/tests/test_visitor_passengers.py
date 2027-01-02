@@ -38,6 +38,15 @@ class VisitorPassengersTest(unittest.TestCase):
         with open(os.path.join(ADDON, "src", "ami_civic_koban.dat"), encoding="utf-8") as f:
             self.assertIn("intro_year=1950", f.read().split("\n"))
 
+    def test_stall_cost_and_intro_year(self):
+        """縁日の屋台の費用と登場年（#2283。50 cr・1926）"""
+        for kind in ("grill", "goldfish", "candy"):
+            with open(os.path.join(ADDON, "src", f"ami_civic_stall_{kind}.dat"), encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            with self.subTest(kind=kind):
+                self.assertIn("cost=5000", lines)
+                self.assertIn("intro_year=1926", lines)
+
     def test_fire_tower_cost_and_intro_year(self):
         """火の見やぐらの費用と登場年（#2265。鉄骨 200 cr・1926、木造 150 cr・1900）"""
         for kind, cost, year in (("steel", 20000, 1926), ("wood", 15000, 1900)):
