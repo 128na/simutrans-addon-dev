@@ -54,6 +54,6 @@ def ipx(x, y, z):
 
 
 def over(dst, src):
-    """src の不透明な所を dst に重ねる"""
+    """src のほうが不透明な画素だけを dst に写す（先に描いた絵は上に残り、後の絵は下に敷かれる）"""
     on = src[..., 3] > dst[..., 3]
     dst[on] = src[on]
