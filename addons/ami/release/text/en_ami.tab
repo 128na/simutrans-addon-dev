@@ -1617,6 +1617,10 @@ ami_civic_dam_end_left
 Dam wall (left end)\n\n(AMI, civic)
 ami_civic_dam_end_right
 Dam wall (right end)\n\n(AMI, civic)
+ami_civic_dam_spillway
+Dam spillway\n\n(AMI, civic)
+ami_civic_dam_penstock
+Dam penstocks\n\n(AMI, civic)
 ami_beach_parasol
 Bathing beach (parasols)\n\n(AMI, beach)
 ami_beach_tower

@@ -619,7 +619,8 @@ FIRE_TOWER_BUILDINGS = {f"{PREFIX}civic_fire_tower_steel": ("steel", 20000, 1926
 # 盆踊りのやぐら（#2285）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。絵は festival_yagura.py。1900 は AMI の「昔からある物」の値
 BON_YAGURA_BUILDINGS = {f"{PREFIX}civic_bon_yagura": (20000, 1900)}
 # ダムの堤体（#2296）: type=cur の 1x1。名前 → (dam.py の kind, 費用〔cost の値。100 が 1 cr〕)。登場年 1900 は日本初の近代コンクリートダム（布引ダム）の完成の年
-DAM_BUILDINGS = {f"{PREFIX}civic_dam_wall": ("mid", 30000), f"{PREFIX}civic_dam_end_left": ("left", 30000), f"{PREFIX}civic_dam_end_right": ("right", 30000)}
+DAM_BUILDINGS = {f"{PREFIX}civic_dam_wall": ("mid", 30000), f"{PREFIX}civic_dam_end_left": ("left", 30000), f"{PREFIX}civic_dam_end_right": ("right", 30000),
+                 f"{PREFIX}civic_dam_spillway": ("spill", 30000), f"{PREFIX}civic_dam_penstock": ("pipes", 30000)}
 DAM_INTRO_YEAR = 1900
 # ごみの集積所（#2269）: type=cur の 1x1。名前 → (費用〔cost の値。100 が 1 cr〕, 登場年)。1964 は東京で容器による定時収集が全域に広がった年（袋と網が広まった年の資料は無く、便宜の値）
 GARBAGE_BUILDINGS = {f"{PREFIX}civic_garbage_net": (5000, 1964)}

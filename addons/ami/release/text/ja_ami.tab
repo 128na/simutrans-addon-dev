@@ -1617,6 +1617,10 @@ ami_civic_dam_end_left
 ダムの堤体（左の端）\n\n（AMI・公共の施設）
 ami_civic_dam_end_right
 ダムの堤体（右の端）\n\n（AMI・公共の施設）
+ami_civic_dam_spillway
+ダムの放流ゲート\n\n（AMI・公共の施設）
+ami_civic_dam_penstock
+ダムの水圧鉄管\n\n（AMI・公共の施設）
 ami_beach_parasol
 海水浴場（パラソル）\n\n（AMI・海辺）
 ami_beach_tower
